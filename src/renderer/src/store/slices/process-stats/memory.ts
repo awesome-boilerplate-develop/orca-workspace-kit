@@ -4,10 +4,12 @@ import type { MemorySnapshot } from '../../../../../shared/diagnostics/process-s
 
 export type MemorySlice = {
   memorySnapshot: MemorySnapshot | null
+  memorySnapshotReceivedAtMono: number | null
   memorySnapshotError: string | null
 }
 
 export const createMemorySlice: StateCreator<AppState, [], [], MemorySlice> = () => ({
   memorySnapshot: null,
+  memorySnapshotReceivedAtMono: null,
   memorySnapshotError: null
 })

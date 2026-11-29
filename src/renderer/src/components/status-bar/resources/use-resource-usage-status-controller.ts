@@ -48,6 +48,7 @@ const POLL_MS = 2_000
 export function useResourceUsageStatusController() {
   const t = useTranslate()
   const snapshot = useAppStore((s) => s.memorySnapshot)
+  const snapshotReceivedAtMono = useAppStore((s) => s.memorySnapshotReceivedAtMono)
   const memorySnapshotError = useAppStore((s) => s.memorySnapshotError)
   const workspaceSessionReady = useAppStore((s) => s.workspaceSessionReady)
   const setActiveView = useAppStore((s) => s.setActiveView)
@@ -77,7 +78,11 @@ export function useResourceUsageStatusController() {
   const showStatusBarMemory = useAppStore(
     (s) => s.settings != null && isStatusBarMemoryShown(s.settings)
   )
-  const appMemoryBytes = useStatusBarAppMemory(showStatusBarMemory)
+  const appMemoryBytes = useStatusBarAppMemory(
+    showStatusBarMemory,
+    resourceViewActive && snapshotReceivedAtMono !== null ? snapshot?.app.memory : undefined,
+    snapshotReceivedAtMono ?? undefined
+  )
   const localPtyInventory = useResourceSessionInventory(workspaceSessionReady, ptyViewActive, true)
   const ptyActions = useResourcePtyActions(localPtyInventory)
   const [sortOption, setSortOption] = useState<SortOption>('memory')

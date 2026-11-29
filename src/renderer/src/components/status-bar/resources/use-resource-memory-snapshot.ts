@@ -34,7 +34,11 @@ export function useResourceMemorySnapshot(active: boolean): () => Promise<void> 
       .getSnapshot({ resourceManagerView: true })
       .then((snapshot) => {
         if (current.active && current.epoch === epoch) {
-          useAppStore.setState({ memorySnapshot: snapshot, memorySnapshotError: null })
+          useAppStore.setState({
+            memorySnapshot: snapshot,
+            memorySnapshotReceivedAtMono: performance.now(),
+            memorySnapshotError: null
+          })
         }
       })
       .catch((error: unknown) => {

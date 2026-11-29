@@ -27,7 +27,7 @@ import {
   getCommitPressureToneClass,
   getResourceMemoryMetricCopy
 } from './popover/resource-memory-metric-copy'
-import { formatMemory, formatMemoryCompact } from './popover/resource-usage-metrics'
+import { formatMemory } from './popover/resource-usage-metrics'
 import {
   readAgentPaneKeys,
   sharedAgentProcessUsage,
@@ -235,7 +235,7 @@ export function useResourceUsageDerivedModel({
   const daemonUnreachable = sessionsError && (memorySnapshotError !== null || snapshot === null)
   // Why: sessions IPC can fail while snapshot IPC works; flag it so the empty session list isn't mistaken for healthy.
   const sessionsOnlyError = sessionsError && memorySnapshotError === null
-  const appMemoryLabel = appMemoryBytes === null ? null : formatMemoryCompact(appMemoryBytes)
+  const appMemoryLabel = appMemoryBytes === null ? null : formatMemory(appMemoryBytes)
   const resourceManagerTooltipLines = getResourceManagerTooltipLines(
     {
       sessionCount: triggerSessionCount,
