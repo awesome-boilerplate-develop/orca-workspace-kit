@@ -90,6 +90,7 @@ design-docs/
 /agent-hooks/
 
 # Planning docs stay local; allow durable documentation below.
+/.docs/
 docs/**
 !docs/
 !docs/site/
