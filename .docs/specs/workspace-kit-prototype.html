@@ -867,6 +867,63 @@
         grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
         gap: 10px;
       }
+      .set-top {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .set-sec {
+        margin-bottom: 18px;
+      }
+      .set-sec:last-of-type {
+        margin-bottom: 96px;
+      }
+      .set-h {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .set-h h3 {
+        margin: 0;
+        font-size: 14px;
+      }
+      .page .card.set-card {
+        padding: 0;
+      }
+      .set-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        min-height: 44px;
+        padding: 8px 14px;
+        border-top: 1px solid var(--mk-border);
+      }
+      .set-row:first-child {
+        border-top: 0;
+      }
+      .set-bar {
+        position: fixed;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(720px, calc(100% - 32px));
+        box-shadow: 0 10px 24px rgb(0 0 0 / 0.18);
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border: 1px solid var(--mk-border);
+        border-radius: var(--mk-radius);
+        background: var(--mk-card);
+      }
+      .set-bar[hidden] {
+        display: none;
+      }
       .page .card {
         background: var(--mk-card);
         padding: 14px;
@@ -1683,7 +1740,7 @@
           ['Docs', 'Personal · team'],
           ['Work Source', 'Optional'],
           ['Agent Instructions', 'Final AGENTS.md'],
-          ['Review & Apply', 'Git · docs · AGENTS.md']
+          ['Review & Apply', 'Check & run']
         ]
         const AGENTS = [
           ['claude', 'Claude Code', 'signed in', true, 'C'],
@@ -1775,7 +1832,9 @@
           return d().kind === 'single'
         }
         function visibleSteps() {
-          return isSingle() ? [2, 4, 6, 8] : [1, 2, 4, 6, 8]
+          const steps = isSingle() ? [0, 2, 3, 4, 5, 6, 7, 8] : [0, 1, 2, 3, 4, 5, 6, 7, 8]
+          // Work Source arrives with Phase 5; before that it is not a step.
+          return (opts.phase || 1) >= 5 ? steps : steps.filter((i) => i !== 6)
         }
         function stepVisible(i) {
           return visibleSteps().includes(i)
@@ -1783,12 +1842,13 @@
         function firstStep() {
           return visibleSteps()[0]
         }
-        function isDetail(i) {
-          return i === 3 || i === 5 || i === 7
+        function isDetail() {
+          return false
         }
 
         function stepLabel(i) {
           if (isSingle() && i === 2) return ['Repository', 'Repo & role']
+          if (isSingle() && i === 3) return ['Local files', '.git/info/exclude']
           return STEPS[i]
         }
 
@@ -1916,19 +1976,13 @@
         }
 
         function canContinue() {
-          if (st.step === 4) return st.rules.status !== 'running'
           return true
         }
 
         function renderRail() {
           document.getElementById('wsName').textContent = st.title || d().name
           document.getElementById('wsPath').textContent = st.ptitle || d().path
-          const opts = AGENTS.map(
-            ([id, name, status, ready]) =>
-              `<option value="${id}" ${id === st.agent ? 'selected' : ''} ${ready ? '' : 'disabled'} title="${name} · ${status}${id === 'claude' ? ' · Orca default' : ''}">${name}${id === 'claude' ? ' (default)' : status === 'detected' ? ' (detected)' : ready ? '' : ' (sign in)'}</option>`
-          ).join('')
-          document.getElementById('aiPick').innerHTML =
-            `<label for="aiSel">Setup AI</label><select class="tx" id="aiSel">${opts}</select>`
+          document.getElementById('aiPick').innerHTML = ''
           const cur = isDetail(st.step) ? 8 : st.step
           document.getElementById('steps').innerHTML = visibleSteps()
             .map((i, n) => {
@@ -1953,25 +2007,49 @@
                 render()
               })
           )
-          document.getElementById('aiSel').onchange = (e) => {
-            st.agent = e.target.value
-            render()
-          }
+          const aiSel = document.getElementById('aiSel')
+          if (aiSel)
+            aiSel.onchange = (e) => {
+              st.agent = e.target.value
+              render()
+            }
         }
 
         function stepAgent() {
+          if (st.noAgents) {
+            const mac = navigator.userAgent.includes('Mac')
+            const guide = [
+              [
+                'Claude Code',
+                mac
+                  ? 'curl -fsSL https://claude.ai/install.sh | bash'
+                  : 'irm https://claude.ai/install.ps1 | iex',
+                'claude'
+              ],
+              ['Codex', 'npm install -g @openai/codex', 'codex']
+            ]
+              .map(
+                ([n, cmd, bin]) =>
+                  `<div class="card"><div class="row"><b class="grow">${n}</b><span class="muted">then run <span class="mono">${bin}</span> once to sign in</span></div><div class="row"><pre class="code mono grow" style="margin:0">${esc(cmd)}</pre><button class="btn sm ghost" data-copy="${esc(cmd)}">Copy</button></div></div>`
+              )
+              .join('')
+            return `<h2>Choose AI for setup</h2>
+    <p class="lead">Project Setup runs in a chat with an agent, so one is required. No coding agent was found on this host: install one, sign in once, then check again.</p>
+    ${guide}
+    <div class="row"><button class="btn sm" data-term>Open terminal at root</button><button class="btn sm" id="checkAgents">${st.checking ? 'Checking…' : 'Check again'}</button><button class="btn sm ghost">Orca Agent Settings</button><span class="grow"></span><button class="btn sm ghost" id="demoAgents">Demo · agents installed</button></div>`
+          }
           const cards = AGENTS.map(
             ([id, name, status, ready, ic]) => `
     <div class="mode ${st.agent === id ? 'sel' : ''} ${ready ? '' : 'dis'}" data-agent="${ready ? id : ''}" style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
       <span style="width:30px;height:30px;border-radius:7px;background:var(--mk-muted);display:grid;place-items:center;font-weight:700;flex:none">${ic}</span>
-      <span class="grow"><b style="display:inline">${name}</b> ${id === 'claude' ? '<span class="badge">Orca default</span>' : ''}<span class="muted" style="display:block">${ready ? 'Signed in · runs as a native Orca session at the workspace root' : 'Installed · sign in before it can be used'}</span></span>
-      ${ready ? `<span class="badge ok">${status}</span>` : '<button class="btn sm">Sign in…</button>'}
+      <span class="grow"><b style="display:inline">${name}</b> ${id === 'claude' ? '<span class="badge">Orca default</span>' : ''}<span class="muted" style="display:block">${!ready ? 'Installed · sign in before it can be used' : status === 'detected' ? 'Detected · runs as a native Orca session at the workspace root' : 'Signed in · runs as a native Orca session at the workspace root'}</span></span>
+      ${ready ? `<span class="badge ${status === 'detected' ? '' : 'ok'}">${status}</span>` : `<button class="btn sm" data-signin="${id}">Sign in…</button>`}
     </div>`
           ).join('')
           return `<h2>Choose AI for setup</h2>
     <p class="lead">Setup is done in a chat with an agent. These are the agents enabled in Orca on this host; manage them in Orca Agent Settings.</p>
     <div style="display:block">${cards}</div>
-    <div class="row muted" style="margin:4px 0 12px"><span class="grow">Missing an agent? It must be installed and enabled in Orca first.</span><button class="btn sm">Orca Agent Settings</button></div>
+    <div class="row muted" style="margin:4px 0 12px"><span class="grow">Missing an agent? It must be installed and enabled in Orca first.</span><button class="btn sm">Orca Agent Settings</button><button class="btn sm ghost" id="demoNoAgents">Demo · no agents</button></div>
     <div class="card"><div class="row"><span class="toggle ${st.useDefault ? 'on' : ''}" id="useDefault"></span><span class="grow"><b>Also use ${agentName()} as this workspace's default agent</b><div class="why">Off · the workspace follows Orca's global default.</div></span></div></div>`
         }
 
@@ -1991,8 +2069,8 @@
     <p class="lead">Orca scanned the folder first. ${n ? 'Continue with what was found, or ask the agent to add more.' : 'Describe the workspace to the agent to build a plan.'} Nothing is cloned or written until you apply.</p>
     <div class="card"><div class="row">
       <span class="badge ${n ? 'ok' : ''}">Scan</span>
-      <span class="grow">${n ? `Found <b>${n}</b> Git repositories under the root.` : 'No repositories found in this folder yet.'}</span>
-      <button class="btn sm">Rescan</button></div></div>
+      <span class="grow">${st.scanning ? `Scanning ${esc(d().path)}…` : n ? `Found <b>${n}</b> Git repositories under the root.` : 'No repositories found in this folder yet.'}</span>
+      <button class="btn sm" id="rescan" ${st.scanning ? 'disabled' : ''}>${st.scanning ? 'Scanning…' : 'Rescan'}</button></div></div>
     <div class="chat">
       <div class="chat-h"><span class="grow">Setup chat with <b>${agentName()}</b> · runs at workspace root</span><button class="btn sm ghost" id="changeAgent">Change AI</button></div>
       <div class="msgs" id="msgs">${msgs || `<div class="msg sys">${hint}</div>`}${st.thinking ? `<div class="msg a muted">${agentName()} is preparing a setup plan…</div>` : ''}</div>
@@ -2113,6 +2191,12 @@ ${coreTxt}${has && !single ? '<span class="cm">## Skill routing · ## Rule commi
         }
 
         function claudeRow() {
+          return (
+            '<div class="row"><span class="badge ok">OK</span><span class="grow">Claude Code 2.1.290 · reads AGENTS.md (needs v2.1.277 or later; older versions get a warning)</span></div>' +
+            claudeFileRow()
+          )
+        }
+        function claudeFileRow() {
           const c = d().claude
           if (c === 'none')
             return '<div class="row"><span class="badge ok">OK</span><span class="grow">No CLAUDE.md here or above · Claude Code reads AGENTS.md directly. Nothing to create.</span></div>'
@@ -2634,7 +2718,7 @@ ${docs.map(esc).join('\n')}`
             st.src.mode === 'connect' && st.src.connected ? srcSummary() : 'Not connected'
           const sec = (title, text, step, warn) =>
             `<div class="row rsec"><span class="grow"><b>${title}</b><div class="why"${warn ? ' style="color:var(--mk-warn)"' : ''}>${esc(text)}</div></span><button class="btn sm ghost" data-change="${step}">Change</button></div>`
-          return `<div class="card">${sec(single ? 'Local files' : 'Workspace Git', git, 3)}${sec('Docs', docs, 5)}${sec('Agent instructions', instr, 7, claudeSkips || single)}${sec('Board', board, 6)}
+          return `<div class="card">${sec(single ? 'Local files' : 'Workspace Git', git, 3)}${sec('Docs', docs, 5)}${sec('Agent instructions', instr, 7, claudeSkips || single)}${(opts.phase || 1) >= 5 ? sec('Board', board, 6) : ''}
       <div class="row rsec"><span class="toggle ${st.useDefault ? 'on' : ''}" id="useDefault" role="switch" aria-checked="${st.useDefault}" tabindex="0"></span><span class="grow"><b>Use ${agentName()} as this workspace's default agent</b><div class="why">${st.useDefault ? 'On' : "Off · the workspace follows Orca's default"}</div></span></div></div>`
         }
         function stepReview() {
@@ -2748,7 +2832,9 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
           const nx = document.getElementById('next')
           nx.textContent = last
             ? st.apply
-              ? 'Done'
+              ? finished
+                ? 'Done'
+                : 'Applying…'
               : 'Apply'
             : isDetail(st.step)
               ? 'Back to review'
@@ -2772,9 +2858,47 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
               (el.onclick = () => {
                 if (!el.dataset.agent) return
                 st.agent = el.dataset.agent
+                st.blockMsg = ''
                 render()
               })
           )
+          document.querySelectorAll('[data-signin]').forEach(
+            (el) =>
+              (el.onclick = (e) => {
+                e.stopPropagation()
+                const a = AGENTS.find((x) => x[0] === el.dataset.signin)
+                a[2] = 'signed in'
+                a[3] = true
+                render()
+              })
+          )
+          const dna = document.getElementById('demoNoAgents')
+          if (dna) dna.onclick = () => ((st.noAgents = true), render())
+          const da = document.getElementById('demoAgents')
+          if (da) da.onclick = () => ((st.noAgents = false), (st.blockMsg = ''), render())
+          const chk = document.getElementById('checkAgents')
+          if (chk)
+            chk.onclick = () => {
+              if (st.checking) return
+              st.checking = true
+              render()
+              setTimeout(() => {
+                st.checking = false
+                st.noAgents = false
+                st.blockMsg = ''
+                render()
+              }, 1200)
+            }
+          document
+            .querySelectorAll('[data-copy]')
+            .forEach((el) => (el.onclick = () => (el.textContent = 'Copied')))
+          const rescanBtn = document.getElementById('rescan')
+          if (rescanBtn)
+            rescanBtn.onclick = () => {
+              st.scanning = true
+              render()
+              setTimeout(() => ((st.scanning = false), render()), 1200)
+            }
           const ca = document.getElementById('changeAgent')
           if (ca)
             ca.onclick = () => {
@@ -3298,7 +3422,11 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
             .querySelectorAll('[data-term]')
             .forEach((el) => (el.onclick = () => (el.textContent = 'Terminal opened at root')))
           const ca2 = document.getElementById('changeAgent')
-          if (ca2) ca2.onclick = () => document.getElementById('aiSel').focus()
+          if (ca2)
+            ca2.onclick = () => {
+              st.step = 0
+              render()
+            }
           ;[
             ['draft', 'send'],
             ['rdraft', 'rsend']
@@ -3325,6 +3453,18 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
         function goNext() {
           if (isDetail(st.step)) {
             st.step = 8
+            render()
+            return
+          }
+          if (st.step === 0 && (st.noAgents || !agentReady())) {
+            st.blockMsg = st.noAgents
+              ? 'Install and sign in to at least one coding agent, then Check again.'
+              : `Sign in to ${agentName()}, or choose another agent.`
+            render()
+            return
+          }
+          if (st.step === 4 && st.rules.status === 'running') {
+            st.blockMsg = 'The scan is still running. Wait for it to finish, or choose Skip step.'
             render()
             return
           }
@@ -3482,6 +3622,8 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
             st.bg = false
           } else {
             reset(scn)
+            // Before Phase 5 there is no Work Source step, so no board is connected.
+            if ((o.phase || 1) < 5) st.src.mode = 'skip'
             st.step = firstStep()
             st.maxStep = st.step
             if (isSingle()) buildRepos()
@@ -3526,15 +3668,6 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
           ['handoff', 'Handoff', '⇢', 4, 'Execution'],
           ['docs', 'Project Docs', '▢', 1, null],
           ['setup', 'Project Setup', '⚙', 1, null]
-        ]
-        const SETUP_BLOCKS = [
-          ['Coding agent', 8],
-          ['Repositories', 2],
-          ['Workspace Git', 3],
-          ['Rules', 4],
-          ['Docs', 5],
-          ['Work source', 6],
-          ['Agent instructions', 7]
         ]
         const WS = [
           {
@@ -3735,18 +3868,49 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
           return `<h1>${esc(w.name)}</h1><div class="sub mono">${esc(w.path)}</div>${banner}${acts}<div class="grid"><div>${cont}</div><div>${card}</div></div>`
         }
         function setupPage(w) {
-          const val = {
-            'Coding agent': w.agent,
-            Repositories: Object.values(w.repos).flat().length + ' repositories',
-            'Workspace Git': w.git,
-            Rules: w.rules,
-            Docs: '.personal-docs' + (w.team ? ' · team docs ' + w.team : ' · team docs skipped'),
-            'Work source': w.board || 'Not connected',
-            'Agent instructions': 'AGENTS.md → .workspace/instructions.md'
+          if (w.status !== 'ready') {
+            return `<h1>Project Setup</h1><div class="sub">${esc(w.name)}</div>
+      ${w.status === 'applying' ? `<div class="banner"><span class="badge info">Applying</span><span class="grow">Setup is running in the background.</span><button class="btn sm" data-resume>View progress</button></div>` : `<div class="banner"><span class="badge warn">${w.needsAttention ? 'Needs attention' : 'Setup not finished'}</span><span class="grow">${w.needsAttention ? 'A setup step failed. Your answers and finished steps are kept.' : 'Continue the guided setup first.'}</span><button class="btn pri sm" data-resume>${w.needsAttention ? 'Open setup' : 'Finish setup'}</button></div>`}
+      <div class="muted">Settings for each part of the workspace appear here once setup is applied.</div>`
           }
-          return `<h1>Project Setup</h1><div class="sub">${esc(w.name)} · each block can be edited on its own.</div>
-      ${w.status === 'applying' ? `<div class="banner"><span class="badge info">Applying</span><span class="grow">Setup is running in the background.</span><button class="btn sm" data-resume>View progress</button></div>` : w.status !== 'ready' ? `<div class="banner"><span class="badge warn">${w.needsAttention ? 'Needs attention' : 'Setup not finished'}</span><span class="grow">${w.needsAttention ? 'A setup step failed. Your answers and finished steps are kept.' : 'Continue the guided setup first.'}</span><button class="btn pri sm" data-resume>${w.needsAttention ? 'Open setup' : 'Finish setup'}</button></div>` : ''}
-      <div class="setup-grid">${SETUP_BLOCKS.map(([t, step]) => `<div class="card"><h3>${w.kind === 'single' && t === 'Workspace Git' ? 'Local files' : w.kind === 'single' && t === 'Repositories' ? 'Repository' : t}<span class="sp"></span><button class="btn sm" data-edit="${step}" ${w.status === 'ready' ? '' : 'disabled'}>Edit</button></h3><div class="muted">${esc(val[t])}</div></div>`).join('')}</div>`
+          const single = w.kind === 'single'
+          const roles = ['implementation', 'runtime-verification', 'automation', 'reference']
+          const repoRows = Object.entries(w.repos)
+            .flatMap(([role, names]) => names.map((n) => [n, role]))
+            .map(
+              ([n, role]) =>
+                `<div class="set-row"><span class="grow mono">${esc(n)}</span><span class="chips">${roles.map((r) => `<span class="chip ${r === role ? 'on' : ''}" data-dirty data-chip>${r}</span>`).join('')}</span></div>`
+            )
+            .join('')
+          const WHEN = {
+            'skill-maintenance.md': 'When editing skills under .claude/',
+            'answer-formats.md': 'When writing answers or reports',
+            'code-conventions.md': 'When writing or reviewing code',
+            'known-traps.md': 'Before changing build, auth or data access',
+            'ui-from-mockup.md': 'When building UI from a mockup',
+            'local-mock.md': 'When running services locally'
+          }
+          const ruleRows = (w.ruleFiles || [])
+            .map(
+              (f) =>
+                `<div class="set-row"><span class="grow"><span class="mono">.workspace/rules/${esc(f)}</span><div class="why">${esc(WHEN[f] || 'When the situation matches')}</div></span><button class="btn sm ghost">Open</button></div>`
+            )
+            .join('')
+          const tm = (w.team || '').match(/^(.+?) @ (.+?) \/ (.+)$/) || []
+          const teamFields = w.team
+            ? `<div class="set-row"><span class="muted">Repository</span><input class="tx" data-dirty value="${esc(tm[1] || '')}"><span class="muted">Branch</span><input class="tx" data-dirty value="${esc(tm[2] || '')}"><span class="muted">Folder</span><input class="tx" data-dirty value="${esc(tm[3] || '')}"></div>`
+            : ''
+          const sec = (title, body, extra = '') =>
+            `<section class="set-sec"><div class="set-h"><h3>${title}</h3><span class="grow"></span>${extra}</div><div class="card set-card">${body}</div></section>`
+          return `<div class="set-top"><div><h1>Project Setup</h1><div class="sub">${esc(w.name)} is set up. Change any setting here; nothing is written until you apply.</div></div><button class="btn sm ghost" data-edit="0">Run guided setup again</button></div>
+      ${sec('Agent', `<div class="set-row"><span class="grow">Setup AI<div class="why">Used for setup chats and rule questions</div></span><select class="tx" data-dirty id="set-agent">${['Claude Code', 'Codex', 'OpenCode'].map((a) => `<option ${w.agent.startsWith(a) ? 'selected' : ''}>${a}</option>`).join('')}</select></div><div class="set-row"><span class="grow">Use ${esc(w.agent.replace(/ \(.*\)$/, ''))} as this workspace's default agent<div class="why">Off · the workspace follows Orca's default agent</div></span><span class="toggle" data-dirty data-toggle></span></div>`)}
+      ${sec(single ? 'Repository' : 'Repositories', repoRows, single ? '' : '<button class="btn sm ghost" data-dirty>+ Add repository</button>')}
+      ${sec(single ? 'Local files' : 'Workspace Git', single ? `<div class="set-row"><span class="grow">Kept out of the team's git<div class="why">.workspace/ and .personal-docs/ are listed in .git/info/exclude on this computer</div></span><button class="btn sm ghost">View block</button></div>` : `<div class="set-row"><span class="grow">${esc(w.git)}${w.gitWarn ? `<div class="why" style="color:var(--mk-warn)">${esc(w.gitWarn)}</div>` : ''}</span><button class="btn sm" data-dirty>Add remote…</button></div><div class="set-row"><span class="grow">.gitignore<div class="why">Orca-managed block · child repositories ignored</div></span><button class="btn sm ghost">View block</button></div>`)}
+      ${sec('Rules', ruleRows + `<div class="set-row"><span class="muted">Add a rule</span><input class="tx grow" data-dirty placeholder="e.g. Run pnpm lint in the repo you changed"></div>`, '<button class="btn sm ghost" data-edit="4">✦ Organize with AI</button>')}
+      ${sec('Docs', `<div class="set-row"><span class="grow">Personal docs<div class="why mono">.personal-docs/</div></span><button class="btn sm" data-explorer>Open in Explorer</button></div><div class="set-row"><span class="grow">Team docs<div class="why">${w.team ? 'Read only · ' + esc(w.team) : 'Agents use personal docs only'}</div></span><span class="seg" id="set-team"><button class="${w.team ? '' : 'on'}" data-dirty data-seg>Skip</button><button class="${w.team ? 'on' : ''}" data-dirty data-seg>Use team docs</button></span></div>${teamFields}`)}
+      ${sec('Work Source', `<div class="set-row"><span class="grow">${esc(w.board || 'Not connected')}<div class="why">${w.board ? 'Read only · token stored on this computer' : 'Stories are entered by hand until a board is connected'}</div></span>${w.board ? '<span class="badge ok">Verified</span><button class="btn sm" data-edit="6">Change board</button><button class="btn sm ghost" data-dirty>Disconnect</button>' : '<button class="btn sm" data-edit="6">Connect board</button>'}</div>`)}
+      ${sec('Agent Instructions', `<div class="set-row"><span class="grow mono">AGENTS.md<div class="why">One-line Orca block at the top · up to date</div></span><button class="btn sm ghost">Preview</button></div><div class="set-row"><span class="grow mono">.workspace/instructions.md<div class="why">Regenerated from the settings above when you apply</div></span><button class="btn sm ghost">Preview</button></div>`)}
+      <div class="set-bar" id="set-bar" role="status" hidden><span class="grow" id="set-bar-text"></span><button class="btn ghost" data-set-discard>Discard</button><button class="btn pri" data-set-apply>Apply changes</button></div>`
         }
         function placeholder(id) {
           const m = MENU.find((x) => x[0] === id)
@@ -3857,6 +4021,7 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
           wtab = 'view'
           render()
           Wizard.open(w.scn, {
+            phase,
             name: w.name,
             path: w.path,
             state: step === undefined ? w.wizState : null,
@@ -3964,6 +4129,51 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
             (el) =>
               (el.onclick = () => {
                 if (!el.disabled) openWizard(ws(), +el.dataset.edit)
+              })
+          )
+          const bar = $('set-bar')
+          const bump = () => {
+            const w = ws()
+            w.dirty = (w.dirty || 0) + 1
+            if (bar) {
+              bar.hidden = false
+              $('set-bar-text').textContent =
+                `${w.dirty} unsaved ${w.dirty === 1 ? 'change' : 'changes'} · .workspace/instructions.md is rewritten when you apply`
+            }
+          }
+          document.querySelectorAll('[data-dirty]').forEach((el) => {
+            const ev = el.tagName === 'INPUT' || el.tagName === 'SELECT' ? 'change' : 'click'
+            el.addEventListener(ev, () => {
+              if (el.hasAttribute('data-toggle')) el.classList.toggle('on')
+              if (el.hasAttribute('data-chip')) el.classList.toggle('on')
+              if (el.hasAttribute('data-seg')) {
+                el.parentElement.querySelectorAll('button').forEach((b) => b.classList.remove('on'))
+                el.classList.add('on')
+              }
+              bump()
+            })
+          })
+          document.querySelectorAll('[data-set-discard]').forEach(
+            (el) =>
+              (el.onclick = () => {
+                ws().dirty = 0
+                render()
+              })
+          )
+          document.querySelectorAll('[data-set-apply]').forEach(
+            (el) =>
+              (el.onclick = () => {
+                const w = ws()
+                const agentSel = $('set-agent')
+                if (agentSel)
+                  w.agent =
+                    agentSel.value + (agentSel.value === 'Claude Code' ? ' (Orca default)' : '')
+                const team = $('set-team')
+                if (team && team.querySelector('button.on').textContent === 'Skip') w.team = null
+                w.dirty = 0
+                toast(
+                  'Settings applied · only changed settings were written; .workspace/instructions.md regenerated.'
+                )
               })
           )
           const add = $('sh-add')

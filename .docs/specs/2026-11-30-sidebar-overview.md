@@ -27,16 +27,16 @@ Spec nhỏ theo chức năng · Chờ review · Chi tiết hóa W01 (thanh trái
 
 ## 3. Menu workflow
 
-| Mục           | Nhóm      | Có từ phase | Mở ra                                                                                                         |
-| ------------- | --------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
-| Overview      |           | 1           | Overview của workspace                                                                                        |
-| Board         | Intake    | 5           | Trang Tasks của Orca theo board đã kết nối                                                                    |
-| Story Plan    | Execution | 2           | Story đang chọn                                                                                               |
-| Local Board   | Execution | 3           | Bảng task local                                                                                               |
-| Sessions      | Execution | 2           | Danh sách phiên của workspace                                                                                 |
-| Handoff       | Execution | 4           | Bàn giao                                                                                                      |
-| Project Docs  |           | 1           | `.personal-docs/` trong Explorer                                                                              |
-| Project Setup |           | 1           | Trang gồm các khối, xem [spec Add Workspace + Project Setup](2026-11-30-add-workspace-project-setup.md) mục 3 |
+| Mục           | Nhóm      | Có từ phase | Mở ra                                                                                                                                                                         |
+| ------------- | --------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview      |           | 1           | Overview của workspace                                                                                                                                                        |
+| Board         | Intake    | 5           | Trang Tasks của Orca theo board đã kết nối                                                                                                                                    |
+| Story Plan    | Execution | 2           | Story đang chọn                                                                                                                                                               |
+| Local Board   | Execution | 3           | Bảng task local                                                                                                                                                               |
+| Sessions      | Execution | 2           | Danh sách phiên của workspace                                                                                                                                                 |
+| Handoff       | Execution | 4           | Bàn giao                                                                                                                                                                      |
+| Project Docs  |           | 1           | `.personal-docs/` trong Explorer                                                                                                                                              |
+| Project Setup |           | 1           | Wizard khi chưa setup xong; trang cấu hình (form từng config) khi đã setup, xem [spec Add Workspace + Project Setup](2026-11-30-add-workspace-project-setup.md) mục 3 và 3.11 |
 
 Mục đang chọn được nhớ riêng theo từng workspace (xem [spec Workspace Tabs](2026-11-30-workspace-tabs-context.md) mục 4).
 
