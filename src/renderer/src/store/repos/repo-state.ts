@@ -172,6 +172,8 @@ export type AddRepoPathOptions = {
   runtimeEnvironmentId?: string | null
   /** Overrides the host's basename naming for the new project. */
   displayName?: string
+  /** Workspace tabs' + reopens a registered project as it was, so a dedupe keeps its hook trust. */
+  keepHookTrustWhenRegistered?: boolean
   /** The Add Project dialog shows a WSL host's Windows drive refusal inline; toasts above a modal cannot take clicks. */
   onWindowsDriveRefusal?: (refusal: WslHostWindowsDriveRefusal) => void
 }

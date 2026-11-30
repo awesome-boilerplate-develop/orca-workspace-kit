@@ -34,7 +34,7 @@ import type { StoreRuntimeState } from '../store-runtime-state'
 import { type WriteSchedulingOperations, scheduleSave } from '../profile-writing/write-scheduling'
 import {
   pruneDeregisteredRepoUiResidue,
-  pruneWorkflowMenuForRepos
+  pruneWorkflowUiForRepos
 } from './repo-lifecycle-ui-residue'
 import { isWslMoveProjectSessionFrozen } from '../../moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { dropOrcadTerminalRestoreHintsForWorktrees } from '../../migrating-orcad-catalog/terminal-history/orcad-terminal-restore-hint-store'
@@ -126,7 +126,7 @@ export class RepoLifecycleOperations {
     pruneWorktreeStateForRepo(this, id, idStillPresent || pairedHost ? hostId : null)
     let uiPruned = false
     if (!idStillPresent && !pairedHost) {
-      uiPruned = pruneWorkflowMenuForRepos(
+      uiPruned = pruneWorkflowUiForRepos(
         this[repoLifecycleOperationsContext].runtime.state.ui,
         new Set([id])
       )

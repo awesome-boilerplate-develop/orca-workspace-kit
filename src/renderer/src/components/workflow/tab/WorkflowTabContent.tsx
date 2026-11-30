@@ -30,7 +30,6 @@ export function WorkflowTabContent({
   worktreeId: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const workspaceKey = useAppStore((s) => workflowWorkspaceKeyForWorktree(s, worktreeId))
   // The tab's stamped owner is its host (translated at the pairing boundary); an unstamped tab follows the selected twin.
   const executionHostId =
     useAppStore((s) =>
@@ -40,6 +39,10 @@ export function WorkflowTabContent({
         }
       )
     ) ?? undefined
+  // The stamped host picks the twin first, so the owner tab is resolved on the host this tab shows.
+  const workspaceKey = useAppStore((s) =>
+    workflowWorkspaceKeyForWorktree(s, worktreeId, executionHostId)
+  )
   const root = useAppStore(
     useShallow((s) => selectWorkflowWorkspaceRoot(s, workspaceKey, executionHostId))
   )

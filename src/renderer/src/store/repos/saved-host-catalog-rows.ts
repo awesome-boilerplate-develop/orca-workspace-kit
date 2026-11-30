@@ -1,6 +1,7 @@
 // Rows seeded from a WSL host's saved project list, and the hosts whose live list already applied.
 import type { AppState } from '../types'
 import type { Repo } from '../../../../shared/repository/repo-types'
+import { noteLiveHostCatalogApplied } from '../host-catalog/live-host-catalog-signal'
 
 const savedRows = new WeakSet<Repo>()
 const liveListHostsByStore = new WeakMap<() => AppState, Set<string>>()
@@ -21,6 +22,7 @@ export function noteLiveRepoCatalogApplied(get: () => AppState, hostId: string):
     liveListHostsByStore.set(get, hosts)
   }
   hosts.add(hostId)
+  noteLiveHostCatalogApplied('repos', hostId)
 }
 
 /** A seed landing after the host's live list must not bring back what that list dropped. */

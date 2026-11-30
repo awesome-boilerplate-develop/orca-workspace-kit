@@ -141,6 +141,10 @@ export type PersistedUIState = {
   sidebarProjectsFirst?: boolean
   /** Workflow menu item chosen in each workspace, by workspace key. Absent or unknown means Overview. */
   workflowMenuByWorkspace?: Record<string, string>
+  /** Workspace tabs in order, by repo id. Absent means the profile predates tabs and migrates once (D16). */
+  workflowWorkspaceRepoIds?: string[]
+  /** Hosts whose catalog the D16 migration already turned into tabs; each host migrates once. */
+  workflowWorkspaceMigratedHostIds?: string[]
   syncTaskStatusFromWorkspaceBoard?: boolean
   /** Migrate reversed defaults once; never infer later user order from IDs/labels. */
   _workspaceStatusesDefaultOrderMigrated?: boolean

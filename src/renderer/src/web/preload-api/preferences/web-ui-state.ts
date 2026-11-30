@@ -94,7 +94,9 @@ export function mergeHostWebUIState(
     manuallyUnreadTurnsByPaneKey: local.manuallyUnreadTurnsByPaneKey,
     wslMovedSectionCollapsed: local.wslMovedSectionCollapsed,
     hiddenWslMovedProjectKeys: local.hiddenWslMovedProjectKeys,
-    workflowMenuByWorkspace: local.workflowMenuByWorkspace
+    workflowMenuByWorkspace: local.workflowMenuByWorkspace,
+    workflowWorkspaceRepoIds: local.workflowWorkspaceRepoIds,
+    workflowWorkspaceMigratedHostIds: local.workflowWorkspaceMigratedHostIds
   } satisfies Record<PairingLocalUiField, unknown> & Partial<PersistedUIState>
   return {
     ...mergeWebUIState(local, incoming),

@@ -110,7 +110,7 @@ export function createRepoAddActions(
         repo = adoptFromEndpoint(target, { kind: 'repo', row: repo })
         const repoIdentity = getRepoHostIdentity(repo)
         const alreadyAdded = get().repos.some((r) => getRepoHostIdentity(r) === repoIdentity)
-        if (alreadyAdded) {
+        if (alreadyAdded && !options?.keepHookTrustWhenRegistered) {
           get().clearOrcaHookTrustForRepo(repo.id)
         }
         set((s) => {

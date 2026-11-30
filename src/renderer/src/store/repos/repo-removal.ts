@@ -1,5 +1,5 @@
 import { runEnclosingWorktreeRemoval } from '@/store/workspaces/selection/active-worktree-deselection-intent'
-import { omitWorkflowStateForWorkspaces } from '@/store/slices/ui/ui-slice-workflow-menu-actions'
+import { omitWorkflowUiForRepos } from '@/store/slices/ui/ui-slice-workspace-tabs-actions'
 import { isRemoteRuntimePtyId } from '../../../../shared/remote-runtime/remote-runtime-pty-id'
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../types'
@@ -282,8 +282,7 @@ export function createRepoRemovalActions(
             repos: nextRepos,
             // Why: drop removed repos' sparse-preset maps so they don't outlive the repo for the whole session.
             ...omitSparsePresetsForRepos(s, removedRepoIds),
-            // Workspace keys are repo ids until workspace tabs (Phase 1 step 2) own them.
-            ...omitWorkflowStateForWorkspaces(s, removedRepoIds),
+            ...omitWorkflowUiForRepos(s, removedRepoIds),
             ...mergeProjectCompatibilityForHostRepoChange({
               previous: { projects: s.projects, projectHostSetups: s.projectHostSetups },
               nextRepos,

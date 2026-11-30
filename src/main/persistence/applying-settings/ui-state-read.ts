@@ -15,6 +15,7 @@ import { normalizeStatusBarUsageFormat } from '../../../shared/status-bar/status
 import { clampMarkdownTocPanelWidth } from '../../../shared/editor/markdown/markdown-toc-panel-width'
 import { normalizeSidebarBotsHeight } from '../../../shared/sidebar-bots-height'
 import { normalizeWorkflowMenuByWorkspace } from '../../../shared/workflow/workflow-menu-by-workspace'
+import { normalizeWorkflowIdList } from '../../../shared/workflow/workflow-id-list'
 import { clampCombinedDiffFileTreeWidth } from '../../../shared/source-control/diff/combined-diff-file-tree-width'
 import {
   normalizeVisibleExecutionHostIds,
@@ -61,6 +62,10 @@ export function getPersistedUI(
     sidebarBotsHeight: normalizeSidebarBotsHeight(state.ui?.sidebarBotsHeight) ?? undefined,
     sidebarProjectsFirst: state.ui?.sidebarProjectsFirst === true,
     workflowMenuByWorkspace: normalizeWorkflowMenuByWorkspace(state.ui?.workflowMenuByWorkspace),
+    workflowWorkspaceRepoIds: normalizeWorkflowIdList(state.ui?.workflowWorkspaceRepoIds),
+    workflowWorkspaceMigratedHostIds: normalizeWorkflowIdList(
+      state.ui?.workflowWorkspaceMigratedHostIds
+    ),
     syncTaskStatusFromWorkspaceBoard: state.ui?.syncTaskStatusFromWorkspaceBoard === true,
     usagePercentageDisplay: normalizeUsagePercentageDisplay(state.ui?.usagePercentageDisplay),
     statusBarUsageMode: normalizeStatusBarUsageMode(state.ui?.statusBarUsageMode),

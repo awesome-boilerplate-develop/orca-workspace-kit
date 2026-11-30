@@ -177,6 +177,8 @@
 2 src/renderer/src/components/terminal/tab-lifecycle/terminal-tab-bulk-actions.ts
 2 src/renderer/src/components/terminal/tab-lifecycle/terminal-tab-create.ts
 5 src/renderer/src/components/terminal/tab-lifecycle/use-terminal-create-actions.ts
+1 src/renderer/src/components/workflow/workspace-tabs/WorkspaceTabRow.tsx # + is a creation flow with no source row: the folder picker follows the default host
+1 src/renderer/src/components/workflow/workspace-tabs/add-workspace-from-folder.ts # + is a creation flow with no source row: it reads the default host through defaultCreationHost
 2 src/renderer/src/components/worktree-jump/results/use-worktree-jump-palette-filter.ts
 2 src/renderer/src/components/worktree-jump/state/use-worktree-jump-palette-store-state.ts
 4 src/renderer/src/components/worktree-jump/tasks/use-worktree-jump-palette-task-url.ts

@@ -21,6 +21,7 @@ const REPO_CREATION_CHANNELS = [
 ] as const
 const NESTED_REPO_IMPORT_CHANNELS = ['projectGroups:importNested'] as const
 const REPO_UPDATE_CHANNELS = ['repos:update'] as const
+const REPO_WORKSPACE_FOLDER_CHANNELS = ['repos:relocate', 'repos:inspectFolder'] as const
 const SPARSE_PRESET_CHANNELS = [
   'sparsePresets:list',
   'sparsePresets:save',
@@ -52,6 +53,8 @@ export function registerRepoHandlers(
   ipcMain.removeHandler('repos:reorder')
   ipcMain.removeHandler('repos:reorderForHost')
   ipcMain.removeHandler('repos:update')
+  ipcMain.removeHandler('repos:relocate')
+  ipcMain.removeHandler('repos:inspectFolder')
   ipcMain.removeHandler('projects:list')
   ipcMain.removeHandler('projects:update')
   ipcMain.removeHandler('projectHostSetups:list')
@@ -116,6 +119,17 @@ export function registerRepoHandlers(
   registerLazyIpcHandleGroup(REPO_UPDATE_CHANNELS, async (ipc) => {
     const { registerRepoUpdateHandler } = await import('./repos/repo-update-handler')
     registerRepoUpdateHandler(mainWindow, store, ipc)
+  })
+  registerLazyIpcHandleGroup(REPO_WORKSPACE_FOLDER_CHANNELS, async (ipc) => {
+    const { registerRepoWorkspaceFolderHandlers } =
+      await import('./repos/repo-workspace-folder-handlers')
+    registerRepoWorkspaceFolderHandlers(
+      mainWindow,
+      store,
+      (repoId, oldWorktreeId, newWorktreeId) =>
+        runtime.notifyWorktreeFolderRenamed(repoId, oldWorktreeId, newWorktreeId),
+      ipc
+    )
   })
   registerLazyIpcHandleGroup(SPARSE_PRESET_CHANNELS, async (ipc) => {
     const { registerSparsePresetHandlers } = await import('./repos/sparse-preset-handlers')

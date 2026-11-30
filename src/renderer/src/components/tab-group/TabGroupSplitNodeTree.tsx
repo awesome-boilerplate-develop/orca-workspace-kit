@@ -60,8 +60,10 @@ function SplitNode({
         touchesLeftEdge={touchesLeftEdge}
         suppressLeftBorder={suppressLeftBorder}
         suppressRightBorder={suppressRightBorder}
-        reserveClosedExplorerToggleSpace={touchesTopEdge && touchesRightEdge}
-        reserveCollapsedSidebarHeaderSpace={touchesTopEdge && touchesLeftEdge}
+        // Workflow fork (spec T1): the workspace tab row above is the titlebar, so no strip reserves its space.
+        reserveClosedExplorerToggleSpace={false}
+        reserveCollapsedSidebarHeaderSpace={false}
+        showsBotChrome={touchesTopEdge && touchesRightEdge}
         isTabDragActive={isTabDragActive}
         hoveredTabInsertion={
           hoveredTabInsertion?.groupId === node.groupId ? hoveredTabInsertion : null

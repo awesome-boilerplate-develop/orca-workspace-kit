@@ -47,7 +47,8 @@ function hostWorktreeId(root: WorkflowWorkspaceRoot, atRoot: boolean): string {
   const active = state.activeWorktreeId
   return !atRoot &&
     active &&
-    workflowWorkspaceKeyForWorktree(state, active) === root.key &&
+    workflowWorkspaceKeyForWorktree(state, active, state.activeWorkspaceExecutionHostId) ===
+      root.key &&
     (state.activeWorkspaceExecutionHostId ?? root.executionHostId) === root.executionHostId
     ? active
     : root.rootWorktreeId
@@ -82,7 +83,11 @@ function openWorkflowTab(root: WorkflowWorkspaceRoot, label: string, atRoot: boo
   for (const file of state.openFiles) {
     if (
       file.mode === 'workflow' &&
-      workflowWorkspaceKeyForWorktree(state, file.worktreeId) === root.key &&
+      workflowWorkspaceKeyForWorktree(
+        state,
+        file.worktreeId,
+        workflowFileHost(file.id, file.worktreeId)
+      ) === root.key &&
       (file.id !== id ||
         (workflowFileHost(file.id, file.worktreeId) ?? root.executionHostId) !==
           root.executionHostId)

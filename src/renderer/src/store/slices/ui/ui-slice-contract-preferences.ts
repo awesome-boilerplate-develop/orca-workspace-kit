@@ -140,6 +140,20 @@ export type UISlicePreferences = {
   /** Transient: unfinished guided setup per workspace key, published by Project Setup. Not persisted here. */
   workspaceSetupProgressByWorkspace: Readonly<Record<string, WorkspaceSetupProgress>>
   setWorkspaceSetupProgress: (workspaceKey: string, progress: WorkspaceSetupProgress | null) => void
+  /** Workspace tabs in order, by repo id; null until saved once, which is what runs the D16 migration. */
+  workflowWorkspaceRepoIds: readonly string[] | null
+  setWorkflowWorkspaceRepoIds: (repoIds: readonly string[]) => void
+  /** Hosts the D16 migration already handled; null until the first migration runs. */
+  workflowWorkspaceMigratedHostIds: readonly string[] | null
+  /** Appends a host's migrated tabs (skipping ones present or no longer registered) and marks the hosts done. */
+  mergeMigratedWorkspaceTabs: (hostIds: readonly string[], repoIds: readonly string[]) => void
+  addWorkflowWorkspaceTab: (repoId: string) => void
+  /** Closes the tab only; the repo stays registered in Orca and nothing on disk changes (T4). */
+  removeWorkflowWorkspaceTab: (repoId: string) => void
+  moveWorkflowWorkspaceTab: (repoId: string, toIndex: number) => void
+  /** Transient: the tab whose folder is missing and whose Folder not found screen is showing. */
+  missingWorkspaceTabRepoId: string | null
+  setMissingWorkspaceTabRepoId: (repoId: string | null) => void
   syncTaskStatusFromWorkspaceBoard: boolean
   setSyncTaskStatusFromWorkspaceBoard: (enabled: boolean) => void
   /** Transient: the in-window Agent Dashboard companion drawer is open. Not persisted. */

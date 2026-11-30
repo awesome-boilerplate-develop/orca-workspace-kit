@@ -142,6 +142,8 @@ export function createSetActiveWorktree(
         nextActiveTabTypeByWorktree !== s.activeTabTypeByWorktree ||
         nextEverActivated !== s.everActivatedWorktreeIds ||
         nextActiveRepoId !== s.activeRepoId ||
+        // Any activation (tab, Search, history, CLI) ends a workspace tab's Folder not found screen.
+        s.missingWorkspaceTabRepoId !== null ||
         allDead ||
         reconciliationChanged ||
         stateTransition !== undefined
@@ -158,6 +160,7 @@ export function createSetActiveWorktree(
         activeWorkspaceKey: nextActiveWorkspaceKey,
         activeWorkspaceExecutionHostId: executionHostId ?? null,
         activePendingCreationId: null,
+        missingWorkspaceTabRepoId: null,
         activeFileId,
         activeBrowserTabId,
         activeTabType,

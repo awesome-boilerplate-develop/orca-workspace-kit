@@ -1,9 +1,9 @@
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
 
-/** Drops removed repos' workflow menu choices; true when something was dropped. Workspace keys are repo ids
- *  until workspace tabs (Phase 1 step 2) map child repos to their workspace. */
-export function pruneWorkflowMenuForRepos(
+/** Drops removed repos' workspace tabs and workflow menu choices (both keyed by the workspace's repo id);
+ *  true when something was dropped. */
+export function pruneWorkflowUiForRepos(
   ui: PersistedState['ui'],
   removedRepoIds: ReadonlySet<string>
 ): boolean {
@@ -13,6 +13,11 @@ export function pruneWorkflowMenuForRepos(
       delete ui.workflowMenuByWorkspace?.[workspaceKey]
       pruned = true
     }
+  }
+  const tabs = ui.workflowWorkspaceRepoIds
+  if (tabs?.some((repoId) => removedRepoIds.has(repoId))) {
+    ui.workflowWorkspaceRepoIds = tabs.filter((repoId) => !removedRepoIds.has(repoId))
+    pruned = true
   }
   return pruned
 }
@@ -30,7 +35,7 @@ export function pruneDeregisteredRepoUiResidue(
     ui.lastActiveWorktreeId = null
   }
   ui.filterRepoIds = ui.filterRepoIds?.filter((repoId) => !orphanRepoIds.has(repoId)) ?? []
-  pruneWorkflowMenuForRepos(ui, orphanRepoIds)
+  pruneWorkflowUiForRepos(ui, orphanRepoIds)
   for (const record of [
     ui.explorerDisplayRootByWorktree,
     ui.showDotfilesByWorktree,

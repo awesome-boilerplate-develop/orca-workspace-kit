@@ -14,6 +14,8 @@ import RightSidebar from '../components/right-sidebar/RightSidebar'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
 import { FloatingTerminalToggleButton } from '../components/floating-terminal/trigger/FloatingTerminalToggleButton'
 import { TerminalWorkbenchContainer } from '../components/terminal/workbench/TerminalWorkbenchContainer'
+import { WorkspaceTabRow } from '../components/workflow/workspace-tabs/WorkspaceTabRow'
+import { WorkspaceFolderNotFound } from '../components/workflow/workspace-tabs/WorkspaceFolderNotFound'
 import { TitlebarLeftControls } from './chrome/TitlebarLeftControls'
 import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
 import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
@@ -125,6 +127,7 @@ function HandToBotMount(): React.JSX.Element | null {
 
 function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
   const { activeView, hasActiveWorktree, activePendingCreationId, creationLayoutActive } = layout
+  const missingWorkspaceTabRepoId = useAppStore((s) => s.missingWorkspaceTabRepoId)
   return (
     <>
       {activeView === 'settings' ? <Settings /> : null}
@@ -149,7 +152,11 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
         />
       ) : null}
       {activeView === 'terminal' && !hasActiveWorktree && !creationLayoutActive ? (
-        <Landing />
+        missingWorkspaceTabRepoId ? (
+          <WorkspaceFolderNotFound repoId={missingWorkspaceTabRepoId} />
+        ) : (
+          <Landing />
+        )
       ) : null}
     </>
   )
@@ -165,6 +172,8 @@ export function AppWorkspaceShell(props: {
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
   const titlebarMainStrip = <TitlebarMainStrip layout={layout} />
+  // Workspace view starts with the workspace tab row (spec T1); work tabs sit in the tab group below it.
+  const showWorkspaceTabRow = layout.activeView === 'terminal' && !layout.creationLayoutActive
   const { setOpenWithFocus } = floatingWorkspace
   // `orca plugin shot` captures the right sidebar, which the parked launcher floats over.
   const capturingPluginShot = usePluginViewCaptureStore((s) => s.capturing)
@@ -230,12 +239,18 @@ export function AppWorkspaceShell(props: {
               data-workspace-shell-content=""
             >
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
-              {layout.stackedSidebarOpen ? (
+              {showWorkspaceTabRow ? (
+                <WorkspaceTabRow
+                  atWindowTop={layout.leftTitlebarChromeLayout.shouldMount}
+                  reserveCollapsedSidebarHeader={layout.leftTitlebarChromeLayout.isFloating}
+                  showRightSidebarToggle={layout.showRightSidebarControls}
+                />
+              ) : layout.stackedSidebarOpen ? (
                 <div className="titlebar">{titlebarMainStrip}</div>
               ) : null}
               <div className="relative flex flex-1 min-w-0 min-h-0 overflow-hidden">
                 {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
-                {showsFloatingRightSidebarToggle(layout) && (
+                {showsFloatingRightSidebarToggle(layout) && !showWorkspaceTabRow && (
                   <div
                     className="absolute top-0 z-10 flex h-(--app-header-height) items-center"
                     style={

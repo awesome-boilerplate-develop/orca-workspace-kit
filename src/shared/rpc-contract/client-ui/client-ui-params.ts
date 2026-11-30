@@ -21,6 +21,7 @@ import {
 import { isReleaseChannel } from '../../updater/release-channel'
 import type { ReleaseChannel } from '../../updater/release-channel'
 import { ClientUiWorkspaceFilterFields } from './client-ui-workspace-filter-fields-params'
+import { ClientUiWorkflowFields } from './client-ui-workflow-fields-params'
 import { TaskResumeState } from './task-resume-state-params'
 import { WorkspaceCleanup } from '../workspace-cleanup/workspace-cleanup-ui-params'
 import { omitUndefinedValues, tolerateUnknownValues } from './ui-update-value-tolerance-params'
@@ -196,7 +197,7 @@ export const UiUpdateFields = lazyZodSchema(() =>
       workspaceBoardColumnWidth: z.number().finite().optional(),
       sidebarBotsHeight: z.number().finite().nullable().optional(),
       sidebarProjectsFirst: z.boolean().optional(),
-      workflowMenuByWorkspace: z.record(z.string(), z.string()).optional(),
+      ...ClientUiWorkflowFields,
       syncTaskStatusFromWorkspaceBoard: z.boolean().optional(),
       _workspaceStatusesDefaultOrderMigrated: z.boolean().optional(),
       _workspaceStatusesReorderedDefaultRepaired: z.boolean().optional(),

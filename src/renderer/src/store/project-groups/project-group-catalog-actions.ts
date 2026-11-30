@@ -1,4 +1,5 @@
 import type { StateCreator } from 'zustand'
+import { noteLiveHostCatalogApplied } from '../host-catalog/live-host-catalog-signal'
 import {
   projectGroupHookTrustHost,
   projectGroupHookTrustKey
@@ -53,6 +54,7 @@ export function createProjectGroupCatalogActions(
         folderWorkspacePathStatuses: {}
       }
     })
+    noteLiveHostCatalogApplied('project-groups', catalog.hostId)
   }
 
   return {

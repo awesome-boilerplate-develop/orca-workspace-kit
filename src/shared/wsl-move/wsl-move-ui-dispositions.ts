@@ -79,6 +79,14 @@ export const UI_STATE_DISPOSITIONS = {
     38,
     'Workspace keys are repoIds, which the move keeps.'
   ),
+  workflowWorkspaceRepoIds: notApplicableDisposition(
+    38,
+    'Workspace tabs name repoIds, which the move keeps.'
+  ),
+  workflowWorkspaceMigratedHostIds: notApplicableDisposition(
+    38,
+    'Records hosts already migrated to tabs; a moved project keeps its tab by repoId.'
+  ),
   hiddenWslMovedProjectKeys: notApplicableDisposition(
     38,
     'Names already-moved projects by the ids a move keeps; pruned once a project is no longer moved.'

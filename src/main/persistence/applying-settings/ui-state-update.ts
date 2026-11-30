@@ -15,6 +15,7 @@ import { normalizeStatusBarUsageFormat } from '../../../shared/status-bar/status
 import { clampMarkdownTocPanelWidth } from '../../../shared/editor/markdown/markdown-toc-panel-width'
 import { normalizeSidebarBotsHeight } from '../../../shared/sidebar-bots-height'
 import { normalizeWorkflowMenuByWorkspace } from '../../../shared/workflow/workflow-menu-by-workspace'
+import { normalizeWorkflowIdList } from '../../../shared/workflow/workflow-id-list'
 import { clampCombinedDiffFileTreeWidth } from '../../../shared/source-control/diff/combined-diff-file-tree-width'
 import {
   normalizeExecutionHostScope,
@@ -156,6 +157,13 @@ export function updatePersistedUI(
       (sanitizedUpdates.sidebarProjectsFirst ?? operations.state.ui?.sidebarProjectsFirst) === true,
     workflowMenuByWorkspace: normalizeWorkflowMenuByWorkspace(
       sanitizedUpdates.workflowMenuByWorkspace ?? operations.state.ui?.workflowMenuByWorkspace
+    ),
+    workflowWorkspaceRepoIds: normalizeWorkflowIdList(
+      sanitizedUpdates.workflowWorkspaceRepoIds ?? operations.state.ui?.workflowWorkspaceRepoIds
+    ),
+    workflowWorkspaceMigratedHostIds: normalizeWorkflowIdList(
+      sanitizedUpdates.workflowWorkspaceMigratedHostIds ??
+        operations.state.ui?.workflowWorkspaceMigratedHostIds
     ),
     syncTaskStatusFromWorkspaceBoard:
       sanitizedUpdates.syncTaskStatusFromWorkspaceBoard !== undefined

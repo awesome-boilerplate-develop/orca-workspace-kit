@@ -39,7 +39,10 @@ export const PAIRING_LOCAL_UI_FIELDS = [
   'wslMovedSectionCollapsed',
   'hiddenWslMovedProjectKeys',
   // The workflow menu is this fork's per-client view; upstream hosts' strict ui.set rejects the key.
-  'workflowMenuByWorkspace'
+  'workflowMenuByWorkspace',
+  // Workspace tabs are this client's own view (spec T3); upstream hosts reject the key too.
+  'workflowWorkspaceRepoIds',
+  'workflowWorkspaceMigratedHostIds'
 ] as const satisfies readonly (keyof PersistedUIState)[]
 
 export type PairingLocalUiField = (typeof PAIRING_LOCAL_UI_FIELDS)[number]

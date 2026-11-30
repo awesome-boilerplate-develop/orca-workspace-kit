@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type { PreloadApi } from '../../../../../preload/api-types'
 import { legacyBaseRefSearchResult } from '../../../../../shared/worktree/base-refs/base-ref-search-result'
 import type { CloneTargetCheck } from '../../../../../shared/git/clone/clone-target-check'
@@ -49,6 +50,16 @@ export function createReposApi(): NonNullable<Partial<PreloadApi>['repos']> {
       })
       return withRuntimeRepoOwner(owned.result.repo, owned.hostId)
     },
+    // Why: relocation reads this machine's filesystem; a paired web client has none.
+    relocate: () => Promise.resolve({ error: 'not-local' as const }),
+    inspectFolder: () =>
+      Promise.resolve({
+        kind: 'unavailable' as const,
+        message: translate(
+          'workflow.workspaceTabs.inspectUnavailableWeb',
+          'Checking folders is not available in a paired web client.'
+        )
+      }),
     pickFolder: () => Promise.resolve(null),
     pickFolders: () => Promise.resolve([]),
     pickDirectory: () => Promise.resolve(null),

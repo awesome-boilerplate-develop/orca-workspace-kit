@@ -1,6 +1,10 @@
 import type { GroupHookCheckResult } from '../../../shared/project/groups/project-group-hooks'
 import type { RepoCreateFailure } from '../../../shared/repository/creation/repo-create-failure-copy'
 import type {
+  RepoRelocateResult,
+  WorkspaceFolderInspection
+} from '../../../shared/repository/repo-relocation'
+import type {
   CloneTargetArgs,
   CloneTargetCheck
 } from '../../../shared/git/clone/clone-target-check'
@@ -90,6 +94,10 @@ export type RepositoryApi = {
       browserProfileId?: string | null
     }
   }) => Promise<Repo>
+  /** Local projects only: re-point a moved project at its new folder, keeping its id and settings. */
+  relocate: (args: { repoId: string; path: string }) => Promise<RepoRelocateResult>
+  /** Local folders only: Git root, inside a Git repo, plain, or unavailable (never guessed), plus a registered match. */
+  inspectFolder: (args: { path: string }) => Promise<WorkspaceFolderInspection>
   pickFolder: () => Promise<string | null>
   pickFolders: () => Promise<string[]>
   pickDirectory: () => Promise<string | null>

@@ -54,6 +54,7 @@ export default function TabGroupPanel({
   suppressRightBorder = false,
   reserveClosedExplorerToggleSpace,
   reserveCollapsedSidebarHeaderSpace,
+  showsBotChrome = reserveClosedExplorerToggleSpace,
   isTabDragActive = false,
   hoveredTabInsertion = null
 }: {
@@ -71,6 +72,8 @@ export default function TabGroupPanel({
   suppressRightBorder?: boolean
   reserveClosedExplorerToggleSpace: boolean
   reserveCollapsedSidebarHeaderSpace: boolean
+  /** The top-right group shows a bot's page chrome, so splits show it once. */
+  showsBotChrome?: boolean
   isTabDragActive?: boolean
   hoveredTabInsertion?: HoveredTabInsertion | null
 }): React.JSX.Element {
@@ -79,8 +82,7 @@ export default function TabGroupPanel({
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
   const reserveRightTitlebarSpace = reserveClosedExplorerToggleSpace && !rightSidebarOpen
   const model = useTabGroupWorkspaceModel({ groupId, worktreeId })
-  // A bot's page chrome sits in the top-right strip, the one that spacing flag marks, so splits show it once.
-  const bot = useBotForWorkspace(reserveClosedExplorerToggleSpace ? worktreeId : null)
+  const bot = useBotForWorkspace(showsBotChrome ? worktreeId : null)
   const quickCommandsSlotRef = useRef<HTMLDivElement>(null)
   const {
     activeTab,

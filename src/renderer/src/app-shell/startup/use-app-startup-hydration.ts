@@ -45,6 +45,7 @@ import {
   refreshStartupWorktrees
 } from '../../startup/startup-worktree-refresh'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
+import { installWorkspaceTabsMigration } from '@/components/workflow/workspace-tabs/workspace-tabs-migration-runner'
 
 /** Hydrate settings/UI/catalog/session, reconnect and restore terminals before unlocking saves. Failure boots in degraded no-save mode to protect disk state. */
 export function useAppStartupHydration(onOnboardingLoaded: (state: OnboardingState) => void): void {
@@ -211,6 +212,8 @@ export function useAppStartupHydration(onOnboardingLoaded: (state: OnboardingSta
           })
           restoreStructuredLaunchSurfaces()
           recoverStrandedEditorDrafts()
+          // Needs the hydrated UI and local catalogs; registers group roots in the background.
+          installWorkspaceTabsMigration()
           // Discovery must not wait for terminal or SSH restoration.
           const startupWorktreeRefresh = refreshStartupWorktrees(actions, () => cancelled)
           await timeRendererStartupStep('prepare-terminal-startup-restoration', () =>

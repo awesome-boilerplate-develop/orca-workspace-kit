@@ -18,7 +18,7 @@ import {
 } from './repo-detection-command'
 
 type GitRepoProbeResult = 'repo' | 'not-repo' | 'indeterminate'
-type GitRepoProbe = {
+export type GitRepoProbe = {
   result: GitRepoProbeResult
   insideWorkTree?: boolean
   gitDir?: string
@@ -73,7 +73,10 @@ function isGitRepoFromProbe(path: string, { result, ownershipError }: GitRepoPro
 }
 
 /** Only a clean pair of negative Git answers is a definitive non-repo. */
-function* probeGitRepo(path: string, includeLocation = false): GitRepoCommands<GitRepoProbe> {
+export function* probeGitRepo(
+  path: string,
+  includeLocation = false
+): GitRepoCommands<GitRepoProbe> {
   try {
     const records = readGitPathOutput(
       yield* gitRepoOutput(
@@ -198,7 +201,7 @@ function* getGitRepoRootCommands(path: string): GitRepoCommands<string> {
   return rootPathFromMarker(path)
 }
 
-function readGitPathOutput(output: string): string {
+export function readGitPathOutput(output: string): string {
   return output.endsWith('\n') ? output.slice(0, -1) : output
 }
 
@@ -242,14 +245,15 @@ function mainRepoPathFromProbe(path: string, probe: GitRepoProbe): string | null
   if (!probe.insideWorkTree || !probe.gitDir || !probe.commonDir) {
     return null
   }
-  const absoluteCommonDir = canonicalizeGitDirPath(resolve(path, probe.commonDir))
-  if (
-    canonicalizeGitDirPath(resolve(path, probe.gitDir)) === absoluteCommonDir ||
-    basename(absoluteCommonDir) !== '.git'
-  ) {
-    return null
-  }
-  return dirname(absoluteCommonDir)
+  return mainCheckoutFromGitDirs(
+    canonicalizeGitDirPath(resolve(path, probe.gitDir)),
+    canonicalizeGitDirPath(resolve(path, probe.commonDir))
+  )
+}
+
+/** A linked worktree's git dir differs from the common `.git`; its main checkout is that dir's parent. */
+export function mainCheckoutFromGitDirs(gitDir: string, commonDir: string): string | null {
+  return gitDir === commonDir || basename(commonDir) !== '.git' ? null : dirname(commonDir)
 }
 
 export function normalizeGitRepoRootForInputPath(inputPath: string, rootPath: string): string {

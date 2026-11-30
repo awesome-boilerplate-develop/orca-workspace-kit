@@ -217,5 +217,30 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     conflictGroups: ['global', 'tabs', 'botItem'],
     searchKeywords: ['shortcut', 'bot', 'item', 'items', 'next', 'down'],
     defaultBindings: platformBindings(['Mod+Alt+ArrowDown'])
+  },
+  {
+    id: 'workspaceTabs.next',
+    title: 'Next workspace tab',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'global', 'workspace', 'tab', 'next', 'switch'],
+    // Why: arrows and brackets with Mod+Alt / Mod+Shift already move worktree history and work tabs.
+    defaultBindings: {
+      darwin: ['Mod+Ctrl+ArrowRight'],
+      linux: ['Ctrl+Shift+PageDown'],
+      win32: ['Ctrl+Shift+PageDown']
+    }
+  },
+  {
+    id: 'workspaceTabs.previous',
+    title: 'Previous workspace tab',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'global', 'workspace', 'tab', 'previous', 'switch'],
+    defaultBindings: {
+      darwin: ['Mod+Ctrl+ArrowLeft'],
+      linux: ['Ctrl+Shift+PageUp'],
+      win32: ['Ctrl+Shift+PageUp']
+    }
   }
 ]
