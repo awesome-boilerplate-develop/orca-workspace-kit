@@ -76,7 +76,7 @@ Mỗi bước đứng riêng được và kiểm riêng được, theo thứ t�
 
 ### Bước 6 · Spike, rồi chat trong Project Setup
 
-Thời điểm chạy spike (song song với bước 1–5 hay sau bước 5) còn chờ chốt.
+Spike đã chạy song song với bước 1–5 và đã chốt (spec mục 3.12): khung chat nằm trong màn Project Setup (cần tách chat gốc khỏi tab phiên agent), agent ghi nháp `.workspace/setup/*.json` và tự kiểm bằng `orca workspace-setup check`, Rules gửi câu trả lời gộp, agent khác chạy trong terminal.
 
 - Spike trả lời hai câu: nhúng phiên agent gốc vào work tab Project Setup hay mở tab agent riêng rồi quay về; agent trả setup plan và rule plan theo schema JSON bằng cách nào.
 - Sau spike, viết plan riêng cho bước này và duyệt trước khi code.

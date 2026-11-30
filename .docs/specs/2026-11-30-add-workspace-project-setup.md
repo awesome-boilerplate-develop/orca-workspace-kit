@@ -14,7 +14,7 @@ Spec nhỏ theo chức năng · Chờ review · Thay phần W02/W03 và cây `.p
 | D2  | Agent luôn mở với cwd là root của workspace. Repo con là thư mục con mà agent đi vào.                                                                                                                                                                                                                                                                                                                             | Claude Code chỉ tìm skill ngược lên tới repository root. Repo con có `.git` riêng nên chặn việc tìm lên root.                                                                                                                                                                                         |
 | D3  | Workflow không ghi gì vào repo con. Ngoại lệ: khối Orca một dòng trong `AGENTS.md` của workspace một repo (D9), và Publish sang team docs ở Phase 3 khi member bấm.                                                                                                                                                                                                                                               | Repo con chỉ có code.                                                                                                                                                                                                                                                                                 |
 | D4  | Tool dùng được cho nhiều dự án. Mọi thứ đều phát hiện tự động hoặc cấu hình được, không giả định theo A1H.                                                                                                                                                                                                                                                                                                        | A1H chỉ là workspace mẫu.                                                                                                                                                                                                                                                                             |
-| D5  | Add Workspace chỉ chọn folder, **không ghi gì xuống ổ đĩa**. Mọi thao tác ghi dồn về bước Apply của Project Setup.                                                                                                                                                                                                                                                                                                | Chọn nhầm folder không để lại file.                                                                                                                                                                                                                                                                   |
+| D5  | Add Workspace chỉ chọn folder, **không ghi gì xuống ổ đĩa**. Mọi thao tác ghi dồn về bước Apply của Project Setup. **Ngoại lệ duy nhất:** bản nháp của agent trong `.workspace/setup/` (mục 3.12), Orca xóa khi Cancel hoặc khi Apply xong.                                                                                                                                                                       | Chọn nhầm folder không để lại file.                                                                                                                                                                                                                                                                   |
 | D6  | Setup **bắt buộc dùng AI**. Agent lấy từ các agent đang bật trong Orca, không có bước "connect" riêng.                                                                                                                                                                                                                                                                                                            | Folder trống chỉ setup được bằng cách chat danh sách repo. Orca đã quản lý agent ở cấp app.                                                                                                                                                                                                           |
 | D7  | AI chỉ hiểu và đề xuất. **Orca thực thi** (clone, `git init`, ghi file, lưu kết nối board) sau khi member duyệt.                                                                                                                                                                                                                                                                                                  | Duyệt trước rồi mới ghi. Phần thực thi cố định và giống nhau với mọi agent.                                                                                                                                                                                                                           |
 | D8  | Phần của Orca tách thành hai folder ở root. **`.workspace/`** là setting của workspace: `instructions.md` (frontmatter là cấu hình, phần thân là chỉ dẫn cho agent) và `rules/`. **`.personal-docs/`** là tài liệu cá nhân: stories, analysis, plan, NOW.md, evidence. Tên hai folder cố định. Hai kiểu workspace dùng cùng cấu trúc.                                                                             | Rõ nghĩa: một bên là setting, một bên là tài liệu. Cố định tên để Orca và agent luôn tìm được cấu hình.                                                                                                                                                                                               |
@@ -70,7 +70,7 @@ Chung cho cả hai:
 - Quét folder trước và hiện kết quả, có **Rescan**.
 - Khung chat với agent đã chọn, chạy ở root. **Enter** gửi, **Shift+Enter** xuống dòng; **Send** là nút phụ để chỉ có một nút chính trên màn. Folder có repo thì chat là tùy chọn, folder trống thì phải chat mới có plan.
 - Agent trả về một **setup plan**: repo, URL, nhánh, thư mục, role, team docs. Bấm **Review plan →** để sang Repositories.
-- Khung chat làm ở bước triển khai 6, sau spike. Trước đó bước này chỉ có kết quả quét.
+- Khung chat làm ở bước triển khai 6 (cách agent chạy và trả kết quả: mục 3.12). Trước đó bước này chỉ có kết quả quét.
 
 ### 3.3 Repositories (chỉ workspace nhiều repo)
 
@@ -104,12 +104,12 @@ Chung cho cả hai:
 4. Hiện số liệu, danh sách **Rules from chat**, và bảng quyết định đổi được ở từng dòng.
 5. Liệt kê các file luật đang có và agent nào đọc file nào.
 
-Hỏi đáp và chat làm ở bước triển khai 6. Trước đó bước này chỉ có bảng quyết định.
+Hỏi đáp và chat làm ở bước triển khai 6 (mục 3.12). Câu trả lời các câu hỏi được gộp lại, bấm **Send answers** để gửi một tin nhắn. Trước đó bước này chỉ có bảng quyết định.
 
 ### 3.6 Docs
 
 - **Personal docs:** luôn bật, cố định ở `.personal-docs/`.
-- **Team docs:** nút gạt `Skip | Use team docs`, mặc định Skip. Có ba nguồn: workspace repo (repo, nhánh, thư mục), clone from URL, local folder. Khác nhánh thì cảnh báo, không tự checkout. Folder ngoài root thì cảnh báo agent cần được cấp quyền đọc thêm.
+- **Team docs:** nút gạt `Skip | Use team docs`, mặc định Skip. Có ba nguồn: workspace repo (repo, nhánh, thư mục), clone from URL, local folder. Khác nhánh thì cảnh báo, không tự checkout. Folder ngoài root được phép: lưu đường dẫn tuyệt đối ở trường riêng `docs.team.externalFolder` (mọi đường dẫn khác vẫn phải nằm trong root), kèm cảnh báo agent cần được cấp quyền đọc thêm.
 
 ### 3.7 Work Source (tùy chọn)
 
@@ -124,7 +124,7 @@ Hỏi đáp và chat làm ở bước triển khai 6. Trước đó bước này
 
 - Xem trước **khối Orca** ở đầu `AGENTS.md` và **phần thân `.workspace/instructions.md`** sau khi Apply, gồm số rule và doc link từ các bước trước.
 - Workspace một repo: cảnh báo _"AGENTS.md is tracked by this repository; the Orca block shows in git status"_. Repo chưa có `AGENTS.md` thì tạo file mới, file này cũng sẽ hiện trong git status.
-- Kiểm Claude Code: mặc định chỉ cần `AGENTS.md`, Orca không đụng tới `CLAUDE.md`. Ngoại lệ duy nhất: có `CLAUDE.md` hoặc `CLAUDE.local.md` ở root hay thư mục cha mà **không file nào** import `@AGENTS.md` (Claude khi đó đọc các file đó thay cho `AGENTS.md`). Chỉ trường hợp này mới đề xuất thêm `@AGENTS.md` vào khối Orca của `CLAUDE.md`, member duyệt ở Review. Đã import rồi (như A1H) thì chỉ hiện dòng xác nhận. Kiểm phiên bản bằng `claude --version` và cảnh báo khi cũ hơn v2.1.277.
+- Kiểm Claude Code: mặc định chỉ cần `AGENTS.md`, Orca không đụng tới `CLAUDE.md`. Ngoại lệ duy nhất: có `CLAUDE.md` hoặc `CLAUDE.local.md` ở root hay thư mục cha mà **không file nào** import `@AGENTS.md` (Claude khi đó đọc các file đó thay cho `AGENTS.md`). Chỉ trường hợp này mới đề xuất thêm `@AGENTS.md` vào khối Orca của file ở root (`CLAUDE.md`, hoặc `CLAUDE.local.md` nếu chỉ có file đó), member duyệt ở Review. Import chỉ được tính khi trỏ tới đúng `AGENTS.md` của workspace: `@AGENTS.md` trong file ở thư mục cha trỏ tới `AGENTS.md` của thư mục cha nên không tính. Chỉ có file ở thư mục cha thì chỉ cảnh báo, không ghi (Orca không ghi ra ngoài root và không tạo `CLAUDE.md`). Đã import rồi (như A1H) thì chỉ hiện dòng xác nhận. Kiểm phiên bản bằng `claude --version` và cảnh báo khi cũ hơn v2.1.277.
 
 ### 3.9 Review & Apply
 
@@ -159,6 +159,17 @@ Dựng bằng primitive shadcn của Orca để có sẵn focus, phím và vai t
 - Việc cần AI hay cần verify mở đúng bước của wizard: **Organize with …** mở Rules, **Change board** hay **Connect board** mở Work Source.
 - Wizard thu lại thành nút **Run guided setup again** ở đầu trang. Khi chạy lại, nút Finish later đổi thành **Close**.
 
+### 3.12 Agent trong Project Setup (kết quả spike bước 6)
+
+Chi tiết và bằng chứng: [spike](2026-11-30-spike-setup-agent.md).
+
+- **Khung chat nằm ngay trong màn Project Setup** (bước Start và Rules), không mở tab agent riêng. Việc này cần tách phần chat gốc của Orca khỏi tab phiên agent để gắn được vào work tab Project Setup; plan bước 6 tính phần tái cấu trúc này.
+- **Agent trả kết quả bằng file nháp**: `.workspace/setup/setup-plan.json` và `.workspace/setup/rule-plan.json` theo schema của Orca. Agent tự kiểm bằng lệnh offline `orca workspace-setup check` trước khi báo xong; Orca đọc, kiểm lại và hiện lên màn. Không dùng RPC từ agent vào Orca (sandbox của Codex chặn).
+- Thư mục `.workspace/setup/` là ngoại lệ của D5: Orca xóa khi Cancel hoặc khi Apply xong. Workspace một repo sẽ thấy `.workspace/` trong `git status` cho tới lúc đó.
+- Câu hỏi của bước Rules nằm trong `rule-plan.json` dưới dạng lựa chọn bấm được; câu trả lời gộp và gửi lại bằng **Send answers**.
+- Claude Code và Codex chạy trong chat gốc. Agent khác (Gemini CLI, OpenCode…) vẫn dùng được, chạy trong tab terminal theo cùng cách ghi file nháp, có nhãn _untested_ khi chưa kiểm chứng.
+- Chưa kiểm trên remote SSH host và Windows: làm trong bước 6.
+
 ## 4. Định dạng file
 
 ```text
@@ -190,7 +201,7 @@ schemaVersion: 1
 kind: multi-repo # hoặc single-repo
 docs:
   team: # null khi skip
-    repo: Mcare21.AgenticAI.V2 # hoặc folder: <path>; Clone from URL có thêm url:
+    repo: Mcare21.AgenticAI.V2 # hoặc folder: <path trong root>, hoặc externalFolder: <đường dẫn tuyệt đối ngoài root>; Clone from URL có thêm url:
     branch: custom/team-8
     path: team-8
 workSource: # null khi skip; không chứa credential
@@ -213,6 +224,7 @@ repos:
 # A1H workspace
 
 Personal docs: [.personal-docs/](../.personal-docs/) — stories, analysis, plans, NOW.md, evidence
+Team docs: [Mcare21.AgenticAI.V2/team-8](../Mcare21.AgenticAI.V2/team-8) — branch custom/team-8
 
 ## Repositories
 
@@ -226,7 +238,6 @@ Personal docs: [.personal-docs/](../.personal-docs/) — stories, analysis, plan
 ## Docs — open when the situation matches
 
 - [.business-docs/INDEX.md](../.business-docs/INDEX.md) — Ticket specs by sprint …
-- [Mcare21.AgenticAI.V2/team-8](../Mcare21.AgenticAI.V2/team-8) — Team docs (branch custom/team-8) …
 
 <!-- orca-workspace:end -->
 
@@ -235,6 +246,11 @@ Personal docs: [.personal-docs/](../.personal-docs/) — stories, analysis, plan
 
 - Frontmatter là nguồn dữ liệu. Phần thân trong khối đánh dấu do Orca sinh lại mỗi khi lưu Project Setup. Phần ngoài khối là của member.
 - Đường dẫn lưu tương đối, dùng dấu `/`. Main hoặc runtime mới resolve ra đường dẫn thật.
+- Dòng **Team docs** do Orca sinh từ `docs.team`, nằm ngay dưới dòng Personal docs (không nằm trong danh sách Docs). Team docs ngoài root ghi `Team docs: \`/đường/dẫn\` — outside the workspace`.
+- Mọi dòng trong mục Docs được giữ nguyên khi sinh lại (link URL, link do member viết tay, tiêu đề con `###`); chỉ dòng Team docs được dựng lại.
+- Workspace một repo khai đúng một repo `path: .` (root).
+- Quy tắc đường dẫn trong root: không có `\`, ký tự điều khiển, `:`; không có đoạn rỗng, `.`, `..`; không đoạn nào kết thúc bằng `.` hoặc dấu cách. `docs.team.externalFolder` phải là đường dẫn tuyệt đối.
+- URL: `workSource.url` chỉ http(s), không có user/password. `docs.team.url` (clone) nhận https, `ssh://` và dạng `git@host:path`, cho phép tên user (như Azure DevOps) nhưng không cho password.
 
 ### File rule (`.workspace/rules/*.md`)
 
@@ -248,7 +264,22 @@ when: When writing or reviewing code: English comments and names, Material class
 
 ### Khối Orca trong `.gitignore` (workspace nhiều repo)
 
-Gồm các repo con và bộ mẫu chung cho file bí mật và file cá nhân: `.env`, `.env.*`, `!.env.example`, `*.local.*`, `.claude/settings.local.json`. Không đụng tới phần còn lại của file.
+Gồm các repo con và bộ mẫu chung cho file bí mật và file cá nhân: `.env`, `.env.*`, `!.env.example`, `*.local.*`, `.claude/settings.local.json`. Không đụng tới phần còn lại của file. Marker: `# orca-workspace:begin — managed by Orca` / `# orca-workspace:end`, đặt ở cuối file.
+
+### Khối Orca trong `.git/info/exclude` (workspace một repo)
+
+`/.workspace/` và `/.personal-docs/`, neo theo root để không ẩn thư mục cùng tên trong package con.
+
+### Kiểm Claude (mục 3.8) khi Apply
+
+Ghi `AGENTS.md` trước, rồi mới chạy kiểm Claude trên nội dung mới. File Claude là symlink tới `AGENTS.md` (so đường dẫn thật) hoặc đã mang khối Orca của `AGENTS.md` thì coi như đã đủ, không ghi vào.
+
+### Giới hạn đã biết của thư viện định dạng
+
+- Ví dụ code thụt lề bốn dấu cách có marker hoặc `@AGENTS.md` không được coi là code (chỉ nhận khối ``` và ~~~).
+- `when` viết nhiều dòng kiểu folded bị gộp thành một dòng khi đọc và ghi.
+- Không nhận `@AGENTS.md` khi import gián tiếp hoặc dính dấu câu, và chưa xét `.claude/CLAUDE.md`; hệ quả chỉ là đề xuất thừa.
+- Đổi cấu hình thì toàn bộ frontmatter được định dạng lại khoảng cách; comment, key lạ, anchor và thứ tự vẫn giữ.
 
 ## 5. Điểm kỹ thuật còn mở
 
