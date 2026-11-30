@@ -82,6 +82,7 @@ Work Source (F7) làm ở Phase 5. Nút + của work tabs (1.10) và phần còn
 
 ## 4. Cách kiểm chung
 
+- Giao diện theo [STYLEGUIDE](../../docs/STYLEGUIDE.md), token trong `src/renderer/src/assets/main.css` và primitive shadcn, đúng cả theme sáng lẫn tối. Prototype chỉ là bản xem tạm cho luồng và bố cục, không lấy màu hay kích thước từ đó.
 - Mỗi lát: `pnpm check:changed` một lần khi sửa xong. Không chạy thêm `pnpm tc`, `pnpm lint` hay cả bộ test.
 - UI: một spec e2e tạm chỉ chạy trên máy, chụp ảnh qua CDP với kích thước cửa sổ cố định, không commit. Chỉ commit test cho lát 4. Hành trình chính (thêm workspace, setup, chuyển tab) đưa vào golden journey khi Phase 1 xong.
 - Đa nền tảng: đường dẫn đi qua helper trong `shared/file-access`. Phím tắt đi qua hệ thống phím tắt của Orca.
