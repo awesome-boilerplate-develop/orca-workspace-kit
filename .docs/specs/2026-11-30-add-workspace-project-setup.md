@@ -63,7 +63,7 @@ Chung cho cả hai:
 - Quét folder trước và hiện kết quả.
 - Khung chat với agent đã chọn, chạy ở root. Folder có repo thì chat là tùy chọn, folder trống thì phải chat mới có plan.
 - Agent trả về một **setup plan**: repo, URL, nhánh, thư mục, role, team docs. Bấm **Review plan →** để sang bước Repositories.
-- Khung chat làm ở lát 6, sau spike. Trước đó bước này chỉ có kết quả quét.
+- Khung chat làm ở bước triển khai 6, sau spike. Trước đó bước này chỉ có kết quả quét.
 
 ### 3.3 Repositories (chỉ workspace nhiều repo)
 
@@ -99,7 +99,7 @@ Orca không bao giờ commit hay push.
 4. Hiện số liệu, danh sách **Rules from chat**, và bảng quyết định đổi được ở từng dòng.
 5. Liệt kê các file luật đang có và agent nào đọc file nào.
 
-Hỏi đáp và chat làm ở lát 6. Trước đó bước này chỉ có bảng quyết định.
+Hỏi đáp và chat làm ở bước triển khai 6. Trước đó bước này chỉ có bảng quyết định.
 
 ### 3.6 Docs
 
@@ -222,7 +222,7 @@ Gồm các repo con và bộ mẫu chung cho file bí mật và file cá nhân: 
 
 ## 5. Điểm kỹ thuật còn mở
 
-Điểm tích hợp với Orca (thêm repo, quét repo con, ghi file, git, agent, credential) nằm ở mục 2 của [Phase 1 · Plan triển khai](../plans/2026-11-30-phase1-implementation.md). Còn hai câu sẽ trả lời bằng spike của lát 6: khung chat trong wizard dùng phiên agent gốc như thế nào, và agent trả setup plan về cho Orca ra sao.
+Điểm tích hợp với Orca (thêm repo, quét repo con, ghi file, git, agent, credential) nằm ở mục 2 của [Phase 1 · Plan triển khai](../plans/2026-11-30-phase1-implementation.md). Còn hai câu sẽ trả lời bằng spike của bước triển khai 6: khung chat trong wizard dùng phiên agent gốc như thế nào, và agent trả setup plan về cho Orca ra sao.
 
 ## 6. Nghiệm thu
 

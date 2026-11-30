@@ -273,7 +273,7 @@ Tài liệu cá nhân của workflow nằm ở **`.personal-docs/`** dưới roo
 
 ### Phase 1 · Workspace và app shell
 
-Đã chốt thành spec theo chức năng (xem mục 2) và [plan triển khai Phase 1](../plans/2026-11-30-phase1-implementation.md) gồm 6 lát. Còn chờ review: **1.10** (dấu **+** của work tabs: menu Claude Code / Codex / Terminal, cwd, Open in Another Folder…) và phần hiển thị repo con trong panel phải của **1.11**. Bổ sung điều phối dựa trên Orca Orchestration chỉ khi việc mở task thủ công đã chạy đúng.
+Đã chốt thành spec theo chức năng (xem mục 2) và [plan triển khai Phase 1](../plans/2026-11-30-phase1-implementation.md) gồm 6 bước triển khai. Còn chờ review: **1.10** (dấu **+** của work tabs: menu Claude Code / Codex / Terminal, cwd, Open in Another Folder…) và phần hiển thị repo con trong panel phải của **1.11**. Bổ sung điều phối dựa trên Orca Orchestration chỉ khi việc mở task thủ công đã chạy đúng.
 
 ## 7. Phần Orca dùng lại
 

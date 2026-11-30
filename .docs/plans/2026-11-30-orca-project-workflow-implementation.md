@@ -32,7 +32,7 @@ Phase 0–5 đi theo thứ tự làm việc. Phụ thuộc trong bảng là đi�
 
 ## Phase 0 · Baseline Orca
 
-**Đã xong** · App chạy headless với profile riêng qua fixture e2e, chụp UI qua CDP. Lệnh chạy, bố cục thật và các điểm tích hợp đã kiểm nằm ở mục 0 và 2 của [Phase 1 · Plan triển khai](2026-11-30-phase1-implementation.md). Phần còn mở của 0.3 (nhúng phiên agent vào wizard, cách agent trả plan về cho Orca) chuyển thành spike của lát 6.
+**Đã xong** · App chạy headless với profile riêng qua fixture e2e, chụp UI qua CDP. Lệnh chạy, bố cục thật và các điểm tích hợp đã kiểm nằm ở mục 0 và 2 của [Phase 1 · Plan triển khai](2026-11-30-phase1-implementation.md). Phần còn mở của 0.3 (nhúng phiên agent vào wizard, cách agent trả plan về cho Orca) chuyển thành spike của bước 6.
 
 ## Phase 1 · Workspace và app shell
 
@@ -46,7 +46,7 @@ Phase 0–5 đi theo thứ tự làm việc. Phụ thuộc trong bảng là đi�
 | 1.10               | Chờ review                                                                                         |                                                                                      |
 | 1.11               | Đã chốt: repo con đăng ký như project bình thường (D14). Phần hiển thị trong panel phải chờ review | [Add Workspace + Project Setup](../specs/2026-11-30-add-workspace-project-setup.md)  |
 
-**Plan triển khai** · [Phase 1 · Plan triển khai](2026-11-30-phase1-implementation.md), chia thành 6 lát. Các mục còn chờ review:
+**Plan triển khai** · [Phase 1 · Plan triển khai](2026-11-30-phase1-implementation.md), chia thành 6 bước triển khai. Các mục còn chờ review:
 
 | Mã   | Chức năng và phụ thuộc                         | Kiểm chứng khi triển khai                                                                                                                                | Trọng tâm brainstorm                             |
 | ---- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |

@@ -20,14 +20,14 @@ Cập nhật: 2026-11-30 · Quy trình trao đổi theo [notes.md](notes.md).
 ## Đã xong
 
 - **Phase 0 · Baseline:** app chạy headless với profile riêng qua fixture e2e, chụp UI qua CDP. Các điểm tích hợp đã kiểm nằm trong [Phase 1 · Plan triển khai](plans/2026-11-30-phase1-implementation.md) mục 0 và 2.
-- **Plan triển khai Phase 1:** 6 lát. [Phase 1 · Plan triển khai](plans/2026-11-30-phase1-implementation.md).
+- **Plan triển khai Phase 1:** 6 bước triển khai. [Phase 1 · Plan triển khai](plans/2026-11-30-phase1-implementation.md).
 
 ## Bước tiếp theo
 
-1. **Triển khai Phase 1, lát 1–5:** thanh trái mới → tab workspace và chuyển project cũ → work tab workflow và Overview → thư viện định dạng file → Add Workspace và wizard (các bước không cần AI).
-2. **Spike lát 6:** nhúng phiên agent gốc vào wizard, cách agent trả setup plan và rule plan về cho Orca. Xong spike thì viết plan lát 6 để duyệt.
+1. **Triển khai Phase 1, bước 1–5:** thanh trái mới → tab workspace và chuyển project cũ → work tab workflow và Overview → thư viện định dạng file → Add Workspace và wizard (các bước không cần AI).
+2. **Spike bước 6:** nhúng phiên agent gốc vào wizard, cách agent trả setup plan và rule plan về cho Orca. Xong spike thì viết plan bước 6 để duyệt.
 
-**Còn chờ chốt:** chạy spike song song với lát 1–5, hay sau lát 5.
+**Còn chờ chốt:** chạy spike song song với bước 1–5, hay sau bước 5.
 
 ## Cần brainstorm tiếp
 

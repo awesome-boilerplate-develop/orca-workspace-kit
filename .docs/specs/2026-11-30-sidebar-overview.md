@@ -18,7 +18,7 @@ Spec nhỏ theo chức năng · Chờ review · Chi tiết hóa W01 (thanh trái
 
 | #   | Quyết định                                                                                                                                                                                                                  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1  | Fork **chỉ có chế độ workflow**: không có công tắc, không giữ giao diện cũ. Các e2e của Orca đụng tới danh sách Projects hay các hàng sidebar cũ được sửa hoặc xóa cùng lát thay đổi, để CI không đỏ.                       |
+| S1  | Fork **chỉ có chế độ workflow**: không có công tắc, không giữ giao diện cũ. Các e2e của Orca đụng tới danh sách Projects hay các hàng sidebar cũ được sửa hoặc xóa cùng bước triển khai thay đổi, để CI không đỏ.           |
 | S2  | Thanh trái **chỉ còn Search, Bots, menu workflow và Settings/Help ở chân**. Mọi mục gốc khác bị bỏ, kể cả section Projects và hàng Tasks. Repo con và worktree vẫn xem được ở Explorer, Source Control, Sessions và Search. |
 | S3  | **Search giữ nguyên như Orca**, tìm trên mọi workspace.                                                                                                                                                                     |
 | S4  | Menu workflow nằm ở **chỗ của section Projects**, để dùng lại phần chia khung và đổi chỗ với Bots.                                                                                                                          |
