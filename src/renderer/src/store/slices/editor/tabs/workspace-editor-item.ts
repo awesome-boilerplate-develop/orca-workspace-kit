@@ -29,18 +29,27 @@ export function openWorkspaceEditorItem(
   const crossWorkspace =
     contentType === 'git-graph' &&
     state.openFiles.some((file) => file.id === fileId && file.worktreeId !== worktreeId)
-  const graphTab =
+  // The graph and the workflow screen are single-instance views: focus the one already open.
+  // A workflow view's id names its host, so a same-id worktree on another host keeps its own tab.
+  const tabs = state.unifiedTabsByWorktree?.[worktreeId]
+  const singleTab =
     contentType === 'git-graph'
-      ? state.unifiedTabsByWorktree?.[worktreeId]?.find(
+      ? tabs?.find(
           (tab) => tab.contentType === 'git-graph' && (!crossWorkspace || tab.entityId === fileId)
         )
-      : undefined
-  if (graphTab) {
-    state.activateTab?.(graphTab.id, { worktreeId })
-    return graphTab.id
+      : contentType === 'workflow'
+        ? tabs?.find((tab) => tab.contentType === 'workflow' && tab.entityId === fileId)
+        : undefined
+  if (singleTab) {
+    state.activateTab?.(singleTab.id, { worktreeId })
+    return singleTab.id
   }
   const fixedTabId =
-    contentType === 'git-graph' && !crossWorkspace ? `${worktreeId}::git-graph` : undefined
+    contentType === 'workflow'
+      ? fileId
+      : contentType === 'git-graph' && !crossWorkspace
+        ? `${worktreeId}::git-graph`
+        : undefined
   const resolvedGroupId = resolveEditorOpenTargetGroupId(state, worktreeId, targetGroupId)
   if (resolvedGroupId) {
     const existing = state.findTabForEntityInGroup?.(

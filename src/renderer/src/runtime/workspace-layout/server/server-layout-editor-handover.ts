@@ -8,6 +8,8 @@ import type { LayoutApplyReply } from '../../../../../shared/workspace-layout/wo
 import { sendToServerMain, type WindowLayoutCommand } from '../commands/layout-apply-send'
 import { serverEditorOpen } from './server-layout-apply'
 import { closeWebRuntimeSessionTab } from '../../web-session-tabs-sync/actions/web-runtime-session-tab-lifecycle'
+import { readCachedRuntimeEnvironmentCapability } from '@/runtime/rpc/compatibility/runtime-compatibility-cache'
+import { WORKFLOW_TAB_CAPABILITY } from '../../../../../shared/workflow/workflow-tab-capability'
 
 type EditorOpen = Extract<WindowLayoutCommand, { type: 'openEditorTab' }>
 
@@ -26,7 +28,8 @@ export type ServerEditorHandover = {
 function desktopOnlyEditorOpens(
   state: AppState,
   key: string,
-  layout: PublishedWorkspaceLayout | undefined
+  layout: PublishedWorkspaceLayout | undefined,
+  environmentId: string
 ): EditorOpen[] {
   const listed = new Set(layout?.tabs.map((tab) => tab.id))
   const tabs = new Map((state.unifiedTabsByWorktree[key] ?? []).map((tab) => [tab.id, tab]))
@@ -34,6 +37,13 @@ function desktopOnlyEditorOpens(
   return [...order].flatMap((tabId) => {
     const tab = tabs.get(tabId)
     if (!tab || listed.has(tab.id) || !isEditorTabContentType(tab.contentType)) {
+      return []
+    }
+    // A server that has not declared workflow tabs would refuse the open and stop gating; the tab stays out.
+    if (
+      tab.contentType === 'workflow' &&
+      readCachedRuntimeEnvironmentCapability(environmentId, WORKFLOW_TAB_CAPABILITY) !== true
+    ) {
       return []
     }
     const file = state.openFiles.find((open) => open.id === tab.entityId && open.worktreeId === key)
@@ -144,9 +154,12 @@ export function createServerEditorHandover(options: {
       // Recomputed on each ask: a tab opened meanwhile goes too, and a tab closed meanwhile does not.
       const state = options.getState()
       const tabs = handedOver.get(key)
-      const opens = desktopOnlyEditorOpens(state, key, options.serverLayout(key)).filter(
-        (open) => !tabs?.has(open.tabId)
-      )
+      const opens = desktopOnlyEditorOpens(
+        state,
+        key,
+        options.serverLayout(key),
+        options.environmentId
+      ).filter((open) => !tabs?.has(open.tabId))
       // Handed over, then closed here before the gate: the server's frames would draw it back.
       const closedSince = [...(tabs ?? [])].flatMap(([tabId, fileId]) =>
         showsDesktopTab(state, key, { tabId, fileId }) ? [] : [tabId]

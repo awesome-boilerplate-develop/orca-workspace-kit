@@ -1,9 +1,12 @@
-import type { TabGroupLayoutNode } from '../tab-groups/tab-types'
+import type { TabContentType, TabGroupLayoutNode } from '../tab-groups/tab-types'
 import type { LayoutTab, WorkspaceLayout } from '../workspace-layout-model'
 
 export type LayoutClientVisibility = (tab: Pick<LayoutTab, 'kind'>) => boolean
 
-export const withoutGitGraph: LayoutClientVisibility = (tab) => tab.kind !== 'git-graph'
+/** Hides the tab kinds a client cannot draw. */
+export function withoutTabKinds(kinds: ReadonlySet<TabContentType>): LayoutClientVisibility {
+  return (tab) => !kinds.has(tab.kind)
+}
 
 export function visibleLayoutGroups(workspace: WorkspaceLayout, visible: LayoutClientVisibility) {
   const ids = new Set(workspace.tabs.filter(visible).map((tab) => tab.id))

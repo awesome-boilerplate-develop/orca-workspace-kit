@@ -34,6 +34,7 @@ import {
 } from './session-tabs-runtime-capabilities'
 import { SKILL_RUNTIME_CAPABILITIES } from '../../skills/capabilities/skill-install-capability'
 import { SOURCE_CONTROL_RUNTIME_CAPABILITIES } from '../../source-control/runtime/source-control-runtime-capabilities'
+import { WORKFLOW_TAB_CAPABILITY } from '../../workflow/workflow-tab-capability'
 import { TASK_SOURCE_RUNTIME_CAPABILITIES } from '../../work-items/task-source-runtime-capabilities'
 import { TERMINAL_RUNTIME_CAPABILITIES } from '../../terminal/runtime-policy/terminal-runtime-capabilities'
 import { WORKSPACE_PORTS_RUNTIME_CAPABILITIES } from './workspace-ports-runtime-capabilities'
@@ -99,6 +100,7 @@ export const RUNTIME_CAPABILITIES = /* @__PURE__ */ (() =>
     ...FILES_RUNTIME_CAPABILITIES,
     ...BROWSER_RUNTIME_CAPABILITIES,
     ...SOURCE_CONTROL_RUNTIME_CAPABILITIES,
+    WORKFLOW_TAB_CAPABILITY,
     ...TASK_SOURCE_RUNTIME_CAPABILITIES,
     ...AI_VAULT_RUNTIME_CAPABILITIES,
     ...BOT_RUNTIME_CAPABILITIES

@@ -46,6 +46,14 @@ export function getEditorHeaderCopyState(
       pathTitle: t('gitGraph.title', 'Git Graph')
     }
   }
+  if (file.mode === 'workflow') {
+    return {
+      copyText: null,
+      copyToastLabel: '',
+      pathLabel: file.relativePath,
+      pathTitle: file.relativePath
+    }
+  }
   if (file.mode === 'check-details') {
     const label =
       file.checkRunDetails?.check.name ??

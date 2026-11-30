@@ -1,6 +1,7 @@
 import type { RetainedUpdateTarget } from './retained-update-target'
 import type { StatusBarUsageFormat } from '../../../../../shared/status-bar/status-bar-usage-format'
 import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
+import type { WorkspaceSetupProgress } from '../../../../../shared/workflow/workspace-setup-state'
 import type { BrowserDevToolsDockLayout } from '../../../../../shared/browser/devtools/browser-devtools-dock'
 import type {
   ActivityGroupBy,
@@ -136,6 +137,9 @@ export type UISlicePreferences = {
   /** Workflow menu item chosen in each workspace, by workspace key; resolve through the menu catalog before use. */
   workflowMenuByWorkspace: Readonly<Record<string, string>>
   setWorkflowMenuSelection: (workspaceKey: string, itemId: string) => void
+  /** Transient: unfinished guided setup per workspace key, published by Project Setup. Not persisted here. */
+  workspaceSetupProgressByWorkspace: Readonly<Record<string, WorkspaceSetupProgress>>
+  setWorkspaceSetupProgress: (workspaceKey: string, progress: WorkspaceSetupProgress | null) => void
   syncTaskStatusFromWorkspaceBoard: boolean
   setSyncTaskStatusFromWorkspaceBoard: (enabled: boolean) => void
   /** Transient: the in-window Agent Dashboard companion drawer is open. Not persisted. */

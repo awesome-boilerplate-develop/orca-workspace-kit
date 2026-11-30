@@ -26,6 +26,8 @@ import {
   type WorkflowMenuItemId
 } from './workflow-menu-catalog'
 import { selectActiveWorkflowWorkspaceKey } from './active-workflow-workspace'
+import { workflowMenuGroupLabels, workflowMenuItemLabels } from './workflow-menu-labels'
+import { selectWorkflowItem } from '../tab/workflow-tab-open'
 
 const ITEM_ICONS: Record<WorkflowMenuItemId, LucideIcon> = {
   overview: LayoutDashboard,
@@ -43,22 +45,7 @@ function useWorkflowMenuLabels(): {
   groups: Record<WorkflowMenuGroupId, string>
 } {
   const t = useTranslate()
-  return {
-    items: {
-      overview: t('workflow.menu.overview', 'Overview'),
-      board: t('workflow.menu.board', 'Board'),
-      'story-plan': t('workflow.menu.storyPlan', 'Story Plan'),
-      'local-board': t('workflow.menu.localBoard', 'Local Board'),
-      sessions: t('workflow.menu.sessions', 'Sessions'),
-      handoff: t('workflow.menu.handoff', 'Handoff'),
-      'project-docs': t('workflow.menu.projectDocs', 'Project Docs'),
-      'project-setup': t('workflow.menu.projectSetup', 'Project Setup')
-    },
-    groups: {
-      intake: t('workflow.menu.groupIntake', 'Intake'),
-      execution: t('workflow.menu.groupExecution', 'Execution')
-    }
-  }
+  return { items: workflowMenuItemLabels(t), groups: workflowMenuGroupLabels(t) }
 }
 
 /** Keyboard path for the header drag: swaps the menu and Bots, the same sidebarProjectsFirst flip. */
@@ -118,7 +105,6 @@ export const WorkflowMenu = React.memo(function WorkflowMenu({
   const storedItemId = useAppStore((s) =>
     workspaceKey ? s.workflowMenuByWorkspace[workspaceKey] : undefined
   )
-  const setSelection = useAppStore((s) => s.setWorkflowMenuSelection)
   const currentId = workspaceKey ? resolveWorkflowMenuItemId(storedItemId) : null
   const sections = React.useMemo(() => shippedWorkflowMenuSections(), [])
   const groupLabelId = React.useId()
@@ -169,7 +155,7 @@ export const WorkflowMenu = React.memo(function WorkflowMenu({
                     aria-current={current ? 'page' : undefined}
                     onClick={() => {
                       if (workspaceKey) {
-                        setSelection(workspaceKey, item.id)
+                        void selectWorkflowItem(workspaceKey, item.id)
                       }
                     }}
                     className={cn(

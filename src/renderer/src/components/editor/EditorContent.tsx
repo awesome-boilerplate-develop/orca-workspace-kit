@@ -1,4 +1,5 @@
 import { GitGraphTab } from './git-graph/git-graph-tab'
+import { WorkflowTabContent } from '../workflow/tab/WorkflowTabContent'
 import { useAppStore } from '@/store'
 import type { ActivePluginCustomEditor } from '@/store/plugins/file-editors/plugin-custom-editors'
 import type { MarkdownViewMode, OpenFile } from '@/store/slices/editor/types/open-file'
@@ -137,6 +138,10 @@ export function EditorContent({
       activeFile.diffSource === 'combined-uncommitted' ||
       activeFile.diffSource === 'combined-branch' ||
       activeFile.diffSource === 'combined-commit')
+
+  if (activeFile.mode === 'workflow') {
+    return <WorkflowTabContent fileId={activeFile.id} worktreeId={activeFile.worktreeId} />
+  }
 
   if (activeFile.mode === 'git-graph') {
     return (

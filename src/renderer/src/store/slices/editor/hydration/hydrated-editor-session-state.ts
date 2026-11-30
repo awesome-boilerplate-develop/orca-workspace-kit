@@ -7,6 +7,7 @@ import {
   type StrandedEditorDrafts
 } from '@/lib/workspace/persistence/stranded-editor-drafts'
 import type { OpenFile } from '../types/open-file'
+import { hydratedWorkflowFiles } from './workflow-tab-hydration'
 import { reconcileEditorBufferMembership } from '../buffers/editor-buffer-record'
 import { buildEditorBufferViewIndex } from '../buffers/editor-buffer-views'
 import { buildOwnedEditorFileId } from '../file-ids/editor-file-ids'
@@ -126,6 +127,7 @@ export function buildHydratedEditorSessionState(
       })
     }
   }
+  openFiles.push(...hydratedWorkflowFiles(session, validWorktreeIds, usedOpenFileIds))
 
   const { activeFileId: nextActiveFileId, activeFileIdByWorktree: filteredActiveFileIdByWorktree } =
     resolveHydratedEditorFileSelection({

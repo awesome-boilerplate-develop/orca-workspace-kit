@@ -1,4 +1,5 @@
 import { retireRemovedWorktreeCommitDrafts } from '@/lib/source-control/drafts/source-control-commit-draft-session'
+import { omitWorkflowStateForWorkspaces } from '../../ui/ui-slice-workflow-menu-actions'
 import { forgetCombinedDiffViewsForWorktrees } from '@/components/editor/combined-diff/remember-view/combined-diff-view-cache'
 import { forgetDiffCommentFailureOwners } from '../../diff-comments/diff-comment-failure-owners'
 import { forgetDisplayedPanesForWorktrees } from '@/components/sidebar/workspace-card/slots/worktree-card-slot-pane-index'
@@ -212,6 +213,11 @@ export function buildFullWorktreePurgeState(
     explorerDisplayRootByWorktree: omitByWorktree(s.explorerDisplayRootByWorktree),
     showDotfilesByWorktree: omitByWorktree(s.showDotfilesByWorktree),
     gitGraphFiltersByWorktree: omitByWorktree(s.gitGraphFiltersByWorktree ?? {}),
+    // A folder workspace's `folder:` key is also its workflow key (menu choice, setup progress).
+    ...omitWorkflowStateForWorkspaces(
+      s,
+      [...worktreeIdSet].filter((id) => parseWorkspaceKey(id)?.type === 'folder')
+    ),
     notificationsMutedByWorktree: omitByWorktree(s.notificationsMutedByWorktree),
     expandedDirs: omitByWorktree(s.expandedDirs),
     recentlyClosedEditorTabsByWorktree: omitByWorktree(s.recentlyClosedEditorTabsByWorktree),

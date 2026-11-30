@@ -1,8 +1,8 @@
-import { withoutGitGraph } from '../../../../../shared/workspace-layout/client-views/workspace-layout-client-visibility'
+import { withoutTabKinds } from '../../../../../shared/workspace-layout/client-views/workspace-layout-client-visibility'
 import {
-  readsGitGraph,
-  createGitGraphFrameProjection
-} from '../../workspace-client-views/git-graph-layout-projection'
+  unreadTabKinds,
+  createTabKindFrameProjection
+} from '../../workspace-client-views/client-tab-kind-projection'
 // Paired desktops use layout read/stream/apply only when the server offers layout.intents.v1; mobile is excluded.
 
 import {
@@ -30,9 +30,10 @@ export const WORKSPACE_LAYOUT_METHODS = [
     params: LayoutSubscribeParams,
     handler: async (params, { runtime, connectionId, signal, clientCapabilities }, emitFrame) => {
       // Keep emitted frames checked against the client contract.
-      const project = createGitGraphFrameProjection()
+      const unread = unreadTabKinds(clientCapabilities)
+      const project = createTabKindFrameProjection(unread)
       const emit = (frame: WorkspaceLayoutStreamFrame): void =>
-        emitFrame(readsGitGraph(clientCapabilities) ? frame : project(frame))
+        emitFrame(unread.size === 0 ? frame : project(frame))
       const keys = params?.workspaces
       const wanted = (key: string) => !Array.isArray(keys) || keys.includes(key)
       await new Promise<void>((resolve) => {
@@ -103,9 +104,10 @@ export const LAYOUT_APPLY_METHODS = [
     permission: 'workspace',
     params: LayoutApplyParams,
     handler: async (params, { runtime, clientCapabilities }) => {
+      const unread = unreadTabKinds(clientCapabilities)
       return runtime.applyLayoutCommand(
         params.command,
-        readsGitGraph(clientCapabilities) ? undefined : { visibility: withoutGitGraph }
+        unread.size === 0 ? undefined : { visibility: withoutTabKinds(unread) }
       )
     }
   }),

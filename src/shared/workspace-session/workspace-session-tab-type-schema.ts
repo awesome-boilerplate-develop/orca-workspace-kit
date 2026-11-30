@@ -9,6 +9,7 @@ export const tabContentTypeSchema = lazyZodSchema(() =>
     'conflict-review',
     'check-details',
     'git-graph',
+    'workflow',
     'agent-session',
     'browser',
     'simulator',

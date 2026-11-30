@@ -81,7 +81,14 @@ export function buildWorkspaceLayoutPaneCommands() {
     type: z.literal('openEditorTab'),
     ...onTab,
     fileId: z.string().min(1),
-    contentType: z.enum(['editor', 'diff', 'conflict-review', 'check-details', 'git-graph']),
+    contentType: z.enum([
+      'editor',
+      'diff',
+      'conflict-review',
+      'check-details',
+      'git-graph',
+      'workflow'
+    ]),
     file: EditorFileRecord.optional(),
     view: EditorViewRecord.optional(),
     groupId: z.string().min(1).optional(),

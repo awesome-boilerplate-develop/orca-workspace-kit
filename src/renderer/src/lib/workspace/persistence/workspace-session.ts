@@ -136,10 +136,17 @@ export function buildEditorSessionData(
   | 'activeTabTypeByWorktree'
   | 'markdownFrontmatterVisible'
 > {
-  const editFiles = openFiles.filter((f) => f.mode === 'edit')
   const byWorktree: Record<string, PersistedOpenFile[]> = {}
   const editFileIdsByWorktree: Record<string, Set<string>> = {}
-  for (const f of editFiles) {
+  for (const f of openFiles) {
+    // The workflow tab has no file record but is rebuilt from its saved tab, so it may stay active.
+    if (f.mode === 'workflow') {
+      ;(editFileIdsByWorktree[f.worktreeId] ??= new Set()).add(f.id)
+      continue
+    }
+    if (f.mode !== 'edit') {
+      continue
+    }
     const arr = byWorktree[f.worktreeId] ?? (byWorktree[f.worktreeId] = [])
     // Why: never persist a dirty draft for a read-only tab — restoring one would reintroduce writable/hot-exit state for an agent transcript.
     const dirtyDraftContent = f.isDirty && f.readOnly !== true ? editorDrafts[f.id] : undefined

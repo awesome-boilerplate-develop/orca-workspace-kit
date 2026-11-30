@@ -1,0 +1,186 @@
+import { toast } from 'sonner'
+import { useAppStore } from '@/store/index'
+import { translate } from '@/i18n/i18n'
+import { openWorkspaceEditorItem } from '@/store/slices/editor/tabs/workspace-editor-item'
+import { activateAndRevealWorkspaceWithOutcome } from '@/lib/workspace/activation/worktree-activation'
+import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import {
+  workflowTabExecutionHostId,
+  workflowTabFileId
+} from '../../../../../shared/workflow/workflow-tab-id'
+import type { WorkflowMenuItemId } from '../menu/workflow-menu-catalog'
+import { workflowMenuItemLabels } from '../menu/workflow-menu-labels'
+import {
+  selectWorkflowWorkspaceRoot,
+  workflowWorkspaceKeyForWorktree,
+  type WorkflowWorkspaceRoot
+} from '../menu/active-workflow-workspace'
+import {
+  isRootActive,
+  probeWorkflowTabSupport,
+  rootOwnerStamp
+} from '../workspace-kit/workspace-root-scope'
+import { revealPersonalDocsWhenPresent } from '../workspace-kit/workspace-root-actions'
+
+/** Keeps the tab title equal to the shown item; the title lives on the view's relativePath. */
+export function syncWorkflowTabLabel(fileId: string, label: string): void {
+  const state = useAppStore.getState()
+  if (state.openFiles.some((file) => file.id === fileId && file.relativePath !== label)) {
+    useAppStore.setState((s) => ({
+      openFiles: s.openFiles.map((file) =>
+        file.id === fileId ? { ...file, relativePath: label } : file
+      )
+    }))
+  }
+  for (const tabs of Object.values(state.unifiedTabsByWorktree ?? {})) {
+    for (const tab of tabs) {
+      if (tab.contentType === 'workflow' && tab.entityId === fileId && tab.label !== label) {
+        state.setTabLabel(tab.id, label)
+      }
+    }
+  }
+}
+
+/** The tab sits where the user is when that is inside the workspace on the root's host, else in the root checkout. */
+function hostWorktreeId(root: WorkflowWorkspaceRoot, atRoot: boolean): string {
+  const state = useAppStore.getState()
+  const active = state.activeWorktreeId
+  return !atRoot &&
+    active &&
+    workflowWorkspaceKeyForWorktree(state, active) === root.key &&
+    (state.activeWorkspaceExecutionHostId ?? root.executionHostId) === root.executionHostId
+    ? active
+    : root.rootWorktreeId
+}
+
+/** The host a workflow file's tab shows, from its tab stamp. */
+function workflowFileHost(fileId: string, worktreeId: string): ExecutionHostId | null {
+  const tab = useAppStore
+    .getState()
+    .unifiedTabsByWorktree[worktreeId]?.find((entry) => entry.entityId === fileId)
+  return workflowTabExecutionHostId(tab ?? { entityId: fileId })
+}
+
+/** Opens or focuses the workspace's single workflow tab; false when activation was refused. */
+function openWorkflowTab(root: WorkflowWorkspaceRoot, label: string, atRoot: boolean): boolean {
+  const worktreeId = hostWorktreeId(root, atRoot)
+  const placed =
+    worktreeId === root.rootWorktreeId
+      ? isRootActive(root)
+      : useAppStore.getState().activeWorktreeId === worktreeId
+  if (!placed) {
+    const outcome = activateAndRevealWorkspaceWithOutcome(worktreeId, {
+      executionHostId: root.executionHostId
+    })
+    if ('refused' in outcome) {
+      return false
+    }
+  }
+  const id = workflowTabFileId(worktreeId)
+  const state = useAppStore.getState()
+  // One per workspace: every other workflow view of it goes, and so does this bucket's when another host owns it.
+  for (const file of state.openFiles) {
+    if (
+      file.mode === 'workflow' &&
+      workflowWorkspaceKeyForWorktree(state, file.worktreeId) === root.key &&
+      (file.id !== id ||
+        (workflowFileHost(file.id, file.worktreeId) ?? root.executionHostId) !==
+          root.executionHostId)
+    ) {
+      state.closeFile(file.id)
+    }
+  }
+  if (useAppStore.getState().openFiles.some((file) => file.id === id)) {
+    syncWorkflowTabLabel(id, label)
+    openWorkspaceEditorItem(useAppStore.getState(), id, worktreeId, label, 'workflow')
+    return true
+  }
+  useAppStore.getState().openFile(
+    {
+      filePath: id,
+      relativePath: label,
+      worktreeId,
+      language: 'plaintext',
+      mode: 'workflow',
+      // Stamps the tab with the root's host; the id itself names none.
+      ...rootOwnerStamp(root)
+    },
+    { reopenId: id, preview: false }
+  )
+  return true
+}
+
+let latestRequest = 0
+
+/** A click is current while it is the newest one and the user still sits where they clicked. */
+function captureIntent(): () => boolean {
+  const request = ++latestRequest
+  const { activeWorktreeId, activeWorkspaceExecutionHostId } = useAppStore.getState()
+  return () => {
+    const state = useAppStore.getState()
+    return (
+      request === latestRequest &&
+      state.activeWorktreeId === activeWorktreeId &&
+      state.activeWorkspaceExecutionHostId === activeWorkspaceExecutionHostId
+    )
+  }
+}
+
+function notifyHostUnavailable(retry: () => void): void {
+  toast.error(
+    translate(
+      'workflow.tab.hostUnavailable',
+      'Orca could not reach this workspace’s host to open the workflow screen.'
+    ),
+    { action: { label: translate('workflow.workspace.retry', 'Retry'), onClick: retry } }
+  )
+}
+
+/**
+ * A menu choice: show it in the workspace's workflow tab, then remember it; Project Docs also reveals the folder.
+ * `executionHostId` pins the host of a screen already showing one. Never rejects.
+ */
+export async function selectWorkflowItem(
+  workspaceKey: string,
+  itemId: WorkflowMenuItemId,
+  executionHostId?: ExecutionHostId
+): Promise<void> {
+  const retry = () => void selectWorkflowItem(workspaceKey, itemId, executionHostId)
+  try {
+    const isCurrent = captureIntent()
+    const root = selectWorkflowWorkspaceRoot(useAppStore.getState(), workspaceKey, executionHostId)
+    if (!root) {
+      return
+    }
+    const support = await probeWorkflowTabSupport(root)
+    // The user moved on while the host answered: this click no longer decides anything.
+    if (!isCurrent()) {
+      return
+    }
+    if (support !== 'supported') {
+      if (support === 'unavailable') {
+        notifyHostUnavailable(retry)
+      } else {
+        toast.error(
+          translate(
+            'workflow.tab.hostTooOld',
+            'Orca on this workspace’s host cannot show workflow screens. Update Orca there, or check the connection.'
+          )
+        )
+      }
+      return
+    }
+    // Project Docs reveals at the root, so its tab sits there too and the view does not jump.
+    if (
+      !openWorkflowTab(root, workflowMenuItemLabels(translate)[itemId], itemId === 'project-docs')
+    ) {
+      return
+    }
+    useAppStore.getState().setWorkflowMenuSelection(workspaceKey, itemId)
+    if (itemId === 'project-docs') {
+      await revealPersonalDocsWhenPresent(root, captureIntent())
+    }
+  } catch {
+    notifyHostUnavailable(retry)
+  }
+}

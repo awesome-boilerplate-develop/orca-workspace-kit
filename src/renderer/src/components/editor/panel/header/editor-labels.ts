@@ -51,6 +51,10 @@ export function getEditorDisplayLabel(
   if (file.mode === 'git-graph') {
     return t('gitGraph.title', 'Git Graph')
   }
+  // The workflow tab's relativePath is the shown menu item's label.
+  if (file.mode === 'workflow') {
+    return file.relativePath
+  }
   if (file.mode === 'check-details') {
     return file.checkRunDetails?.check.name ?? getBaseLabel(file, variant)
   }
