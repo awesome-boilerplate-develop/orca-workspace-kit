@@ -16,9 +16,12 @@ import {
 } from '../../checks-panel/presentation/check-presentation'
 import { ChecksList } from '../../checks-panel/presentation/checks-list'
 import type { ParentPrChecksRow } from './parent-pr-checks-row-types'
+import { FOLDER_WORKTREE_CARD_CLASS } from '../../folder-workspaces/folder-worktree-section-header'
 
 type FolderWorkspacePrChecksRowProps = {
   row: ParentPrChecksRow
+  /** `card`: a repo card like Source Control's, titled by the repo (spec 1.11). */
+  variant?: 'row' | 'card'
   expanded: boolean
   onToggle: () => void
   onLoadCheckDetails: (check: PRCheckDetail) => Promise<PRCheckRunDetails | null>
@@ -26,11 +29,16 @@ type FolderWorkspacePrChecksRowProps = {
 
 export function FolderWorkspacePrChecksRow({
   row,
+  variant = 'row',
   expanded,
   onToggle,
   onLoadCheckDetails
 }: FolderWorkspacePrChecksRowProps): React.JSX.Element {
   const t = useTranslate()
+  const asCard = variant === 'card'
+  const name = asCard
+    ? (row.repo?.displayName ?? row.worktree.displayName)
+    : row.worktree.displayName
   const ReviewIcon = row.provider === 'gitlab' ? GitMerge : PullRequestIcon
   const StatusIcon = CHECK_ICON[row.checkTone] ?? CHECK_ICON.neutral
   const showStatusIcon = row.checkTone !== 'neutral'
@@ -40,12 +48,12 @@ export function FolderWorkspacePrChecksRow({
     ? t(
         'auto.components.rightSidebar.FolderWorkspacePrChecksPanel.hideDetails',
         'Hide {{value0}} PR check details',
-        { value0: row.worktree.displayName }
+        { value0: name }
       )
     : t(
         'auto.components.rightSidebar.FolderWorkspacePrChecksPanel.showDetails',
         'Show {{value0}} PR check details',
-        { value0: row.worktree.displayName }
+        { value0: name }
       )
   const openExternalLabel = t(
     'auto.components.rightSidebar.FolderWorkspacePrChecksPanel.openReviewExternally',
@@ -55,14 +63,22 @@ export function FolderWorkspacePrChecksRow({
   return (
     <div
       className={cn(
-        'group rounded-md border border-transparent',
-        expanded ? 'border-border bg-card' : 'hover:bg-accent'
+        'group',
+        asCard
+          ? FOLDER_WORKTREE_CARD_CLASS
+          : cn(
+              'rounded-md border border-transparent',
+              expanded ? 'border-border bg-card' : 'hover:bg-accent'
+            )
       )}
     >
       <div
         role="button"
         tabIndex={0}
-        className="flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className={cn(
+          'flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+          asCard && 'rounded-none hover:bg-accent focus-visible:ring-inset'
+        )}
         onClick={onToggle}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' && event.key !== ' ') {
@@ -82,7 +98,7 @@ export function FolderWorkspacePrChecksRow({
         />
         <ReviewIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1">
-          <PrChecksRowHeader row={row} />
+          <PrChecksRowHeader row={row} name={name} />
           <div className="mt-1 truncate text-[12px] text-foreground/90">{row.title}</div>
           <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
             {showStatusIcon && animateStatusIcon ? (
@@ -93,7 +109,9 @@ export function FolderWorkspacePrChecksRow({
               <StatusIcon className={cn('size-3 shrink-0', CHECK_COLOR[row.checkTone])} />
             ) : null}
             <span className="truncate">{row.summary}</span>
-            {row.repo ? <span className="shrink-0">· {row.repo.displayName}</span> : null}
+            {row.repo && !asCard ? (
+              <span className="shrink-0">· {row.repo.displayName}</span>
+            ) : null}
             {row.branch ? <span className="truncate">· {row.branch}</span> : null}
           </div>
           {row.detailNames.length > 0 ? (
@@ -139,12 +157,16 @@ export function FolderWorkspacePrChecksRow({
   )
 }
 
-function PrChecksRowHeader({ row }: { row: ParentPrChecksRow }): React.JSX.Element {
+function PrChecksRowHeader({
+  row,
+  name
+}: {
+  row: ParentPrChecksRow
+  name: string
+}): React.JSX.Element {
   return (
     <div className="flex min-w-0 items-center gap-1.5">
-      <span className="truncate text-[13px] font-medium text-foreground">
-        {row.worktree.displayName}
-      </span>
+      <span className="truncate text-[13px] font-medium text-foreground">{name}</span>
       {row.reviewLabel ? (
         <span className="inline-flex shrink-0 items-center rounded border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
           {row.reviewLabel}

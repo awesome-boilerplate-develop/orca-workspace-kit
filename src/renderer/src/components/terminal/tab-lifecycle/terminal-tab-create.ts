@@ -11,6 +11,8 @@ export function createNewTerminalTab(
   options?: {
     startupCwd?: string
     command?: string
+    /** The tab group to open in; the worktree's active group otherwise. */
+    groupId?: string
     /** Reports whether the tab was created; a caller that passes it reports failure itself. */
     onSettled?: (started: boolean) => void
   }
@@ -34,6 +36,7 @@ export function createNewTerminalTab(
         worktreeId: activeWorktreeId,
         environmentId: runtimeEnvironmentId,
         shell: shellOverride,
+        ...(options?.groupId ? { targetGroupId: options.groupId } : {}),
         ...(options?.startupCwd ? { cwd: options.startupCwd } : {}),
         ...(options?.command ? { command: options.command } : {}),
         activate: true
@@ -49,7 +52,7 @@ export function createNewTerminalTab(
     return
   }
   const tabId = createBrowserUuid()
-  state.createTab(activeWorktreeId, undefined, shellOverride, {
+  state.createTab(activeWorktreeId, options?.groupId, shellOverride, {
     id: tabId,
     ...(options?.startupCwd ? { startupCwd: options.startupCwd } : {}),
     ...(options?.command ? { pendingStartup: { command: options.command } } : {})

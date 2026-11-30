@@ -4,9 +4,15 @@ import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { HostedReviewInfo } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
+import {
+  getRepoExecutionHostId,
+  type ExecutionHostId
+} from '../../../../../../shared/execution-host/execution-host'
 import { getWorktreeGitIdentityDisplay } from '../../../../../../shared/worktree/row-display/git-identity-display'
 import { compareWorktreeDisplayName } from '../../../../../../shared/worktree/display-name-order'
 import { getParentPrChecksRefreshIdentity } from './parent-pr-checks-rows'
+import { useAppStore } from '@/store/index'
+import { getHostedReviewCacheKey } from '@/store/slices/hosted-review/hosted-review-cache-identity'
 import type { ParentPrChecksRefreshOutcome } from './parent-pr-checks-row-types'
 
 type FetchHostedReview = (
@@ -22,6 +28,7 @@ type FetchHostedReview = (
     linkedAzureDevOpsPR?: number | null
     linkedGiteaPR?: number | null
     currentHeadOid?: string | null
+    repoOwnerExecutionHostId?: string
   }
 ) => Promise<HostedReviewInfo | null>
 
@@ -31,7 +38,7 @@ type FetchPRChecks = (
   branch?: string,
   headSha?: string,
   prRepo?: GitHubRepositoryIdentity | null,
-  options?: { repoId?: string; force?: boolean }
+  options?: { repoId?: string; force?: boolean; repoOwnerExecutionHostId?: string }
 ) => Promise<PRCheckDetail[]>
 
 export type ParentPrChecksRefreshCandidate = {
@@ -41,6 +48,8 @@ export type ParentPrChecksRefreshCandidate = {
   branch: string
   linkedReview: boolean
   knownReview: boolean
+  /** Set when the repo was resolved per host: fetches go to that host's twin only. */
+  ownerExecutionHostId?: ExecutionHostId
 }
 
 export type RunLimitedParentPrChecksRefreshesArgs = {
@@ -50,21 +59,25 @@ export type RunLimitedParentPrChecksRefreshesArgs = {
   fetchHostedReviewForBranch: FetchHostedReview
   fetchPRChecks?: FetchPRChecks
   onOutcome?: (identity: string, outcome: ParentPrChecksRefreshOutcome) => void
+  /** After a lookup resolved empty: whether the store recorded that as the provider's answer (no review). */
+  isConfirmedMiss?: (candidate: ParentPrChecksRefreshCandidate) => boolean
 }
 
 export function getParentPrChecksRefreshCandidates({
   worktrees,
   repos,
-  knownReviewIdentities = new Set()
+  knownReviewIdentities = new Set(),
+  repoForWorktree
 }: {
   worktrees: readonly Worktree[]
   repos: readonly Repo[]
   knownReviewIdentities?: ReadonlySet<string>
+  repoForWorktree?: (worktree: Worktree) => Repo | null
 }): ParentPrChecksRefreshCandidate[] {
   const repoById = new Map(repos.map((repo) => [repo.id, repo]))
   return worktrees
     .map((worktree) => {
-      const repo = repoById.get(worktree.repoId)
+      const repo = repoForWorktree ? repoForWorktree(worktree) : repoById.get(worktree.repoId)
       const branch = getBranchName(worktree)
       if (!repo || isFolderRepo(repo) || worktree.isBare || !branch) {
         return null
@@ -76,11 +89,30 @@ export function getParentPrChecksRefreshCandidates({
         repo,
         branch,
         linkedReview: hasLinkedReview(worktree),
-        knownReview: knownReviewIdentities.has(identity)
+        knownReview: knownReviewIdentities.has(identity),
+        ...(repoForWorktree ? { ownerExecutionHostId: getRepoExecutionHostId(repo) } : {})
       }
     })
     .filter((candidate): candidate is ParentPrChecksRefreshCandidate => candidate !== null)
     .sort(compareRefreshCandidates)
+}
+
+/**
+ * Whether a lookup that resolved empty was the provider's answer: the store caches a successful lookup (`data: null`
+ * for no review) and keeps the last review on errors, which reject instead.
+ */
+export function isStoredHostedReviewMiss(candidate: ParentPrChecksRefreshCandidate): boolean {
+  const state = useAppStore.getState()
+  const key = getHostedReviewCacheKey(
+    candidate.repo.path,
+    candidate.branch,
+    state.settings,
+    candidate.repo.id,
+    candidate.repo.connectionId,
+    candidate.repo.executionHostId,
+    true
+  )
+  return state.hostedReviewCache[key]?.data === null
 }
 
 export async function runLimitedParentPrChecksRefreshes({
@@ -89,7 +121,8 @@ export async function runLimitedParentPrChecksRefreshes({
   force = false,
   fetchHostedReviewForBranch,
   fetchPRChecks,
-  onOutcome
+  onOutcome,
+  isConfirmedMiss
 }: RunLimitedParentPrChecksRefreshesArgs): Promise<Map<string, ParentPrChecksRefreshOutcome>> {
   const outcomes = new Map<string, ParentPrChecksRefreshOutcome>()
   const queue = [...candidates].sort(compareRefreshCandidates)
@@ -106,7 +139,8 @@ export async function runLimitedParentPrChecksRefreshes({
         candidate,
         fetchHostedReviewForBranch,
         fetchPRChecks,
-        force
+        force,
+        isConfirmedMiss
       )
       outcomes.set(candidate.identity, outcome)
       onOutcome?.(candidate.identity, outcome)
@@ -121,12 +155,17 @@ async function refreshParentPrChecksCandidate(
   candidate: ParentPrChecksRefreshCandidate,
   fetchHostedReviewForBranch: FetchHostedReview,
   fetchPRChecks: FetchPRChecks | undefined,
-  force: boolean
+  force: boolean,
+  isConfirmedMiss?: (candidate: ParentPrChecksRefreshCandidate) => boolean
 ): Promise<ParentPrChecksRefreshOutcome> {
+  const owner = candidate.ownerExecutionHostId
+    ? { repoOwnerExecutionHostId: candidate.ownerExecutionHostId }
+    : {}
   try {
     const review = await fetchHostedReviewForBranch(candidate.repo.path, candidate.branch, {
       force,
       repoId: candidate.repo.id,
+      ...owner,
       linkedGitHubPR: candidate.worktree.linkedPR ?? null,
       linkedGitLabMR: candidate.worktree.linkedGitLabMR ?? null,
       linkedBitbucketPR: candidate.worktree.linkedBitbucketPR ?? null,
@@ -136,8 +175,8 @@ async function refreshParentPrChecksCandidate(
       staleWhileRevalidate: true
     })
     if (!review) {
-      // This API conflates misses and provider errors as null; keep it neutral rather than claiming absence or failure.
-      return { kind: 'unavailable' }
+      // This API conflates misses and provider errors as null; keep it neutral unless the caller can tell them apart.
+      return isConfirmedMiss?.(candidate) ? { kind: 'no-review' } : { kind: 'unavailable' }
     }
     if (review.provider === 'github') {
       await fetchPRChecks?.(
@@ -146,7 +185,7 @@ async function refreshParentPrChecksCandidate(
         candidate.branch,
         review.headSha,
         review.githubRepository ?? null,
-        { repoId: candidate.repo.id, force }
+        { repoId: candidate.repo.id, force, ...owner }
       )
     }
     return { kind: 'found', review }

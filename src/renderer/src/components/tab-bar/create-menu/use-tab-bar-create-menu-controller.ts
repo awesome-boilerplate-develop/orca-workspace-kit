@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
 import type { WindowsTerminalCapabilities } from '@/runtime/hosts/capabilities/windows-terminal-capabilities'
 import { useAppStore } from '../../../store/index'
-import { useTabAgentMenuLaunch } from '../../agent/launch-menu/use-tab-agent-menu-launch'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { useNewTabAgentMenuRows } from '../../agent/launch-menu/use-new-tab-agent-menu-rows'
 import type { AgentDetectionTarget } from '@/lib/agent-session/launch/inventory/useDetectedAgents'
@@ -14,6 +13,7 @@ import type { TabAgentLaunchOption } from '../create-entry/tab-agent-launch-opti
 import { buildTabCreateMenuOptions, type TabCreateMenuOption } from './tab-create-menu-options'
 import { resolveWindowsShellLaunchTarget } from './windows-shell-launch'
 import { buildWindowsShellMenuEntries } from './tab-bar-windows-shell-options'
+import { useWorkspaceRootAgentLaunch } from '@/components/workflow/menu/use-workspace-root-agent-launch'
 import type {
   getProjectRuntimeShellMenuMode,
   resolveWindowsPowerShellImplementationSetting
@@ -35,6 +35,7 @@ export function useTabBarCreateMenuController({
   defaultWindowsPowerShellImplementation,
   agentDetectionTarget,
   windowsTerminalCapabilities,
+  workspaceRepos,
   onNewTerminalTab,
   onNewTerminalWithShell,
   onNewBrowserTab,
@@ -58,6 +59,7 @@ export function useTabBarCreateMenuController({
   >
   agentDetectionTarget: AgentDetectionTarget | undefined
   windowsTerminalCapabilities: WindowsTerminalCapabilities
+  workspaceRepos: Parameters<typeof useWorkspaceRootAgentLaunch>[0]['workspaceRepos']
   onNewTerminalTab: () => void
   onNewTerminalWithShell?: (shell: string) => void
   onNewBrowserTab: () => void
@@ -173,9 +175,11 @@ export function useTabBarCreateMenuController({
           mobileEmulatorEnabled &&
           mobileEmulatorCreationEnabled &&
           Boolean(onNewSimulatorTab),
-        simulatorIsGoTo: workspaceHasSimulatorTab
+        simulatorIsGoTo: workspaceHasSimulatorTab,
+        terminalAtWorkspaceRoot: workspaceRepos !== null
       }),
     [
+      workspaceRepos,
       mobileEmulatorEnabled,
       managedBrowserCreationEnabled,
       mobileEmulatorCreationEnabled,
@@ -222,7 +226,8 @@ export function useTabBarCreateMenuController({
       case 'new-plugin-file': // usePluginNewFileMenuOptions handles these first.
     }
   }
-  const launchAgentRow = useTabAgentMenuLaunch({
+  const launchAgentRow = useWorkspaceRootAgentLaunch({
+    workspaceRepos,
     worktreeId,
     groupId: resolvedGroupId,
     launchSource: 'tab_bar_quick_launch',

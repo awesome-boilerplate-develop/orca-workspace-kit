@@ -39,10 +39,12 @@ type SectionProps = {
   owner: SourceControlScope
   scrollRoot: Element | null
   refreshers: Set<() => void>
+  /** A repo card names its repo once: a checkout named like the repo is not repeated (spec 1.11 only). */
+  titleByRepo?: boolean
 }
 
 const WorktreeSection = memo(
-  function WorktreeSection({ owner, scrollRoot, refreshers }: SectionProps) {
+  function WorktreeSection({ owner, scrollRoot, refreshers, titleByRepo }: SectionProps) {
     const t = useTranslate()
     useUiLanguageRevision()
     const id = owner.worktreeId
@@ -120,7 +122,11 @@ const WorktreeSection = memo(
       >
         <FolderWorktreeSectionHeader
           repoName={owner.repo.displayName}
-          worktreeName={owner.worktree.displayName}
+          worktreeName={
+            titleByRepo && owner.worktree.displayName === owner.repo.displayName
+              ? undefined
+              : owner.worktree.displayName
+          }
           branch={
             identity?.kind === 'detached'
               ? identity.sourceControlLabel
@@ -182,7 +188,8 @@ const WorktreeSection = memo(
     left.refreshers === right.refreshers &&
     left.owner.worktree === right.owner.worktree &&
     left.owner.repo === right.owner.repo &&
-    left.owner.placementWorkspaceId === right.owner.placementWorkspaceId
+    left.owner.placementWorkspaceId === right.owner.placementWorkspaceId &&
+    left.titleByRepo === right.titleByRepo
 )
 
 export default function FolderWorkspaceSourceControlPanel() {
@@ -228,6 +235,52 @@ export default function FolderWorkspaceSourceControlPanel() {
       }),
     [resolution, repos]
   )
+  return (
+    <SourceControlCardsPanel
+      title={resolution.folderWorkspace?.name}
+      subtitle={t(
+        'auto.components.rightSidebar.FolderWorkspaceWorktreesPanel.attachedCount',
+        '{{count}} attached worktrees',
+        { count: owners.length, defaultValue_one: '{{count}} attached worktree' }
+      )}
+      owners={owners}
+      empty={
+        <FolderWorkspaceEmptyState
+          folderWorkspace={resolution.folderWorkspace ?? null}
+          showRepoActions={resolution.owners.length === 0}
+          title={t(
+            'auto.components.rightSidebar.FolderWorkspaceWorktreesPanel.emptyTitle',
+            'No attached worktrees yet'
+          )}
+          copy={t(
+            'auto.components.rightSidebar.FolderWorkspaceWorktreesPanel.emptyCopy',
+            'Worktrees created from this workspace will show up here.'
+          )}
+        />
+      }
+    />
+  )
+}
+
+/** A title row with Refresh all over one Source Control card per owner, in the given order. */
+export function SourceControlCardsPanel({
+  title,
+  subtitle,
+  owners,
+  titleCardsByRepo = false,
+  onRefreshAll,
+  empty
+}: {
+  title: React.ReactNode
+  subtitle: React.ReactNode
+  owners: readonly SourceControlScope[]
+  /** Multi-repo workspace cards (spec 1.11): see `titleByRepo`. */
+  titleCardsByRepo?: boolean
+  /** After Refresh all asked every card to refresh. */
+  onRefreshAll?: () => void
+  empty: React.ReactNode
+}): React.JSX.Element {
+  const t = useTranslate()
   const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null)
   const [refreshers] = useState(() => new Set<() => void>())
   // Each section's scheduler applies the status tier, coalescing, abort and stale-result guards.
@@ -235,19 +288,14 @@ export default function FolderWorkspaceSourceControlPanel() {
     for (const refreshNow of refreshers) {
       refreshNow()
     }
+    onRefreshAll?.()
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
       <div className="flex items-center gap-2 border-b border-border px-4 py-3">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-medium">{resolution.folderWorkspace?.name}</div>
-          <div className="mt-1 text-xs text-muted-foreground">
-            {t(
-              'auto.components.rightSidebar.FolderWorkspaceWorktreesPanel.attachedCount',
-              '{{count}} attached worktrees',
-              { count: owners.length, defaultValue_one: '{{count}} attached worktree' }
-            )}
-          </div>
+          <div className="truncate text-sm font-medium">{title}</div>
+          <div className="mt-1 text-xs text-muted-foreground">{subtitle}</div>
         </div>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -269,18 +317,7 @@ export default function FolderWorkspaceSourceControlPanel() {
         </Tooltip>
       </div>
       {owners.length === 0 ? (
-        <FolderWorkspaceEmptyState
-          folderWorkspace={resolution.folderWorkspace ?? null}
-          showRepoActions={resolution.owners.length === 0}
-          title={t(
-            'auto.components.rightSidebar.FolderWorkspaceWorktreesPanel.emptyTitle',
-            'No attached worktrees yet'
-          )}
-          copy={t(
-            'auto.components.rightSidebar.FolderWorkspaceWorktreesPanel.emptyCopy',
-            'Worktrees created from this workspace will show up here.'
-          )}
-        />
+        empty
       ) : (
         <div
           ref={setScrollRoot}
@@ -292,6 +329,7 @@ export default function FolderWorkspaceSourceControlPanel() {
               owner={owner}
               scrollRoot={scrollRoot}
               refreshers={refreshers}
+              titleByRepo={titleCardsByRepo}
             />
           ))}
         </div>

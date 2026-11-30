@@ -1,5 +1,6 @@
 import type { PRCheckDetail } from '../../../../../../shared/github/checks/check-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
+import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { HostedReviewInfo } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
 import { hostedReviewInfoFromGitHubPRInfo } from '../../../../../../shared/source-control/hosted-review/hosted-review-github'
@@ -59,7 +60,9 @@ export function buildParentPrChecksRows(
     buildParentPrChecksRow({
       ...args,
       worktree,
-      repo: args.repoById.get(worktree.repoId) ?? null
+      repo: args.repoForWorktree
+        ? args.repoForWorktree(worktree)
+        : (args.repoById.get(worktree.repoId) ?? null)
     })
   )
 }
@@ -95,7 +98,8 @@ export function getParentPrChecksRefreshIdentity(
   return [
     worktree.id,
     worktree.instanceId ?? '',
-    repo?.id ?? worktree.repoId,
+    // Host-qualified: a same-id twin on another host has its own outcome.
+    `${repo ? getRepoExecutionHostId(repo) : (worktree.hostId ?? '')}|${repo?.id ?? worktree.repoId}`,
     branch ?? '',
     linkedReviewHintKey(getLinkedReviewHints(worktree))
   ].join('::')

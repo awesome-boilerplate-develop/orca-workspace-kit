@@ -31765,6 +31765,23 @@
       "notFoundRunning": "Terminals or agents are still running in this workspace. Stop them before you locate the folder; their tabs stay so you can resume them.",
       "stopSessions": "Stop running sessions",
       "closeSleepVm": "Its virtual machine is suspended too."
+    },
+    "workspaceRepos": {
+      "newTerminalAtRoot": "New Terminal at root",
+      "newTerminalAtRootShell": "New Terminal at root:",
+      "newTerminalIn": "New Terminal in…",
+      "repoCount_one": "{{count}} repository",
+      "repoCount_other": "{{count}} repositories",
+      "noRepos": "No cloned repositories in this workspace yet.",
+      "withoutReview_one": "{{count}} repository without a pull request",
+      "withoutReview_other": "{{count}} repositories without a pull request",
+      "rootUnavailable": "{{name}} is not available right now.",
+      "terminalFailed": "Could not open a terminal in {{name}}.",
+      "pullRequestCount_one": "{{count}} pull request",
+      "pullRequestCount_other": "{{count}} pull requests",
+      "reviewUnavailable_one": "Pull requests could not be checked for {{count}} repository",
+      "reviewUnavailable_other": "Pull requests could not be checked for {{count}} repositories",
+      "retry": "Retry"
     }
   }
 }

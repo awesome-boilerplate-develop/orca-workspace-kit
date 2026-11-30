@@ -4,6 +4,7 @@ import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { BotChatsSkeleton } from '../bots/BotChatsSkeleton'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
 import { isPluginPanelTabKey } from '../../../../shared/plugins/frames/plugin-tab-key'
+import { useIsMultiRepoWorkspace } from '../workflow/menu/workspace-child-repos'
 
 const FileExplorer = lazy(() => import('./file-explorer/panel/FileExplorer'))
 const FolderWorkspaceSourceControl = lazy(
@@ -19,6 +20,10 @@ const FolderWorkspaceWorktreesPanel = lazy(
 const FolderWorkspacePrChecksPanel = lazy(
   () => import('./hosted-review/folder-checks/FolderWorkspacePrChecksPanel')
 )
+const WorkspaceReposSourceControl = lazy(
+  () => import('./workspace-repos/WorkspaceReposSourceControlPanel')
+)
+const WorkspaceReposChecks = lazy(() => import('./workspace-repos/WorkspaceReposChecksPanel'))
 const PluginPanel = lazy(() => import('./plugin-panels/PluginPanel'))
 const BotActivityPanel = lazy(() => import('../bots/BotActivityPanel'))
 const BotConnectorsPanel = lazy(() => import('../bots/BotConnectorsPanel'))
@@ -40,6 +45,8 @@ export function RightSidebarPanelContent({
   const isFolderWorkspace = useAppStore(
     (state) => state.activeWorkspaceKey?.startsWith('folder:') ?? false
   )
+  // A multi-repo workspace shows a card per repo; a single-repo one keeps Orca's panels (spec 1.11).
+  const isMultiRepo = useIsMultiRepoWorkspace(useAppStore((state) => state.activeWorktreeId))
   return (
     <div
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -53,10 +60,13 @@ export function RightSidebarPanelContent({
         {effectiveTab === 'source-control' &&
           (isFolderWorkspace ? (
             rightSidebarOpen && <FolderWorkspaceSourceControl />
+          ) : isMultiRepo ? (
+            rightSidebarOpen && <WorkspaceReposSourceControl />
           ) : (
             <SourceControl />
           ))}
-        {effectiveTab === 'checks' && <ChecksPanel />}
+        {effectiveTab === 'checks' &&
+          (isMultiRepo ? <WorkspaceReposChecks isVisible={rightSidebarOpen} /> : <ChecksPanel />)}
         {/* SSH forwarding needs raw ports.detect data absent from the workspace-scoped status popover. */}
         {effectiveTab === 'ports' && (
           <PortsPanel isVisible={rightSidebarOpen && effectiveTab === 'ports'} />

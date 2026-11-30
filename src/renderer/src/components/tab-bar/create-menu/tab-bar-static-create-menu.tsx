@@ -15,6 +15,7 @@ import {
 import type { TabBarProps } from '../tab-bar-props'
 import { resolveWindowsShellLaunchTarget } from './windows-shell-launch'
 import { TabBarCreateRow } from './TabBarCreateRow'
+import { newTerminalLabel, newTerminalShellPrefix } from './tab-create-menu-options'
 import { NEW_TAB_MENU_LAYOUT_SETTING } from '../../../../../shared/new-tab-menu/new-tab-menu-layout'
 import {
   CREATE_ROW_MOBILE_EMULATOR_ID,
@@ -36,6 +37,7 @@ export function TabBarStaticCreateMenu({
   windowsShellEntries,
   defaultWindowsPowerShellImplementation,
   pwshAvailable,
+  terminalAtWorkspaceRoot = false,
   queueNewActiveTerminalFocusAfterNewTabMenuClose
 }: {
   props: TabBarProps
@@ -51,6 +53,7 @@ export function TabBarStaticCreateMenu({
     typeof resolveWindowsPowerShellImplementationSetting
   >
   pwshAvailable: boolean
+  terminalAtWorkspaceRoot?: boolean
   queueNewActiveTerminalFocusAfterNewTabMenuClose: () => void
 }): React.ReactNode {
   const t = useTranslate()
@@ -72,7 +75,7 @@ export function TabBarStaticCreateMenu({
           // Why: the first entry is the default shell, which New Terminal's shortcut opens.
           id: index === 0 ? CREATE_ROW_TERMINAL_ID : `${CREATE_ROW_TERMINAL_ID}:${entry.shell}`,
           locked: index === 0,
-          label: `${t('auto.components.tab.bar.TabBar.7c1313d237', 'New Terminal:')} ${entry.label}`,
+          label: `${newTerminalShellPrefix(terminalAtWorkspaceRoot, t)} ${entry.label}`,
           icon: <ShellIcon shell={entry.shell} size={16} />,
           actionId: index === 0 ? 'tab.newTerminal' : undefined,
           run: () => {
@@ -91,7 +94,7 @@ export function TabBarStaticCreateMenu({
           {
             id: CREATE_ROW_TERMINAL_ID,
             locked: true,
-            label: t('auto.components.tab.bar.TabBar.d364f3c8d4', 'New Terminal'),
+            label: newTerminalLabel(terminalAtWorkspaceRoot, t),
             icon: <TerminalSquare className={ICON_CLASS} />,
             actionId: 'tab.newTerminal',
             run: () => {

@@ -5,6 +5,7 @@ import type { TabAgentLaunchOption } from '../create-entry/tab-agent-launch-opti
 import type { useTabAgentMenuLaunch } from '../../agent/launch-menu/AgentMenuItems'
 import type { TabCreateMenuOption } from './tab-create-menu-options'
 import type { WindowsShellMenuEntry } from './tab-bar-windows-shell-options'
+import type { WorkspaceRepos } from '@/components/workflow/menu/workspace-child-repos'
 
 export type TabBarCreateMenuController = {
   agentMenu: NewTabAgentMenuModel
@@ -25,4 +26,6 @@ export type TabBarCreateMenuController = {
   queueTerminalTabFocusAfterNewTabMenuClose: (tabId: string) => void
   queueFocusAfterNewTabMenuClose: (focus: () => void) => void
   showStaticCreateMenuItems: boolean
+  /** Inside a workspace tab: New Terminal says "at root", child repos get New Terminal in… (spec 1.10). */
+  workspaceRepos?: WorkspaceRepos | null
 }

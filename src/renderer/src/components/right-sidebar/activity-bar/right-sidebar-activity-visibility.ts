@@ -3,6 +3,8 @@ import type { ActivityBarItem } from './activity-bar-buttons'
 type RightSidebarActivityVisibilityState = {
   isFolder: boolean
   isFolderWorkspace: boolean
+  /** A workspace with child repos: its Git tabs show a card per repo even when its root is a plain folder. */
+  isMultiRepoWorkspace?: boolean
   /** The workspace runs on an SSH host (directly or through its managed server) or a paired server. */
   hasRemoteHost: boolean
   /** The workspace is a bot's home, whose page keeps only its own panels. */
@@ -18,6 +20,7 @@ export function getVisibleRightSidebarActivityItems(
   {
     isFolder,
     isFolderWorkspace,
+    isMultiRepoWorkspace = false,
     hasRemoteHost,
     isBot,
     isGroupHome = false,
@@ -42,6 +45,7 @@ export function getVisibleRightSidebarActivityItems(
         ? hasChatWorkers
         : (!item.gitOnly ||
             !isFolder ||
+            isMultiRepoWorkspace ||
             (isFolderWorkspace && !isGroupHome && item.id === 'source-control')) &&
           (!item.folderOnly || (isFolderWorkspace && !isGroupHome)) &&
           (!item.remoteHostOnly || hasRemoteHost))

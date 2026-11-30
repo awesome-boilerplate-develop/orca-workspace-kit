@@ -12,6 +12,8 @@ import type { LaunchSource } from '../../../../../shared/telemetry/schemas/telem
 import type { NewTabAgentMenuRow } from '../../../../../shared/agent-launch/picker/agent-launch-picker-rows'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab'
+import type { LaunchAgentInNewTabArgs } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab-args'
+import type { AgentTabLaunchOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab-host-agents'
 import { captureNativeChatComposerFocusIntent } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import {
   agentLaunchPromptOwnership,
@@ -24,7 +26,8 @@ import { readAgentMenuTerminalPending } from './agent-menu-launch-facts'
 
 export type QuickLaunchAgentMenuItemsProps = {
   worktreeId: string
-  groupId: string
+  /** Omitted when launching into another checkout: it opens in that checkout's active group. */
+  groupId?: string
   /** Reuse the tab bar’s focus handoff after creating a terminal tab. */
   onFocusTerminal: (tabId: string) => void
   /** Forward the initial prompt; delivery policy determines submission versus a user-confirmed draft. */
@@ -40,6 +43,10 @@ export type QuickLaunchAgentMenuItemsProps = {
   onPromptHandedOff?: (delivered: Promise<unknown>) => void
   /** Nothing to send: e.g. every note is already on its way, so no agent is started. */
   disabled?: boolean
+  /** A launch into a checkout the user is not looking at: its host, a reveal hook, and the accepted outcome. */
+  destination?: Pick<LaunchAgentInNewTabArgs, 'workspaceExecutionHostId' | 'beforeSurfaceOpen'> & {
+    onLaunched?: (result: AgentTabLaunchOutcome) => void
+  }
 }
 
 export function getCatalogEntry(agent: TuiAgent): { id: TuiAgent; label: string } | null {
@@ -57,6 +64,7 @@ export function useTabAgentMenuLaunch({
   onPromptDelivered,
   onPromptHandedOff,
   disabled,
+  destination,
   onFocusHostTerminal,
   onFocusChat
 }: QuickLaunchAgentMenuItemsProps & {
@@ -110,11 +118,18 @@ export function useTabAgentMenuLaunch({
         ...(launchSource !== undefined ? { launchSource } : {}),
         ...(onPromptDelivered !== undefined ? { onPromptDelivered } : {}),
         // Notes keep their text until it goes out, so the new chat's composer never gets a copy.
-        ...(onPromptHandedOff ? { promptKeptByCaller: true as const } : {})
+        ...(onPromptHandedOff ? { promptKeptByCaller: true as const } : {}),
+        ...(destination?.workspaceExecutionHostId
+          ? { workspaceExecutionHostId: destination.workspaceExecutionHostId }
+          : {}),
+        ...(destination?.beforeSurfaceOpen
+          ? { beforeSurfaceOpen: destination.beforeSurfaceOpen }
+          : {})
       })
       if (!result || 'refused' in result) {
         return false
       }
+      destination?.onLaunched?.(result)
       if (onPromptHandedOff && result.promptDeliveryResult) {
         const outcome = newAgentPromptOutcome({ delivery: result.promptDeliveryResult })
         onPromptHandedOff(outcome)
@@ -156,6 +171,7 @@ export function useTabAgentMenuLaunch({
       onPromptDelivered,
       onPromptHandedOff,
       disabled,
+      destination,
       onFocusHostTerminal,
       onFocusChat
     ]

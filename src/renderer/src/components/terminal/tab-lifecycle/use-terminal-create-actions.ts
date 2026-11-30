@@ -19,6 +19,11 @@ import { getActiveWorktreeRuntimeEnvironmentId } from '../workbench/terminal-wor
 import type { TerminalColdActivationController } from '../workspace-mounting/terminal-cold-activation'
 import type { TabSplitDirection } from '@/store/slices/tabs/tabs-slice-contract'
 
+import {
+  openWorkspaceTerminal,
+  workspaceLaunchTarget
+} from '@/components/workflow/menu/workspace-root-launch'
+
 export function useTerminalCreateActions(controller: TerminalColdActivationController) {
   const {
     activeWorktreeId,
@@ -32,6 +37,12 @@ export function useTerminalCreateActions(controller: TerminalColdActivationContr
   const handleNewTab = useCallback(
     (shellOverride?: string) => {
       if (!activeWorktreeId) {
+        return
+      }
+      // Inside a workspace tab New Terminal always opens at the root (spec 1.10), as the + menu does.
+      const workspace = workspaceLaunchTarget(activeWorktreeId)
+      if (workspace && workspace.launchWorktreeId !== activeWorktreeId) {
+        openWorkspaceTerminal(workspace, activeWorktreeId, { shell: shellOverride })
         return
       }
       const targetGroupId =

@@ -33,6 +33,7 @@ import { useFocusedChatWorkers } from '@/lib/focused-chat-workers'
 import { useBotNeedsYouCount, useBotNow } from '../../bots/use-bot-now'
 import { usePublishedBotsNeedsYou } from '../../bots/bot-needs-you-published'
 import { useBotGroupMembers } from '../../bots/use-bot-group-members'
+import { useIsMultiRepoWorkspace } from '../../workflow/menu/workspace-child-repos'
 
 export type RightSidebarActivityItems = {
   visibleItems: ActivityBarItem[]
@@ -63,6 +64,7 @@ export function useRightSidebarActivityItems({
   const activeWorkspaceScope = parseWorkspaceKey(activeWorktreeId ?? '')
   const isFolderWorkspace = activeWorkspaceScope?.type === 'folder'
   const isFolder = isFolderWorkspace || (activeRepo ? isFolderRepo(activeRepo) : false)
+  const isMultiRepoWorkspace = useIsMultiRepoWorkspace(isFolderWorkspace ? null : activeWorktreeId)
   const bot = useBotForWorkspace(isFolderWorkspace ? activeWorktreeId : null)
   const isBot = bot !== null
   const group = useBotGroupForWorkspace(isFolderWorkspace ? activeWorktreeId : null)
@@ -153,6 +155,7 @@ export function useRightSidebarActivityItems({
         getVisibleRightSidebarActivityItems(activityItems, {
           isFolder,
           isFolderWorkspace,
+          isMultiRepoWorkspace,
           hasRemoteHost,
           isBot,
           isGroupHome,
@@ -164,6 +167,7 @@ export function useRightSidebarActivityItems({
       activityItems,
       isFolder,
       isFolderWorkspace,
+      isMultiRepoWorkspace,
       hasRemoteHost,
       isBot,
       isGroupHome,

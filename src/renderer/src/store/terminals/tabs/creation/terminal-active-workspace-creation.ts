@@ -15,9 +15,18 @@ export function createActiveWorkspaceTerminalActions(
   return {
     openNewTerminalTabInActiveWorkspace: async (groupId) => {
       const worktreeId = get().activeWorktreeId
-      if (worktreeId) {
-        await openNewTerminalTabInWorkspace(get, worktreeId, groupId)
+      if (!worktreeId) {
+        return
       }
+      // Inside a workspace tab a new terminal opens where the + menu's would (spec 1.10); lazy to avoid a cycle.
+      const { openWorkspaceTerminal, workspaceLaunchTarget } =
+        await import('@/components/workflow/menu/workspace-root-launch')
+      const workspace = workspaceLaunchTarget(worktreeId)
+      if (workspace && workspace.launchWorktreeId !== worktreeId) {
+        openWorkspaceTerminal(workspace, worktreeId)
+        return
+      }
+      await openNewTerminalTabInWorkspace(get, worktreeId, groupId)
     }
   }
 }

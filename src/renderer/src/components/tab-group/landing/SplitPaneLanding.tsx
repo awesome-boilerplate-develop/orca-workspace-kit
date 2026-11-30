@@ -31,6 +31,10 @@ import {
 import { LandingAgentResults, LandingDefaultAgentItem } from './split-pane-landing-agents'
 import { LandingFileResults } from './split-pane-landing-files'
 import { LandingItemShortcut, landingQueryMatches } from './split-pane-landing-item'
+import {
+  openWorkspaceTerminal,
+  workspaceLaunchTarget
+} from '../../workflow/menu/workspace-root-launch'
 
 /** Fills an empty split pane so the user picks what opens there; each action creates into this group. */
 export function SplitPaneLanding({
@@ -78,6 +82,12 @@ export function SplitPaneLanding({
   const emulatorShortcut = useOptionalShortcutLabel('tab.newSimulator')
 
   const openTerminal = (): void => {
+    // Inside a workspace tab the terminal opens where the + menu's would (spec 1.10).
+    const workspace = workspaceLaunchTarget(worktreeId)
+    if (workspace && workspace.launchWorktreeId !== worktreeId) {
+      openWorkspaceTerminal(workspace, worktreeId)
+      return
+    }
     void openNewTerminalTabInWorkspace(useAppStore.getState, worktreeId, groupId).catch(
       showClientCreationActionError
     )

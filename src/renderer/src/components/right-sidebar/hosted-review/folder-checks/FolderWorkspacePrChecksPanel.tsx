@@ -16,12 +16,17 @@ import { FolderWorkspacePrChecksRow } from './FolderWorkspacePrChecksRow'
 import type { ParentPrChecksRefreshOutcome, ParentPrChecksRow } from './parent-pr-checks-row-types'
 import {
   getParentPrChecksRefreshCandidates,
+  isStoredHostedReviewMiss,
   runLimitedParentPrChecksRefreshes
 } from './parent-pr-checks-refresh'
 import { createParentPrChecksProjectionSelector } from './parent-pr-checks-projection-selector'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { selectSidebarChildrenByParentIdentity } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
 import { FolderWorkspaceEmptyState } from '../../folder-workspaces/folder-workspace-empty-state'
+import type { Worktree } from '../../../../../../shared/worktree/types'
+import type { Repo } from '../../../../../../shared/repository/repo-types'
+import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import { summarizeParentPrChecksRows } from './parent-pr-checks-rows'
 
 type FolderWorkspacePrChecksPanelProps = {
   isVisible?: boolean
@@ -37,6 +42,79 @@ export default function FolderWorkspacePrChecksPanel({
   const childrenByParentIdentity = useAppStoreWithHostStatuses(
     selectSidebarChildrenByParentIdentity
   )
+  const { folderWorkspace, childWorktrees } = useMemo(
+    () =>
+      getAttachedWorktreesForFolderWorkspace({
+        activeWorkspaceKey,
+        activeWorktreeId,
+        folderWorkspaces,
+        childrenByParentIdentity
+      }),
+    [activeWorkspaceKey, activeWorktreeId, folderWorkspaces, childrenByParentIdentity]
+  )
+  if (!folderWorkspace) {
+    return (
+      <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
+        {t(
+          'auto.components.rightSidebar.FolderWorkspacePrChecksPanel.unavailable',
+          'PR checks are only shown for folder workspaces.'
+        )}
+      </div>
+    )
+  }
+  return (
+    <WorktreesPrChecksPanel
+      isVisible={isVisible}
+      scopeKey={folderWorkspace.id}
+      worktrees={childWorktrees}
+      empty={
+        <FolderWorkspaceEmptyState
+          folderWorkspace={folderWorkspace}
+          title={t(
+            'auto.components.rightSidebar.FolderWorkspacePrChecksPanel.emptyTitle',
+            'No attached worktrees yet'
+          )}
+          copy={t(
+            'auto.components.rightSidebar.FolderWorkspacePrChecksPanel.emptyCopy',
+            'PR checks will appear here after worktrees are attached to this folder workspace.'
+          )}
+        />
+      }
+    />
+  )
+}
+
+type WorktreesPrChecksPanelProps = {
+  isVisible: boolean
+  /** Restarts refreshes when the panel moves to another workspace. */
+  scopeKey: string
+  worktrees: readonly Worktree[]
+  empty: React.ReactNode
+  /** Shows these rows, in this order, as cards with failing ones opened (spec 1.11); every row otherwise. */
+  arrangeRows?: (rows: readonly ParentPrChecksRow[]) => ParentPrChecksRow[]
+  /** Below the cards: what the arrangement left out, with a retry that forces a refresh. */
+  footer?: (
+    rows: readonly ParentPrChecksRow[],
+    controls: { refreshing: boolean; retry: () => void }
+  ) => React.ReactNode
+  /** Each worktree's host-qualified repo; reviews, checks and their caches use it, never a same-id twin. */
+  repoForWorktree?: (worktree: Worktree) => Repo | null
+  /** Show a confirmed miss as no pull request rather than unknown (the rows layout keeps it neutral). */
+  tellsMissesApart?: boolean
+}
+
+/** PR checks for a set of worktrees, refreshed while visible. */
+export function WorktreesPrChecksPanel({
+  isVisible,
+  scopeKey,
+  worktrees: childWorktrees,
+  empty,
+  arrangeRows,
+  footer,
+  repoForWorktree,
+  tellsMissesApart = false
+}: WorktreesPrChecksPanelProps): React.JSX.Element {
+  const t = useTranslate()
   const repos = useAppStore((s) => s.repos)
   const settings = useAppStore((s) => s.settings)
   const fetchHostedReviewForBranch = useAppStore((s) => s.fetchHostedReviewForBranch)
@@ -48,36 +126,37 @@ export default function FolderWorkspacePrChecksPanel({
   const [expandedRowIds, setExpandedRowIds] = useState<ReadonlySet<string>>(() => new Set())
   const [manualRefreshGeneration, setManualRefreshGeneration] = useState(0)
   const lastForcedManualRefreshGenerationRef = useRef(0)
-
-  const { folderWorkspace, childWorktrees } = useMemo(
-    () =>
-      getAttachedWorktreesForFolderWorkspace({
-        activeWorkspaceKey,
-        activeWorktreeId,
-        folderWorkspaces,
-        childrenByParentIdentity
-      }),
-    [activeWorkspaceKey, activeWorktreeId, folderWorkspaces, childrenByParentIdentity]
-  )
   const projectionSelector = useMemo(
     () =>
       createParentPrChecksProjectionSelector({
         worktrees: childWorktrees,
         repos,
         settings,
-        refreshOutcomes
+        refreshOutcomes,
+        repoForWorktree
       }),
-    [childWorktrees, repos, settings, refreshOutcomes]
+    [childWorktrees, repos, settings, refreshOutcomes, repoForWorktree]
   )
   const projection = useAppStore(projectionSelector)
-  const folderWorkspaceId = folderWorkspace?.id ?? null
+  const arranged = useMemo(
+    () => (arrangeRows ? { cards: arrangeRows(projection.rows) } : null),
+    [arrangeRows, projection.rows]
+  )
+  // Repos without a pull request have no checks, so the workspace header counts only the cards.
   const headerSummary = useMemo(
-    () => formatReviewChecksHeaderSummary(projection.summary),
-    [projection.summary]
+    () =>
+      arranged
+        ? formatReviewChecksHeaderSummary(
+            summarizeParentPrChecksRows(arranged.cards),
+            translate,
+            formatPullRequestCount
+          )
+        : formatReviewChecksHeaderSummary(projection.summary),
+    [arranged, projection.summary]
   )
   const refreshCandidates = useMemo(
-    () => getParentPrChecksRefreshCandidates({ worktrees: childWorktrees, repos }),
-    [childWorktrees, repos]
+    () => getParentPrChecksRefreshCandidates({ worktrees: childWorktrees, repos, repoForWorktree }),
+    [childWorktrees, repos, repoForWorktree]
   )
   const refreshCandidateSignature = useMemo(
     () =>
@@ -102,7 +181,7 @@ export default function FolderWorkspacePrChecksPanel({
 
   useEffect(() => {
     const candidates = refreshCandidatesRef.current
-    if (!isVisible || !folderWorkspaceId || childWorktrees.length === 0) {
+    if (!isVisible || childWorktrees.length === 0) {
       return
     }
     if (candidates.length === 0) {
@@ -120,6 +199,7 @@ export default function FolderWorkspacePrChecksPanel({
       force: forceRefresh,
       fetchHostedReviewForBranch,
       fetchPRChecks,
+      ...(tellsMissesApart ? { isConfirmedMiss: isStoredHostedReviewMiss } : {}),
       onOutcome: (identity, outcome) => {
         if (cancelled) {
           return
@@ -132,12 +212,13 @@ export default function FolderWorkspacePrChecksPanel({
     }
   }, [
     isVisible,
-    folderWorkspaceId,
+    scopeKey,
     childWorktrees.length,
     fetchHostedReviewForBranch,
     fetchPRChecks,
     refreshCandidateSignature,
-    manualRefreshGeneration
+    manualRefreshGeneration,
+    tellsMissesApart
   ])
 
   const currentRefreshIdentities = useMemo(
@@ -148,13 +229,31 @@ export default function FolderWorkspacePrChecksPanel({
     ([identity, outcome]) => currentRefreshIdentities.has(identity) && outcome.kind === 'loading'
   )
 
-  useEffect(() => {
+  // Failing cards open on their own (cached ones on first render); one that recovers and fails again reopens.
+  // A collapse sticks while it keeps failing; vanished rows drop out.
+  const [autoExpandedRowIds, setAutoExpandedRowIds] = useState<ReadonlySet<string>>(() => new Set())
+  const [seenRows, setSeenRows] = useState<readonly ParentPrChecksRow[] | null>(null)
+  if (seenRows !== projection.rows) {
+    setSeenRows(projection.rows)
     const validRowIds = new Set(projection.rows.map((row) => row.id))
-    setExpandedRowIds((current) => {
-      const next = new Set([...current].filter((id) => validRowIds.has(id)))
-      return next.size === current.size ? current : next
-    })
-  }, [projection.rows])
+    const failingIds = (arranged?.cards ?? [])
+      .filter((row) => row.group === 'needsAttention')
+      .map((row) => row.id)
+    const newlyFailing = failingIds.filter((id) => !autoExpandedRowIds.has(id))
+    const next = new Set([...expandedRowIds].filter((id) => validRowIds.has(id)))
+    for (const id of newlyFailing) {
+      next.add(id)
+    }
+    if (next.size !== expandedRowIds.size || newlyFailing.length > 0) {
+      setExpandedRowIds(next)
+    }
+    if (
+      failingIds.length !== autoExpandedRowIds.size ||
+      failingIds.some((id) => !autoExpandedRowIds.has(id))
+    ) {
+      setAutoExpandedRowIds(new Set(failingIds))
+    }
+  }
 
   const toggleRowExpanded = useCallback((rowId: string): void => {
     setExpandedRowIds((current) => {
@@ -182,22 +281,14 @@ export default function FolderWorkspacePrChecksPanel({
           url: check.url,
           prRepo: row.githubRepository ?? null
         },
-        { repoId: row.repo.id }
+        {
+          repoId: row.repo.id,
+          ...(repoForWorktree ? { repoOwnerExecutionHostId: getRepoExecutionHostId(row.repo) } : {})
+        }
       )
     },
-    [fetchPRCheckDetails]
+    [fetchPRCheckDetails, repoForWorktree]
   )
-
-  if (!folderWorkspace) {
-    return (
-      <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
-        {t(
-          'auto.components.rightSidebar.FolderWorkspacePrChecksPanel.unavailable',
-          'PR checks are only shown for folder workspaces.'
-        )}
-      </div>
-    )
-  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
@@ -241,29 +332,24 @@ export default function FolderWorkspacePrChecksPanel({
       </div>
 
       {childWorktrees.length === 0 ? (
-        <FolderWorkspaceEmptyState
-          folderWorkspace={folderWorkspace}
-          title={t(
-            'auto.components.rightSidebar.FolderWorkspacePrChecksPanel.emptyTitle',
-            'No attached worktrees yet'
-          )}
-          copy={t(
-            'auto.components.rightSidebar.FolderWorkspacePrChecksPanel.emptyCopy',
-            'PR checks will appear here after worktrees are attached to this folder workspace.'
-          )}
-        />
+        empty
       ) : (
         <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-2 py-2">
-          <div className="space-y-1">
-            {projection.rows.map((row) => (
+          <div className={arranged ? 'space-y-2.5' : 'space-y-1'}>
+            {(arranged?.cards ?? projection.rows).map((row) => (
               <FolderWorkspacePrChecksRow
                 key={row.id}
                 row={row}
+                variant={arranged ? 'card' : 'row'}
                 expanded={expandedRowIds.has(row.id)}
                 onToggle={() => toggleRowExpanded(row.id)}
                 onLoadCheckDetails={(check) => loadCheckDetails(row, check)}
               />
             ))}
+            {footer?.(projection.rows, {
+              refreshing: isRefreshing,
+              retry: () => setManualRefreshGeneration((generation) => generation + 1)
+            })}
           </div>
         </div>
       )}
@@ -278,12 +364,13 @@ function formatReviewChecksHeaderSummary(
     pending: number
     passing: number
   },
-  t: Translate = translate
+  t: Translate = translate,
+  formatCount: (count: number, t: Translate) => string = formatWorktreeCount
 ): string | null {
   if (summary.attached === 0) {
     return null
   }
-  const worktreeCount = formatWorktreeCount(summary.attached, t)
+  const worktreeCount = formatCount(summary.attached, t)
   const attentionParts = [
     summary.failing > 0 ? formatFailingCount(summary.failing, t) : null,
     summary.pending > 0 ? formatPendingCount(summary.pending, t) : null
@@ -310,6 +397,13 @@ function formatWorktreeCount(count: number, t: Translate = translate): string {
     '{{count}} worktrees',
     { count, defaultValue_one: '{{count}} worktree' }
   )
+}
+
+function formatPullRequestCount(count: number, t: Translate = translate): string {
+  return t('workflow.workspaceRepos.pullRequestCount', '{{count}} pull requests', {
+    count,
+    defaultValue_one: '{{count}} pull request'
+  })
 }
 
 function formatFailingCount(count: number, t: Translate = translate): string {

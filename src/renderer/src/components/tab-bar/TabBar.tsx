@@ -25,6 +25,8 @@ import {
   withPinnedHomeFirst
 } from './model/pinned-home-tab'
 import { resolveRenderedTabStrip } from './strip/rendered-tab-strip'
+import { useWorkspaceRepos, type WorkspaceRepos } from '../workflow/menu/workspace-child-repos'
+import { openWorkspaceTerminal } from '../workflow/menu/workspace-root-launch'
 
 const EMPTY_ROWS: readonly ClientHostedBrowserRow[] = []
 const itemIdOf = (item: TabBarItem): string => item.id
@@ -47,8 +49,31 @@ function useTabBarSurfaceRef(
   )
 }
 
-function TabBarInner(props: TabBarProps): React.JSX.Element {
+/** On a child repo's checkout, New Terminal opens in the workspace root instead (D2). */
+function useWorkspaceRootTerminalProps(
+  props: TabBarProps,
+  workspaceRepos: WorkspaceRepos | null
+): TabBarProps {
+  const { worktreeId, onNewTerminalWithShell } = props
+  const overrides = useMemo(
+    () =>
+      workspaceRepos && workspaceRepos.launchWorktreeId !== worktreeId
+        ? {
+            onNewTerminalTab: () => openWorkspaceTerminal(workspaceRepos, worktreeId),
+            onNewTerminalWithShell:
+              onNewTerminalWithShell &&
+              ((shell: string) => openWorkspaceTerminal(workspaceRepos, worktreeId, { shell }))
+          }
+        : null,
+    [onNewTerminalWithShell, workspaceRepos, worktreeId]
+  )
+  return overrides ? { ...props, ...overrides } : props
+}
+
+function TabBarInner(ownProps: TabBarProps): React.JSX.Element {
   const t = useTranslate()
+  const workspaceRepos = useWorkspaceRepos(ownProps.terminalOnly ? null : ownProps.worktreeId)
+  const props = useWorkspaceRootTerminalProps(ownProps, workspaceRepos)
   const {
     worktreeId,
     groupId,
@@ -78,6 +103,7 @@ function TabBarInner(props: TabBarProps): React.JSX.Element {
     defaultWindowsPowerShellImplementation: runtime.defaultWindowsPowerShellImplementation,
     agentDetectionTarget: runtime.agentDetectionTarget,
     windowsTerminalCapabilities: runtime.windowsTerminalCapabilities,
+    workspaceRepos,
     onNewTerminalTab,
     onNewTerminalWithShell,
     onNewBrowserTab,
@@ -93,7 +119,8 @@ function TabBarInner(props: TabBarProps): React.JSX.Element {
   const createMenu = {
     ...baseCreateMenu,
     createMenuOptions: pluginCreateMenu.menuOptions,
-    handleSelectCreateMenuOption: pluginCreateMenu.onSelectMenuOption
+    handleSelectCreateMenuOption: pluginCreateMenu.onSelectMenuOption,
+    workspaceRepos
   }
   const projectedItems = useTabBarItemProjection({
     props,

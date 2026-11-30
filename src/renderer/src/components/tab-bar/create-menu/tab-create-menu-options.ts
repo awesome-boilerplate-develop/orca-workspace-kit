@@ -41,6 +41,8 @@ export type TabCreateMenuOptionsContext = {
   hasSimulator: boolean
   simulatorIsGoTo: boolean
   terminalOnly: boolean
+  /** Inside a workspace tab New Terminal always opens at the workspace root (D2), and says so. */
+  terminalAtWorkspaceRoot?: boolean
   windowsShellEntries?: readonly { label: string; shell: BuiltInWindowsTerminalShell }[]
 }
 
@@ -72,6 +74,19 @@ function scoreMenuOption(query: string, option: TabCreateMenuOption): number {
   return tokenMatch.score
 }
 
+export function newTerminalLabel(atWorkspaceRoot: boolean, t: Translate = translate): string {
+  return atWorkspaceRoot
+    ? t('workflow.workspaceRepos.newTerminalAtRoot', 'New Terminal at root')
+    : t('auto.components.tab.bar.TabBar.d364f3c8d4', 'New Terminal')
+}
+
+/** Prefixes a Windows shell's name, as in "New Terminal: PowerShell". */
+export function newTerminalShellPrefix(atWorkspaceRoot: boolean, t: Translate = translate): string {
+  return atWorkspaceRoot
+    ? t('workflow.workspaceRepos.newTerminalAtRootShell', 'New Terminal at root:')
+    : t('auto.components.tab.bar.TabBar.7c1313d237', 'New Terminal:')
+}
+
 export function buildTabCreateMenuOptions(
   context: TabCreateMenuOptionsContext,
   t: Translate = translate
@@ -81,10 +96,11 @@ export function buildTabCreateMenuOptions(
   }
 
   const options: TabCreateMenuOption[] = []
+  const atRoot = context.terminalAtWorkspaceRoot === true
 
   if (context.windowsShellEntries && context.windowsShellEntries.length > 0) {
     for (const entry of context.windowsShellEntries) {
-      const label = `${t('auto.components.tab.bar.TabBar.7c1313d237', 'New Terminal:')} ${entry.label}`
+      const label = `${newTerminalShellPrefix(atRoot, t)} ${entry.label}`
       options.push({
         id: `new-terminal-shell:${entry.shell}`,
         kind: 'new-terminal-shell',
@@ -100,7 +116,7 @@ export function buildTabCreateMenuOptions(
       })
     }
   } else {
-    const label = t('auto.components.tab.bar.TabBar.d364f3c8d4', 'New Terminal')
+    const label = newTerminalLabel(atRoot, t)
     options.push({
       id: 'new-terminal',
       kind: 'new-terminal',

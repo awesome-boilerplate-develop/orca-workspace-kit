@@ -4105,6 +4105,18 @@
       "updateServerUnreachable": "Couldn't reach the update server. Try again in a few minutes."
     }
   },
+  "workflow": {
+    "workspaceRepos": {
+      "pullRequestCount_one": "{{count}} pull request",
+      "pullRequestCount_other": "{{count}} pull requests",
+      "repoCount_one": "{{count}} repository",
+      "repoCount_other": "{{count}} repositories",
+      "reviewUnavailable_one": "Pull requests could not be checked for {{count}} repository",
+      "reviewUnavailable_other": "Pull requests could not be checked for {{count}} repositories",
+      "withoutReview_one": "{{count}} repository without a pull request",
+      "withoutReview_other": "{{count}} repositories without a pull request"
+    }
+  },
   "workspace": {
     "links": {
       "linkedCount_one": "{{count}} linked",

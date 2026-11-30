@@ -14,6 +14,7 @@ import type { Bot } from '../../../../../shared/bot-types'
 import type { BotGroup } from '../../../../../shared/bots/bot-group'
 import { BotGroupNewThreadMenuItems } from '../../bots/BotGroupNewThreadMenuItems'
 import { advanceAgentSessionsTourPastNewTab } from '@/components/contextual-tours/agent-sessions-tour-new-tab'
+import { WorkspaceRepoTerminalSubmenu } from '../../workflow/menu/WorkspaceRepoTerminalSubmenu'
 
 export type TabBarNewTabMenuContentProps = {
   props: TabBarProps
@@ -66,7 +67,8 @@ export function TabBarNewTabMenuContent({
     runPendingNewTabMenuFocusAfterClose,
     queueNewActiveTerminalFocusAfterNewTabMenuClose,
     queueFocusAfterNewTabMenuClose,
-    showStaticCreateMenuItems
+    showStaticCreateMenuItems,
+    workspaceRepos = null
   } = createMenu
 
   return (
@@ -134,9 +136,18 @@ export function TabBarNewTabMenuContent({
           windowsShellEntries={windowsShellEntries}
           defaultWindowsPowerShellImplementation={defaultWindowsPowerShellImplementation}
           pwshAvailable={windowsTerminalCapabilities.pwshAvailable}
+          terminalAtWorkspaceRoot={workspaceRepos !== null}
           queueNewActiveTerminalFocusAfterNewTabMenuClose={
             queueNewActiveTerminalFocusAfterNewTabMenuClose
           }
+        />
+      ) : null}
+      {showStaticCreateMenuItems && !terminalOnly && workspaceRepos ? (
+        <WorkspaceRepoTerminalSubmenu
+          workspaceRepos={workspaceRepos}
+          worktreeId={worktreeId}
+          groupId={resolvedGroupId}
+          onBeforeOpen={queueNewActiveTerminalFocusAfterNewTabMenuClose}
         />
       ) : null}
       {showStaticCreateMenuItems && showAgentLaunchItems && !botGroup ? (

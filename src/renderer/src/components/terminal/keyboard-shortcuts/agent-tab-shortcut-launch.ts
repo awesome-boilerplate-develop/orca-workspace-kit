@@ -12,20 +12,40 @@ import {
   type AgentTabLaunchContext
 } from '../../../lib/agent-session/launch/pane/agent-tab-launch-context'
 import type { TerminalAgentTabShortcut } from './terminal-agent-tab-shortcut'
+import {
+  workspaceAgentDestination,
+  workspaceLaunchTarget,
+  workspaceRootAvailable
+} from '@/components/workflow/menu/workspace-root-launch'
 
 function launchAgentTab(
   worktreeId: string,
   agent: TuiAgent,
   { groupId, focusIntent }: AgentTabLaunchContext
 ): void {
-  launchAgentInNewTabWithOutcome({
+  // Inside a workspace tab an agent opens where the + menu's would (D2), shown only once it opened there.
+  const workspace = workspaceLaunchTarget(worktreeId)
+  const elsewhere = workspace && workspace.launchWorktreeId !== worktreeId ? workspace : null
+  if (elsewhere && !workspaceRootAvailable(elsewhere)) {
+    focusIntent.cancel()
+    return
+  }
+  const destination = elsewhere ? workspaceAgentDestination(elsewhere, worktreeId) : null
+  const outcome = launchAgentInNewTabWithOutcome({
     requestId: createNonSecureContextUuid(),
     focusIntent,
     agent,
-    worktreeId,
-    groupId,
+    worktreeId: elsewhere?.launchWorktreeId ?? worktreeId,
+    ...(elsewhere ? {} : { groupId }),
+    ...(destination
+      ? {
+          workspaceExecutionHostId: destination.workspaceExecutionHostId,
+          beforeSurfaceOpen: destination.beforeSurfaceOpen
+        }
+      : {}),
     launchSource: 'shortcut'
   })
+  destination?.onLaunched?.(outcome)
 }
 
 /** Launch a resolved new-agent-tab shortcut in the pane it was pressed in, waiting on detection if needed. */

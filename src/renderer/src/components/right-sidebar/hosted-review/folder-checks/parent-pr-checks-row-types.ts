@@ -105,6 +105,8 @@ export type BuildParentPrChecksRowsArgs = {
   prCache: Record<string, ParentPrChecksCacheEntry<PRInfo>>
   checksCache: Record<string, ParentPrChecksCacheEntry<PRCheckDetail[]>>
   refreshOutcomes?: ReadonlyMap<string, ParentPrChecksRefreshOutcome>
+  /** The host-qualified repo of each worktree, where a same-id twin on another host must not answer. */
+  repoForWorktree?: (worktree: Worktree) => Repo | null
 }
 
 export const PARENT_PR_CHECKS_GROUP_LABELS: Record<ParentPrChecksGroupKey, string> = {

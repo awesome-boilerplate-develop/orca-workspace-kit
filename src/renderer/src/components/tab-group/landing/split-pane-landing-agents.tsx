@@ -18,7 +18,9 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useNewTabAgentMenuRows } from '../../agent/launch-menu/use-new-tab-agent-menu-rows'
-import { useTabAgentMenuLaunch } from '../../agent/launch-menu/use-tab-agent-menu-launch'
+import { useWorkspaceRootAgentLaunch } from '../../workflow/menu/use-workspace-root-agent-launch'
+import { useWorkspaceRepos } from '../../workflow/menu/workspace-child-repos'
+import { workspaceAgentDestination } from '../../workflow/menu/workspace-root-launch'
 
 const QuickLaunchAgentMenuItems = lazy(() =>
   import('../../agent/launch-menu/AgentMenuItems').then((module) => ({
@@ -123,11 +125,7 @@ export function LandingDefaultAgentItem({
             }}
           >
             <Suspense fallback={null}>
-              <QuickLaunchAgentMenuItems
-                worktreeId={worktreeId}
-                groupId={groupId}
-                onFocusTerminal={focusTerminalTabSurface}
-              />
+              <LandingAgentPickerItems worktreeId={worktreeId} groupId={groupId} />
             </Suspense>
           </DropdownMenuContent>
         ) : null}
@@ -153,7 +151,9 @@ export function LandingAgentResults({
   const t = useTranslate()
   const detectionTarget = useAgentDetectionTargetForWorktree(worktreeId)
   const model = useNewTabAgentMenuRows(worktreeId, true, detectionTarget)
-  const runLaunch = useTabAgentMenuLaunch({
+  // Same target as the + menu: the workspace root (D2) inside a workspace tab.
+  const runLaunch = useWorkspaceRootAgentLaunch({
+    workspaceRepos: useWorkspaceRepos(worktreeId),
     worktreeId,
     groupId,
     onFocusTerminal: focusTerminalTabSurface
@@ -200,4 +200,29 @@ function groupStillEmpty(worktreeId: string, groupId: string): boolean {
     (candidate) => candidate.id === groupId
   )
   return group !== undefined && group.tabOrder.length === 0
+}
+
+/** The chevron's agent list: launches where the + menu's would (D2), shown only once opened there. */
+function LandingAgentPickerItems({
+  worktreeId,
+  groupId
+}: {
+  worktreeId: string
+  groupId: string
+}): React.JSX.Element {
+  const workspace = useWorkspaceRepos(worktreeId)
+  const elsewhere = workspace && workspace.launchWorktreeId !== worktreeId ? workspace : null
+  return elsewhere ? (
+    <QuickLaunchAgentMenuItems
+      worktreeId={elsewhere.launchWorktreeId}
+      destination={workspaceAgentDestination(elsewhere, worktreeId)}
+      onFocusTerminal={focusTerminalTabSurface}
+    />
+  ) : (
+    <QuickLaunchAgentMenuItems
+      worktreeId={worktreeId}
+      groupId={groupId}
+      onFocusTerminal={focusTerminalTabSurface}
+    />
+  )
 }
