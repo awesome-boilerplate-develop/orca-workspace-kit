@@ -27,3 +27,8 @@ export async function runWithClonePathLock<T>(
     }
   }
 }
+
+/** A clone into this path is running or queued; a folder under it is not a finished checkout. */
+export function isClonePathBusy(clonePathKey: string): boolean {
+  return cloneInFlightByPath.has(clonePathKey)
+}

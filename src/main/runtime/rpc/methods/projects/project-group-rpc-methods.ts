@@ -75,7 +75,7 @@ export const PROJECT_GROUP_METHODS = [
     name: 'projectGroup.scanNested',
     permission: 'workspace',
     params: ProjectGroupScanNested,
-    handler: async (params, { runtime }) => runtime.scanNestedRepos(params.path)
+    handler: async (params, { runtime }) => runtime.scanNestedRepos(params.path, params.options)
   }),
   defineMethod({
     name: 'projectGroup.importNested',

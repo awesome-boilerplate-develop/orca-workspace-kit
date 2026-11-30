@@ -125,6 +125,8 @@ export async function scanNestedRepos(args: {
   let truncated = false
   let timedOut = false
   let stopped = false
+  let depthCapped = false
+  let unreadableFolders = 0
   const filesystem = args.filesystem ?? {
     readDirectory: readLocalDirectory,
     readTextFile: (path: string) => readFile(path, 'utf8'),
@@ -146,7 +148,9 @@ export async function scanNestedRepos(args: {
     durationMs: Date.now() - startedAt,
     maxDepth: options.maxDepth,
     maxRepos: options.maxRepos,
-    timeoutMs: options.timeoutMs
+    timeoutMs: options.timeoutMs,
+    depthCapped,
+    unreadableFolders
   })
   const noteAbort = (): boolean => {
     if (!args.signal?.aborted) {
@@ -155,15 +159,21 @@ export async function scanNestedRepos(args: {
     stopped = true
     return true
   }
+  // Progress before the root probe answers reports a plain folder, as before F8.
+  let progressKind: NestedRepoScanResult['selectedPathKind'] = 'non_git_folder'
   const emitProgress = (): void => {
-    args.onProgress?.(buildResult('non_git_folder'))
+    args.onProgress?.(buildResult(progressKind))
   }
 
-  if (await filesystem.isSelectedPathGitRepo(args.path)) {
+  const selectedPathKind = (await filesystem.isSelectedPathGitRepo(args.path))
+    ? 'git_repo'
+    : 'non_git_folder'
+  if (selectedPathKind === 'git_repo' && !options.includeGitRoot) {
     return buildResult('git_repo')
   }
+  progressKind = selectedPathKind
   if (noteAbort()) {
-    return buildResult('non_git_folder')
+    return buildResult(selectedPathKind)
   }
 
   const foldersToTraverse: (TraversalFolder | undefined)[] = [
@@ -198,20 +208,23 @@ export async function scanNestedRepos(args: {
     try {
       entries = await filesystem.readDirectory(currentFolder.path)
     } catch {
+      unreadableFolders++
       continue
     }
     if (noteAbort()) {
       break
     }
-    const currentIgnoreRules = [
-      ...currentFolder.ignoreRules,
-      ...(await readNestedRepoGitignoreRules({
-        folderPath: currentFolder.path,
-        entries,
-        filesystem,
-        baseSegments: currentFolder.segments
-      }))
-    ]
+    const currentIgnoreRules = options.includeIgnoredRepos
+      ? []
+      : [
+          ...currentFolder.ignoreRules,
+          ...(await readNestedRepoGitignoreRules({
+            folderPath: currentFolder.path,
+            entries,
+            filesystem,
+            baseSegments: currentFolder.segments
+          }))
+        ]
 
     const dirs = entries
       .filter((entry) => entry.isDirectory && !entry.isSymlink)
@@ -250,7 +263,9 @@ export async function scanNestedRepos(args: {
         continue
       }
       // Breadth-first traversal spends the bounded scan on nearby siblings before deep branches.
-      if (currentFolder.depth < options.maxDepth) {
+      if (currentFolder.depth >= options.maxDepth) {
+        depthCapped = true
+      } else {
         foldersToTraverse.push({
           path: childPath,
           depth: currentFolder.depth + 1,
@@ -261,5 +276,5 @@ export async function scanNestedRepos(args: {
     }
   }
 
-  return buildResult('non_git_folder')
+  return buildResult(selectedPathKind)
 }

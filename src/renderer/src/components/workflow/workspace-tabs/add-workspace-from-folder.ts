@@ -1,20 +1,26 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
+import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'
+import type { WorkspaceFolderInspection } from '../../../../../shared/repository/repo-relocation'
 import { defaultCreationHost } from '@/runtime/hosts/selection/default-creation-host'
 import { worktreeRefreshOptions } from '@/components/sidebar/project-admission/host-selection/add-repo-runtime-owner'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { isGitRepoKind } from '../../../../../shared/repository/repo-kind'
-import {
-  normalizeRuntimePathForComparison,
-  resolveRuntimePath
-} from '../../../../../shared/file-access/cross-platform-path'
+import { normalizeRuntimePathForComparison } from '../../../../../shared/file-access/cross-platform-path'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
   toRuntimeExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import { activateWorkspaceTab } from './workspace-tab-activation'
+import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../shared/workspace-kit/workspace-managed-blocks'
+import { selectWorkflowItem } from '../tab/workflow-tab-open'
+import { resolveWorkspaceSetupRoot } from '../project-setup/engine/workspace-setup-root'
+import { workspaceSetupPathExists } from '../project-setup/engine/workspace-setup-plan-inputs'
+import { ensureGuidedWorkspaceSetup } from '../project-setup/engine/workspace-setup-start'
 
 /** A folder picked for the + button, on the host that will own the new workspace. */
 export type WorkspaceFolderPick = { path: string; runtimeEnvironmentId: string | null }
@@ -28,10 +34,10 @@ export function workspaceFolderPickHost(): { runtimeEnvironmentId: string | null
 type FolderKind = 'git' | 'folder' | { existingRepoId: string } | { error: string }
 
 /**
- * F3: only a Git root registers as `git`; a subfolder of a checkout or a plain folder registers as `folder`.
- * Locally Git answers on the host (`rev-parse`, canonical top-level compare, no marker guessing), and a folder
- * already registered under another spelling (symlink) is reused. A paired server has no such endpoint, so its
- * `.git` marker decides. An unavailable answer is an error and nothing is registered, never a plain folder.
+ * F3: only a Git root registers as `git`; a subfolder of a checkout or a plain folder registers as `folder`. Git
+ * answers on the host that owns the folder (`rev-parse`, canonical top-level compare, no marker guessing), locally
+ * or on a paired server, and a folder already registered under another spelling (symlink) is reused. An
+ * unavailable answer (or a host too old to answer) is an error and nothing is registered, never a plain folder.
  */
 async function workspaceFolderKind(pick: WorkspaceFolderPick): Promise<FolderKind> {
   const unknown = (detail?: string): FolderKind => ({
@@ -42,37 +48,45 @@ async function workspaceFolderKind(pick: WorkspaceFolderPick): Promise<FolderKin
         'Orca could not check whether this folder is a Git repository. Try again.'
       )
   })
-  if (!pick.runtimeEnvironmentId) {
-    const inspection = await window.api.repos.inspectFolder({ path: pick.path }).catch(() => null)
-    if (!inspection) {
-      return unknown()
-    }
-    switch (inspection.kind) {
-      case 'git-root':
-      case 'inside-git-repo':
-      case 'plain-folder':
-        if (inspection.existingRepoId) {
-          return { existingRepoId: inspection.existingRepoId }
-        }
-        return inspection.kind === 'git-root' ? 'git' : 'folder'
-      case 'not-directory':
-        return unknown(
-          translate('workflow.workspaceTabs.locateNotDirectory', 'That path is not a folder.')
+  let hostTooOld = false
+  const inspection = await (
+    pick.runtimeEnvironmentId
+      ? callRuntimeRpc<WorkspaceFolderInspection>(
+          runtimeTargetForOwnerEnvironment(pick.runtimeEnvironmentId),
+          'repo.inspectFolder',
+          { path: pick.path },
+          { timeoutMs: 20_000 }
         )
-      case 'unavailable':
-        return unknown(inspection.message ?? undefined)
-    }
-  }
-  const status = await useAppStore
-    .getState()
-    .fetchFolderWorkspacePathStatus(
-      { scope: 'path', path: resolveRuntimePath(pick.path, '.git'), connectionId: null },
-      { runtimeEnvironmentId: pick.runtimeEnvironmentId, force: true }
+      : window.api.repos.inspectFolder({ path: pick.path })
+  ).catch((error: unknown) => {
+    hostTooOld = error instanceof RuntimeRpcCallError && error.code === 'method_not_found'
+    return null
+  })
+  if (!inspection) {
+    return unknown(
+      hostTooOld
+        ? translate(
+            'workflow.workspaceTabs.addHostTooOld',
+            'Orca on this host is too old to add workspaces. Update Orca there.'
+          )
+        : undefined
     )
-  if (status?.exists === true || status?.reason === 'not-directory') {
-    return 'git'
   }
-  return status?.reason === 'missing' ? 'folder' : unknown()
+  switch (inspection.kind) {
+    case 'git-root':
+    case 'inside-git-repo':
+    case 'plain-folder':
+      if (inspection.existingRepoId) {
+        return { existingRepoId: inspection.existingRepoId }
+      }
+      return inspection.kind === 'git-root' ? 'git' : 'folder'
+    case 'not-directory':
+      return unknown(
+        translate('workflow.workspaceTabs.locateNotDirectory', 'That path is not a folder.')
+      )
+    case 'unavailable':
+      return unknown(inspection.message ?? undefined)
+  }
 }
 
 function findRegisteredRepo(pick: WorkspaceFolderPick): Repo | undefined {
@@ -90,11 +104,21 @@ function findRegisteredRepo(pick: WorkspaceFolderPick): Repo | undefined {
 }
 
 /**
- * The + entry point: reopen a registered project's tab as it is (its settings and hook trust stay, matched by
- * spelling or real path), else register the folder (F3) and open its tab. Step 5 extends this one function (workspace type detection, Project Setup).
+ * The + entry point: a folder that already has a workspace tab is switched to ("already a workspace"); a registered
+ * project is reopened as it is (settings and hook trust stay, matched by spelling or real path); anything else is
+ * registered (F3). A workspace that is not set up then gets an empty guided draft and opens Project Setup (spec 2).
  */
 export async function addWorkspaceFromFolder(pick: WorkspaceFolderPick): Promise<Repo | null> {
   let repo = findRegisteredRepo(pick) ?? null
+  if (repo && (useAppStore.getState().workflowWorkspaceRepoIds ?? []).includes(repo.id)) {
+    await activateWorkspaceTab(repo.id)
+    toast.info(
+      translate('workflow.workspaceTabs.alreadyWorkspace', '{{name}} is already a workspace', {
+        name: repo.displayName
+      })
+    )
+    return repo
+  }
   if (!repo) {
     const kind = await workspaceFolderKind(pick)
     if (typeof kind !== 'string' && 'error' in kind) {
@@ -122,7 +146,31 @@ export async function addWorkspaceFromFolder(pick: WorkspaceFolderPick): Promise
   }
   useAppStore.getState().addWorkflowWorkspaceTab(repo.id)
   await activateWorkspaceTab(repo.id)
+  await openGuidedSetupWhenNotSetUp(repo.id)
   return repo
+}
+
+/** D5/D15: detect the type and keep an empty draft (nothing written), then open Project Setup's guided mode. */
+async function openGuidedSetupWhenNotSetUp(workspaceKey: string): Promise<void> {
+  const root = resolveWorkspaceSetupRoot(workspaceKey)
+  if (!root) {
+    return
+  }
+  const setUp = await workspaceSetupPathExists(root, WORKSPACE_INSTRUCTIONS_PATH).catch(() => null)
+  if (setUp !== false) {
+    // Set up, or the host could not say: never start a draft over a workspace that may be configured.
+    if (setUp) {
+      useAppStore.getState().setWorkspaceInstructionsPresence(workspaceKey, true)
+    }
+    return
+  }
+  useAppStore.getState().setWorkspaceInstructionsPresence(workspaceKey, false)
+  const session = await ensureGuidedWorkspaceSetup(workspaceKey)
+  if (session) {
+    // The tab reads "Setting up" at once; the wizard keeps it while it is on screen.
+    useAppStore.getState().setWorkspaceSetupWizardActive(workspaceKey, true)
+    await selectWorkflowItem(workspaceKey, 'project-setup')
+  }
 }
 
 /** Local + flow: the OS folder dialog, then {@link addWorkspaceFromFolder}. */

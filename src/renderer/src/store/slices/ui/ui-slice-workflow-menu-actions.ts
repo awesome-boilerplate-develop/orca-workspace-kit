@@ -1,6 +1,7 @@
 import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
 import { normalizeWorkflowMenuByWorkspace } from '../../../../../shared/workflow/workflow-menu-by-workspace'
 import type { UISlice, UISliceSet } from './ui-slice-contract'
+import { omitWorkspaceSetupForWorkspaces } from './ui-slice-workspace-setup-actions'
 
 export function hydrateWorkflowMenuState(
   ui: PersistedUIState
@@ -25,32 +26,20 @@ export function omitWorkflowMenuForWorkspaces(
   return { workflowMenuByWorkspace }
 }
 
-/** Drops removed workspaces' unfinished-setup progress; it is transient, so nothing is persisted. */
-function omitSetupProgressForWorkspaces(
-  state: Pick<UISlice, 'workspaceSetupProgressByWorkspace'>,
-  removedWorkspaceKeys: readonly string[]
-): Partial<Pick<UISlice, 'workspaceSetupProgressByWorkspace'>> {
-  const removed = removedWorkspaceKeys.filter(
-    (key) => key in state.workspaceSetupProgressByWorkspace
-  )
-  if (removed.length === 0) {
-    return {}
-  }
-  const workspaceSetupProgressByWorkspace = { ...state.workspaceSetupProgressByWorkspace }
-  for (const key of removed) {
-    delete workspaceSetupProgressByWorkspace[key]
-  }
-  return { workspaceSetupProgressByWorkspace }
-}
+export type WorkflowWorkspaceStateFields =
+  | 'workflowMenuByWorkspace'
+  | 'workspaceSetupByWorkspace'
+  | 'workspaceSetupProgressByWorkspace'
+  | 'workspaceSetupWizardActiveKey'
 
 /** Everything the workflow keeps per workspace, dropped when the workspace's repo is removed. */
 export function omitWorkflowStateForWorkspaces(
-  state: Pick<UISlice, 'workflowMenuByWorkspace' | 'workspaceSetupProgressByWorkspace'>,
+  state: Pick<UISlice, WorkflowWorkspaceStateFields>,
   removedWorkspaceKeys: readonly string[]
-): Partial<Pick<UISlice, 'workflowMenuByWorkspace' | 'workspaceSetupProgressByWorkspace'>> {
+): Partial<Pick<UISlice, WorkflowWorkspaceStateFields>> {
   return {
     ...omitWorkflowMenuForWorkspaces(state, removedWorkspaceKeys),
-    ...omitSetupProgressForWorkspaces(state, removedWorkspaceKeys)
+    ...omitWorkspaceSetupForWorkspaces(state, removedWorkspaceKeys)
   }
 }
 
@@ -65,19 +54,6 @@ export function createUiWorkflowMenuActions(set: UISliceSet): Partial<UISlice> {
         const workflowMenuByWorkspace = { ...s.workflowMenuByWorkspace, [workspaceKey]: itemId }
         window.api.ui.set({ workflowMenuByWorkspace }).catch(console.error)
         return { workflowMenuByWorkspace }
-      }),
-    workspaceSetupProgressByWorkspace: {},
-    setWorkspaceSetupProgress: (workspaceKey, progress) =>
-      set((s) => {
-        const workspaceSetupProgressByWorkspace = { ...s.workspaceSetupProgressByWorkspace }
-        if (progress) {
-          workspaceSetupProgressByWorkspace[workspaceKey] = progress
-        } else if (workspaceKey in workspaceSetupProgressByWorkspace) {
-          delete workspaceSetupProgressByWorkspace[workspaceKey]
-        } else {
-          return s
-        }
-        return { workspaceSetupProgressByWorkspace }
       })
   }
 }

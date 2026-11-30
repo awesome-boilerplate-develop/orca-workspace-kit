@@ -87,11 +87,29 @@ export function useWorkspaceKitSnapshot(
   return { snapshot, reloading: snapshot !== null && read?.generation !== generation, reload }
 }
 
-/** Set up or not, plus any unfinished guided setup Project Setup published for the workspace. */
+/**
+ * Set up or not, plus any unfinished guided setup for the workspace. Publishes what the read found for the tab
+ * label and the D9 prompt line, and re-reads once an Apply ends (its banner progress clears).
+ */
 export function useWorkspaceSetupState(
   workspaceKey: string,
-  snapshot: WorkspaceKitSnapshot | null
+  snapshot: WorkspaceKitSnapshot | null,
+  reload?: () => void
 ): WorkspaceSetupState {
   const progress = useAppStore((s) => s.workspaceSetupProgressByWorkspace[workspaceKey] ?? null)
-  return resolveWorkspaceSetupState(instructionsStatus(snapshot), progress)
+  const status = instructionsStatus(snapshot)
+  useEffect(() => {
+    if (status === 'missing' || status === 'ready' || status === 'invalid') {
+      useAppStore.getState().setWorkspaceInstructionsPresence(workspaceKey, status !== 'missing')
+    }
+  }, [status, workspaceKey])
+  const applying = progress?.phase === 'applying'
+  const wasApplying = useRef(applying)
+  useEffect(() => {
+    if (wasApplying.current && !applying) {
+      reload?.()
+    }
+    wasApplying.current = applying
+  }, [applying, reload])
+  return resolveWorkspaceSetupState(status, progress)
 }

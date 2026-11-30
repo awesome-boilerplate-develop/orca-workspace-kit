@@ -148,7 +148,9 @@ function writeGeneratedBody(
 function createFrontmatterYaml(config: WorkspaceInstructionsConfig): string {
   const ordered: Record<string, unknown> = {}
   for (const key of WORKSPACE_INSTRUCTIONS_KEY_ORDER) {
-    ordered[key] = config[key]
+    if (config[key] !== undefined) {
+      ordered[key] = config[key]
+    }
   }
   const doc = new Document(ordered)
   flowScalarSequences(doc.contents)

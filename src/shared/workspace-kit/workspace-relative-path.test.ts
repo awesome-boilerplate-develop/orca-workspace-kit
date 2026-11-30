@@ -61,9 +61,15 @@ describe('workspace path and URL checks', () => {
     expect(workspaceCloneUrlError('ssh://git:secret@github.com/org/repo.git')).not.toBeNull()
     // A token can sit in the user-name slot; Step 5 strips https user info before saving.
     expect(workspaceCloneUrlError('https://ghp_token@github.com/org/repo.git')).not.toBeNull()
-    expect(workspaceCloneUrlError('https://MyOrg@dev.azure.com/MyOrg/P/_git/Docs')).not.toBeNull()
+    expect(workspaceCloneUrlError('https://MyOrg@dev.azure.com/MyOrg/P/_git/Docs')).toBeNull()
     expect(workspaceCloneUrlError('https://dev.azure.com/MyOrg/P/_git/Docs')).toBeNull()
     expect(workspaceCloneUrlError('https://user:token@dev.azure.com/x')).not.toBeNull()
+    expect(workspaceCloneUrlError('https://other@dev.azure.com/MyOrg/P/_git/Docs')).not.toBeNull()
+    expect(workspaceCloneUrlError('https://%E0%A4%A@example.com/a/b.git')).toBe(
+      'clone URL has a malformed percent-escape'
+    )
+    expect(workspaceCloneUrlError('https://github.com/o/r.git?token=x')).not.toBeNull()
+    expect(workspaceCloneUrlError(' https://github.com/o/r.git')).not.toBeNull()
     expect(workspaceCloneUrlError('user:pw@github.com:org/repo.git')).not.toBeNull()
     expect(workspaceCloneUrlError('file:///srv/repo')).not.toBeNull()
   })

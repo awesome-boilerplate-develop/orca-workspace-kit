@@ -44,7 +44,8 @@ export function createNestedRepositoryActions(
               await window.api.projectGroups.scanNested({
                 path,
                 connectionId,
-                scanId: controls.scanId
+                scanId: controls.scanId,
+                ...(controls.options ? { options: controls.options } : {})
               })
             )
           } finally {
@@ -55,7 +56,7 @@ export function createNestedRepositoryActions(
           await callRuntimeRpc<NestedRepoScanResult>(
             target,
             'projectGroup.scanNested',
-            { path },
+            controls.options ? { path, options: controls.options } : { path },
             // Why: older runtime servers can't stream or cancel scans; keep a bounded failure path for large folders.
             { timeoutMs: 20_000 }
           )

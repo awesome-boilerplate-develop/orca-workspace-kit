@@ -1,3 +1,4 @@
+import type { WorkspaceSetupSessions } from '../workflow/workspace-setup-session'
 import type { GitHistoryRefs } from '../git/history/git-history-types'
 import type { BotChatFold } from '../bots/bot-chat-tree'
 import type { JiraQuickFilterState } from '../jira/jira-quick-filters'
@@ -145,6 +146,8 @@ export type PersistedUIState = {
   workflowWorkspaceRepoIds?: string[]
   /** Hosts whose catalog the D16 migration already turned into tabs; each host migrates once. */
   workflowWorkspaceMigratedHostIds?: string[]
+  /** Unfinished Project Setup per workspace key: draft answers and Apply progress (D5: never in the workspace). */
+  workspaceSetupByWorkspace?: WorkspaceSetupSessions
   syncTaskStatusFromWorkspaceBoard?: boolean
   /** Migrate reversed defaults once; never infer later user order from IDs/labels. */
   _workspaceStatusesDefaultOrderMigrated?: boolean

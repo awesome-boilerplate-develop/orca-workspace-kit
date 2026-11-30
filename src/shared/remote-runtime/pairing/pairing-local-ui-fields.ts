@@ -42,7 +42,9 @@ export const PAIRING_LOCAL_UI_FIELDS = [
   'workflowMenuByWorkspace',
   // Workspace tabs are this client's own view (spec T3); upstream hosts reject the key too.
   'workflowWorkspaceRepoIds',
-  'workflowWorkspaceMigratedHostIds'
+  'workflowWorkspaceMigratedHostIds',
+  // Setup drafts and Apply progress are this client's own (D5); upstream hosts reject the key.
+  'workspaceSetupByWorkspace'
 ] as const satisfies readonly (keyof PersistedUIState)[]
 
 export type PairingLocalUiField = (typeof PAIRING_LOCAL_UI_FIELDS)[number]

@@ -16,6 +16,7 @@ import { clampMarkdownTocPanelWidth } from '../../../shared/editor/markdown/mark
 import { normalizeSidebarBotsHeight } from '../../../shared/sidebar-bots-height'
 import { normalizeWorkflowMenuByWorkspace } from '../../../shared/workflow/workflow-menu-by-workspace'
 import { normalizeWorkflowIdList } from '../../../shared/workflow/workflow-id-list'
+import { normalizeWorkspaceSetupSessions } from '../../../shared/workflow/workspace-setup-session-schema'
 import { clampCombinedDiffFileTreeWidth } from '../../../shared/source-control/diff/combined-diff-file-tree-width'
 import {
   normalizeExecutionHostScope,
@@ -165,6 +166,11 @@ export function updatePersistedUI(
       sanitizedUpdates.workflowWorkspaceMigratedHostIds ??
         operations.state.ui?.workflowWorkspaceMigratedHostIds
     ),
+    // Parsed only when this write carries sessions; an unrelated UI write keeps the stored (already parsed) map.
+    workspaceSetupByWorkspace:
+      sanitizedUpdates.workspaceSetupByWorkspace !== undefined
+        ? normalizeWorkspaceSetupSessions(sanitizedUpdates.workspaceSetupByWorkspace)
+        : operations.state.ui?.workspaceSetupByWorkspace,
     syncTaskStatusFromWorkspaceBoard:
       sanitizedUpdates.syncTaskStatusFromWorkspaceBoard !== undefined
         ? sanitizedUpdates.syncTaskStatusFromWorkspaceBoard === true

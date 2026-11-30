@@ -834,6 +834,7 @@ import {
   RepoCreate,
   RepoHooksCheck,
   RepoHooksRead,
+  RepoInspectFolder,
   RepoIssueCommandWrite,
   RepoList,
   RepoPath,
@@ -843,7 +844,8 @@ import {
   RepoSetHidden,
   RepoSparsePresetRemove,
   RepoSparsePresetSave,
-  RepoUpdate
+  RepoUpdate,
+  RepoWorkspaceSetupHostOp
 } from './projects/repo-params'
 import { ReferenceFind, ReferenceList } from './references/reference-params'
 import { BrowserTarget, ExpectUrlBrowserTarget } from './rpc-param-primitives'
@@ -2158,6 +2160,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'repo.gitAvailable': null,
   'repo.hooks': RepoHooksRead,
   'repo.hooksCheck': RepoHooksCheck,
+  'repo.initGit': RepoShow,
+  'repo.inspectFolder': RepoInspectFolder,
   'repo.issueCommandRead': RepoIssueCommandRead,
   'repo.issueCommandWrite': RepoIssueCommandWrite,
   'repo.list': RepoList,
@@ -2172,6 +2176,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'repo.show': RepoShow,
   'repo.sparsePresets': RepoSelector,
   'repo.update': RepoUpdate,
+  'repo.workspaceSetupHostOp': RepoWorkspaceSetupHostOp,
   'runtime.automaticWork.resume': null,
   'runtime.automaticWork.status': null,
   'runtime.clientCapabilities.update': ClientCapabilitiesUpdate,

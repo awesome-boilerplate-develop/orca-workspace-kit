@@ -8,6 +8,7 @@ import { WorkspaceInstructionsNote } from '../workspace-kit/WorkspaceKitStatus'
 import { SetupProgressBanner } from '../overview/SetupProgressBanner'
 import { guidedSetupAllowed } from '../../../../../shared/workflow/workspace-setup-state'
 import { ProjectSetupSettingsPage } from './ProjectSetupSettingsPage'
+import { useWorkspaceSetupWizardPresence } from './engine/use-workspace-setup-wizard-presence'
 
 /** Where the guided setup will run; Phase 1 step 5 replaces this screen with the wizard. */
 function GuidedSetupPlaceholder({
@@ -18,6 +19,7 @@ function GuidedSetupPlaceholder({
   onClose: (() => void) | null
 }): React.JSX.Element {
   const t = useTranslate()
+  useWorkspaceSetupWizardPresence(view.root.key)
   return (
     <WorkflowPage
       testId="project-setup-guided"

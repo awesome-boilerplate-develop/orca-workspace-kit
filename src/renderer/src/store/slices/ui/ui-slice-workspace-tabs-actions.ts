@@ -1,7 +1,10 @@
 import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
 import { normalizeWorkflowIdList } from '../../../../../shared/workflow/workflow-id-list'
 import type { UISlice, UISliceSet } from './ui-slice-contract'
-import { omitWorkflowStateForWorkspaces } from './ui-slice-workflow-menu-actions'
+import {
+  omitWorkflowStateForWorkspaces,
+  type WorkflowWorkspaceStateFields
+} from './ui-slice-workflow-menu-actions'
 
 type WorkspaceTabsState = Pick<UISlice, 'workflowWorkspaceRepoIds' | 'missingWorkspaceTabRepoId'>
 
@@ -48,13 +51,9 @@ export function omitWorkspaceTabsForRepos(
 
 /** A removed repo's workspace tab and menu choice, both keyed by the workspace's repo id. */
 export function omitWorkflowUiForRepos(
-  state: WorkspaceTabsState &
-    Pick<UISlice, 'workflowMenuByWorkspace' | 'workspaceSetupProgressByWorkspace'>,
+  state: WorkspaceTabsState & Pick<UISlice, WorkflowWorkspaceStateFields>,
   removedRepoIds: readonly string[]
-): Partial<
-  WorkspaceTabsState &
-    Pick<UISlice, 'workflowMenuByWorkspace' | 'workspaceSetupProgressByWorkspace'>
-> {
+): Partial<WorkspaceTabsState & Pick<UISlice, WorkflowWorkspaceStateFields>> {
   return {
     ...omitWorkflowStateForWorkspaces(state, removedRepoIds),
     ...omitWorkspaceTabsForRepos(state, removedRepoIds)

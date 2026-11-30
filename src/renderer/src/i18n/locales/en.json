@@ -31719,7 +31719,45 @@
       "rulesUnavailable": "Couldn't read the rules",
       "ruleUnreadable": "Couldn't read this file from the host.",
       "ruleBinary": "Not a text file, so agents cannot read it as a rule.",
-      "ruleVanished": "This file is gone. Retry to read the rules again."
+      "ruleVanished": "This file is gone. Retry to read the rules again.",
+      "step": {
+        "chooseAi": "Choose AI",
+        "start": "Start",
+        "repositories": "Repositories",
+        "repository": "Repository",
+        "workspaceGit": "Workspace Git",
+        "localFiles": "Local files",
+        "rules": "Rules",
+        "docs": "Docs",
+        "agentInstructions": "Agent Instructions",
+        "reviewApply": "Review & Apply"
+      },
+      "apply": {
+        "noRoot": "Orca cannot reach this workspace’s folder.",
+        "failedToast": "Setup needs attention",
+        "doneToast": "Workspace set up",
+        "convertFailed": "git init ran, but Orca could not switch this project to Git. Retry to try again.",
+        "registerFailed": "Could not add {{paths}} to Orca.",
+        "rootMoved": "This workspace is no longer the folder setup reviewed. Review setup again.",
+        "notReady": ".workspace/instructions.md does not hold the reviewed settings after Apply.",
+        "skippedSteps": "Skipped: {{steps}}",
+        "incompleteToast": "Setup is not complete",
+        "notUtf8": "{{file}} is not UTF-8 text; setup will not rewrite it.",
+        "changedOnDisk": "{{file}} changed on disk while setup was writing it. Retry to apply on top of the new text.",
+        "cleanupFailed": "Could not remove the setup drafts: {{error}}",
+        "sessionChanged": "Setup changed while Orca was reviewing it. Review again.",
+        "ruleChanged": "The rule {{file}} changed since Review. Review setup and Apply again.",
+        "repoMissing": "Not a repository on disk now: {{paths}}. Rescan or remove them from the list, then Apply again."
+      },
+      "scanFailed": "Orca could not scan this folder for repositories.",
+      "scanTruncated": "The scan could not look into every folder (too deep, too many or unreadable).",
+      "host": {
+        "ssh": "Applying setup on SSH hosts is not supported yet.",
+        "outdated": "Orca on this workspace’s host is too old to apply setup. Update Orca there."
+      },
+      "cancelWhileApplying": "Setup is applying; wait for it to finish or stop on a failed step before cancelling.",
+      "cancelLeftover": ".workspace/setup/ still holds files setup does not own; they were kept.",
+      "cancelUnreachable": "Orca could not reach this workspace’s folder, so any setup drafts there were left as they are."
     },
     "tab": {
       "noWorkspace": "This tab belongs to a workspace Orca no longer lists.",
@@ -31764,7 +31802,10 @@
       "locateGitUnavailable": "Git could not check that folder. Try again.",
       "notFoundRunning": "Terminals or agents are still running in this workspace. Stop them before you locate the folder; their tabs stay so you can resume them.",
       "stopSessions": "Stop running sessions",
-      "closeSleepVm": "Its virtual machine is suspended too."
+      "closeSleepVm": "Its virtual machine is suspended too.",
+      "applyingBadge": "Applying…",
+      "alreadyWorkspace": "{{name}} is already a workspace",
+      "addHostTooOld": "Orca on this host is too old to add workspaces. Update Orca there."
     },
     "workspaceRepos": {
       "newTerminalAtRoot": "New Terminal at root",

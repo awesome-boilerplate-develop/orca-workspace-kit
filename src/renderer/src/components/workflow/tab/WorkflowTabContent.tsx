@@ -55,7 +55,7 @@ export function WorkflowTabContent({
   }, [fileId, label])
 
   const { snapshot, reloading, reload } = useWorkspaceKitSnapshot(root)
-  const setupState = useWorkspaceSetupState(workspaceKey, snapshot)
+  const setupState = useWorkspaceSetupState(workspaceKey, snapshot, reload)
   const showItem = useCallback(
     (next: WorkflowMenuItemId) => void selectWorkflowItem(workspaceKey, next, executionHostId),
     [executionHostId, workspaceKey]

@@ -1,3 +1,4 @@
+import type { WorkspaceSetupHostOpRequest } from '../../../shared/workflow/workspace-setup-host-ops'
 import type { GroupHookCheckResult } from '../../../shared/project/groups/project-group-hooks'
 import type { RepoCreateFailure } from '../../../shared/repository/creation/repo-create-failure-copy'
 import type {
@@ -98,6 +99,10 @@ export type RepositoryApi = {
   relocate: (args: { repoId: string; path: string }) => Promise<RepoRelocateResult>
   /** Local folders only: Git root, inside a Git repo, plain, or unavailable (never guessed), plus a registered match. */
   inspectFolder: (args: { path: string }) => Promise<WorkspaceFolderInspection>
+  /** F4: `git init` a registered local folder project's root (no commit); `initialized: false` when already a root. */
+  initGit: (args: { repoId: string }) => Promise<{ initialized: boolean }>
+  /** Project Setup's host boundary: guarded reads and writes under a registered root (see workspace-setup-host-ops). */
+  workspaceSetupHostOp: (args: WorkspaceSetupHostOpRequest) => Promise<unknown>
   pickFolder: () => Promise<string | null>
   pickFolders: () => Promise<string[]>
   pickDirectory: () => Promise<string | null>
@@ -111,7 +116,9 @@ export type RepositoryApi = {
   }) => Promise<{ repo: Repo } | RepoCreateFailure>
   isGitAvailable: () => Promise<boolean>
   getDefaultCreateProjectParent: () => Promise<string>
-  onCloneProgress: (callback: (data: { phase: string; percent: number }) => void) => () => void
+  onCloneProgress: (
+    callback: (data: { phase: string; percent: number; progressId?: string }) => void
+  ) => () => void
   getBaseRefDefault: (args: {
     repoId: string
     hostId?: ExecutionHostId

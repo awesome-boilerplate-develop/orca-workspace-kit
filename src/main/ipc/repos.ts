@@ -21,7 +21,12 @@ const REPO_CREATION_CHANNELS = [
 ] as const
 const NESTED_REPO_IMPORT_CHANNELS = ['projectGroups:importNested'] as const
 const REPO_UPDATE_CHANNELS = ['repos:update'] as const
-const REPO_WORKSPACE_FOLDER_CHANNELS = ['repos:relocate', 'repos:inspectFolder'] as const
+const REPO_WORKSPACE_FOLDER_CHANNELS = [
+  'repos:relocate',
+  'repos:inspectFolder',
+  'repos:initGit',
+  'repos:workspaceSetupHostOp'
+] as const
 const SPARSE_PRESET_CHANNELS = [
   'sparsePresets:list',
   'sparsePresets:save',
@@ -55,6 +60,8 @@ export function registerRepoHandlers(
   ipcMain.removeHandler('repos:update')
   ipcMain.removeHandler('repos:relocate')
   ipcMain.removeHandler('repos:inspectFolder')
+  ipcMain.removeHandler('repos:initGit')
+  ipcMain.removeHandler('repos:workspaceSetupHostOp')
   ipcMain.removeHandler('projects:list')
   ipcMain.removeHandler('projects:update')
   ipcMain.removeHandler('projectHostSetups:list')

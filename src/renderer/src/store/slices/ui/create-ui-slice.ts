@@ -17,6 +17,7 @@ import { createUiUpdateActions } from './ui-slice-update-actions'
 import { createUiWslMovedSectionActions } from './ui-slice-wsl-moved-section-actions'
 import { createUiWorkflowMenuActions } from './ui-slice-workflow-menu-actions'
 import { createUiWorkspaceTabsActions } from './ui-slice-workspace-tabs-actions'
+import { createUiWorkspaceSetupActions } from './ui-slice-workspace-setup-actions'
 
 export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get) =>
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each creator returns a Partial<UISlice>; together they define every field, which the spread type cannot prove.
@@ -36,5 +37,6 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get)
     ...createUiUpdateActions(set, get),
     ...createUiWslMovedSectionActions(set),
     ...createUiWorkflowMenuActions(set),
-    ...createUiWorkspaceTabsActions(set)
+    ...createUiWorkspaceTabsActions(set),
+    ...createUiWorkspaceSetupActions(set)
   }) as UISlice

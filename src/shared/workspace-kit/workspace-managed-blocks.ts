@@ -1,7 +1,18 @@
 import type { MarkedBlockSpec } from './marked-block'
 import { assertWorkspaceRelativePath } from './workspace-relative-path'
 
+export const WORKSPACE_DIR = '.workspace'
 export const WORKSPACE_INSTRUCTIONS_PATH = '.workspace/instructions.md'
+export const WORKSPACE_RULES_DIR = '.workspace/rules'
+/** The setup agent's draft files (3.12): the only thing written before Apply, removed after it or on Cancel (D5). */
+export const WORKSPACE_SETUP_DRAFT_DIR = '.workspace/setup'
+/** The agent's draft files (3.12) Orca owns inside `.workspace/setup/`; nothing else there is ever deleted. */
+export const WORKSPACE_SETUP_DRAFT_FILES = ['setup-plan.json', 'rule-plan.json'] as const
+export const PERSONAL_DOCS_DIR = '.personal-docs'
+export const AGENTS_MD_FILE = 'AGENTS.md'
+export const GITIGNORE_FILE = '.gitignore'
+export const LOCAL_EXCLUDE_FILE = '.git/info/exclude'
+export const CLAUDE_MEMORY_FILES = ['CLAUDE.md', 'CLAUDE.local.md'] as const
 
 export const AGENTS_MD_INSTRUCTION =
   "**Before doing anything else:** if `.workspace/instructions.md` exists, read it first. It lists this workspace's repositories, rules and personal docs, and its rules override general habits."

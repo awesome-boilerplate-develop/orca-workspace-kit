@@ -74,8 +74,32 @@ export function workspaceUrlError(value: string): string | null {
   return null
 }
 
-/** Team docs clone URL: http(s) without any user info, or ssh / `user@host:path` with a user name only. */
+function decodeUserInfo(value: string): string | null {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return null
+  }
+}
+
+/** Spec 4: the one user name a clone URL may carry is Azure DevOps' `https://{org}@dev.azure.com/{org}/…`. */
+export function isAzureDevOpsOrgUser(url: URL): boolean {
+  const user = decodeUserInfo(url.username)
+  const org = decodeUserInfo(url.pathname.split('/')[1] ?? '')
+  return (
+    url.hostname.toLowerCase() === 'dev.azure.com' &&
+    user !== null &&
+    org !== null &&
+    user !== '' &&
+    user.toLowerCase() === org.toLowerCase()
+  )
+}
+
+/** Clone URL: https/http/ssh without password or query, a user name only for Azure DevOps (or ssh), or `user@host:path`. */
 export function workspaceCloneUrlError(value: string): string | null {
+  if (value !== value.trim() || hasControlCharacter(value)) {
+    return 'clone URL must not contain spaces or control characters'
+  }
   if (/^[^\s/@:]+@[^\s/@:]+:[^\s/][^\s]*$/.test(value)) {
     return null
   }
@@ -85,11 +109,25 @@ export function workspaceCloneUrlError(value: string): string | null {
   } catch {
     return 'not a valid clone URL'
   }
-  if (url.protocol === 'ssh:') {
-    return url.password === '' ? null : 'clone URL must not contain a password'
+  if (decodeUserInfo(url.username) === null || decodeUserInfo(url.password) === null) {
+    return 'clone URL has a malformed percent-escape'
   }
-  // A token can sit in the user-name slot of an https URL; Step 5 strips user info before saving.
-  return workspaceUrlError(value)
+  if (url.password !== '') {
+    return 'clone URL must not contain a password'
+  }
+  if (url.protocol === 'ssh:') {
+    return null
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    return 'clone URL must use https, http or ssh'
+  }
+  if (url.search !== '' || url.hash !== '') {
+    return 'clone URL must not carry query parameters or a fragment'
+  }
+  if (url.username !== '' && !isAzureDevOpsOrgUser(url)) {
+    return 'clone URL may carry a user name only in the Azure DevOps form'
+  }
+  return null
 }
 
 function hasControlCharacter(value: string): boolean {

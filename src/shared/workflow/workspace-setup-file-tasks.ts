@@ -1,0 +1,102 @@
+// Apply tasks that edit one root file, previewed against the text the host read for Review.
+import { checkClaudeAgentsImport } from '../workspace-kit/claude-agents-import'
+import { claudeCheckInput } from './workspace-setup-host-ops'
+import type { WorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
+import { applyWorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
+import { claudeAgentsImportBlock } from '../workspace-kit/workspace-managed-blocks'
+import type { WorkspaceSetupApplyTask, WorkspaceSetupPlanInput } from './workspace-setup-plan-types'
+
+type FileTaskArgs = {
+  id: string
+  label: string
+  path: string
+  edit: WorkspaceFileEdit
+  facts: WorkspaceSetupPlanInput['facts']
+  skippable: boolean
+}
+
+export function fileTask({
+  id,
+  label,
+  path,
+  edit,
+  facts,
+  skippable
+}: FileTaskArgs): WorkspaceSetupApplyTask {
+  const file = facts.files[path]
+  const base = {
+    id,
+    label,
+    target: path,
+    op: { type: 'edit-file' as const, path, edit },
+    skippable
+  }
+  if (!file) {
+    return {
+      ...base,
+      kind: 'modify',
+      preview: null,
+      changed: true,
+      error: `${path} was not inspected`
+    }
+  }
+  if (file.problem) {
+    return { ...base, kind: 'modify', preview: null, changed: true, error: file.problem }
+  }
+  const result = applyWorkspaceFileEdit(file.text, edit)
+  return {
+    ...base,
+    kind: file.text === null ? 'create' : 'modify',
+    preview: result.ok ? result.text : null,
+    changed: result.ok ? result.changed : true,
+    error: result.ok
+      ? null
+      : `${path}: ${result.error}${result.detail ? ` (${result.detail})` : ''}`
+  }
+}
+
+/**
+ * 3.8, only when the member approved the import. The target is the root Claude file Review saw, pinned by identity;
+ * a file that is AGENTS.md itself (a link) or already imports it needs nothing.
+ */
+export function claudeImportTask(input: WorkspaceSetupPlanInput): WorkspaceSetupApplyTask | null {
+  const { claudeCheck, addAgentsImport } = input.draft.agentInstructions
+  if (!addAgentsImport || claudeCheck?.status !== 'needs-import') {
+    return null
+  }
+  const rootFiles = input.facts.claude.files.filter((file) => file.location === 'root')
+  const target = rootFiles.find((file) => file.fileName === claudeCheck.target)
+  const edit: WorkspaceFileEdit = { type: 'marked-block', block: claudeAgentsImportBlock() }
+  const base = {
+    id: 'claude-import',
+    kind: 'modify' as const,
+    label: `${claudeCheck.target} (@AGENTS.md)`,
+    target: claudeCheck.target,
+    skippable: true
+  }
+  if (!target) {
+    return {
+      ...base,
+      op: { type: 'claude-agents-import', fileName: claudeCheck.target, identity: '', edit },
+      preview: null,
+      changed: true,
+      error: `${claudeCheck.target} is no longer at the workspace root; review setup again.`
+    }
+  }
+  const needed =
+    checkClaudeAgentsImport(claudeCheckInput(rootFiles)).status === 'needs-import' &&
+    !target.resolvesToAgentsMd
+  const result = applyWorkspaceFileEdit(target.content ?? '', edit)
+  return {
+    ...base,
+    op: {
+      type: 'claude-agents-import',
+      fileName: target.fileName,
+      identity: target.identity,
+      edit
+    },
+    preview: needed && result.ok ? result.text : target.content,
+    changed: needed && result.ok && result.changed,
+    error: result.ok ? null : `${target.fileName}: ${result.error}`
+  }
+}

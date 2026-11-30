@@ -60,14 +60,22 @@ export function createReposApi(): NonNullable<Partial<PreloadApi>['repos']> {
           'Checking folders is not available in a paired web client.'
         )
       }),
+    workspaceSetupHostOp: async ({ repoId, expectedRootPath, op }) =>
+      callRuntimeResult<unknown>('repo.workspaceSetupHostOp', {
+        repo: repoId,
+        expectedRootPath,
+        op
+      }),
+    initGit: async ({ repoId }) =>
+      callRuntimeResult<{ initialized: boolean }>('repo.initGit', { repo: repoId }),
     pickFolder: () => Promise.resolve(null),
     pickFolders: () => Promise.resolve([]),
     pickDirectory: () => Promise.resolve(null),
-    clone: async ({ url, destination, folderName }) => {
+    clone: async ({ url, destination, folderName, branch }) => {
       invalidateRuntimeWorktreeCaches()
       const owned = await callRuntimeResultWithOwner<{ repo: Repo }>(
         'repo.clone',
-        { url, destination, folderName },
+        { url, destination, folderName, ...(branch ? { branch } : {}) },
         10 * 60_000
       )
       return withRuntimeRepoOwner(owned.result.repo, owned.hostId)

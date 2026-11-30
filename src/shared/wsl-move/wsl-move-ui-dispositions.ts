@@ -83,6 +83,10 @@ export const UI_STATE_DISPOSITIONS = {
     38,
     'Workspace tabs name repoIds, which the move keeps.'
   ),
+  workspaceSetupByWorkspace: notApplicableDisposition(
+    38,
+    'Setup drafts are keyed by repoIds, which the move keeps; a moved root path drops its draft.'
+  ),
   workflowWorkspaceMigratedHostIds: notApplicableDisposition(
     38,
     'Records hosts already migrated to tabs; a moved project keeps its tab by repoId.'

@@ -1,0 +1,242 @@
+// The answers of one guided Project Setup (add-workspace spec 3), kept per workspace until Apply or Cancel (D5).
+import type { ClaudeAgentsImportCheck } from '../workspace-kit/claude-agents-import'
+import type { WorkspaceDocLink } from '../workspace-kit/workspace-instructions-body'
+import type {
+  WorkspaceInstructionsConfig,
+  WorkspaceTeamDocs
+} from '../workspace-kit/workspace-instructions-config'
+import { WORKSPACE_ROOT_REPO_PATH } from '../workspace-kit/workspace-instructions-config'
+import { sanitizeSetupUrl } from './workspace-setup-url'
+
+/** D15: a plain root or a root holding repos is multi-repo; a Git root without nested repos is single-repo. */
+export type WorkspaceSetupKind = 'multi-repo' | 'single-repo'
+
+export const DEFAULT_WORKSPACE_ROLES = [
+  'implementation',
+  'runtime-verification',
+  'automation',
+  'reference'
+] as const
+
+/** Where a repo row came from; drives the Repositories labels (3.3: Rule match, From chat, Will clone, Review). */
+export type WorkspaceSetupRepoSource = 'scan' | 'chat' | 'manual'
+
+export type WorkspaceSetupDraftRepo = {
+  /** Root-relative folder with `/` separators; `.` is the root itself (single-repo only). */
+  path: string
+  roles: string[]
+  source: WorkspaceSetupRepoSource
+  /** Set when Apply clones the repo into `path` ("Will clone"). */
+  clone: { url: string; branch: string | null } | null
+  /** Detected on scan, shown only (3.3b). */
+  branch: string | null
+  remoteUrl: string | null
+  /** Git check of an existing repo against the root's ignore rules; null when unknown or not applicable. */
+  ignoredByRoot: boolean | null
+  /** False keeps the row but leaves it out of the config, `.gitignore` and registration. */
+  included: boolean
+}
+
+/** 3.5. Phase 1 has only the decision table; the agent's rule plan fills it in step 6. */
+export type WorkspaceSetupRuleAction = 'keep' | 'move-to-rules' | 'doc-link' | 'merge-skill'
+
+export type WorkspaceSetupRuleDecision = {
+  id: string
+  title: string
+  action: WorkspaceSetupRuleAction
+  /** `move-to-rules`: the file under `.workspace/rules/` it lands in. */
+  ruleFile: string | null
+}
+
+/** A `.workspace/rules/<file>` Apply creates or updates. */
+export type WorkspaceSetupRuleFile = { file: string; when: string; content: string }
+
+/** 3.6 team docs source; the stored shape is the config's `docs.team` (with `url` when cloned). */
+export type WorkspaceSetupTeamDocsSource = 'workspace-repo' | 'clone-url' | 'local-folder'
+
+export type WorkspaceSetupDraft = {
+  schemaVersion: 1
+  kind: WorkspaceSetupKind
+  /** 3.1 Choose AI. `useAsWorkspaceDefault` off writes `defaultAgent: inherit`. */
+  agent: { agentId: string | null; useAsWorkspaceDefault: boolean }
+  /** Role catalog offered on the Repositories step. */
+  roles: string[]
+  repos: WorkspaceSetupDraftRepo[]
+  /** 3.4 Workspace Git: detected state of the root; a root without Git is always `git init`ed on Apply. */
+  workspaceGit: { rootHasGit: boolean | null; hasRemote: boolean | null }
+  rules: {
+    skipped: boolean
+    decisions: WorkspaceSetupRuleDecision[]
+    files: WorkspaceSetupRuleFile[]
+  }
+  docs: {
+    /** Null is Skip (the default). `externalFolder` is the only path allowed outside the root. */
+    team: WorkspaceTeamDocs | null
+    teamSource: WorkspaceSetupTeamDocsSource | null
+    /** The instructions body's Docs section; existing lines are kept byte for byte. */
+    links: WorkspaceDocLink[]
+  }
+  /** 3.8. `claudeCheck` is computed before Apply; Apply re-runs it after writing `AGENTS.md`. */
+  agentInstructions: {
+    claudeCheck: ClaudeAgentsImportCheck | null
+    /** The member approved adding `@AGENTS.md` to the root Claude file (only offered on `needs-import`). */
+    addAgentsImport: boolean
+    claudeVersion: string | null
+  }
+  /** Phase 5 (3.7): the wizard never sets it in Phase 1; the settings page keeps what the file has. */
+  workSource: WorkspaceInstructionsConfig['workSource']
+}
+
+export function createEmptyWorkspaceSetupDraft(
+  kind: WorkspaceSetupKind,
+  options: { rootHasGit?: boolean | null } = {}
+): WorkspaceSetupDraft {
+  return {
+    schemaVersion: 1,
+    kind,
+    agent: { agentId: null, useAsWorkspaceDefault: false },
+    roles: [...DEFAULT_WORKSPACE_ROLES],
+    repos: kind === 'single-repo' ? [rootRepoRow()] : [],
+    workspaceGit: { rootHasGit: options.rootHasGit ?? null, hasRemote: null },
+    rules: { skipped: false, decisions: [], files: [] },
+    docs: { team: null, teamSource: null, links: [] },
+    agentInstructions: { claudeCheck: null, addAgentsImport: false, claudeVersion: null },
+    workSource: null
+  }
+}
+
+function rootRepoRow(): WorkspaceSetupDraftRepo {
+  return {
+    path: WORKSPACE_ROOT_REPO_PATH,
+    roles: ['implementation'],
+    source: 'scan',
+    clone: null,
+    branch: null,
+    remoteUrl: null,
+    ignoredByRoot: null,
+    included: true
+  }
+}
+
+/** A repo row found on disk by the nested-repo scan (3.3). */
+export function scannedWorkspaceRepo(path: string): WorkspaceSetupDraftRepo {
+  return { ...rootRepoRow(), path, roles: ['implementation'] }
+}
+
+/** The settings page (3.11) edits the saved config through the same draft and plan as the wizard. */
+export function draftFromWorkspaceConfig(
+  config: WorkspaceInstructionsConfig,
+  current: { docLinks: WorkspaceDocLink[]; rules: WorkspaceSetupRuleFile[] }
+): WorkspaceSetupDraft {
+  const draft = createEmptyWorkspaceSetupDraft(config.kind)
+  return {
+    ...draft,
+    agent: {
+      agentId:
+        config.setupAgent ?? (config.defaultAgent === 'inherit' ? null : config.defaultAgent),
+      useAsWorkspaceDefault: config.defaultAgent !== 'inherit'
+    },
+    roles: config.roles.length > 0 ? [...config.roles] : draft.roles,
+    repos: config.repos.map((repo) => ({
+      ...scannedWorkspaceRepo(repo.path),
+      roles: [...repo.roles]
+    })),
+    rules: { skipped: false, decisions: [], files: current.rules },
+    docs: {
+      team: config.docs.team,
+      teamSource: teamDocsSource(config.docs.team),
+      links: current.docLinks
+    },
+    workSource: config.workSource
+  }
+}
+
+function teamDocsSource(team: WorkspaceTeamDocs | null): WorkspaceSetupTeamDocsSource | null {
+  if (!team) {
+    return null
+  }
+  if ('repo' in team) {
+    return team.url ? 'clone-url' : 'workspace-repo'
+  }
+  return 'local-folder'
+}
+
+/** The repos the config lists: included rows, in draft order. */
+export function includedDraftRepos(draft: WorkspaceSetupDraft): WorkspaceSetupDraftRepo[] {
+  return draft.repos.filter((repo) => repo.included)
+}
+
+/** The `.workspace/instructions.md` frontmatter this draft writes. */
+export function workspaceConfigFromDraft(draft: WorkspaceSetupDraft): WorkspaceInstructionsConfig {
+  const agentId = draft.agent.agentId
+  return {
+    schemaVersion: 1,
+    kind: draft.kind,
+    docs: { team: draft.docs.team },
+    workSource: draft.workSource,
+    defaultAgent: draft.agent.useAsWorkspaceDefault && agentId ? agentId : 'inherit',
+    ...(agentId ? { setupAgent: agentId } : {}),
+    roles: [...draft.roles],
+    repos: includedDraftRepos(draft).map((repo) => ({ path: repo.path, roles: [...repo.roles] }))
+  }
+}
+
+/** Rescan (3.2/3.3): adds newly found folders and keeps every row the member or the chat already shaped. */
+export function mergeScannedRepos(
+  draft: WorkspaceSetupDraft,
+  scanned: readonly { path: string; ignoredByRoot: boolean | null }[]
+): WorkspaceSetupDraft {
+  if (draft.kind === 'single-repo') {
+    return draft
+  }
+  const byPath = new Map(scanned.map((repo) => [repo.path, repo]))
+  // A folder found where a clone was planned keeps its clone intent: Apply's admission decides whether that folder
+  // is a finished clone of the reviewed URL (reuse) or something else (the row fails), never the scan.
+  const repos = draft.repos.map((repo) => {
+    const found = byPath.get(repo.path)
+    return found ? { ...repo, ignoredByRoot: found.ignoredByRoot } : repo
+  })
+  const known = new Set(repos.map((repo) => repo.path))
+  for (const repo of scanned) {
+    if (!known.has(repo.path)) {
+      repos.push({ ...scannedWorkspaceRepo(repo.path), ignoredByRoot: repo.ignoredByRoot })
+    }
+  }
+  return { ...draft, repos }
+}
+
+/** Every URL in the draft without credentials; applied before any save (the draft lives in Orca's UI state). */
+export function sanitizeWorkspaceSetupDraft(draft: WorkspaceSetupDraft): WorkspaceSetupDraft {
+  const team = draft.docs.team
+  return {
+    ...draft,
+    repos: draft.repos.map((repo) => ({
+      ...repo,
+      clone: repo.clone ? { ...repo.clone, url: sanitizeSetupUrl(repo.clone.url) } : null,
+      remoteUrl: repo.remoteUrl === null ? null : sanitizeSetupUrl(repo.remoteUrl)
+    })),
+    docs: {
+      ...draft.docs,
+      team: team && 'repo' in team && team.url ? { ...team, url: sanitizeSetupUrl(team.url) } : team
+    }
+  }
+}
+
+/** D15 explicit choice: a fresh draft of `kind` (single-repo keeps its root row), the AI kept, child rows kept for multi. */
+export function switchDraftKind(
+  draft: WorkspaceSetupDraft,
+  kind: WorkspaceSetupKind
+): WorkspaceSetupDraft {
+  if (draft.kind === kind) {
+    return draft
+  }
+  const fresh = createEmptyWorkspaceSetupDraft(kind, { rootHasGit: draft.workspaceGit.rootHasGit })
+  return {
+    ...fresh,
+    agent: draft.agent,
+    repos:
+      kind === 'multi-repo'
+        ? draft.repos.filter((repo) => repo.path !== WORKSPACE_ROOT_REPO_PATH)
+        : fresh.repos
+  }
+}

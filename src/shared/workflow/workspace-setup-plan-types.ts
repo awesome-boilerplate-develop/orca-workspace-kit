@@ -1,0 +1,72 @@
+// Apply plan contract shared by the builder, the runner (5A), Review & Apply (5B) and the settings page (5C).
+import type { WorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
+import type { WorkspaceRuleLink } from '../workspace-kit/workspace-instructions-body'
+import type { WorkspaceInstructionsConfig } from '../workspace-kit/workspace-instructions-config'
+import type { WorkspaceSetupDraft } from './workspace-setup-draft'
+import type { WorkspaceSetupHostFacts } from './workspace-setup-host-ops'
+import type { WorkspaceSetupApplyTaskKind } from './workspace-setup-session'
+
+export type WorkspaceSetupApplyOp =
+  /** `repos:clone` into `path`; Apply also registers the clone with Orca (D14, F5). */
+  | { type: 'clone'; path: string; url: string; branch: string | null }
+  /** Registers existing child repos with Orca (D14). Writes nothing. */
+  | { type: 'register-repos'; paths: string[] }
+  /** `repos:initGit` on the root (3.4): local, no remote, never a commit. */
+  | { type: 'git-init' }
+  | { type: 'create-dir'; path: string }
+  | { type: 'edit-file'; path: string; edit: WorkspaceFileEdit }
+  /** 3.4b: Orca's block in the root repo's own `.git/info/exclude` (layout proven on the host). */
+  | { type: 'info-exclude'; patterns: string[] }
+  /** 3.8: the Claude file Review showed (`identity`), re-checked after AGENTS.md is written. */
+  | { type: 'claude-agents-import'; fileName: string; identity: string; edit: WorkspaceFileEdit }
+  /** A `.workspace/rules/` file; the text comes from the draft at Apply and must match `contentSignature`. */
+  | { type: 'rule-file'; file: string; when: string; contentSignature: string }
+
+export type WorkspaceSetupApplyTask = {
+  /** Stable across rebuilds of the same draft, so a resumed run matches its persisted rows. */
+  id: string
+  kind: WorkspaceSetupApplyTaskKind
+  /** English fallback; screens may label from `kind` and `target` instead. */
+  label: string
+  /** Root-relative target, `/` separators; `.` is the root. */
+  target: string
+  op: WorkspaceSetupApplyOp
+  /** Resulting text of a file task, from the files read for this plan; null for other tasks. */
+  preview: string | null
+  /** False when the disk already matches: re-apply, or an unchanged part on the settings page (3.11). */
+  changed: boolean
+  /** A plan-time refusal (unreadable block, occupied clone target); Apply fails this task with it instead of writing. */
+  error: string | null
+  /** False for rows the rest depends on (git init, local exclude, instructions, AGENTS.md): Skip is refused. */
+  skippable: boolean
+}
+
+export type WorkspaceSetupPlanProblem = { field: string; message: string }
+
+export type WorkspaceSetupPlan = {
+  tasks: WorkspaceSetupApplyTask[]
+  config: WorkspaceInstructionsConfig
+  /** Null when the config or body cannot be written; see `problems`. */
+  instructionsPreview: string | null
+  /** Blocking problems in the draft; Review shows them and Apply must not start while any remain. */
+  problems: WorkspaceSetupPlanProblem[]
+}
+
+/** Whether this host can run Apply at all (decided before Review, never mid-Apply). */
+export type WorkspaceSetupHostSupport = { supported: true } | { supported: false; reason: string }
+
+export type WorkspaceSetupPlanInput = {
+  draft: WorkspaceSetupDraft
+  workspaceName: string
+  host: WorkspaceSetupHostSupport
+  /** Owner-side facts from the `inspect` host op, requested with {@link workspaceSetupInspectRequest}. */
+  facts: WorkspaceSetupHostFacts
+  /** False while detection was inconclusive and the member has not picked a type (D15). */
+  kindConfirmed: boolean
+  /** Orca lists the root as a Git project (a folder project on a Git root still needs its switch). */
+  rootRegisteredAsGit: boolean
+  /** Root-relative repo folders Orca already has as projects (D14). */
+  registeredRepoPaths: ReadonlySet<string>
+  /** Rule files already in `.workspace/rules/`; the instructions body lists them with the draft's. */
+  existingRules: readonly WorkspaceRuleLink[]
+}

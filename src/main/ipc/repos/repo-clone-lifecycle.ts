@@ -10,7 +10,7 @@ import { gitSpawnAfterWindowsEnvironmentReady } from '../../git/command-runner/g
 import { promptGuardGitEnv } from '../../git/command-runner/git-environment/git-process-env'
 import { reuseSavedCloneTarget } from '../../git/repositories/cloning/saved-clone-target'
 import { checkCloneTarget } from '../../git/repositories/cloning/clone-target-check'
-import type { CloneTargetArgs } from '../../../shared/git/clone/clone-target-check'
+import { cloneBranchArgs, type CloneTargetArgs } from '../../../shared/git/clone/clone-target-check'
 import { getRepoName } from '../../git/repositories/repository-name'
 import { inspectGitRepoForRegistrationAsync } from '../../git/repositories/discovery/repo-detection'
 
@@ -163,7 +163,7 @@ export function registerRepoCloneHandlers(
         try {
           // Destination cwd enables WSL routing; '--' prevents URL content from becoming Git flags.
           proc = await gitSpawnAfterWindowsEnvironmentReady(
-            ['clone', '--progress', '--', args.url, clonePath],
+            ['clone', '--progress', ...cloneBranchArgs(args.branch), '--', args.url, clonePath],
             {
               cwd: args.destination,
               // Host Git on purpose: the clone makes a new repo no project owns, even inside one.
@@ -206,7 +206,7 @@ export function registerRepoCloneHandlers(
           stderrTail = (stderrTail + text).slice(-4096)
 
           // Git progress uses carriage-return fragments, matching the SSH clone parser.
-          emitCloneProgressFromText(mainWindow, text)
+          emitCloneProgressFromText(mainWindow, text, args.progressId)
         })
 
         const finishClone = async (

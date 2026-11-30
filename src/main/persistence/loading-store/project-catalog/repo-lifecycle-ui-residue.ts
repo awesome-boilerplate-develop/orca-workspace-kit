@@ -1,17 +1,19 @@
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
 
-/** Drops removed repos' workspace tabs and workflow menu choices (both keyed by the workspace's repo id);
+/** Drops removed repos' workspace tabs, workflow menu choices and setup drafts (keyed by the workspace's repo id);
  *  true when something was dropped. */
 export function pruneWorkflowUiForRepos(
   ui: PersistedState['ui'],
   removedRepoIds: ReadonlySet<string>
 ): boolean {
   let pruned = false
-  for (const workspaceKey of Object.keys(ui.workflowMenuByWorkspace ?? {})) {
-    if (removedRepoIds.has(workspaceKey)) {
-      delete ui.workflowMenuByWorkspace?.[workspaceKey]
-      pruned = true
+  for (const record of [ui.workflowMenuByWorkspace, ui.workspaceSetupByWorkspace]) {
+    for (const workspaceKey of Object.keys(record ?? {})) {
+      if (removedRepoIds.has(workspaceKey)) {
+        delete record?.[workspaceKey]
+        pruned = true
+      }
     }
   }
   const tabs = ui.workflowWorkspaceRepoIds

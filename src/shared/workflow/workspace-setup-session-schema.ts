@@ -1,0 +1,248 @@
+import { z } from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import type { WorkspaceSetupSession, WorkspaceSetupSessions } from './workspace-setup-session'
+import { sanitizeWorkspaceSetupDraft } from './workspace-setup-draft'
+import { WorkspaceFileEditSchema } from './workspace-setup-host-ops'
+
+function applyOpSchema() {
+  const path = z.string().min(1).max(1024)
+  return z.discriminatedUnion('type', [
+    z.object({
+      type: z.literal('clone'),
+      path,
+      url: z.string().max(2048),
+      branch: z.string().max(255).nullable()
+    }),
+    z.object({ type: z.literal('register-repos'), paths: z.array(path).max(256) }),
+    z.object({ type: z.literal('git-init') }),
+    z.object({ type: z.literal('create-dir'), path }),
+    z.object({ type: z.literal('edit-file'), path, edit: WorkspaceFileEditSchema }),
+    z.object({ type: z.literal('info-exclude'), patterns: z.array(z.string().max(1024)).max(32) }),
+    z.object({
+      type: z.literal('claude-agents-import'),
+      fileName: z.enum(['CLAUDE.md', 'CLAUDE.local.md']),
+      identity: z.string().max(256),
+      edit: WorkspaceFileEditSchema
+    }),
+    z.object({
+      type: z.literal('rule-file'),
+      file: z.string().max(255),
+      when: z.string().max(2000),
+      contentSignature: z.string().max(256)
+    })
+  ])
+}
+
+/** A session larger than this is not a setup draft Orca wrote; it is dropped rather than parsed. */
+const MAX_SESSION_JSON_CHARS = 512 * 1024
+
+/**
+ * Sessions saved before the run rows carried their ops: the draft is kept and an unfinished run becomes Needs
+ * attention with no rows (Run again or Close), never a guess at what its rows did.
+ */
+function migrateLegacySession(workspaceKey: string, raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || !('apply' in raw)) {
+    return raw
+  }
+  const apply = raw.apply
+  if (!apply || typeof apply !== 'object' || 'root' in apply) {
+    return raw
+  }
+  const runId = 'runId' in apply && typeof apply.runId === 'string' ? apply.runId : 'legacy'
+  const startedAt =
+    'startedAt' in apply && typeof apply.startedAt === 'number' ? apply.startedAt : 0
+  const done = 'state' in apply && apply.state === 'done'
+  const rootPath = 'rootPath' in raw && typeof raw.rootPath === 'string' ? raw.rootPath : ''
+  return {
+    ...raw,
+    apply: done
+      ? null
+      : {
+          runId,
+          startedAt,
+          background: true,
+          state: 'needs-attention',
+          root: { repoId: workspaceKey, executionHostId: '', rootPath },
+          attention: {
+            taskId: null,
+            message: 'An earlier setup run did not finish. Review setup and Apply again.'
+          },
+          tasks: []
+        }
+  }
+}
+
+// Paths and URLs are re-validated by the plan builder, the host allowlist and the writers before any write.
+const workspaceSetupSessionSchema = lazyZodSchema(() => {
+  const stepIdSchema = z.enum([
+    'choose-ai',
+    'start',
+    'repositories',
+    'repository',
+    'workspace-git',
+    'local-files',
+    'rules',
+    'docs',
+    'agent-instructions',
+    'review-apply'
+  ])
+
+  const relativeOrExternalTeamDocs = z.union([
+    z.object({
+      repo: z.string(),
+      branch: z.string().optional(),
+      path: z.string().optional(),
+      url: z.string().optional()
+    }),
+    z.object({ folder: z.string() }),
+    z.object({ externalFolder: z.string() })
+  ])
+
+  const docTarget = z.union([z.object({ path: z.string() }), z.object({ url: z.string() })])
+  return z.object({
+    schemaVersion: z.literal(1),
+    rootPath: z.string().min(1),
+    mode: z.enum(['guided', 'settings']),
+    draft: z.object({
+      schemaVersion: z.literal(1),
+      kind: z.enum(['multi-repo', 'single-repo']),
+      agent: z.object({ agentId: z.string().nullable(), useAsWorkspaceDefault: z.boolean() }),
+      roles: z.array(z.string()),
+      repos: z.array(
+        z.object({
+          path: z.string(),
+          roles: z.array(z.string()),
+          source: z.enum(['scan', 'chat', 'manual']),
+          clone: z.object({ url: z.string(), branch: z.string().nullable() }).nullable(),
+          branch: z.string().nullable(),
+          remoteUrl: z.string().nullable(),
+          ignoredByRoot: z.boolean().nullable(),
+          included: z.boolean()
+        })
+      ),
+      workspaceGit: z.object({
+        rootHasGit: z.boolean().nullable(),
+        hasRemote: z.boolean().nullable()
+      }),
+      rules: z.object({
+        skipped: z.boolean(),
+        decisions: z.array(
+          z.object({
+            id: z.string(),
+            title: z.string(),
+            action: z.enum(['keep', 'move-to-rules', 'doc-link', 'merge-skill']),
+            ruleFile: z.string().nullable()
+          })
+        ),
+        files: z
+          .array(
+            z.object({
+              file: z.string().max(255),
+              when: z.string().max(2000),
+              content: z.string().max(256 * 1024)
+            })
+          )
+          .max(64)
+      }),
+      docs: z.object({
+        team: relativeOrExternalTeamDocs.nullable(),
+        teamSource: z.enum(['workspace-repo', 'clone-url', 'local-folder']).nullable(),
+        links: z.array(
+          z.union([
+            z.object({ line: z.string(), target: docTarget.nullable() }),
+            z.object({ target: docTarget, description: z.string() })
+          ])
+        )
+      }),
+      agentInstructions: z.object({
+        claudeCheck: z
+          .union([
+            z.object({ status: z.literal('none') }),
+            z.object({ status: z.literal('imports-agents-md') }),
+            z.object({
+              status: z.literal('needs-import'),
+              target: z.enum(['CLAUDE.md', 'CLAUDE.local.md'])
+            }),
+            z.object({ status: z.literal('parent-only') })
+          ])
+          .nullable(),
+        addAgentsImport: z.boolean(),
+        claudeVersion: z.string().nullable()
+      }),
+      workSource: z
+        .object({
+          provider: z.string(),
+          hosting: z.string().optional(),
+          url: z.string().optional(),
+          project: z.string().optional(),
+          team: z.string().optional(),
+          board: z.string().optional(),
+          access: z.literal('read-only')
+        })
+        .nullable()
+    }),
+    wizard: z.object({
+      stepId: stepIdSchema,
+      reachedStepIds: z.array(stepIdSchema),
+      skippedStepIds: z.array(stepIdSchema)
+    }),
+    apply: z
+      .object({
+        runId: z.string().max(128),
+        startedAt: z.number(),
+        background: z.boolean(),
+        state: z.enum(['running', 'needs-attention', 'done']),
+        root: z.object({ repoId: z.string(), executionHostId: z.string(), rootPath: z.string() }),
+        attention: z.object({ taskId: z.string().nullable(), message: z.string() }).nullable(),
+        tasks: z.array(
+          z.object({
+            id: z.string(),
+            kind: z.enum(['clone', 'run', 'create', 'modify', 'register']),
+            label: z.string(),
+            target: z.string(),
+            // Fully validated: a corrupted row is dropped with its session, never run.
+            op: applyOpSchema(),
+            skippable: z.boolean(),
+            status: z.enum(['pending', 'running', 'done', 'failed', 'skipped']),
+            error: z.string().nullable()
+          })
+        )
+      })
+      .nullable(),
+    // Absent in sessions saved before the review fixes: those were conclusive.
+    detection: z
+      .object({
+        status: z.enum(['conclusive', 'inconclusive']),
+        message: z.string().max(2000).nullable()
+      })
+      .default({ status: 'conclusive', message: null }),
+    // Draft files a later step recorded as this session's (beyond the fixed setup-plan/rule-plan names).
+    draftFiles: z
+      .array(z.string().regex(/^[A-Za-z0-9_-][A-Za-z0-9._-]*\.json$/))
+      .max(32)
+      .default([]),
+    updatedAt: z.number()
+  })
+})
+
+/** Drops malformed sessions (a newer or corrupted profile) instead of failing the whole UI state. */
+export function normalizeWorkspaceSetupSessions(value: unknown): WorkspaceSetupSessions {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {}
+  }
+  const result: WorkspaceSetupSessions = {}
+  for (const [workspaceKey, session] of Object.entries(value)) {
+    if (JSON.stringify(session ?? null).length > MAX_SESSION_JSON_CHARS) {
+      continue
+    }
+    const parsed = workspaceSetupSessionSchema.safeParse(
+      migrateLegacySession(workspaceKey, session)
+    )
+    if (workspaceKey && parsed.success) {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the schema mirrors WorkspaceSetupSession field for field (op kinds checked; the host re-validates each op).
+      const session = parsed.data as WorkspaceSetupSession
+      result[workspaceKey] = { ...session, draft: sanitizeWorkspaceSetupDraft(session.draft) }
+    }
+  }
+  return result
+}

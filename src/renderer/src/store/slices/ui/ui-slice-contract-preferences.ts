@@ -28,10 +28,11 @@ import type { ChangelogData, UpdateStatus } from '../../../../../shared/updater/
 import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
 import type { PersistedUIWriteBaseline } from './persisted-ui-write-baseline'
 import type { UISliceCore } from './ui-slice-contract-core'
+import type { WorkspaceSetupSliceActions } from './ui-slice-workspace-setup-contract'
 import type { BotSidebarView } from '../../../../../shared/bots/bot-sidebar-view'
 import type { BotChatFold } from '../../../../../shared/bots/bot-chat-tree'
 
-export type UISlicePreferences = {
+export type UISlicePreferences = WorkspaceSetupSliceActions & {
   gitGraphFiltersByWorktree?: PersistedUIState['gitGraphFiltersByWorktree']
   /** Which list the sidebar body shows. Navigator-only; does not change the active view. */
   sidebarBody: 'workspaces' | 'agents'
@@ -137,9 +138,8 @@ export type UISlicePreferences = {
   /** Workflow menu item chosen in each workspace, by workspace key; resolve through the menu catalog before use. */
   workflowMenuByWorkspace: Readonly<Record<string, string>>
   setWorkflowMenuSelection: (workspaceKey: string, itemId: string) => void
-  /** Transient: unfinished guided setup per workspace key, published by Project Setup. Not persisted here. */
+  /** Derived from `workspaceSetupByWorkspace` on every session write: the Overview and Project Setup banner. */
   workspaceSetupProgressByWorkspace: Readonly<Record<string, WorkspaceSetupProgress>>
-  setWorkspaceSetupProgress: (workspaceKey: string, progress: WorkspaceSetupProgress | null) => void
   /** Workspace tabs in order, by repo id; null until saved once, which is what runs the D16 migration. */
   workflowWorkspaceRepoIds: readonly string[] | null
   setWorkflowWorkspaceRepoIds: (repoIds: readonly string[]) => void

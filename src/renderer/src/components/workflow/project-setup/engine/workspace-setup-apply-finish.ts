@@ -1,0 +1,133 @@
+// The end of an Apply run: completion from the files on the pinned host, then (only then) draft cleanup.
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
+import { readWorkspaceInstructions } from '../../../../../../shared/workspace-kit/workspace-instructions'
+import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
+import type { WorkspaceSetupApplyRun } from '../../../../../../shared/workflow/workspace-setup-session'
+import { selectWorkflowItem } from '../../tab/workflow-tab-open'
+import { readWorkspaceRootText } from '../../workspace-kit/workspace-kit-snapshot'
+import { removeSessionSetupDrafts } from './workspace-setup-drafts-cleanup'
+import { currentRun, errorText, pinnedRoot, store, updateRun } from './workspace-setup-apply-state'
+
+export function stopForAttention(workspaceKey: string, runId: string): void {
+  updateRun(workspaceKey, runId, (run) => ({ ...run, state: 'needs-attention' }))
+  const run = currentRun(workspaceKey)
+  const failed = run?.tasks.find((task) => task.status === 'failed')
+  if (!run?.background || !failed) {
+    return
+  }
+  toast.error(translate('workflow.setup.apply.failedToast', 'Setup needs attention'), {
+    description: `${failed.label}: ${failed.error ?? ''}`,
+    action: {
+      label: translate('workflow.setupBanner.openSetup', 'Open setup'),
+      onClick: () => void selectWorkflowItem(workspaceKey, 'project-setup')
+    }
+  })
+}
+/** What the run intended `.workspace/instructions.md` to hold (its config), from the reviewed instructions row. */
+export function intendedConfig(run: WorkspaceSetupApplyRun): unknown {
+  const row = run.tasks.find((task) => task.id === 'instructions')
+  return row?.op.type === 'edit-file' && row.op.edit.type === 'instructions'
+    ? row.op.edit.update.config
+    : null
+}
+/**
+ * Complete only if the pinned root's `.workspace/instructions.md` holds exactly the reviewed config and nothing was
+ * skipped. Then, and only then, the session's agent drafts are removed (D5); a failed removal is Needs attention
+ * that Retry (`taskId: null`) re-runs. Every effect is fenced to this run still being the session's run.
+ */
+export async function finish(workspaceKey: string, run: WorkspaceSetupApplyRun): Promise<void> {
+  const root = pinnedRoot(workspaceKey, run)
+  const still = () => currentRun(workspaceKey)?.runId === run.runId
+  let complete = false
+  let present: boolean | null = null
+  if (root) {
+    const read = await readWorkspaceRootText(
+      root.files,
+      root.rootPath,
+      WORKSPACE_INSTRUCTIONS_PATH
+    ).catch(() => null)
+    const parsed = read?.kind === 'text' ? readWorkspaceInstructions(read.text) : null
+    present = read ? read.kind === 'text' : null
+    complete = parsed?.ok === true && isDeepEqual(parsed.config, intendedConfig(run))
+  }
+  if (!still()) {
+    return
+  }
+  store().setWorkspaceInstructionsPresence(workspaceKey, present)
+  const skipped = run.tasks.filter((task) => task.status === 'skipped')
+  let attention: string | null = !complete
+    ? translate(
+        'workflow.setup.apply.notReady',
+        '.workspace/instructions.md does not hold the reviewed settings after Apply.'
+      )
+    : skipped.length > 0
+      ? translate('workflow.setup.apply.skippedSteps', 'Skipped: {{steps}}', {
+          steps: skipped.map((task) => task.label).join(', ')
+        })
+      : null
+  if (attention === null && root) {
+    const session = store().workspaceSetupByWorkspace[workspaceKey]
+    try {
+      const { leftover } = session
+        ? await removeSessionSetupDrafts(root, session)
+        : { leftover: false }
+      if (leftover) {
+        toast.info(
+          translate(
+            'workflow.setup.cancelLeftover',
+            '.workspace/setup/ still holds files setup does not own; they were kept.'
+          )
+        )
+      }
+    } catch (error) {
+      attention = translate(
+        'workflow.setup.apply.cleanupFailed',
+        'Could not remove the setup drafts: {{error}}',
+        {
+          error: errorText(error)
+        }
+      )
+    }
+    if (!still()) {
+      return
+    }
+  }
+  if (attention !== null) {
+    const message = attention
+    updateRun(workspaceKey, run.runId, (current) => ({
+      ...current,
+      state: 'needs-attention',
+      attention: { taskId: skipped[0]?.id ?? null, message }
+    }))
+    toast.warning(translate('workflow.setup.apply.incompleteToast', 'Setup is not complete'), {
+      description: message
+    })
+    return
+  }
+  updateRun(workspaceKey, run.runId, (current) => ({ ...current, state: 'done', attention: null }))
+  toast.success(translate('workflow.setup.apply.doneToast', 'Workspace set up'), {
+    description: root?.name
+  })
+  const session = store().workspaceSetupByWorkspace[workspaceKey]
+  if (session?.apply?.runId === run.runId && session.apply.background) {
+    store().transitionWorkspaceSetupSession(workspaceKey, session, null)
+  }
+}
+export function isDeepEqual(left: unknown, right: unknown): boolean {
+  return JSON.stringify(canonical(left)) === JSON.stringify(canonical(right))
+}
+export function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(canonical)
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([, entry]) => entry !== undefined)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, entry]) => [key, canonical(entry)])
+    )
+  }
+  return value
+}

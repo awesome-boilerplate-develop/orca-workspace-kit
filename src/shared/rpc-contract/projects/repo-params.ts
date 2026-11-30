@@ -37,7 +37,9 @@ export const RepoClone = lazyZodSchema(() =>
   z.object({
     url: requiredString('Missing clone URL'),
     destination: requiredString('Missing clone destination'),
-    folderName: z.string().optional()
+    folderName: z.string().optional(),
+    // Older hosts strip it and clone the remote's default branch.
+    branch: z.string().optional()
   })
 )
 
@@ -49,6 +51,19 @@ export const RepoSetBaseRef = lazyZodSchema(() =>
 )
 
 export const RepoUpdate = createRepoUpdateSchema(RepoSelector.shape)
+
+/** F4 `repo.initGit`: `git init` a registered folder project's root; never commits. */
+export const RepoInitGit = RepoShow
+
+/** Project Setup's host boundary (`workspace-setup-host-ops`); `op` is validated host-side. */
+export const RepoWorkspaceSetupHostOp = lazyZodSchema(() =>
+  RepoShow.extend({ expectedRootPath: requiredString('Missing root path'), op: z.unknown() })
+)
+
+/** `repo.inspectFolder`: the + probe (F3) on a paired host: Git's own answer, never a marker guess. */
+export const RepoInspectFolder = lazyZodSchema(() =>
+  z.object({ path: requiredString('Missing folder path') })
+)
 
 /** `repo.setHidden`: sidebar-only; `repoHostId` picks one host's copy of a repo id set up on several. */
 export const RepoSetHidden = lazyZodSchema(() =>
@@ -157,9 +172,18 @@ export const ProjectGroupMoveProject = lazyZodSchema(() =>
   })
 )
 
+// Older hosts strip `options` and scan as before (stop at a Git root, honor .gitignore).
 export const ProjectGroupScanNested = lazyZodSchema(() =>
   z.object({
-    path: requiredString('Missing folder path')
+    path: requiredString('Missing folder path'),
+    options: z
+      .object({
+        maxDepth: z.number().optional(),
+        maxRepos: z.number().optional(),
+        includeGitRoot: z.boolean().optional(),
+        includeIgnoredRepos: z.boolean().optional()
+      })
+      .optional()
   })
 )
 

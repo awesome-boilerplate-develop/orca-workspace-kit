@@ -1,3 +1,4 @@
+import { cloneBranchArgs } from '../../../shared/git/clone/clone-target-check'
 import { randomUUID } from 'node:crypto'
 import { refuseWslHostWindowsDrivePath } from '../terminal/launch/wsl-host-windows-drive-guard'
 import { DEFAULT_REPO_BADGE_COLOR } from '../../../shared/repository/appearance/repo-badge-color'
@@ -72,7 +73,8 @@ export class RuntimeRepositoryCloneController {
     url: string,
     destination: string,
     executionHostId?: ExecutionHostId | null,
-    folderName?: string
+    folderName?: string,
+    branch?: string
   ): Promise<Repo> {
     if (!this.deps.getStore()) {
       throw new Error('runtime_unavailable')
@@ -104,7 +106,7 @@ export class RuntimeRepositoryCloneController {
     try {
       await previous
       return await runWithGitReadCacheInvalidation(() =>
-        this.cloneAfterPathLock(trimmedUrl, trimmedDestination, clonePath, executionHostId)
+        this.cloneAfterPathLock(trimmedUrl, trimmedDestination, clonePath, executionHostId, branch)
       )
     } finally {
       release()
@@ -118,7 +120,8 @@ export class RuntimeRepositoryCloneController {
     trimmedUrl: string,
     trimmedDestination: string,
     clonePath: string,
-    executionHostId?: ExecutionHostId | null
+    executionHostId?: ExecutionHostId | null,
+    branch?: string
   ): Promise<Repo> {
     const store = this.deps.getStore()
     if (!store) {
@@ -160,7 +163,7 @@ export class RuntimeRepositoryCloneController {
     let proc: Awaited<ReturnType<typeof gitSpawnAfterWindowsEnvironmentReady>>
     try {
       proc = await gitSpawnAfterWindowsEnvironmentReady(
-        ['clone', '--progress', '--', trimmedUrl, clonePath],
+        ['clone', '--progress', ...cloneBranchArgs(branch), '--', trimmedUrl, clonePath],
         {
           cwd: trimmedDestination,
           // Host Git on purpose: the clone makes a new repo no project owns, even inside one.

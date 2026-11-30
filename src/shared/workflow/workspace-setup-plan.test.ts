@@ -1,0 +1,308 @@
+import { describe, expect, it } from 'vitest'
+import type { WorkspaceSetupDraft } from './workspace-setup-draft'
+import {
+  createEmptyWorkspaceSetupDraft,
+  scannedWorkspaceRepo,
+  switchDraftKind
+} from './workspace-setup-draft'
+import type { WorkspaceSetupHostFacts } from './workspace-setup-host-ops'
+import type { WorkspaceSetupPlanInput } from './workspace-setup-plan'
+import { buildWorkspaceSetupPlan } from './workspace-setup-plan'
+
+function facts(overrides: Partial<WorkspaceSetupHostFacts> = {}): WorkspaceSetupHostFacts {
+  return {
+    rootPath: '/work/acme',
+    git: { state: 'none', parentRoot: null, branch: null, remoteUrl: null, message: null },
+    exclude: { state: 'not-applicable', path: null, text: null },
+    files: {
+      '.gitignore': { text: null, problem: null },
+      '.workspace/instructions.md': { text: null, problem: null },
+      '.workspace/rules/code.md': { text: null, problem: null },
+      'AGENTS.md': { text: '# Team rules\n', problem: null }
+    },
+    paths: { '.personal-docs': 'missing', '.workspace/setup': 'missing' },
+    clones: { api: { status: 'absent' }, 'team-docs': { status: 'absent' } },
+    claude: {
+      files: [
+        {
+          fileName: 'CLAUDE.md',
+          location: 'root',
+          resolvesToAgentsMd: false,
+          content: '# Claude\n',
+          importsAgentsMd: false,
+          identity: '16777220:1234'
+        }
+      ],
+      version: null
+    },
+    ...overrides
+  }
+}
+
+function multiRepoDraft(): WorkspaceSetupDraft {
+  const draft = createEmptyWorkspaceSetupDraft('multi-repo', { rootHasGit: false })
+  return {
+    ...draft,
+    repos: [
+      scannedWorkspaceRepo('apps/web'),
+      {
+        ...scannedWorkspaceRepo('api'),
+        source: 'chat',
+        clone: { url: 'https://org@dev.azure.com/org/p/_git/api', branch: null }
+      }
+    ],
+    rules: {
+      skipped: false,
+      decisions: [],
+      files: [{ file: 'code.md', when: 'When writing code', content: 'Use English names.\n' }]
+    },
+    docs: {
+      team: { repo: 'team-docs', branch: 'main', url: 'https://example.com/acme/docs.git' },
+      teamSource: 'clone-url',
+      links: []
+    },
+    agentInstructions: {
+      claudeCheck: { status: 'needs-import', target: 'CLAUDE.md' },
+      addAgentsImport: true,
+      claudeVersion: null
+    }
+  }
+}
+
+function input(
+  draft: WorkspaceSetupDraft,
+  overrides: Partial<WorkspaceSetupPlanInput> = {}
+): WorkspaceSetupPlanInput {
+  return {
+    draft,
+    workspaceName: 'acme',
+    host: { supported: true },
+    facts: facts(),
+    kindConfirmed: true,
+    rootRegisteredAsGit: false,
+    registeredRepoPaths: new Set(),
+    existingRules: [],
+    ...overrides
+  }
+}
+
+describe('buildWorkspaceSetupPlan', () => {
+  it('orders a multi-repo apply as 3.9 lists it and marks rows the rest depends on as required', () => {
+    const plan = buildWorkspaceSetupPlan(input(multiRepoDraft()))
+    expect(plan.problems).toEqual([])
+    expect(plan.tasks.map((task) => [task.id, task.kind, task.skippable])).toEqual([
+      ['clone:api', 'clone', true],
+      ['clone-team-docs', 'clone', true],
+      ['register-repos', 'register', true],
+      ['git-init', 'run', false],
+      ['gitignore', 'create', true],
+      ['personal-docs', 'create', true],
+      ['instructions', 'create', false],
+      ['rule:code.md', 'create', true],
+      ['agents-md', 'modify', false],
+      ['claude-import', 'modify', true]
+    ])
+    // Rule rows keep only a signature of the rule text, not the text itself.
+    expect(plan.tasks.find((task) => task.id === 'rule:code.md')?.op).toEqual({
+      type: 'rule-file',
+      file: 'code.md',
+      when: 'When writing code',
+      contentSignature: expect.any(String)
+    })
+    expect(plan.tasks.find((task) => task.id === 'claude-import')?.op).toMatchObject({
+      fileName: 'CLAUDE.md',
+      identity: '16777220:1234'
+    })
+  })
+
+  it('orders a single-repo apply through the actual exclude file the host found', () => {
+    const plan = buildWorkspaceSetupPlan(
+      input(createEmptyWorkspaceSetupDraft('single-repo'), {
+        facts: facts({
+          git: { state: 'root', parentRoot: null, branch: 'main', remoteUrl: null, message: null },
+          exclude: { state: 'own', path: '/work/acme/.git/info/exclude', text: '# git\n' }
+        }),
+        rootRegisteredAsGit: true
+      })
+    )
+    expect(plan.problems).toEqual([])
+    expect(plan.tasks.map((task) => task.id)).toEqual([
+      'info-exclude',
+      'personal-docs',
+      'instructions',
+      'agents-md'
+    ])
+    expect(plan.tasks[0]).toMatchObject({
+      target: '/work/acme/.git/info/exclude',
+      preview:
+        '# git\n\n# orca-workspace:begin — managed by Orca\n/.workspace/\n/.personal-docs/\n# orca-workspace:end\n'
+    })
+  })
+
+  it('refuses up front, before any write, what setup cannot do safely', () => {
+    const fields = (overrides: Partial<WorkspaceSetupPlanInput>, draft = multiRepoDraft()) =>
+      buildWorkspaceSetupPlan(input(draft, overrides)).problems.map((problem) => problem.field)
+    expect(
+      fields({
+        host: { supported: false, reason: 'Applying setup on SSH hosts is not supported yet.' }
+      })
+    ).toEqual(['host'])
+    expect(fields({ kindConfirmed: false })).toEqual(['kind'])
+    expect(
+      fields({
+        facts: facts({
+          git: {
+            state: 'inside-parent',
+            parentRoot: '/work',
+            branch: null,
+            remoteUrl: null,
+            message: null
+          }
+        })
+      })
+    ).toEqual(['workspaceGit'])
+    expect(
+      fields(
+        {
+          facts: facts({
+            git: {
+              state: 'root',
+              parentRoot: null,
+              branch: 'main',
+              remoteUrl: null,
+              message: null
+            },
+            exclude: { state: 'external', path: null, text: null }
+          })
+        },
+        createEmptyWorkspaceSetupDraft('single-repo')
+      )
+    ).toEqual(['localFiles'])
+  })
+
+  it('keeps every repo and clone, team docs included, out of Orca entries, .git and other repos, ignoring case', () => {
+    const hostile: WorkspaceSetupDraft = {
+      ...multiRepoDraft(),
+      repos: [
+        scannedWorkspaceRepo('apps/web'),
+        scannedWorkspaceRepo('APPS/WEB/inner'),
+        scannedWorkspaceRepo('.Git/hooks'),
+        scannedWorkspaceRepo('.WORKSPACE'),
+        scannedWorkspaceRepo('Agents.md'),
+        {
+          ...scannedWorkspaceRepo('tok'),
+          clone: { url: 'https://ghp_abcdef@github.com/o/r', branch: null }
+        },
+        {
+          ...scannedWorkspaceRepo('br'),
+          clone: { url: 'https://github.com/o/r', branch: '--upload-pack=x' }
+        }
+      ],
+      docs: {
+        team: { repo: 'apps/web/docs', url: 'https://example.com/docs.git' },
+        teamSource: 'clone-url',
+        links: []
+      },
+      rules: {
+        skipped: false,
+        decisions: [],
+        files: [
+          { file: 'a.md', when: 'x', content: 'x' },
+          { file: 'A.md', when: 'x', content: 'x' }
+        ]
+      }
+    }
+    const plan = buildWorkspaceSetupPlan(input(hostile))
+    expect(plan.problems.map((problem) => problem.field)).toEqual([
+      'repos.APPS/WEB/inner',
+      'repos..Git/hooks',
+      'repos..WORKSPACE',
+      'repos.Agents.md',
+      'repos.tok',
+      'repos.br',
+      'docs.team',
+      'rules.A.md'
+    ])
+    expect(plan.tasks.filter((task) => task.kind === 'clone')).toEqual([])
+    // A URL left on a local-folder choice never schedules a clone.
+    const local = buildWorkspaceSetupPlan(
+      input({ ...multiRepoDraft(), docs: { ...multiRepoDraft().docs, teamSource: 'local-folder' } })
+    )
+    expect(local.tasks.map((task) => task.id)).not.toContain('clone-team-docs')
+  })
+
+  it('fails an occupied clone target on its row and reuses a matching finished clone', () => {
+    const plan = buildWorkspaceSetupPlan(
+      input(multiRepoDraft(), {
+        facts: facts({
+          clones: {
+            api: { status: 'refused', reason: 'api is not empty and is not a clone.' },
+            'team-docs': { status: 'reusable' }
+          }
+        })
+      })
+    )
+    expect(plan.tasks.slice(0, 2).map((task) => [task.id, task.changed, task.error])).toEqual([
+      ['clone:api', true, 'api is not empty and is not a clone.'],
+      ['clone-team-docs', false, null]
+    ])
+  })
+
+  it('keeps a repo in Orca’s .gitignore block when only that block ignores it (rescan after Apply)', () => {
+    const first = buildWorkspaceSetupPlan(input(multiRepoDraft()))
+    const gitignore = first.tasks.find((task) => task.id === 'gitignore')?.preview ?? null
+    expect(gitignore).toContain('/apps/web/\n')
+    // A rescan sees apps/web as ignored, but by Orca's own line.
+    const rescanned: WorkspaceSetupDraft = {
+      ...multiRepoDraft(),
+      repos: multiRepoDraft().repos.map((repo) => ({ ...repo, ignoredByRoot: true }))
+    }
+    const again = buildWorkspaceSetupPlan(
+      input(rescanned, {
+        facts: facts({
+          files: { ...facts().files, '.gitignore': { text: gitignore, problem: null } }
+        })
+      })
+    )
+    expect(again.tasks.find((task) => task.id === 'gitignore')).toMatchObject({
+      changed: false,
+      preview: gitignore
+    })
+  })
+
+  it('counts a .personal-docs repository as done and switches a folder project on a Git root to Git', () => {
+    const plan = buildWorkspaceSetupPlan(
+      input(multiRepoDraft(), {
+        facts: facts({
+          git: { state: 'root', parentRoot: null, branch: 'main', remoteUrl: null, message: null },
+          paths: { '.personal-docs': 'git-repo', '.workspace/setup': 'missing' }
+        }),
+        rootRegisteredAsGit: false
+      })
+    )
+    expect(plan.tasks.find((task) => task.id === 'personal-docs')).toMatchObject({
+      changed: false,
+      error: null
+    })
+    expect(plan.tasks.find((task) => task.id === 'git-init')).toMatchObject({
+      label: 'Switch the project to Git',
+      skippable: false
+    })
+  })
+
+  it('turns an inconclusive multi-repo draft into an applicable single-repo one when the member chooses it', () => {
+    const single = switchDraftKind(multiRepoDraft(), 'single-repo')
+    expect(single.repos.map((repo) => repo.path)).toEqual(['.'])
+    expect(single.agent).toEqual(multiRepoDraft().agent)
+    const plan = buildWorkspaceSetupPlan(
+      input(single, {
+        facts: facts({
+          git: { state: 'root', parentRoot: null, branch: 'main', remoteUrl: null, message: null },
+          exclude: { state: 'own', path: '/work/acme/.git/info/exclude', text: null }
+        }),
+        rootRegisteredAsGit: true
+      })
+    )
+    expect(plan.problems).toEqual([])
+  })
+})

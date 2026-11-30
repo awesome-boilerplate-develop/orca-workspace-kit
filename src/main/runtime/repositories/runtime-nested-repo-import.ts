@@ -5,6 +5,7 @@ import { DEFAULT_REPO_BADGE_COLOR } from '../../../shared/repository/appearance/
 import { getNextProjectGroupOrder } from '../../../shared/project/groups/project-groups'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import type {
+  NestedRepoScanOptions,
   NestedRepoScanResult,
   ProjectGroupImportMode,
   ProjectGroupImportResult
@@ -35,14 +36,14 @@ function sanitizeImportError(fallback: string, error: unknown): string {
 export class RuntimeNestedRepoImport {
   constructor(private readonly deps: RuntimeNestedRepoImportDependencies) {}
 
-  async scan(path: string): Promise<NestedRepoScanResult> {
+  async scan(path: string, options?: NestedRepoScanOptions): Promise<NestedRepoScanResult> {
     if (!isAbsolute(path)) {
       throw new Error('Project path must be an absolute path')
     }
     await refuseWslHostWindowsDrivePath(path)
     await awaitWindowsHostGitEnvironmentReady({ cwd: path })
     const { scanNestedRepos } = await import('../../project-groups/nested-repo-discovery')
-    return scanNestedRepos({ path, options: { timeoutMs: 15_000 } })
+    return scanNestedRepos({ path, options: { ...options, timeoutMs: 15_000 } })
   }
 
   async import(args: {

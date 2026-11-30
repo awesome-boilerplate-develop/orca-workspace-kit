@@ -34,6 +34,10 @@ export const reposApi = {
 
   inspectFolder: (args) => ipcRenderer.invoke('repos:inspectFolder', args),
 
+  workspaceSetupHostOp: (args) => ipcRenderer.invoke('repos:workspaceSetupHostOp', args),
+
+  initGit: (args) => ipcRenderer.invoke('repos:initGit', args),
+
   pickFolder: () => ipcRenderer.invoke('repos:pickFolder'),
 
   pickFolders: () => ipcRenderer.invoke('repos:pickFolders'),
@@ -46,10 +50,12 @@ export const reposApi = {
 
   cloneAbort: () => ipcRenderer.invoke('repos:cloneAbort'),
 
-  onCloneProgress: (callback: (data: { phase: string; percent: number }) => void): (() => void) => {
+  onCloneProgress: (
+    callback: (data: { phase: string; percent: number; progressId?: string }) => void
+  ): (() => void) => {
     const listener = (
       _event: Electron.IpcRendererEvent,
-      data: { phase: string; percent: number }
+      data: { phase: string; percent: number; progressId?: string }
     ) => callback(data)
     ipcRenderer.on('repos:clone-progress', listener)
     return () => ipcRenderer.removeListener('repos:clone-progress', listener)

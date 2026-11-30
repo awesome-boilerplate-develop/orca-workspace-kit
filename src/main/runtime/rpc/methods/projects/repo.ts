@@ -3,6 +3,7 @@ import { getRepoExecutionHostId } from '../../../../../shared/execution-host/exe
 import { isRepoHidden } from '../../../../../shared/project/catalog/hidden-projects'
 import { resolveReplySnapshot } from '../../workspace-client-views/content-snapshot-id'
 import { PROJECT_GROUP_METHODS } from './project-group-rpc-methods'
+import { WORKSPACE_SETUP_RPC_METHODS } from './workspace-setup-rpc-methods'
 import { PROJECT_RUNTIME_METHODS } from './project-runtime-rpc-methods'
 import { FOLDER_WORKSPACE_METHODS } from '../workspaces/folder-workspace'
 import {
@@ -58,6 +59,7 @@ export const REPO_METHODS = [
   ...PROJECT_RUNTIME_METHODS,
   ...PROJECT_GROUP_METHODS,
   ...FOLDER_WORKSPACE_METHODS,
+  ...WORKSPACE_SETUP_RPC_METHODS,
   defineMethod({
     name: 'repo.sparsePresets',
     permission: 'workspace',
@@ -140,7 +142,8 @@ export const REPO_METHODS = [
           params.url,
           params.destination,
           undefined,
-          params.folderName
+          params.folderName,
+          params.branch
         ),
         context
       )

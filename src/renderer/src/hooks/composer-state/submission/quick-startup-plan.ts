@@ -6,6 +6,7 @@ import { WORKTREE_CREATE_AGENT_OPTIONS_RUNTIME_CAPABILITY } from '../../../../..
 import { terminalSessionOptionInputs } from '../../../../../shared/agent-launch/startup/tui-agent-launch-command'
 import { resolveStartupShell } from '../../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import { useAppStore } from '@/store/index'
+import { withWorkspaceInstructionsLineForNewWorktree } from '@/components/workflow/workspace-kit/workspace-instructions-prompt'
 import { resolveQuickCreateLinkedWorkItemPrompt } from '@/lib/work-items/linked-work-item-context'
 import type { ComposerModel } from '../composer-model'
 import { ensureAgentLaunchPreferences } from '@/runtime/agent-launch-settings/use-host-agent-launch-preferences'
@@ -129,10 +130,24 @@ export async function prepareQuickComposerStartup(
         executionHostId: input.executionHostId ?? undefined
       })
     : undefined
-  const { prompt, draftPrompt } = resolveQuickCreateLinkedWorkItemPrompt(
+  const resolved = resolveQuickCreateLinkedWorkItemPrompt(
     input.agent ? input.linkedWorkItem : null,
     input.note
   )
+  // D9: the new session reads the workspace instructions first (no-op without them or for a slash command).
+  const prompt = withWorkspaceInstructionsLineForNewWorktree(
+    resolved.prompt,
+    input.repoId,
+    input.executionHostId
+  )
+  const draftPrompt =
+    resolved.draftPrompt === null
+      ? null
+      : withWorkspaceInstructionsLineForNewWorktree(
+          resolved.draftPrompt,
+          input.repoId,
+          input.executionHostId
+        )
   const settings = input.settings
     ? {
         ...input.settings,

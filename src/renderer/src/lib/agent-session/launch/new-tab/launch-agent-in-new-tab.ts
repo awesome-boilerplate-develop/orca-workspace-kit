@@ -11,6 +11,7 @@ import {
   agentLaunchCheckSettingsMessage,
   notifyAgentLaunchFailure
 } from '@/lib/agent-session/launch/failure/agent-launch-failure'
+import { withWorkspaceInstructionsLine } from '@/components/workflow/workspace-kit/workspace-instructions-prompt'
 import { planLaunchAgentStartupPrompt } from '@/lib/agent-session/launch/prompt/launch-agent-startup-prompt-plan'
 import { persistAgentLaunchTabOrder } from '@/lib/agent-session/launch/pane/launch-agent-tab-order'
 import '@/diagnostics/telemetry/telemetry'
@@ -82,7 +83,12 @@ function openAgentInNewTab(
     activate
   } = args
   const store = agentTabLaunchStore(useAppStore.getState(), args)
-  const trimmedPrompt = prompt?.trim() ?? ''
+  // D9 once, here: the destination checkout (Step 2b's root launch rule) on its explicit host.
+  const trimmedPrompt = withWorkspaceInstructionsLine(
+    prompt?.trim() ?? '',
+    worktreeId,
+    args.workspaceExecutionHostId
+  )
   const hasPrompt = trimmedPrompt.length > 0
   const isFollowupPath = TUI_AGENT_CONFIG[agent].promptInjectionMode === 'stdin-after-start'
   // Why: a followup-path agent gets its prompt pasted unsubmitted after start, so route it as a draft.

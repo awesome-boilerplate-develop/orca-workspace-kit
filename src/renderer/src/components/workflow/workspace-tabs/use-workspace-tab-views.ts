@@ -18,6 +18,7 @@ import {
 } from './workspace-tab-membership'
 import { useWorkspaceTabMissingFolders } from './workspace-tab-path-status'
 import { selectWorkspaceTabSetupBadge } from './workspace-tab-setup-badge'
+import { useWorkspaceTabInstructionsPresence } from './workspace-tab-instructions-presence'
 import { workspaceMemberRepos } from '../menu/active-workflow-workspace'
 import type { WorkspaceTabView } from './WorkspaceTab'
 
@@ -60,6 +61,7 @@ export function useWorkspaceTabViews(): {
     )
   )
   const missing = useWorkspaceTabMissingFolders(repos)
+  useWorkspaceTabInstructionsPresence(repos)
   const setupBadges = useAppStore(
     useShallow((s) => repos.map((repo) => selectWorkspaceTabSetupBadge(s, repo.id)))
   )

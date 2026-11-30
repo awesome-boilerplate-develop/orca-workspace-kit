@@ -10,18 +10,19 @@ import { readWorkspaceInstructions } from '../../../../../shared/workspace-kit/w
 import type { WorkspaceInstructionsConfig } from '../../../../../shared/workspace-kit/workspace-instructions-config'
 import { WORKSPACE_ROOT_REPO_PATH } from '../../../../../shared/workspace-kit/workspace-instructions-config'
 import {
+  GITIGNORE_FILE,
+  LOCAL_EXCLUDE_FILE,
   LOCAL_EXCLUDE_PATTERNS,
   MANAGED_BLOCK_LABEL,
-  WORKSPACE_INSTRUCTIONS_PATH
+  PERSONAL_DOCS_DIR,
+  WORKSPACE_INSTRUCTIONS_PATH,
+  WORKSPACE_RULES_DIR as RULES_DIR
 } from '../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { readMarkedBlock } from '../../../../../shared/workspace-kit/marked-block'
 import { readWorkspaceRuleFile } from '../../../../../shared/workspace-kit/workspace-rule-file'
 import type { WorkspaceInstructionsStatus } from '../../../../../shared/workflow/workspace-setup-state'
 
-export const PERSONAL_DOCS_DIR = '.personal-docs'
-export const RULES_DIR = '.workspace/rules'
-export const GITIGNORE_FILE = '.gitignore'
-export const LOCAL_EXCLUDE_FILE = '.git/info/exclude'
+export { GITIGNORE_FILE, LOCAL_EXCLUDE_FILE, PERSONAL_DOCS_DIR, RULES_DIR }
 /** Error code for an instructions file the host returned as binary. */
 const BINARY_FILE_ERROR = 'binary-file'
 
@@ -71,10 +72,10 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-type TextRead = { kind: 'text'; text: string } | { kind: 'missing' } | { kind: 'binary' }
+export type TextRead = { kind: 'text'; text: string } | { kind: 'missing' } | { kind: 'binary' }
 
 /** Missing comes back as a value; any other failure throws so callers can tell "absent" from "unknown". */
-async function readText(
+export async function readWorkspaceRootText(
   context: RuntimeFileOperationArgs,
   rootPath: string,
   relativePath: string
@@ -102,7 +103,7 @@ async function readInstructions(
 ): Promise<WorkspaceInstructionsRead> {
   let read: TextRead
   try {
-    read = await readText(context, rootPath, WORKSPACE_INSTRUCTIONS_PATH)
+    read = await readWorkspaceRootText(context, rootPath, WORKSPACE_INSTRUCTIONS_PATH)
   } catch (error) {
     return { status: 'unavailable', message: errorMessage(error) }
   }
@@ -129,7 +130,7 @@ async function readRule(
 ): Promise<WorkspaceRuleSummary> {
   let read: TextRead
   try {
-    read = await readText(context, rootPath, `${RULES_DIR}/${file}`)
+    read = await readWorkspaceRootText(context, rootPath, `${RULES_DIR}/${file}`)
   } catch {
     return { file, when: null, problem: 'unreadable' }
   }
@@ -142,7 +143,7 @@ async function readRule(
     : { file, when: null, problem: 'no-when' }
 }
 
-async function readRules(
+export async function readWorkspaceRules(
   context: RuntimeFileOperationArgs,
   rootPath: string
 ): Promise<WorkspaceRulesRead> {
@@ -196,7 +197,11 @@ async function readGitExclusion(
   const single = config.kind === 'single-repo'
   let read: TextRead
   try {
-    read = await readText(context, rootPath, single ? LOCAL_EXCLUDE_FILE : GITIGNORE_FILE)
+    read = await readWorkspaceRootText(
+      context,
+      rootPath,
+      single ? LOCAL_EXCLUDE_FILE : GITIGNORE_FILE
+    )
   } catch {
     return 'unavailable'
   }
@@ -219,7 +224,7 @@ export async function loadWorkspaceKitSnapshot(
 ): Promise<WorkspaceKitSnapshot> {
   const [instructions, rules, personalDocs] = await Promise.all([
     readInstructions(context, rootPath),
-    readRules(context, rootPath),
+    readWorkspaceRules(context, rootPath),
     readPersonalDocs(context, rootPath)
   ])
   const config = instructions.status === 'ready' ? instructions.config : null

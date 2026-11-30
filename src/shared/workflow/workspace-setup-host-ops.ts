@@ -1,0 +1,167 @@
+// Project Setup's host boundary: every Apply mutation and every Review fact runs on the host that owns the root.
+import { z } from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import type { ClaudeMemoryFile } from '../workspace-kit/claude-agents-import'
+import type { WorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
+
+/** Clone destinations: absent or an empty folder; an existing complete clone of the same origin and branch is reused. */
+export type WorkspaceSetupCloneAdmission =
+  | { status: 'absent' }
+  | { status: 'empty' }
+  | { status: 'reusable' }
+  | { status: 'refused'; reason: string }
+
+export type WorkspaceSetupPathState =
+  | 'missing'
+  | 'file'
+  | 'directory'
+  /** A directory holding its own `.git` (a repo boundary Orca never writes into). */
+  | 'git-repo'
+  /** The path or an ancestor is a link, a reserved `.git` entry or inside a child repo: never touched. */
+  | 'blocked'
+
+export type WorkspaceSetupHostFile =
+  | { text: string | null; problem: null }
+  /** Exists but setup must not rewrite it: a link, not a regular file, or not lossless UTF-8. */
+  | { text: null; problem: string }
+
+export type WorkspaceSetupClaudeFileFact = Omit<ClaudeMemoryFile, 'content'> & {
+  /** File identity (device and inode); Apply edits only the file with this identity (the one Review showed). */
+  identity: string
+  /** Text of a root file; null for a parent file, whose contents never leave the host. */
+  content: string | null
+  /** Whether the file imports `@AGENTS.md` (its own folder's AGENTS.md). */
+  importsAgentsMd: boolean
+}
+
+/** The checker's input from host facts: a parent file is judged only by whether it exists. */
+export function claudeCheckInput(
+  files: readonly WorkspaceSetupClaudeFileFact[]
+): ClaudeMemoryFile[] {
+  return files.map((file) => ({
+    fileName: file.fileName,
+    location: file.location,
+    resolvesToAgentsMd: file.resolvesToAgentsMd,
+    content: file.content ?? ''
+  }))
+}
+
+export type WorkspaceSetupHostFacts = {
+  /** Canonical root on the host. */
+  rootPath: string
+  git: {
+    /** `inside-parent`: the root is a folder inside another checkout (`git init` there is refused). */
+    state: 'none' | 'root' | 'inside-parent' | 'unavailable'
+    parentRoot: string | null
+    branch: string | null
+    /** Origin URL with any password removed. */
+    remoteUrl: string | null
+    message: string | null
+  }
+  /** The root repo's `info/exclude`: `own` = `<root>/.git/info/exclude`, anything else is refused (3.4b). */
+  exclude: {
+    state: 'own' | 'external' | 'symlink' | 'not-applicable'
+    path: string | null
+    text: string | null
+  }
+  files: Record<string, WorkspaceSetupHostFile>
+  paths: Record<string, WorkspaceSetupPathState>
+  clones: Record<string, WorkspaceSetupCloneAdmission>
+  /** 3.8 inputs: root and parent Claude memory files with identity, and `claude --version` on the host. */
+  claude: { files: WorkspaceSetupClaudeFileFact[]; version: string | null }
+}
+
+export type WorkspaceSetupCloneRequest = { path: string; url: string; branch: string | null }
+
+export type WorkspaceSetupHostOp =
+  | { op: 'inspect'; files: string[]; paths: string[]; clones: WorkspaceSetupCloneRequest[] }
+  | { op: 'path-states'; paths: string[] }
+  | { op: 'edit-file'; path: string; edit: WorkspaceFileEdit }
+  | { op: 'ensure-dir'; path: string }
+  | ({ op: 'clone-admission' } & WorkspaceSetupCloneRequest)
+  | { op: 'info-exclude'; patterns: string[] }
+  | { op: 'claude-import'; fileName: string; identity: string; edit: WorkspaceFileEdit }
+  /** Deletes only the named session-owned drafts, then `.workspace/setup/` itself if it is left empty. */
+  | { op: 'remove-setup-drafts'; files: string[] }
+
+/** `conflict`: the file changed between read and write (compare-and-write), or is no longer lossless text. */
+export type WorkspaceSetupEditResult =
+  | { status: 'written' | 'unchanged' | 'not-needed' }
+  | { status: 'conflict'; reason: 'changed' | 'missing' | 'not-utf8' }
+
+export type WorkspaceSetupHostOpResult = {
+  inspect: WorkspaceSetupHostFacts
+  'path-states': Record<string, WorkspaceSetupPathState>
+  'edit-file': WorkspaceSetupEditResult
+  'ensure-dir': { created: boolean }
+  'clone-admission': WorkspaceSetupCloneAdmission
+  'info-exclude': WorkspaceSetupEditResult
+  'claude-import': WorkspaceSetupEditResult
+  /** `leftover`: the folder still holds files setup does not own, so it was kept. */
+  'remove-setup-drafts': { removed: string[]; leftover: boolean }
+}
+
+/** The IPC/RPC envelope: the registered root project and the root path the caller reviewed (a moved root refuses). */
+export type WorkspaceSetupHostOpRequest = {
+  repoId: string
+  expectedRootPath: string
+  op: WorkspaceSetupHostOp
+}
+
+const markedBlock = () =>
+  z.object({
+    syntax: z.enum(['html-comment', 'hash-comment']),
+    label: z.string(),
+    lines: z.array(z.string()),
+    placement: z.enum(['top', 'bottom'])
+  })
+
+/** A serializable {@link WorkspaceFileEdit}; contents are re-validated by the writers. */
+export const WorkspaceFileEditSchema = lazyZodSchema(() =>
+  z.union([
+    z.object({ type: z.literal('marked-block'), block: markedBlock() }),
+    z.object({
+      type: z.literal('instructions'),
+      update: z.object({ config: z.unknown(), generatedLines: z.array(z.string()).max(2000) })
+    }),
+    z.object({
+      type: z.literal('rule-file'),
+      rule: z.object({ when: z.string().max(2000), content: z.string().max(256 * 1024) })
+    })
+  ])
+)
+
+/** Shape check at the host boundary; the host allowlist and writers then check paths, edit shapes and contents. */
+export const WorkspaceSetupHostOpSchema = lazyZodSchema(() => {
+  const edit = WorkspaceFileEditSchema
+  const clone = { path: z.string(), url: z.string(), branch: z.string().nullable() }
+  return z.discriminatedUnion('op', [
+    z.object({
+      op: z.literal('inspect'),
+      files: z.array(z.string()).max(256),
+      paths: z.array(z.string()).max(256),
+      clones: z.array(z.object(clone)).max(256)
+    }),
+    z.object({ op: z.literal('path-states'), paths: z.array(z.string()).max(256) }),
+    z.object({ op: z.literal('edit-file'), path: z.string(), edit }),
+    z.object({ op: z.literal('ensure-dir'), path: z.string() }),
+    z.object({ op: z.literal('clone-admission'), ...clone }),
+    z.object({ op: z.literal('info-exclude'), patterns: z.array(z.string()).min(1).max(32) }),
+    z.object({
+      op: z.literal('claude-import'),
+      fileName: z.string(),
+      identity: z.string(),
+      edit
+    }),
+    z.object({
+      op: z.literal('remove-setup-drafts'),
+      files: z.array(z.string().regex(/^[A-Za-z0-9_-][A-Za-z0-9._-]*\.json$/)).max(32)
+    })
+  ])
+})
+
+/** Parses an op at the host boundary. */
+export function parseWorkspaceSetupHostOp(value: unknown): WorkspaceSetupHostOp {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: shape checked above; the only loose part, an instructions `config`, is validated by writeWorkspaceInstructions before anything is written.
+  return WorkspaceSetupHostOpSchema.parse(value) as WorkspaceSetupHostOp
+}

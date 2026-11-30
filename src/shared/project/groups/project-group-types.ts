@@ -32,6 +32,10 @@ export type NestedRepoScanOptions = {
   maxDepth?: number
   maxRepos?: number
   timeoutMs?: number | null
+  /** F8: keep scanning below a selected Git root instead of stopping at it (workspace setup, 3.3). */
+  includeGitRoot?: boolean
+  /** F8: list repos the root's `.gitignore` hides; build and dependency folders are still skipped. */
+  includeIgnoredRepos?: boolean
 }
 
 export type NestedRepoCandidate = {
@@ -51,6 +55,10 @@ export type NestedRepoScanResult = {
   maxDepth: number
   maxRepos: number
   timeoutMs: number | null
+  /** Folders below the depth limit were not looked into (absent from older hosts). */
+  depthCapped?: boolean
+  /** Folders that could not be read; their repos, if any, are unknown. */
+  unreadableFolders?: number
 }
 
 export type ProjectGroupImportMode = 'group' | 'separate'

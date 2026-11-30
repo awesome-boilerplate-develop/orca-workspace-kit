@@ -102,7 +102,9 @@ export const WorkspaceTab = React.memo(function WorkspaceTab({
               <Badge variant="secondary" className="shrink-0">
                 {tab.setupBadge === 'setup'
                   ? t('workflow.workspaceTabs.setupBadge', 'Setup')
-                  : t('workflow.workspaceTabs.settingUpBadge', 'Setting up')}
+                  : tab.setupBadge === 'applying'
+                    ? t('workflow.workspaceTabs.applyingBadge', 'Applying…')
+                    : t('workflow.workspaceTabs.settingUpBadge', 'Setting up')}
               </Badge>
             ) : null}
             {tab.hostLabel ? (

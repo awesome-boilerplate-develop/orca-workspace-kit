@@ -1,0 +1,98 @@
+// Host-side reads for Project Setup: lossless text, path states and Git answers, all inside the root.
+import { readFile, realpath, stat } from 'node:fs/promises'
+import { isUtf8 } from 'node:buffer'
+import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
+import {
+  gitOptionsForWorktree,
+  type GitRuntimeOptions
+} from '../../git/command-runner/git-runtime-options'
+import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
+import type {
+  WorkspaceSetupHostFile,
+  WorkspaceSetupPathState
+} from '../../../shared/workflow/workspace-setup-host-ops'
+import {
+  hasGitEntry,
+  resolveContainedPath,
+  WorkspaceSetupRefusal
+} from './workspace-setup-containment'
+
+export async function gitText(
+  cwd: string,
+  args: string[],
+  options: GitRuntimeOptions
+): Promise<string | null> {
+  try {
+    const { stdout } = await gitExecFileAsync(args, gitOptionsForWorktree(cwd, options))
+    return stdout.trim() || null
+  } catch {
+    return null
+  }
+}
+export async function samePath(left: string, right: string): Promise<boolean> {
+  const real = async (path: string) => realpath(path).catch(() => path)
+  return (
+    normalizeRuntimePathForComparison(await real(left)) ===
+    normalizeRuntimePathForComparison(await real(right))
+  )
+}
+/** Setup files are small text files; anything larger is not one Orca manages. */
+export const MAX_SETUP_TEXT_BYTES = 1024 * 1024
+
+/** A bounded read of a regular file as lossless UTF-8. */
+export async function readLosslessText(path: string): Promise<string> {
+  const stats = await stat(path)
+  if (!stats.isFile()) {
+    throw new WorkspaceSetupRefusal('not a regular file')
+  }
+  if (stats.size > MAX_SETUP_TEXT_BYTES) {
+    throw new WorkspaceSetupRefusal('larger than 1 MB; setup does not rewrite it')
+  }
+  const bytes = await readFile(path)
+  if (!isUtf8(bytes)) {
+    throw new WorkspaceSetupRefusal('not UTF-8 text; setup will not rewrite it')
+  }
+  return bytes.toString('utf8')
+}
+export async function readSetupFile(
+  root: string,
+  relative: string
+): Promise<WorkspaceSetupHostFile> {
+  try {
+    const target = await resolveContainedPath(root, relative)
+    if (!target.existing) {
+      return { text: null, problem: null }
+    }
+    if (!target.existing.isFile()) {
+      return { text: null, problem: `${relative} is not a regular file` }
+    }
+    return { text: await readLosslessText(target.absolute), problem: null }
+  } catch (error) {
+    if (error instanceof WorkspaceSetupRefusal) {
+      return {
+        text: null,
+        problem: error.message.startsWith(relative)
+          ? error.message
+          : `${relative}: ${error.message}`
+      }
+    }
+    throw error
+  }
+}
+export async function pathState(root: string, relative: string): Promise<WorkspaceSetupPathState> {
+  try {
+    const target = await resolveContainedPath(root, relative, { targetMayBeRepo: true })
+    if (!target.existing) {
+      return 'missing'
+    }
+    if (!target.existing.isDirectory()) {
+      return 'file'
+    }
+    return (await hasGitEntry(target.absolute)) ? 'git-repo' : 'directory'
+  } catch (error) {
+    if (error instanceof WorkspaceSetupRefusal) {
+      return 'blocked'
+    }
+    throw error
+  }
+}

@@ -8,6 +8,7 @@ import type { GhAccountBinding } from '../../../../shared/github/accounts/accoun
 import type { SshRepoReadoption } from '../../../../shared/remote-runtime/ssh/ssh-types'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type {
+  NestedRepoScanOptions,
   NestedRepoScanResult,
   ProjectGroup,
   ProjectGroupUpdate,
@@ -113,6 +114,8 @@ export type FolderWorkspaceUpdates = Partial<
 
 export type NestedRepoScanControls = {
   scanId?: string
+  /** F8 options (workspace setup scans below a Git root and into ignored folders). */
+  options?: NestedRepoScanOptions
   onProgress?: (scan: NestedRepoScanResult) => void
   /** The host chosen in Add Project: a server's environment id, or `null` for this app. */
   runtimeEnvironmentId: string | null
