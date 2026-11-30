@@ -21,7 +21,7 @@ Các quyết định sản phẩm nằm trong ba spec ở đầu file (D1–D16,
 | F3  | `addRepoPath(path, 'git')` đăng ký thư mục gốc của repo cha nếu folder là thư mục con.                                                                                                 | Add Workspace tự kiểm `--show-toplevel`.                                                                                                                            |
 | F4  | Chưa có `git init` cho folder đã tồn tại, chưa có lệnh ghi `.git/info/exclude`.                                                                                                        | Thêm IPC và RPC: `repos:initGit` / `repo.initGit`, `git:appendInfoExclude` / `git.appendInfoExclude`.                                                               |
 | F5  | `repos:clone` tự đăng ký project.                                                                                                                                                      | Khớp D14, dùng lại nguyên.                                                                                                                                          |
-| F6  | Chỉ Claude và Codex có trạng thái đăng nhập. Phiên bản agent chỉ báo khi agent cũ hơn bản mới nhất.                                                                                    | Choose AI hiện Detected. Kiểm `claude --version` riêng ở bước Agent Instructions.                                                                                   |
+| F6  | Chỉ Claude và Codex có trạng thái đăng nhập. Phiên bản agent chỉ báo khi agent cũ hơn bản mới nhất.                                                                                    | Ô Setup AI ghi detected với agent không phải Claude/Codex. Kiểm `claude --version` riêng ở bước Agent Instructions.                                                 |
 | F7  | Azure DevOps chỉ nhận cấu hình qua biến môi trường, không có API Boards.                                                                                                               | Work Source làm ở Phase 5.                                                                                                                                          |
 | F8  | `scanNestedRepos` dừng ở root git, áp gitignore, bỏ qua thư mục ẩn, độ sâu tối đa 8. Renderer không truyền `options`.                                                                  | Thêm option `includeGitRoot` và `includeIgnoredRepos`, truyền qua IPC, RPC và schema.                                                                               |
 | F9  | Ghi file qua `writeRuntimeFile`, chỉ cho phép dưới root repo đã đăng ký.                                                                                                               | Dùng lại.                                                                                                                                                           |
@@ -54,7 +54,7 @@ Mỗi bước đứng riêng được và kiểm riêng được, theo thứ t�
 
 - `TabContentType` mới `'workflow'` theo tiền lệ `'git-graph'`. Mỗi workspace có tối đa một tab workflow. Chọn mục ở menu trái thì đổi nội dung tab đó.
 - Overview Phase 1: banner Setup paused, Get started, thẻ Workspace đọc từ `.workspace/instructions.md`.
-- Trang Project Setup: các khối kèm Edit. Edit mở wizard (wizard được làm ở bước 5).
+- Trang Project Setup: các khối kèm Edit. Edit mở chế độ hướng dẫn (làm ở bước 5).
 - **Kiểm:** ảnh CDP. Phiên được lưu và khôi phục khi restart.
 
 ### Bước 4 · Định dạng file (thư viện thuần, có test)
@@ -63,17 +63,18 @@ Mỗi bước đứng riêng được và kiểm riêng được, theo thứ t�
 - `src/shared/workspace-kit/marked-block.ts`: chèn hoặc cập nhật khối `orca-workspace:begin/end` trong `AGENTS.md` (ở đầu file), `.gitignore`, `.git/info/exclude`, `CLAUDE.md`/`CLAUDE.local.md`. Giữ nguyên mọi chữ ngoài khối.
 - **Test được commit** (round-trip, mất dữ liệu): đọc rồi ghi lại không đổi; chạy hai lần không sinh khối thứ hai; chữ ngoài khối được giữ nguyên; đường dẫn repo không thoát được khỏi root.
 
-### Bước 5 · Add Workspace + wizard, các bước không cần AI
+### Bước 5 · Add Workspace + Project Setup có hướng dẫn, các bước không cần AI
 
-- **Nút +:** `window.api.repos.pickFolder` (remote dùng `RemoteFileBrowser`). Xác định kiểu workspace (D15) bằng `--show-toplevel` và quét nhanh. `addRepoPath` (F3), thêm vào danh sách tab, mở wizard.
-- **Khung wizard:** dialog dùng primitive shadcn, có rail theo kiểu workspace (9 hoặc 8 bước), Finish later lưu nháp theo workspace, Skip step.
-- **Choose AI** (F6). **Repositories** (F8, bảng quy tắc file đặc trưng) hoặc **Repository**. **Workspace Git** (`git:checkIgnored`, `repos:initGit`) hoặc **Local files** (`.git/info/exclude`). **Rules:** chỉ có bảng quyết định, Organize làm khi có chat. **Docs.** **Agent Instructions:** xem trước khối `AGENTS.md` và `instructions.md`, kiểm Claude. **Review & Apply** chạy qua `writeRuntimeFile` / `createRuntimePath`, có Retry và Skip.
+- **Nút +:** `window.api.repos.pickFolder` (remote dùng `RemoteFileBrowser`). Xác định kiểu workspace (D15) bằng `--show-toplevel` và quét nhanh. `addRepoPath` (F3), thêm vào danh sách tab, mở work tab Project Setup.
+- **Chế độ hướng dẫn trong work tab workflow (D17):** rail gồm ô Setup AI và các bước theo kiểu workspace (nhiều repo 5 bước, một repo 4 bước), lưu nháp theo workspace khi đi khỏi tab, Skip step cho bước tùy chọn, Continue luôn bấm được và hiện lý do khi thiếu (D19). Dùng `Select`, `Switch`, `ToggleGroup`, `Button` của Orca.
+- **Bước và màn:** Start (chỉ kết quả quét, chat ở bước 6) và Repositories (F8, bảng quy tắc file đặc trưng) hoặc Repository. Rules (chỉ bảng quyết định, Organize khi có chat). Review & Apply với các mục Workspace Git (`git:checkIgnored`, `repos:initGit`) hoặc Local files (`.git/info/exclude`), Docs, Agent Instructions (xem trước khối `AGENTS.md` và `instructions.md`, kiểm Claude), mỗi mục có màn chi tiết mở bằng Change.
+- **Apply:** chạy qua `writeRuntimeFile` / `createRuntimePath`, có Retry, Open terminal at root và Skip, chạy nền được (Run in background, banner View progress / Needs attention trên Overview).
 - **Prompt của phiên do Orca mở:** khi workspace có `.workspace/instructions.md`, thêm câu "Read `.workspace/instructions.md` first" vào đầu prompt trong luồng mở agent (`launch-agent-in-new-tab.ts` và các chỗ soạn prompt khởi động).
-- **Kiểm:** CDP với bốn kiểu folder trong thư mục tạm (trống, có repo chưa git, root git có repo con bị ignore, repo đơn). Kiểm file trên đĩa sau Apply, `git status` của repo đơn, Apply hai lần (P1, P3, P5, P7, P11).
+- **Kiểm:** CDP với bốn kiểu folder trong thư mục tạm (trống, có repo chưa git, root git có repo con bị ignore, repo đơn). Kiểm file trên đĩa sau Apply, `git status` của repo đơn, Apply hai lần, chạy nền rồi quay lại (P1, P3, P5, P7, P11, P13–P15).
 
-### Bước 6 · Spike, rồi chat trong wizard
+### Bước 6 · Spike, rồi chat trong Project Setup
 
-- Spike trả lời hai câu: nhúng phiên agent gốc vào dialog hay mở tab rồi quay về; agent trả setup plan và rule plan theo schema JSON bằng cách nào.
+- Spike trả lời hai câu: nhúng phiên agent gốc vào work tab Project Setup hay mở tab agent riêng rồi quay về; agent trả setup plan và rule plan theo schema JSON bằng cách nào.
 - Sau spike, viết plan riêng cho bước này và duyệt trước khi code.
 
 ### Ngoài Phase 1
@@ -83,6 +84,7 @@ Work Source (F7) làm ở Phase 5. Nút + của work tabs (1.10) và phần còn
 ## 4. Cách kiểm chung
 
 - Giao diện theo [STYLEGUIDE](../../docs/STYLEGUIDE.md), token trong `src/renderer/src/assets/main.css` và primitive shadcn, đúng cả theme sáng lẫn tối. Prototype chỉ là bản xem tạm cho luồng và bố cục, không lấy màu hay kích thước từ đó.
+- Skill `ui-ux-pro-max` (cài cục bộ ở `.claude/skills/`, không commit) chỉ dùng cho hướng dẫn UX, trợ năng và rà lại UI. Không dùng phần tạo design system (bảng màu, font, style) của skill, vì màu và kiểu chữ lấy từ token của Orca.
 - Mỗi bước: `pnpm check:changed` một lần khi sửa xong. Không chạy thêm `pnpm tc`, `pnpm lint` hay cả bộ test.
 - UI: một spec e2e tạm chỉ chạy trên máy, chụp ảnh qua CDP với kích thước cửa sổ cố định, không commit. Chỉ commit test cho bước 4. Hành trình chính (thêm workspace, setup, chuyển tab) đưa vào golden journey khi Phase 1 xong.
 - Đa nền tảng: đường dẫn đi qua helper trong `shared/file-access`. Phím tắt đi qua hệ thống phím tắt của Orca.

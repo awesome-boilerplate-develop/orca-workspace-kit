@@ -31,6 +31,7 @@ Spec nhỏ theo chức năng · Chờ review · Chi tiết hóa W01 (header) và
 - **Dấu chấm báo hiệu:** khi trong workspace có agent đang chờ trả lời, dùng lại hệ thống attention của Orca.
 - **Nhiều tab quá:** tab co lại tới độ rộng tối thiểu, tên cắt bớt `…`. Vẫn không đủ chỗ thì các tab dư vào menu `»`. Tab đang mở luôn được hiện.
 - **Thư mục không còn tồn tại:** tab mờ đi và có icon cảnh báo. Bấm vào thì mở màn _Folder not found_ với **Locate…** (chọn lại đường dẫn, cập nhật đường dẫn của Repo) và **Remove from tabs**. Cần thêm trạng thái đường dẫn cho Repo, mở rộng từ `folder-workspace-path-status`.
+- **Bàn phím và trình đọc màn hình:** hàng tab là `tablist`, chuyển tab bằng phím mũi tên. Nút **×** là nút thật, có tên _Close <workspace>_, tới được bằng Tab và hiện khi tab được focus, không chỉ khi rê chuột. Dấu chấm báo hiệu có tên _An agent is waiting for you_, không chỉ dựa vào màu. Nút **+** và nút ẩn/hiện panel phải có tên và `Tooltip`.
 - **Phím tắt chuyển workspace:** đi qua hệ thống phím tắt của Orca để đúng trên cả ba hệ điều hành. Tổ hợp cụ thể chốt ở plan.
 
 ## 4. Khôi phục ngữ cảnh (1.3)

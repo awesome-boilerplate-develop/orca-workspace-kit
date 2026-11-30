@@ -1090,17 +1090,85 @@
         z-index: 60;
         font-size: 12px;
       }
+      .wtab .x,
+      .plus,
+      .ticon {
+        font: inherit;
+        background: none;
+        border: 0;
+        color: inherit;
+        cursor: pointer;
+      }
+      .wtab:focus-within .x,
+      .wtab:focus .x {
+        opacity: 0.75;
+      }
+      .wtab:focus-visible,
+      .plus:focus-visible,
+      .ticon:focus-visible,
+      .x:focus-visible {
+        outline: 2px solid var(--mk-ring);
+        outline-offset: 1px;
+      }
       #wiz-modal {
         position: absolute;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.5);
+        left: 210px;
+        top: 74px;
+        right: 0;
         display: none;
-        place-items: start center;
-        padding: 28px 12px;
-        z-index: 50;
+        z-index: 30;
+        background: var(--mk-bg);
+      }
+      #wiz-modal.rp {
+        right: 260px;
       }
       #wiz-modal .dlg {
-        box-shadow: 0 16px 50px rgba(0, 0, 0, 0.5);
+        max-width: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        min-height: 540px;
+      }
+      #aiPick {
+        margin: 0 6px 14px;
+      }
+      #aiPick label {
+        display: block;
+        font-size: 11px;
+        color: var(--mk-mfg);
+        margin-bottom: 4px;
+      }
+      #aiPick select {
+        width: 100%;
+      }
+      .inline-alert {
+        border: 1px solid color-mix(in srgb, var(--mk-warn) 55%, transparent);
+        background: color-mix(in srgb, var(--mk-warn) 8%, transparent);
+        color: var(--mk-fg);
+        border-radius: 8px;
+        padding: 8px 12px;
+        margin-bottom: 12px;
+      }
+      .ferr {
+        color: var(--mk-bad);
+        font-size: 12px;
+      }
+      .backlink {
+        font: inherit;
+        background: none;
+        border: 0;
+        color: var(--mk-mfg);
+        cursor: pointer;
+        padding: 0;
+        margin-bottom: 8px;
+      }
+      .rsec {
+        padding: 8px 0;
+        border-top: 1px solid var(--mk-border);
+        margin: 0;
+      }
+      .rsec:first-child {
+        border-top: 0;
       }
       .demo {
         position: static;
@@ -1152,6 +1220,7 @@
           <aside class="rail">
             <h3 id="wsName"></h3>
             <div class="path mono" id="wsPath"></div>
+            <div id="aiPick"></div>
             <div id="steps"></div>
           </aside>
           <section class="main">
@@ -1610,16 +1679,16 @@
           ['Start', 'Scan & chat'],
           ['Repositories', 'Repos & roles'],
           ['Workspace Git', 'History for docs & skills'],
-          ['Rules', 'Optional · AI'],
+          ['Rules', 'Optional'],
           ['Docs', 'Personal · team'],
-          ['Work Source', 'Board · optional'],
+          ['Work Source', 'Optional'],
           ['Agent Instructions', 'Final AGENTS.md'],
-          ['Review & Apply', 'Clone & write']
+          ['Review & Apply', 'Git · docs · AGENTS.md']
         ]
         const AGENTS = [
-          ['claude', 'Claude Code', 'Ready', true, 'C'],
-          ['opencode', 'OpenCode', 'Ready', true, 'O'],
-          ['codex', 'Codex', 'Needs sign-in', false, 'X']
+          ['claude', 'Claude Code', 'signed in', true, 'C'],
+          ['opencode', 'OpenCode', 'detected', true, 'O'],
+          ['codex', 'Codex', 'sign in required', false, 'X']
         ]
         let st
 
@@ -1705,15 +1774,24 @@
         function isSingle() {
           return d().kind === 'single'
         }
-        function stepVisible(i) {
-          return !(isSingle() && i === 1)
+        function visibleSteps() {
+          return isSingle() ? [2, 4, 6, 8] : [1, 2, 4, 6, 8]
         }
+        function stepVisible(i) {
+          return visibleSteps().includes(i)
+        }
+        function firstStep() {
+          return visibleSteps()[0]
+        }
+        function isDetail(i) {
+          return i === 3 || i === 5 || i === 7
+        }
+
         function stepLabel(i) {
           if (isSingle() && i === 2) return ['Repository', 'Repo & role']
-          if (isSingle() && i === 3) return ['Local files', 'Kept out of git']
-          if (i === 7) return ['Agent Instructions', 'AGENTS.md + instructions']
           return STEPS[i]
         }
+
         function nextVisible(i) {
           let j = i + 1
           while (j < STEPS.length && !stepVisible(j)) j++
@@ -1838,24 +1916,27 @@
         }
 
         function canContinue() {
-          if (st.step === 0) return agentReady()
           if (st.step === 4) return st.rules.status !== 'running'
-          if (st.step === 6) return st.src.mode === 'skip' || st.src.connected
-          if (st.step === 1) return d().existing.length > 0 || !!st.plan
           return true
         }
 
         function renderRail() {
           document.getElementById('wsName').textContent = st.title || d().name
           document.getElementById('wsPath').textContent = st.ptitle || d().path
-          const vis = STEPS.map((_, i) => i).filter(stepVisible)
-          document.getElementById('steps').innerHTML = vis
+          const opts = AGENTS.map(
+            ([id, name, status, ready]) =>
+              `<option value="${id}" ${id === st.agent ? 'selected' : ''} ${ready ? '' : 'disabled'} title="${name} · ${status}${id === 'claude' ? ' · Orca default' : ''}">${name}${id === 'claude' ? ' (default)' : status === 'detected' ? ' (detected)' : ready ? '' : ' (sign in)'}</option>`
+          ).join('')
+          document.getElementById('aiPick').innerHTML =
+            `<label for="aiSel">Setup AI</label><select class="tx" id="aiSel">${opts}</select>`
+          const cur = isDetail(st.step) ? 8 : st.step
+          document.getElementById('steps').innerHTML = visibleSteps()
             .map((i, n) => {
               const s = stepLabel(i),
-                done = i < st.step && !st.skipped[i]
+                done = i < cur && !st.skipped[i]
               const cls = [
                 'step',
-                i === st.step ? 'on' : '',
+                i === cur ? 'on' : '',
                 done ? 'done' : '',
                 st.skipped[i] ? 'skip' : '',
                 i <= st.maxStep ? 'reach' : ''
@@ -1868,9 +1949,14 @@
               (el.onclick = () => {
                 if (st.apply) return
                 st.step = +el.dataset.i
+                st.blockMsg = ''
                 render()
               })
           )
+          document.getElementById('aiSel').onchange = (e) => {
+            st.agent = e.target.value
+            render()
+          }
         }
 
         function stepAgent() {
@@ -1911,7 +1997,7 @@
       <div class="chat-h"><span class="grow">Setup chat with <b>${agentName()}</b> · runs at workspace root</span><button class="btn sm ghost" id="changeAgent">Change AI</button></div>
       <div class="msgs" id="msgs">${msgs || `<div class="msg sys">${hint}</div>`}${st.thinking ? `<div class="msg a muted">${agentName()} is preparing a setup plan…</div>` : ''}</div>
       <div class="chat-in"><textarea class="tx" id="draft" rows="2" placeholder="Paste repo links or describe the workspace…">${esc(st.draft)}</textarea>
-        <div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm pri" id="send">Send</button><button class="btn sm" id="sample">Sample</button></div></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm" id="send">Send</button><button class="btn sm" id="sample">Sample</button></div></div>
     </div>`
         }
 
@@ -2159,7 +2245,7 @@ ${docs.map(esc).join('\n')}`
       <div class="chat-h"><span class="grow">Rules chat with <b>${agentName()}</b></span>${asking ? `<span class="badge info">Question ${R.qi + 1}/${qs.length}</span>` : '<span class="badge ok">Add rules any time</span>'}</div>
       <div class="msgs" id="msgs">${R.chat.map(msg).join('')}</div>
       <div class="chat-in"><textarea class="tx" id="rdraft" rows="2" placeholder="${asking ? 'Pick an option above, or type your own answer…' : 'Add a rule in your own words, e.g. “never run migrations on SIT”…'}">${esc(R.draft)}</textarea>
-        <div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm pri" id="rsend">Send</button><button class="btn sm" id="rsample">Sample</button></div></div></div>`
+        <div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm" id="rsend">Send</button><button class="btn sm" id="rsample">Sample</button></div></div></div>`
           const stat = secs.length
             ? `<div class="card"><div class="row"><b class="grow">AGENTS.md · ${lines} lines · ${secs.length} sections · loaded in every session</b>${long ? '<span class="badge warn">Long · organizing recommended</span>' : ''}</div>`
             : `<div class="card"><div class="row"><b class="grow">${d().instr ? (isSingle() ? 'AGENTS.md belongs to your team · not reorganized' : 'AGENTS.md is short') : 'No AGENTS.md yet'}</b><span class="muted">starter rules come from your answers</span></div>`
@@ -2293,14 +2379,28 @@ ${docs.map(esc).join('\n')}`
             fields = `<label>Organization URL</label><input class="tx mono" id="sUrl" value="${esc(c.url)}" placeholder="https://dev.azure.com/your-org"><span></span>`
           else if (c.provider === 'azure')
             fields = `<label>Collection URL</label><input class="tx mono" id="sUrl" value="${esc(c.url)}" placeholder="https://tfs.company.com/DefaultCollection"><span></span>
-      <label>Personal access token</label><input class="tx mono" type="password" id="sTok" value="${esc(c.token)}"><span class="muted">Work Items · Read</span>`
+      <label>Personal access token</label><input class="tx mono" type="password" id="sTok" value="${esc(c.token)}"><span class="muted">Work Items · Read · <a href="#" class="muted">Create token ↗</a></span>`
           else if (c.hosting === 'cloud')
             fields = `<label>Site URL</label><input class="tx mono" id="sUrl" value="${esc(c.url)}" placeholder="https://your-site.atlassian.net"><span></span>
       <label>Email</label><input class="tx" id="sEmail" value="${esc(c.email)}" placeholder="you@company.com"><span></span>
-      <label>API token</label><input class="tx mono" type="password" id="sTok" value="${esc(c.token)}"><span></span>`
+      <label>API token</label><input class="tx mono" type="password" id="sTok" value="${esc(c.token)}"><span class="muted"><a href="#" class="muted">Create API token ↗</a></span>`
           else
             fields = `<label>Server URL</label><input class="tx mono" id="sUrl" value="${esc(c.url)}" placeholder="https://jira.company.com"><span></span>
       <label>Personal access token</label><input class="tx mono" type="password" id="sTok" value="${esc(c.token)}"><span></span>`
+          const ferr = (re) =>
+            c.verify === 'fail' && re.test(c.err)
+              ? `<label></label><span class="ferr" role="alert">${esc(c.err)}</span><span></span>`
+              : ''
+          fields = fields
+            .replace(
+              /(id="sUrl"[^>]*><span[^<]*(?:<a[^<]*<\/a>)?[^<]*<\/span>)/,
+              (m) => m + ferr(/URL/)
+            )
+            .replace(/(id="sEmail"[^>]*><span[^<]*<\/span>)/, (m) => m + ferr(/Email/))
+            .replace(
+              /(id="sTok"[^>]*><span[^<]*(?:<a[^<]*<\/a>)?[^<]*<\/span>)/,
+              (m) => m + ferr(/Token/)
+            )
           const verifyLabel =
             c.provider === 'azure' && c.hosting === 'cloud'
               ? 'Verify Azure CLI Session'
@@ -2310,9 +2410,7 @@ ${docs.map(esc).join('\n')}`
               ? '<span class="badge info">Verifying…</span>'
               : c.verify === 'ok'
                 ? `<span class="badge ok">Verified · ${esc(c.account)}</span>`
-                : c.verify === 'fail'
-                  ? `<span class="badge bad">${esc(c.err)}</span>`
-                  : ''
+                : ''
           let scope = ''
           if (c.verify === 'ok') {
             const sc = srcScope(),
@@ -2513,6 +2611,32 @@ ${docs.map(esc).join('\n')}`
           return a
         }
 
+        function reviewSections() {
+          const single = isSingle(),
+            clones = st.repos.filter((r) => r.kind === 'clone').length
+          const R = st.rules,
+            rows = R.status === 'done' ? R.rows : []
+          const nRules =
+            rows.filter((r) => r.dec === 'rules').length + R.newRules.filter((n) => n.file).length
+          const nDocs = rows.filter((r) => r.dec === 'doclink').length + (st.team ? 1 : 0)
+          const git = single
+            ? '.workspace/ and .personal-docs/ stay out of git via .git/info/exclude'
+            : d().git
+              ? `Root Git found · ${d().git.commits} commits${clones ? ` · ${clones} new repos added to .gitignore` : ''}`
+              : st.gitInit
+                ? 'git init (local only) and .gitignore for nested repos'
+                : 'No workspace Git'
+          const t = st.team
+          const docs = `.personal-docs/ · team docs: ${t ? (t.type === 'folder' ? t.folder : `${t.type === 'url' ? t.cloneTo : t.repo}/${t.path}`) : 'none'}`
+          const claudeSkips = d().claude === 'local' && !st.fixClaude
+          const instr = `AGENTS.md gets a one-line block${single ? ' (tracked file, shows in git status)' : ''} · instructions.md lists ${nRules} rule${nRules === 1 ? '' : 's'} and ${nDocs} doc link${nDocs === 1 ? '' : 's'}${claudeSkips ? ' · Claude Code will skip AGENTS.md' : ''}`
+          const board =
+            st.src.mode === 'connect' && st.src.connected ? srcSummary() : 'Not connected'
+          const sec = (title, text, step, warn) =>
+            `<div class="row rsec"><span class="grow"><b>${title}</b><div class="why"${warn ? ' style="color:var(--mk-warn)"' : ''}>${esc(text)}</div></span><button class="btn sm ghost" data-change="${step}">Change</button></div>`
+          return `<div class="card">${sec(single ? 'Local files' : 'Workspace Git', git, 3)}${sec('Docs', docs, 5)}${sec('Agent instructions', instr, 7, claudeSkips || single)}${sec('Board', board, 6)}
+      <div class="row rsec"><span class="toggle ${st.useDefault ? 'on' : ''}" id="useDefault" role="switch" aria-checked="${st.useDefault}" tabindex="0"></span><span class="grow"><b>Use ${agentName()} as this workspace's default agent</b><div class="why">${st.useDefault ? 'On' : "Off · the workspace follows Orca's default"}</div></span></div></div>`
+        }
         function stepReview() {
           const acts = st.apply ? st.apply.acts : actions()
           const badge = (x, i) => {
@@ -2520,7 +2644,8 @@ ${docs.map(esc).join('\n')}`
               const s = st.apply.state[i]
               if (s === 'done') return '<span class="badge ok">Done</span>'
               if (s === 'fail') return '<span class="badge bad">Failed</span>'
-              if (s === 'run') return '<span class="prog"><i style="width:60%"></i></span>'
+              if (s === 'run')
+                return '<span class="prog" role="progressbar" aria-label="In progress"><i style="width:60%"></i></span>'
               if (s === 'skip') return '<span class="badge">Skipped</span>'
               return '<span class="badge">Queued</span>'
             }
@@ -2531,8 +2656,8 @@ ${docs.map(esc).join('\n')}`
               (
                 x,
                 i
-              ) => `<div class="row"><span style="width:76px">${badge(x, i)}</span><span class="grow"><span class="mono">${esc(x.label)}</span><div class="why">${esc(x.detail)}</div>${st.apply && st.apply.state[i] === 'fail' ? `<div class="why" style="color:var(--mk-bad)">Authentication required for this remote. Sign in with your Git credential helper, then retry.</div>` : ''}</span>
-    ${st.apply && st.apply.state[i] === 'fail' ? `<button class="btn sm" data-retry="${i}">Retry</button><button class="btn sm ghost" data-skipact="${i}">Skip</button>` : ''}</div>`
+              ) => `<div class="row"><span style="width:76px">${badge(x, i)}</span><span class="grow"><span class="mono">${esc(x.label)}</span><div class="why">${st.apply && st.apply.state[i] === 'run' && x.kind === 'clone' ? 'Cloning · receiving objects…' : esc(x.detail)}</div>${st.apply && st.apply.state[i] === 'fail' ? `<div class="why" style="color:var(--mk-bad)">Authentication required for this remote. Sign in with your Git credential helper, then retry.</div>` : ''}</span>
+    ${st.apply && st.apply.state[i] === 'fail' ? `<button class="btn sm" data-retry="${i}">Retry</button><button class="btn sm ghost" data-term>Open terminal at root</button><button class="btn sm ghost" data-skipact="${i}">Skip</button>` : ''}</div>`
             )
             .join('')
           const fm = (st.repos.length ? st.repos : existingRows())
@@ -2543,7 +2668,8 @@ ${docs.map(esc).join('\n')}`
             .join('\n')
           const finished = st.apply && st.apply.state.every((s) => s === 'done' || s === 'skip')
           return `<h2>${finished ? 'Workspace ready' : st.apply ? 'Applying…' : 'Review & apply'}</h2>
-    <p class="lead">${finished ? 'Project Setup now opens as a page with one block per section.' : st.apply ? 'Each step can be retried; finished steps are not repeated.' : 'Nothing has been cloned or written yet. Orca runs these through the workspace runtime, so remote hosts work too.'}</p>
+    <p class="lead">${finished ? 'Project Setup now opens as a page with one block per section.' : st.apply ? 'Each step can be retried; finished steps are not repeated. Keep working with Run in background; Orca tells you when setup finishes.' : 'Nothing has been cloned or written yet. Orca runs these through the workspace runtime, so remote hosts work too.'}</p>
+    ${st.apply ? '' : reviewSections()}
     <div class="card filelist">${rows}</div>
     ${
       st.apply
@@ -2609,25 +2735,34 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
             stepInstr,
             stepReview
           ]
-          document.getElementById('body').innerHTML = fns[st.step]()
-          const last = st.step === STEPS.length - 1
+          const finished = st.apply && st.apply.state.every((s) => s === 'done' || s === 'skip')
+          document.getElementById('body').innerHTML =
+            (st.blockMsg
+              ? `<div class="inline-alert" role="alert">${esc(st.blockMsg)}</div>`
+              : '') +
+            (isDetail(st.step)
+              ? '<button class="backlink" id="toReview">← Back to review</button>'
+              : '') +
+            fns[st.step]()
+          const last = st.step === 8
           const nx = document.getElementById('next')
-          nx.textContent = last ? (st.apply ? 'Done' : 'Apply') : 'Continue'
-          nx.disabled =
-            !canContinue() ||
-            (st.apply && !st.apply.state.every((s) => s === 'done' || s === 'skip'))
-          document.getElementById('back').disabled = st.step === 0 || !!st.apply
+          nx.textContent = last
+            ? st.apply
+              ? 'Done'
+              : 'Apply'
+            : isDetail(st.step)
+              ? 'Back to review'
+              : 'Continue'
+          nx.disabled = !canContinue() || (st.apply && !finished)
+          document.getElementById('back').disabled = st.step === firstStep() || !!st.apply
           document.getElementById('skip').style.display =
-            [0, 1, 2, 8].includes(st.step) ||
-            (isSingle() && st.step === 3) ||
-            (st.step === 4 && st.rules.status === 'running')
-              ? 'none'
-              : ''
-          document.getElementById('later').style.display = st.apply ? 'none' : ''
+            (st.step === 4 && st.rules.status !== 'running') || st.step === 6 ? '' : 'none'
+          const later = document.getElementById('later')
+          later.style.display = finished ? 'none' : ''
+          later.textContent = st.apply ? 'Run in background' : st.edit ? 'Close' : 'Finish later'
           wire()
           const ms = document.getElementById('msgs')
           if (ms) ms.scrollTop = ms.scrollHeight
-          document.getElementById('later').textContent = st.edit ? 'Close' : 'Finish later'
           fit()
         }
 
@@ -3144,6 +3279,42 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
                 runFrom(i + 1)
               })
           )
+          document.querySelectorAll('[data-change]').forEach(
+            (el) =>
+              (el.onclick = () => {
+                const step = +el.dataset.change
+                st.step = step
+                st.maxStep = Math.max(st.maxStep, step)
+                render()
+              })
+          )
+          const tr = document.getElementById('toReview')
+          if (tr)
+            tr.onclick = () => {
+              st.step = 8
+              render()
+            }
+          document
+            .querySelectorAll('[data-term]')
+            .forEach((el) => (el.onclick = () => (el.textContent = 'Terminal opened at root')))
+          const ca2 = document.getElementById('changeAgent')
+          if (ca2) ca2.onclick = () => document.getElementById('aiSel').focus()
+          ;[
+            ['draft', 'send'],
+            ['rdraft', 'rsend']
+          ].forEach(([ta, btn]) => {
+            const t = document.getElementById(ta)
+            if (t)
+              t.onkeydown = (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
+                  const v = t.value
+                  if (ta === 'draft') st.draft = v
+                  else st.rules.draft = v
+                  document.getElementById(btn).click()
+                }
+              }
+          })
         }
 
         function buildRepos() {
@@ -3152,16 +3323,40 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
             : existingRows()
         }
         function goNext() {
-          if (st.step === 1 || (isSingle() && st.step === 0)) buildRepos()
-          delete st.skipped[st.step]
+          if (isDetail(st.step)) {
+            st.step = 8
+            render()
+            return
+          }
+          if (st.step === 1 && !d().existing.length && !st.plan) {
+            st.blockMsg =
+              'Add at least one repository: paste links or describe the workspace in the chat, then Send. Or Rescan the folder.'
+            render()
+            return
+          }
+          if (st.step === 6 && st.src.mode === 'connect' && !st.src.connected) {
+            st.blockMsg =
+              'Finish connecting the board (Verify, then Connect Board), or choose Skip · connect later.'
+            render()
+            return
+          }
+          st.blockMsg = ''
+          if (st.step === 6 && st.src.mode === 'skip') st.skipped[6] = true
+          if (st.step === 1) buildRepos()
+          if (st.step !== 6 || st.src.mode !== 'skip') delete st.skipped[st.step]
           st.step = nextVisible(st.step)
           st.maxStep = Math.max(st.maxStep, st.step)
           render()
         }
-
         function runFrom(i) {
           const a = st.apply
           if (i >= a.acts.length) {
+            if (st.bg) {
+              st.bg = false
+              close()
+              opts.onDone(result())
+              return
+            }
             render()
             return
           }
@@ -3176,6 +3371,7 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
             if (x.kind === 'clone' && /design-tokens/.test(x.r.url) && !a.retried[i]) {
               a.state[i] = 'fail'
               render()
+              if (st.bg && opts.onAttention) opts.onAttention()
               return
             }
             a.state[i] = 'done'
@@ -3184,7 +3380,7 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
         }
 
         document.getElementById('next').onclick = () => {
-          if (st.step < STEPS.length - 1) return goNext()
+          if (st.step !== 8) return goNext()
           if (!st.apply) {
             const acts = actions()
             st.apply = { acts, state: acts.map(() => 'queued'), retried: {} }
@@ -3195,10 +3391,10 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
           }
         }
         document.getElementById('back').onclick = () => {
-          if (st.step > 0) {
-            st.step = prevVisible(st.step)
-            render()
-          }
+          if (isDetail(st.step)) st.step = 8
+          else if (st.step !== firstStep()) st.step = prevVisible(st.step)
+          st.blockMsg = ''
+          render()
         }
         document.getElementById('skip').onclick = () => {
           if (st.step === 4) st.rules.status = 'skipped'
@@ -3206,26 +3402,25 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
             st.src.mode = 'skip'
             st.src.connected = false
           }
+          st.blockMsg = ''
           st.skipped[st.step] = true
           st.step = nextVisible(st.step)
           st.maxStep = Math.max(st.maxStep, st.step)
           render()
         }
-        document.getElementById('later').onclick = () => {
-          close()
-          opts.onLater(st, stepLabel(st.step)[0], stepsLeft())
-        }
+        document.getElementById('later').onclick = () => suspend()
 
         let opts = {}
         function fit() {
           const ov = document.getElementById('wiz-modal'),
             root = document.getElementById('sh-root')
-          if (ov.style.display === 'none') {
+          if (ov.style.display === 'none' || !ov.style.display) {
             root.style.minHeight = ''
             return
           }
-          root.style.minHeight = ov.firstElementChild.offsetHeight + 60 + 'px'
+          root.style.minHeight = ov.offsetTop + ov.firstElementChild.offsetHeight + 'px'
         }
+
         function close() {
           document.getElementById('wiz-modal').style.display = 'none'
           fit()
@@ -3282,10 +3477,16 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
         }
         function open(scn, o) {
           opts = o
-          if (o.state) st = o.state
-          else {
+          if (o.state) {
+            st = o.state
+            st.bg = false
+          } else {
             reset(scn)
+            st.step = firstStep()
+            st.maxStep = st.step
+            if (isSingle()) buildRepos()
             if (o.step !== undefined) {
+              buildRepos()
               st.step = o.step
               st.maxStep = STEPS.length - 1
               st.edit = true
@@ -3294,10 +3495,25 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
           }
           st.title = o.name
           st.ptitle = o.path
-          document.getElementById('wiz-modal').style.display = 'grid'
+          document.getElementById('wiz-modal').style.display = 'block'
           render()
         }
-        return { open }
+        function isOpen() {
+          return document.getElementById('wiz-modal').style.display === 'block'
+        }
+        function suspend() {
+          if (!isOpen()) return
+          if (st.apply && !st.apply.state.every((x) => x === 'done' || x === 'skip')) {
+            st.bg = true
+            close()
+            opts.onBackground(st)
+            return
+          }
+          close()
+          opts.onLater(st, stepLabel(isDetail(st.step) ? 8 : st.step)[0], stepsLeft())
+        }
+
+        return { open, suspend, isOpen }
       })()
 
       const Shell = (() => {
@@ -3312,7 +3528,7 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
           ['setup', 'Project Setup', '⚙', 1, null]
         ]
         const SETUP_BLOCKS = [
-          ['Coding agent', 0],
+          ['Coding agent', 8],
           ['Repositories', 2],
           ['Workspace Git', 3],
           ['Rules', 4],
@@ -3441,11 +3657,20 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
         }
 
         function titlebar() {
+          const badge = (w) =>
+            w.status === 'setup'
+              ? '<span class="badge info sm">Setting up</span>'
+              : w.status === 'paused'
+                ? '<span class="badge warn sm">Setup</span>'
+                : w.status === 'applying'
+                  ? '<span class="badge info sm">Applying…</span>'
+                  : ''
           return `<div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span class="brand">Orca</span>
-      ${WS.map((w) => `<span class="wtab ${w.id === active ? 'on' : ''}" data-ws="${w.id}" title="${esc(w.path)}">${w.attention && w.id !== active ? '<span class="adot" title="An agent is waiting for you"></span>' : ''}${w.status === 'setup' ? '<span class="badge info sm">Setting up</span>' : w.status === 'paused' ? '<span class="badge warn sm">Setup</span>' : ''}${esc(w.name)}<span class="x" data-close="${w.id}" title="Close workspace">✕</span></span>`).join('')}
-      <span class="plus" id="sh-add" title="Add Workspace">+</span><span class="sp"></span>
-      <span class="ticon ${rp.open ? 'on' : ''}" id="sh-rp" title="Toggle right panel">▥</span></div>`
+      <span role="tablist" aria-label="Workspaces" style="display:contents">${WS.map((w) => `<span class="wtab ${w.id === active ? 'on' : ''}" role="tab" tabindex="${w.id === active ? 0 : -1}" aria-selected="${w.id === active}" data-ws="${w.id}" title="${esc(w.path)}">${w.attention && w.id !== active ? '<span class="adot" role="img" aria-label="An agent is waiting for you" title="An agent is waiting for you"></span>' : ''}${badge(w)}${esc(w.name)}<button class="x" data-close="${w.id}" aria-label="Close ${esc(w.name)}" title="Close workspace">✕</button></span>`).join('')}</span>
+      <button class="plus" id="sh-add" aria-label="Add Workspace" title="Add Workspace">+</button><span class="sp"></span>
+      <button class="ticon ${rp.open ? 'on' : ''}" id="sh-rp" aria-label="Toggle right panel" aria-pressed="${rp.open}" title="Toggle right panel">▥</button></div>`
         }
+
         function side() {
           let h = `<div class="nav" id="sh-search"><span class="ic">⌕</span><span class="grow">Search</span><span class="mono muted">⌘K</span></div>
       <div class="bots"><div class="row"><b class="grow">Bots</b><span class="muted">▾</span></div><div class="row muted" style="font-size:12px">Your AI teammate</div><div class="row"><button class="btn sm">New bot</button><button class="btn sm">Templates</button></div></div>`
@@ -3471,9 +3696,13 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
         }
         function overview(w) {
           const banner =
-            w.status === 'paused'
-              ? `<div class="banner"><span class="badge warn">Setup paused</span><span class="grow">Stopped at <b>${esc(w.pausedAt)}</b> · ${w.left} steps left. Nothing was cloned or written yet; your answers are kept.</span><button class="btn pri sm" data-resume>Finish setup</button></div>`
-              : ''
+            w.status === 'applying'
+              ? `<div class="banner"><span class="badge info">Applying</span><span class="grow">Setup is running in the background. Orca tells you when it finishes.</span><button class="btn sm" data-resume>View progress</button></div>`
+              : w.needsAttention
+                ? `<div class="banner"><span class="badge warn">Needs attention</span><span class="grow">A setup step failed. Your answers and finished steps are kept.</span><button class="btn pri sm" data-resume>Open setup</button></div>`
+                : w.status === 'paused'
+                  ? `<div class="banner"><span class="badge warn">Setup paused</span><span class="grow">Stopped at <b>${esc(w.pausedAt)}</b> · ${w.left} step${w.left === 1 ? '' : 's'} left. Nothing was cloned or written yet; your answers are kept.</span><button class="btn pri sm" data-resume>Finish setup</button></div>`
+                  : ''
           let cont
           if (phase >= 2 && w.story) {
             const s = w.story,
@@ -3502,7 +3731,7 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
         <dt>Team docs</dt><dd>${w.team ? `<span class="mono">${esc(w.team)}</span>` : '<span class="muted">Skipped</span>'}</dd>
         ${phase >= 5 ? `<dt>Board</dt><dd>${w.board ? esc(w.board) + ' <span class="badge sm">read only</span>' : '<span class="muted">Not connected</span>'}</dd>` : ''}</dl>
       <div class="roles"><div class="muted" style="font-size:11px">REPOSITORIES${w.notCloned ? ' · <span class="warn-t">not cloned yet</span>' : ''}</div>${roleChips(w)}</div></div>`
-          const acts = `<div class="actions">${phase >= 2 ? '<button class="btn sm">Analyze Story</button>' : ''}${phase >= 5 && w.board ? '<button class="btn sm" data-menu="board">Open Board</button>' : ''}<button class="btn sm" data-explorer>Open Project Docs</button><button class="btn sm" data-menu="setup">Project Setup</button></div>`
+          const acts = `<div class="actions">${phase >= 2 && w.story ? '<button class="btn sm">Analyze Story</button>' : ''}${phase >= 5 && w.board ? '<button class="btn sm" data-menu="board">Open Board</button>' : ''}<button class="btn sm" data-explorer>Open Project Docs</button></div>`
           return `<h1>${esc(w.name)}</h1><div class="sub mono">${esc(w.path)}</div>${banner}${acts}<div class="grid"><div>${cont}</div><div>${card}</div></div>`
         }
         function setupPage(w) {
@@ -3516,7 +3745,7 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
             'Agent instructions': 'AGENTS.md → .workspace/instructions.md'
           }
           return `<h1>Project Setup</h1><div class="sub">${esc(w.name)} · each block can be edited on its own.</div>
-      ${w.status !== 'ready' ? `<div class="banner"><span class="badge warn">Setup not finished</span><span class="grow">Continue the guided setup first.</span><button class="btn pri sm" data-resume>Finish setup</button></div>` : ''}
+      ${w.status === 'applying' ? `<div class="banner"><span class="badge info">Applying</span><span class="grow">Setup is running in the background.</span><button class="btn sm" data-resume>View progress</button></div>` : w.status !== 'ready' ? `<div class="banner"><span class="badge warn">${w.needsAttention ? 'Needs attention' : 'Setup not finished'}</span><span class="grow">${w.needsAttention ? 'A setup step failed. Your answers and finished steps are kept.' : 'Continue the guided setup first.'}</span><button class="btn pri sm" data-resume>${w.needsAttention ? 'Open setup' : 'Finish setup'}</button></div>` : ''}
       <div class="setup-grid">${SETUP_BLOCKS.map(([t, step]) => `<div class="card"><h3>${w.kind === 'single' && t === 'Workspace Git' ? 'Local files' : w.kind === 'single' && t === 'Repositories' ? 'Repository' : t}<span class="sp"></span><button class="btn sm" data-edit="${step}" ${w.status === 'ready' ? '' : 'disabled'}>Edit</button></h3><div class="muted">${esc(val[t])}</div></div>`).join('')}</div>`
         }
         function placeholder(id) {
@@ -3598,7 +3827,7 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
           let page
           if (wtab === 'agent') page = agentTab(w)
           else if (w.menu === 'overview') page = overview(w)
-          else if (w.menu === 'setup') page = setupPage(w)
+          else if (w.menu === 'setup') page = w.wizardOpen ? '' : setupPage(w)
           else page = placeholder(w.menu)
           const tabsRow = `<div class="worktabs"><span class="ktab ${wtab === 'view' ? 'on' : ''}" data-wt="view">${viewLabel}</span>${w.status === 'ready' ? `<span class="ktab ${wtab === 'agent' ? 'on' : ''}" data-wt="agent">${esc(w.agent.replace(/ \(.*/, ''))} · ${esc(w.name)}</span>` : ''}<span class="ktab muted">+</span></div>`
           $('sh-app').innerHTML =
@@ -3606,17 +3835,27 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
             `<div class="shell-body ${rp.open ? 'rp' : ''}"><aside class="side">${side()}</aside><section class="shell-main">${tabsRow}<div class="page">${page}</div></section>${rp.open ? rightPanel(w) : ''}</div>` +
             modals() +
             (toastMsg ? `<div class="toast">${esc(toastMsg)}</div>` : '')
+          $('wiz-modal').classList.toggle('rp', rp.open)
           wire()
         }
+
         function activate(id) {
+          if (Wizard.isOpen()) Wizard.suspend()
           active = id
           wtab = 'view'
           const w = ws()
           w.attention = false
           if (!MENU.find((m) => m[0] === w.menu && m[3] <= phase)) w.menu = 'overview'
+          if (w.menu === 'setup' && w.status !== 'ready') return openWizard(w)
           render()
         }
+
         function openWizard(w, step) {
+          w.menu = 'setup'
+          w.wizardOpen = true
+          w.needsAttention = false
+          wtab = 'view'
+          render()
           Wizard.open(w.scn, {
             name: w.name,
             path: w.path,
@@ -3624,18 +3863,44 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
             step,
             edit: step !== undefined,
             onDone: (res) => {
-              Object.assign(w, res, { status: 'ready', wizState: null, notCloned: false })
+              Object.assign(w, res, {
+                status: 'ready',
+                wizState: null,
+                notCloned: false,
+                wizardOpen: false
+              })
               w.menu = 'overview'
               render()
               toast(`${w.name} is ready`)
             },
             onLater: (state, stepName, left) => {
+              w.wizardOpen = false
               if (w.status !== 'ready')
                 Object.assign(w, { status: 'paused', wizState: state, pausedAt: stepName, left })
               render()
+            },
+            onBackground: (state) => {
+              Object.assign(w, {
+                status: 'applying',
+                wizState: state,
+                wizardOpen: false,
+                menu: 'overview'
+              })
+              toast('Setup continues in the background')
+            },
+            onAttention: () => {
+              Object.assign(w, {
+                status: 'paused',
+                needsAttention: true,
+                pausedAt: 'Review & Apply',
+                left: 1
+              })
+              render()
+              toast(`${w.name}: a setup step needs attention`)
             }
           })
         }
+
         function wire() {
           document
             .querySelectorAll('[data-ws]')
@@ -3654,14 +3919,19 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
           document.querySelectorAll('[data-menu]').forEach(
             (el) =>
               (el.onclick = () => {
-                ws().menu = el.dataset.menu
+                const w = ws(),
+                  target = el.dataset.menu
+                if (Wizard.isOpen() && target !== 'setup') Wizard.suspend()
+                w.menu = target
                 wtab = 'view'
+                if (target === 'setup' && w.status !== 'ready') return openWizard(w)
                 render()
               })
           )
           document.querySelectorAll('[data-wt]').forEach(
             (el) =>
               (el.onclick = () => {
+                if (Wizard.isOpen() && el.dataset.wt !== 'view') Wizard.suspend()
                 wtab = el.dataset.wt
                 render()
               })

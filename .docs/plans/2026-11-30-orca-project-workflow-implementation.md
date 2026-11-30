@@ -32,7 +32,7 @@ Phase 0–5 đi theo thứ tự làm việc. Phụ thuộc trong bảng là đi�
 
 ## Phase 0 · Baseline Orca
 
-**Đã xong** · App chạy headless với profile riêng qua fixture e2e, chụp UI qua CDP. Lệnh chạy, bố cục thật và các điểm tích hợp đã kiểm nằm ở mục 0 và 2 của [Phase 1 · Plan triển khai](2026-11-30-phase1-implementation.md). Phần còn mở của 0.3 (nhúng phiên agent vào wizard, cách agent trả plan về cho Orca) chuyển thành spike của bước 6.
+**Đã xong** · App chạy headless với profile riêng qua fixture e2e, chụp UI qua CDP. Lệnh chạy, bố cục thật và các điểm tích hợp đã kiểm nằm ở mục 0 và 2 của [Phase 1 · Plan triển khai](2026-11-30-phase1-implementation.md). Phần còn mở của 0.3 (nhúng phiên agent vào Project Setup, cách agent trả plan về cho Orca) chuyển thành spike của bước 6.
 
 ## Phase 1 · Workspace và app shell
 
@@ -41,7 +41,7 @@ Phase 0–5 đi theo thứ tự làm việc. Phụ thuộc trong bảng là đi�
 | Mã                 | Trạng thái                                                                                         | Spec                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | 1.1, 1.3           | Đã chốt spec                                                                                       | [Workspace Tabs + Khôi phục ngữ cảnh](../specs/2026-11-30-workspace-tabs-context.md) |
-| 1.2, 1.7, 1.8, 1.9 | Đã chốt spec. 1.7–1.9 nay là wizard Project Setup 9 bước                                           | [Add Workspace + Project Setup](../specs/2026-11-30-add-workspace-project-setup.md)  |
+| 1.2, 1.7, 1.8, 1.9 | Đã chốt spec. 1.7–1.9 nay là Project Setup có hướng dẫn                                            | [Add Workspace + Project Setup](../specs/2026-11-30-add-workspace-project-setup.md)  |
 | 1.4, 1.5, 1.6      | Đã chốt spec                                                                                       | [Thanh trái, menu workflow và Overview](../specs/2026-11-30-sidebar-overview.md)     |
 | 1.10               | Chờ review                                                                                         |                                                                                      |
 | 1.11               | Đã chốt: repo con đăng ký như project bình thường (D14). Phần hiển thị trong panel phải chờ review | [Add Workspace + Project Setup](../specs/2026-11-30-add-workspace-project-setup.md)  |
@@ -53,7 +53,7 @@ Phase 0–5 đi theo thứ tự làm việc. Phụ thuộc trong bảng là đi�
 | 1.10 | **Dấu + của work tabs** [A02] · 1.3.           | Menu mở Claude Code, Codex hoặc Terminal. Từ phiên native giữ cwd, từ workflow dùng root. **Open in Another Folder…** mới mở picker, Cancel giữ các tab. | Thứ tự launcher và context checkout đang active. |
 | 1.11 | **Repo con trong panel phải** [R01–R04] · 1.2. | Source Control và Checks hiện được thay đổi của repo con đã đăng ký khi đang ở workspace. Đổi tab panel hoặc ẩn/hiện giữ tab giữa.                       | Cách nhóm nhiều repo con trong panel.            |
 
-**Demo cuối phase** · Thêm một workspace nhiều repo và một workspace một repo từ header, đi hết wizard, chuyển qua lại giữa hai tab rồi restart. Mở agent ở root và kiểm agent đọc `.workspace/instructions.md` trước.
+**Demo cuối phase** · Thêm một workspace nhiều repo và một workspace một repo từ header, đi hết Project Setup, chuyển qua lại giữa hai tab rồi restart. Mở agent ở root và kiểm agent đọc `.workspace/instructions.md` trước.
 
 ## Phase 2 · Story và Analysis
 
@@ -102,7 +102,7 @@ Phase 0–5 đi theo thứ tự làm việc. Phụ thuộc trong bảng là đi�
 
 ## Phase 5 · Board trong Tasks và provider
 
-**Trạng thái review** · Phần kết nối của 5.4–5.5e (chọn nhà cung cấp, verify, chọn scope, lưu kết nối chỉ đọc) đã chốt thành bước **Work Source** của wizard, xem [Add Workspace + Project Setup](../specs/2026-11-30-add-workspace-project-setup.md) mục 3.7. Phần còn lại của Phase 5 vẫn chờ review.
+**Trạng thái review** · Phần kết nối của 5.4–5.5e (chọn nhà cung cấp, verify, chọn scope, lưu kết nối chỉ đọc) đã chốt thành bước **Work Source** của Project Setup, xem [Add Workspace + Project Setup](../specs/2026-11-30-add-workspace-project-setup.md) mục 3.7. Phần còn lại của Phase 5 vẫn chờ review.
 
 | Mã   | Chức năng và phụ thuộc                                              | Kiểm chứng khi triển khai                                                                                                                                                                              | Trọng tâm brainstorm                                                                       |
 | ---- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
