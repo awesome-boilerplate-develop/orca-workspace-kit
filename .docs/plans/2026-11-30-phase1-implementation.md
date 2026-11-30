@@ -38,6 +38,7 @@ Mỗi bước đứng riêng được và kiểm riêng được, theo thứ t�
 - Trường UI mới `workflowMenuByWorkspace`, theo mẫu `sidebarProjectsFirst` và `activityBarBotOrder` (type, zod schema, đọc/ghi ở main, hydrate ở renderer, WSL-move disposition).
 - Kiểm kê và sửa các e2e bị ảnh hưởng (F10).
 - **Kiểm:** ảnh CDP, bộ e2e liên quan chạy xanh.
+- **Lối vào mất khi bỏ section Projects (bước 2 trở đi lo):** menu Add project / New workspace, sort và filter project, menu chuột phải của thẻ worktree, hoàn tác WSL-move và Show hidden projects, lối vào Tasks / Automations / Skills / Mobile (hàng sidebar đã ẩn). Bước 2 thay bằng tab workspace và nút `+`; các mục còn lại cần chốt chỗ mới khi brainstorm.
 
 ### Bước 2 · Tab workspace, khôi phục ngữ cảnh, chuyển project cũ (1.1, 1.3, D16)
 
