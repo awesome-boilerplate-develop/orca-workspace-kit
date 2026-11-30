@@ -32,7 +32,10 @@ import {
 import type { StoreRuntimeState } from '../store-runtime-state'
 
 import { type WriteSchedulingOperations, scheduleSave } from '../profile-writing/write-scheduling'
-import { pruneDeregisteredRepoUiResidue } from './repo-lifecycle-ui-residue'
+import {
+  pruneDeregisteredRepoUiResidue,
+  pruneWorkflowMenuForRepos
+} from './repo-lifecycle-ui-residue'
 import { isWslMoveProjectSessionFrozen } from '../../moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { dropOrcadTerminalRestoreHintsForWorktrees } from '../../migrating-orcad-catalog/terminal-history/orcad-terminal-restore-hint-store'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
@@ -121,7 +124,12 @@ export class RepoLifecycleOperations {
     // Paired repos may be absent locally while same-ID rows remain on another host; prune only this host.
     const pairedHost = parseExecutionHostId(hostId)?.kind === 'runtime'
     pruneWorktreeStateForRepo(this, id, idStillPresent || pairedHost ? hostId : null)
+    let uiPruned = false
     if (!idStillPresent && !pairedHost) {
+      uiPruned = pruneWorkflowMenuForRepos(
+        this[repoLifecycleOperationsContext].runtime.state.ui,
+        new Set([id])
+      )
       this[repoLifecycleOperationsContext].runtime.state.workspaceSession = removeLocalRepoSession(
         this[repoLifecycleOperationsContext].runtime.state.workspaceSession,
         id
@@ -141,7 +149,10 @@ export class RepoLifecycleOperations {
         }
       }
     }
-    scheduleSave(this[repoLifecycleOperationsContext].scheduling, REMOVE_PROJECT_DOMAINS)
+    scheduleSave(
+      this[repoLifecycleOperationsContext].scheduling,
+      uiPruned ? [...REMOVE_PROJECT_DOMAINS, 'ui'] : REMOVE_PROJECT_DOMAINS
+    )
   }
 
   /** Sweep unregistered local repos at load; unpaired remote absence cannot prove deletion. */

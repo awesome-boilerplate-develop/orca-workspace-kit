@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { SETTINGS_STORAGE_KEY, UI_STORAGE_KEY } from '../web-storage'
-import { getStoredSettings, writeStoredSettings } from './web-preferences-store'
+import { getStoredSettings } from './web-preferences-store'
 
 let setItemSpy: MockInstance<Storage['setItem']> | null = null
 
@@ -24,15 +24,8 @@ describe('web app rail default cohort', () => {
     window.localStorage.clear()
   })
 
-  it('defaults on for a new browser and preserves the default when other settings save', () => {
-    const fresh = getStoredSettings()
-    expect(fresh.experimentalAppRail).toBe(true)
-
-    writeStoredSettings({ ...fresh, theme: 'dark' })
-    expect(getStoredSettings().experimentalAppRail).toBe(true)
-  })
-
-  it('stays off for an existing browser without a saved choice and keeps explicit opt-in', () => {
+  // Workflow fork: the app rail is gone, so even a saved opt-in loads and persists as off.
+  it('keeps the app rail off for an existing browser, with or without a saved opt-in', () => {
     window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ theme: 'dark' }))
     expect(getStoredSettings().experimentalAppRail).toBe(false)
     expect(JSON.parse(window.localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')).toMatchObject({
@@ -43,7 +36,10 @@ describe('web app rail default cohort', () => {
       SETTINGS_STORAGE_KEY,
       JSON.stringify({ theme: 'dark', experimentalAppRail: true })
     )
-    expect(getStoredSettings().experimentalAppRail).toBe(true)
+    expect(getStoredSettings().experimentalAppRail).toBe(false)
+    expect(JSON.parse(window.localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')).toMatchObject({
+      experimentalAppRail: false
+    })
   })
 
   it('returns readable existing settings when the migration write is denied', () => {

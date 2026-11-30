@@ -19,5 +19,11 @@ export function workspaceRenameUnsupportedReason(target: SidebarRevealTarget): s
       'This workspace isn’t listed in the sidebar right now, so it can’t be renamed there.'
     )
   }
+  if (target.section === 'none' && target.reason === 'no-projects-list') {
+    return translate(
+      'sidebar.revealCurrent.renameNoProjectsList',
+      'Worktrees aren’t listed in the sidebar, so this one can’t be renamed there yet.'
+    )
+  }
   return null
 }

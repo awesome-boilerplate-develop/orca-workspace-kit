@@ -139,6 +139,8 @@ export type PersistedUIState = {
   /** Dragged cap on the sidebar Bots section in px; absent or null keeps the default 40% cap. */
   sidebarBotsHeight?: number | null
   sidebarProjectsFirst?: boolean
+  /** Workflow menu item chosen in each workspace, by workspace key. Absent or unknown means Overview. */
+  workflowMenuByWorkspace?: Record<string, string>
   syncTaskStatusFromWorkspaceBoard?: boolean
   /** Migrate reversed defaults once; never infer later user order from IDs/labels. */
   _workspaceStatusesDefaultOrderMigrated?: boolean

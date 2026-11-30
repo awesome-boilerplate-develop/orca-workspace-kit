@@ -58,6 +58,7 @@ import {
   sanitizeTaskResumeState
 } from './ui-slice-bot-sidebar-hydration'
 import { hydrateWslMovedSection } from './ui-slice-wsl-moved-section-actions'
+import { hydrateWorkflowMenuState } from './ui-slice-workflow-menu-actions'
 import { hydrateBrowserPaneLayout } from './browser-pane-layout-hydration'
 import { hydrateStatusBarItems } from './ui-slice-hydration-status-bar-items'
 import { sanitizeActivityBarArrangement } from './ui-slice-hydration-activity-bar'
@@ -222,6 +223,7 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
           statusBarCompactChangeNoticeDismissed: ui.statusBarCompactChangeNoticeDismissed !== false,
           ...hydrateOneShotNoticesSeen(ui),
           ...hydrateWslMovedSection(ui),
+          ...hydrateWorkflowMenuState(ui),
           ...hydrateReadAndBotState(ui),
           workspaceCleanupDismissals: sanitizeWorkspaceCleanupDismissals(
             ui.workspaceCleanup?.dismissals

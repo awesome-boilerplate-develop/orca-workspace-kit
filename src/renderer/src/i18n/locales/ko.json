@@ -7025,7 +7025,6 @@
         "SidebarNav": {
           "80611a8b10": "검색",
           "0c3395fd32": "워크트리 및 브라우저 탭 검색",
-          "c86d83b5c3": "신규",
           "1b5c41caee": "Orca 모바일",
           "f323383e9a": "자동화",
           "e7ad3c540d": "Jira 작업 열기",
@@ -24419,9 +24418,6 @@
     }
   },
   "sidebar": {
-    "botsSplit": {
-      "resize": "봇 및 프로젝트 영역 크기 조정"
-    },
     "projectsSection": {
       "collapse": "{{title}} 축소",
       "expand": "{{title}} 확장"

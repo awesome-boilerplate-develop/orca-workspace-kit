@@ -9,8 +9,20 @@ import { waitForSessionReady } from '../desktop/renderer-probes/store'
 
 type Destination = 'artifacts' | 'automations' | 'skills' | 'tasks'
 
-export function rail(page: Page, destination: Destination | 'workspaces') {
-  return page.locator(`[data-app-rail-item="${destination}"]`)
+/** Opens a page the way the store does; the workflow fork has no app rail or sidebar rows for these. */
+export async function openRailPage(page: Page, destination: Destination): Promise<void> {
+  await page.evaluate((target) => {
+    const state = window.__store!.getState()
+    if (target === 'tasks') {
+      state.openTaskPage()
+    } else if (target === 'automations') {
+      state.openAutomationsPage()
+    } else if (target === 'skills') {
+      state.openSkillsPage()
+    } else {
+      state.openArtifactsPage()
+    }
+  }, destination)
 }
 
 export function bands(page: Page) {
@@ -93,14 +105,15 @@ export async function enter(
   await page.evaluate(async (theme) => {
     await window.__store!.getState().updateSettings({
       theme,
-      experimentalAppRail: true,
       showArtifactsButton: true,
       showAutomationsButton: true,
       showSkillsButton: true,
       showTasksButton: true
     })
   }, options.theme)
-  await rail(page, destination).click()
+  // Rail pages used to hide the workspace list; collapse it so the page keeps the full window width.
+  await page.evaluate(() => window.__store!.getState().setSidebarOpen(false))
+  await openRailPage(page, destination)
   const chrome = bands(page)
   await expect(chrome.header.getByRole('heading', { name: title, exact: true })).toBeVisible()
   await expect(chrome.header).toHaveCSS('height', '52px')

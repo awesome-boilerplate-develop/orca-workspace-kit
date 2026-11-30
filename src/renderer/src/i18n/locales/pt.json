@@ -766,9 +766,6 @@
       "workspaceUnread": "Não lido neste espaço de trabalho",
       "unreadTab": "Aba não lida",
       "working": "Trabalhando"
-    },
-    "botsSplit": {
-      "resize": "Redimensionar bots e projetos"
     }
   },
   "tray": {
@@ -13966,7 +13963,6 @@
         "SidebarNav": {
           "80611a8b10": "Buscar",
           "0c3395fd32": "Buscar worktrees e abas do navegador",
-          "c86d83b5c3": "Novo",
           "1b5c41caee": "Orca Mobile",
           "f323383e9a": "Automações",
           "e7ad3c540d": "Abrir tarefas do Jira",

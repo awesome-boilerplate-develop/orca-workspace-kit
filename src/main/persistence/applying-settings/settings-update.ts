@@ -1,4 +1,5 @@
 import { publishSettingsUpdate } from './settings-update-effects'
+import { APP_RAIL_AVAILABLE } from '../../../shared/workflow/workflow-fork-surfaces'
 import { legacyChatPermissionWrite } from './legacy-chat-permission-write'
 import { stampDefaultOnMigrationGuards } from './default-on-migration-guards'
 import { normalizeNativeChatAppearanceSettings } from '../../../shared/native-chat/settings/native-chat-appearance-settings'
@@ -88,7 +89,8 @@ export function updateSettings(
     sanitizedUpdates.agentSkillSharingEnabled = updates.agentSkillSharingEnabled === true
   }
   if ('experimentalAppRail' in updates) {
-    sanitizedUpdates.experimentalAppRail = updates.experimentalAppRail === true
+    sanitizedUpdates.experimentalAppRail =
+      APP_RAIL_AVAILABLE && updates.experimentalAppRail === true
     if (!sanitizedUpdates.experimentalAppRail) {
       sanitizedUpdates.experimentalActivityCenter = false
     }

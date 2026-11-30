@@ -279,14 +279,31 @@ export const CONTEXTUAL_TOURS = [
 
 export type ContextualTourStepId = (typeof CONTEXTUAL_TOURS)[number]['steps'][number]['id']
 
-export const CONTEXTUAL_TOUR_IDS = CONTEXTUAL_TOURS.map((tour) => tour.id)
+// Workflow fork (sidebar spec S2): the Projects list and its New workspace button are gone, so the tour
+// about collapsing projects is retired and the step pointing at the create button is dropped.
+const WORKFLOW_FORK_RETIRED_TOUR_IDS: ReadonlySet<ContextualTourId> = new Set([
+  'projects-collapse-all'
+])
+const WORKFLOW_FORK_RETIRED_STEP_IDS: ReadonlySet<string> = new Set(['agent-sessions-parallel'])
+
+const FORK_CONTEXTUAL_TOURS: readonly ContextualTour[] = CONTEXTUAL_TOURS.filter(
+  (tour) => !WORKFLOW_FORK_RETIRED_TOUR_IDS.has(tour.id)
+).map((tour) => ({
+  ...tour,
+  steps: tour.steps.filter((step) => !WORKFLOW_FORK_RETIRED_STEP_IDS.has(step.id))
+}))
+
+export const CONTEXTUAL_TOUR_IDS: readonly ContextualTourId[] = FORK_CONTEXTUAL_TOURS.map(
+  (tour) => tour.id
+)
 
 export function isContextualTourId(value: unknown): value is ContextualTourId {
   return typeof value === 'string' && CONTEXTUAL_TOUR_IDS.includes(value as ContextualTourId)
 }
 
+/** A retired tour resolves to no steps, so nothing can start or show it. */
 export function getContextualTour(id: ContextualTourId): ContextualTour {
-  return CONTEXTUAL_TOURS.find((tour) => tour.id === id)!
+  return FORK_CONTEXTUAL_TOURS.find((tour) => tour.id === id) ?? { id, steps: [] }
 }
 
 export const getContextualTourStepIndex = (id: ContextualTourId, stepId: ContextualTourStepId) =>

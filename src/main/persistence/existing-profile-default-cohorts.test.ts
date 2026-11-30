@@ -45,62 +45,31 @@ describe('existing-profile default cohorts', () => {
     workspaceSession: {}
   })
 
-  it('defaults on for a new profile, persists across restart, and keeps an opt-out', async () => {
-    const store = createStore()
-    expect(store.getSettings().experimentalAppRail).toBe(true)
-    await store.flushAsync()
+  // Workflow fork: the app rail is gone, so no profile or settings write may turn it (or Activity Center) on.
+  it('keeps the app rail off for new, opted-in and telemetry-only profiles', async () => {
+    const fresh = createStore()
+    expect(fresh.getSettings().experimentalAppRail).toBe(false)
+    fresh.updateSettings({ experimentalAppRail: true, experimentalActivityCenter: true })
+    expect(fresh.getSettings().experimentalAppRail).toBe(false)
+    expect(fresh.getSettings().experimentalActivityCenter).toBe(false)
+    await fresh.flushAsync()
     await closeTestStores()
 
-    const reopened = createStore()
-    expect(reopened.getSettings().experimentalAppRail).toBe(true)
-    reopened.updateSettings({ experimentalAppRail: false })
-    await reopened.flushAsync()
-    await closeTestStores()
-
-    const afterOptOut = createStore()
-    expect(afterOptOut.getSettings().experimentalAppRail).toBe(false)
-  })
-
-  it('defaults Activity Center off and keeps it coupled to App rail on settings updates', () => {
-    const store = createStore()
-    expect(store.getSettings().experimentalActivityCenter).toBe(false)
-
-    store.updateSettings({ experimentalAppRail: false })
-    store.updateSettings({ experimentalActivityCenter: true })
-    expect(store.getSettings().experimentalActivityCenter).toBe(false)
-
-    store.updateSettings({ experimentalAppRail: true, experimentalActivityCenter: true })
-    expect(store.getSettings().experimentalAppRail).toBe(true)
-    expect(store.getSettings().experimentalActivityCenter).toBe(true)
-
-    store.updateSettings({ experimentalAppRail: false })
-    expect(store.getSettings().experimentalAppRail).toBe(false)
-    expect(store.getSettings().experimentalActivityCenter).toBe(false)
-  })
-
-  it('stays off for an existing profile without a choice, keeps explicit opt-in, and enables telemetry-only secondary profiles', async () => {
-    writeDataFile(legacyProfile({ theme: 'dark' }))
-    const existing = createStore()
-    expect(existing.getSettings().experimentalAppRail).toBe(false)
-    await existing.flushAsync()
+    writeDataFile(legacyProfile({ experimentalAppRail: true, experimentalActivityCenter: true }))
+    const optedIn = createStore()
+    expect(optedIn.getSettings().experimentalAppRail).toBe(false)
+    expect(optedIn.getSettings().experimentalActivityCenter).toBe(false)
+    await optedIn.flushAsync()
     await closeTestStores()
     expect(createStore().getSettings().experimentalAppRail).toBe(false)
     await closeTestStores()
 
-    writeDataFile(legacyProfile({ experimentalAppRail: true }))
-    expect(createStore().getSettings().experimentalAppRail).toBe(true)
-    await closeTestStores()
-
     writeDataFile({
       settings: {
-        telemetry: {
-          optedIn: true,
-          existedBeforeTelemetryRelease: true,
-          installId: 'install-1'
-        }
+        telemetry: { optedIn: true, existedBeforeTelemetryRelease: true, installId: 'install-1' }
       }
     })
-    expect(createStore().getSettings().experimentalAppRail).toBe(true)
+    expect(createStore().getSettings().experimentalAppRail).toBe(false)
   })
 
   it('marks new chat messages only for existing profiles without a choice', async () => {

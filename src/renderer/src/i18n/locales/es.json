@@ -7183,7 +7183,6 @@
         "SidebarNav": {
           "80611a8b10": "Buscar",
           "0c3395fd32": "Buscar worktrees y pestañas del navegador",
-          "c86d83b5c3": "Nuevo",
           "1b5c41caee": "Orca Móvil",
           "f323383e9a": "Automatizaciones",
           "e7ad3c540d": "Abrir tareas de Jira",
@@ -25402,9 +25401,6 @@
     "failed": "No se pudo abrir el archivo."
   },
   "sidebar": {
-    "botsSplit": {
-      "resize": "Ajustar el tamaño de las secciones de bots y proyectos"
-    },
     "projectsSection": {
       "collapse": "Contraer {{title}}",
       "expand": "Expandir {{title}}"

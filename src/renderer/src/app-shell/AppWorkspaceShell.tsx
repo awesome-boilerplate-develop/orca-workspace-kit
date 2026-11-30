@@ -14,7 +14,6 @@ import RightSidebar from '../components/right-sidebar/RightSidebar'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
 import { FloatingTerminalToggleButton } from '../components/floating-terminal/trigger/FloatingTerminalToggleButton'
 import { TerminalWorkbenchContainer } from '../components/terminal/workbench/TerminalWorkbenchContainer'
-import type { VirtualizedScrollAnchor } from '../lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { TitlebarLeftControls } from './chrome/TitlebarLeftControls'
 import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
 import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
@@ -60,18 +59,7 @@ const GitHubInstallMount = lazy(() =>
 )
 const Terminal = lazy(() => import('../components/terminal/workbench/Terminal'))
 
-type WorktreeSidebarScrollRefs = {
-  scrollOffsetRef: React.MutableRefObject<number>
-  scrollAnchorRef: React.MutableRefObject<VirtualizedScrollAnchor>
-}
-
-function WorktreeSidebar({
-  layout,
-  scrollRefs
-}: {
-  layout: AppChromeLayout
-  scrollRefs: WorktreeSidebarScrollRefs
-}): React.JSX.Element {
+function WorktreeSidebar({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
   const t = useTranslate()
   return (
     <RecoverableRenderErrorBoundary
@@ -91,10 +79,7 @@ function WorktreeSidebar({
             )
       }
     >
-      <Sidebar
-        worktreeScrollOffsetRef={scrollRefs.scrollOffsetRef}
-        worktreeScrollAnchorRef={scrollRefs.scrollAnchorRef}
-      />
+      <Sidebar />
     </RecoverableRenderErrorBoundary>
   )
 }
@@ -180,10 +165,6 @@ export function AppWorkspaceShell(props: {
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
   const titlebarMainStrip = <TitlebarMainStrip layout={layout} />
-  // Keep scroll memory above sidebar view remounts to preserve list position.
-  const scrollOffsetRef = useRef(0)
-  const scrollAnchorRef = useRef<VirtualizedScrollAnchor>(null)
-  const sidebarScrollRefs = { scrollOffsetRef, scrollAnchorRef }
   const { setOpenWithFocus } = floatingWorkspace
   // `orca plugin shot` captures the right sidebar, which the parked launcher floats over.
   const capturingPluginShot = usePluginViewCaptureStore((s) => s.capturing)
@@ -242,7 +223,7 @@ export function AppWorkspaceShell(props: {
                   style={layout.leftSidebarStyle}
                 />
               }
-              list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
+              list={<WorktreeSidebar layout={layout} />}
             />
             <div
               className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"

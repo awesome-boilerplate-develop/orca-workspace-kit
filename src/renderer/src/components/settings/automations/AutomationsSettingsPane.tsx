@@ -1,4 +1,5 @@
 import { ArrowRight, CalendarClock } from 'lucide-react'
+import { SIDEBAR_DESTINATION_ROWS_AVAILABLE } from '../../../../../shared/workflow/workflow-fork-surfaces'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { Button } from '@/components/ui/button'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
@@ -18,21 +19,23 @@ export function AutomationsSettingsPane({
 
   return (
     <div className="space-y-8">
-      <SettingsGroup>
-        <SettingsSwitchRow
-          label={t('auto.components.settings.automations.d92f253d2d', 'Show automations button')}
-          description={t(
-            'auto.components.settings.automations.showButtonDescription',
-            'Show the Automations shortcut in the sidebar.'
-          )}
-          checked={settings.showAutomationsButton !== false}
-          onChange={() =>
-            void updateSettings({
-              showAutomationsButton: settings.showAutomationsButton === false
-            })
-          }
-        />
-      </SettingsGroup>
+      {SIDEBAR_DESTINATION_ROWS_AVAILABLE ? (
+        <SettingsGroup>
+          <SettingsSwitchRow
+            label={t('auto.components.settings.automations.d92f253d2d', 'Show automations button')}
+            description={t(
+              'auto.components.settings.automations.showButtonDescription',
+              'Show the Automations shortcut in the sidebar.'
+            )}
+            checked={settings.showAutomationsButton !== false}
+            onChange={() =>
+              void updateSettings({
+                showAutomationsButton: settings.showAutomationsButton === false
+              })
+            }
+          />
+        </SettingsGroup>
+      ) : null}
       <SettingsGroup
         title={t('auto.components.settings.automations.howItWorksTitle', 'How Automations work')}
         description={t(

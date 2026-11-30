@@ -3,6 +3,7 @@ import type React from 'react'
 
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
+import { SIDEBAR_DESTINATION_ROWS_AVAILABLE } from '../../../../../shared/workflow/workflow-fork-surfaces'
 import { SettingsGroupDisclosure } from '../section-layout/SettingsGroupDisclosure'
 import { SettingsGroupNestedRows, SettingsGroupSubsection } from '../section-layout/SettingsGroup'
 import { useAppStore } from '../../../store/index'
@@ -102,7 +103,9 @@ export function AppearanceWindowSidebarSection({
   ])
   const fileExplorerAdvancedMatches = matchesSettingsSearch(searchQuery, layoutEntries)
   const showStatusBarControls = !isSearching || statusBarSectionMatches || statusBarControlMatches
-  const showSidebarAdvanced = !isSearching || sidebarAdvancedMatches
+  // The fork drops the Projects list and destination rows these settings shape.
+  const showSidebarAdvanced =
+    SIDEBAR_DESTINATION_ROWS_AVAILABLE && (!isSearching || sidebarAdvancedMatches)
   const showFileExplorerAdvanced = !isSearching || fileExplorerAdvancedMatches
   const showAdvanced = showSidebarAdvanced || showFileExplorerAdvanced
 

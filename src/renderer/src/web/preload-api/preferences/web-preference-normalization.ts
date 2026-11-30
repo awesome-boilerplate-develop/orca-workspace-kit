@@ -1,4 +1,5 @@
 import { normalizeAgentLaunchChoices } from '../../../../../shared/agent-launch/choices/agent-launch-choices'
+import { APP_RAIL_AVAILABLE } from '../../../../../shared/workflow/workflow-fork-surfaces'
 import {
   hasLegacyMatchTerminalSidebar,
   syncLegacyMatchTerminalSidebar
@@ -47,7 +48,9 @@ export function migrateStoredWebSettings(
     terminalCustomThemes: normalizeTerminalCustomThemes(stored.terminalCustomThemes),
     ...splitLegacyTerminalColorOverrides(stored),
     ...migratePortugueseUiLanguageOnLoad(stored),
-    ...(hasLegacyMatchTerminalSidebar(stored) ? syncLegacyMatchTerminalSidebar(stored, true) : {})
+    ...(hasLegacyMatchTerminalSidebar(stored) ? syncLegacyMatchTerminalSidebar(stored, true) : {}),
+    // The workflow fork has no app rail, so a saved opt-in loads (and is rewritten) as off.
+    ...(APP_RAIL_AVAILABLE ? {} : { experimentalAppRail: false, experimentalActivityCenter: false })
   }
 }
 
@@ -175,7 +178,14 @@ export function mergeSettings(
         : base.floatingTerminalNewTabMenuLayout
     ),
     uiLanguage: normalizeUiLanguage(updates.uiLanguage ?? base.uiLanguage),
+    // The workflow fork has no app rail, so a saved or incoming opt-in is dropped.
+    experimentalAppRail:
+      APP_RAIL_AVAILABLE &&
+      (Object.hasOwn(updates, 'experimentalAppRail')
+        ? updates.experimentalAppRail === true
+        : base.experimentalAppRail === true),
     experimentalActivityCenter:
+      APP_RAIL_AVAILABLE &&
       (Object.hasOwn(updates, 'experimentalAppRail')
         ? updates.experimentalAppRail === true
         : base.experimentalAppRail === true) &&

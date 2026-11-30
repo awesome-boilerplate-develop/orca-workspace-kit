@@ -1,4 +1,5 @@
 import type { SettingsSearchEntry } from '../search/settings-search'
+import { SIDEBAR_DESTINATION_ROWS_AVAILABLE } from '../../../../../shared/workflow/workflow-fork-surfaces'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
@@ -186,3 +187,17 @@ export const getSidebarEntries = createLocalizedCatalog((): SettingsSearchEntry[
   getLeftSidebarAppearanceEntry(),
   getShowPinnedWorktreesInGroupsEntry()
 ])
+
+/** The workflow fork hides the Sidebar group (destination buttons, card layout, pinned), so search can't
+ *  land on it; the left sidebar colors stay searchable. */
+export function getSearchableSidebarEntries(
+  showWorkspaceCardLayout: boolean
+): SettingsSearchEntry[] {
+  if (!SIDEBAR_DESTINATION_ROWS_AVAILABLE) {
+    return [getLeftSidebarAppearanceEntry()]
+  }
+  return [
+    ...getSidebarEntries(),
+    ...(showWorkspaceCardLayout ? [getWorkspaceCardLayoutEntry()] : [])
+  ]
+}

@@ -1,5 +1,4 @@
 import { removeWorktreeViaStore } from '../terminal/input/dead-terminal'
-import { openSidebarWorkspaceComposer } from '../workspaces/sidebar/sidebar-project-dialog'
 import { dismissSetupScriptPrompts } from '../workspaces/sidebar/sidebar-setup-prompt'
 import type { Page } from '@stablyai/playwright-test'
 import { test } from '../desktop/electron-fixtures/orca-app'
@@ -7,6 +6,7 @@ import { expect } from '@stablyai/playwright-test'
 import {
   ensureTerminalVisible,
   getActiveWorktreeId,
+  switchToWorktree,
   waitForActiveWorktree,
   waitForSessionReady
 } from '../desktop/renderer-probes/store'
@@ -20,8 +20,11 @@ import {
 import { splitMarkerEchoCommand } from '../terminal/input/terminal-marker-echo-command'
 import { waitForPtyShellEcho } from '../terminal/lifecycle/terminal-pty-readiness'
 
+// The workflow-only sidebar has no Projects list, so open the composer the way its other entry points do.
 async function createWorkspace(page: Page, name: string): Promise<void> {
-  await openSidebarWorkspaceComposer(page)
+  await page.evaluate(() =>
+    window.__store!.getState().openModal('new-workspace-composer', { telemetrySource: 'sidebar' })
+  )
   const dialog = page.getByRole('dialog', { name: /Create (Workspace|Worktree)/i })
   await expect(dialog).toBeVisible()
   await dialog.getByPlaceholder(/Type a name/i).fill(name)
@@ -43,15 +46,15 @@ test('creates a worktree, keeps its terminal isolated, and switches back @golden
 
   try {
     await createWorkspace(orcaPage, workspaceName)
-    await expect(
-      orcaPage.locator('[role="option"][aria-current="page"]').filter({ hasText: workspaceName })
-    ).toBeVisible({ timeout: 30_000 })
+    await expect
+      .poll(() => getActiveWorktreeId(orcaPage), {
+        timeout: 30_000,
+        message: 'store did not activate the new worktree'
+      })
+      .not.toBe(originalWorktreeId)
     childWorktreeId = await waitForActiveWorktree(orcaPage)
     // Why: the cleanup force-removes childWorktreeId, so it must never resolve to the original.
     expect(childWorktreeId).not.toBe(originalWorktreeId)
-    await expect(
-      orcaPage.locator(`[role="option"][data-worktree-id="${childWorktreeId}"]`)
-    ).toHaveAttribute('aria-current', 'page')
 
     await createTerminalTabFromMenu(orcaPage)
     await waitForActiveTerminalManager(orcaPage, 30_000)
@@ -61,15 +64,11 @@ test('creates a worktree, keeps its terminal isolated, and switches back @golden
     await execInTerminal(orcaPage, childPtyId, splitMarkerEchoCommand('worktree', '-b'))
     await waitForTerminalOutput(orcaPage, 'worktree-b')
 
-    await orcaPage.locator(`[role="option"][data-worktree-id="${originalWorktreeId}"]`).click()
-    await expect(
-      orcaPage.locator(`[role="option"][data-worktree-id="${originalWorktreeId}"]`)
-    ).toHaveAttribute('aria-current', 'page', { timeout: 20_000 })
-    // Wait for store activation too: sidebar aria-current can precede the child terminal’s manager remount.
+    await switchToWorktree(orcaPage, originalWorktreeId)
     await expect
       .poll(() => getActiveWorktreeId(orcaPage), {
         timeout: 20_000,
-        message: 'store did not activate the original worktree after sidebar click'
+        message: 'store did not activate the original worktree'
       })
       .toBe(originalWorktreeId)
     await ensureTerminalVisible(orcaPage)
@@ -78,10 +77,7 @@ test('creates a worktree, keeps its terminal isolated, and switches back @golden
   } finally {
     if (childWorktreeId) {
       if ((await getActiveWorktreeId(orcaPage).catch(() => null)) !== originalWorktreeId) {
-        await orcaPage
-          .locator(`[role="option"][data-worktree-id="${originalWorktreeId}"]`)
-          .click()
-          .catch(() => undefined)
+        await switchToWorktree(orcaPage, originalWorktreeId).catch(() => undefined)
       }
       await removeWorktreeViaStore(orcaPage, childWorktreeId)
     }

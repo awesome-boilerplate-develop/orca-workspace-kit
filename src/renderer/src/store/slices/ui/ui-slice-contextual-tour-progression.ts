@@ -1,11 +1,19 @@
 import type { AppState } from '../../types'
 import type { FeatureInteractionId } from '../../../../../shared/feature-education/interactions/feature-interaction-catalog'
-import { getContextualTour } from '../../../../../shared/feature-education/contextual-tours/contextual-tours'
+import {
+  getContextualTour,
+  getContextualTourStepIndex
+} from '../../../../../shared/feature-education/contextual-tours/contextual-tours'
 import { isPausedActionTour } from './ui-slice-tour-actions'
 import {
   getNextVisibleContextualTourStepIndex,
   hasContextualTourTarget
 } from '../../../components/contextual-tours/contextual-tour-gate'
+
+// Workflow fork: the sidebar step after a split is retired, so a split ends the tour instead of opening the sidebar.
+function hasSidebarStepAfterSplit(): boolean {
+  return getContextualTourStepIndex('workspace-agent-sessions', 'agent-sessions-parallel') >= 0
+}
 
 export function getContextualTourProgressionForFeatureInteraction(
   state: AppState,
@@ -18,6 +26,7 @@ export function getContextualTourProgressionForFeatureInteraction(
   | 'reveal-sidebar'
   | null {
   if (
+    hasSidebarStepAfterSplit() &&
     state.activeContextualTourId !== 'workspace-agent-sessions' &&
     id === 'terminal-pane-split' &&
     !state.sidebarOpen &&
@@ -46,10 +55,14 @@ export function getContextualTourProgressionForFeatureInteraction(
   }
   if (
     state.activeContextualTourId === 'workspace-agent-sessions' &&
-    (step.id === 'agent-sessions-split' || step.id === 'agent-sessions-split-chat') &&
-    !state.sidebarOpen
+    (step.id === 'agent-sessions-split' || step.id === 'agent-sessions-split-chat')
   ) {
-    return 'reveal-sidebar-and-advance'
+    if (!hasSidebarStepAfterSplit()) {
+      return 'complete'
+    }
+    if (!state.sidebarOpen) {
+      return 'reveal-sidebar-and-advance'
+    }
   }
   // Completing here would mark the tour seen and drop a next tip whose target isn't measurable yet.
   return state.activeContextualTourStepIndex + 1 < tour.steps.length

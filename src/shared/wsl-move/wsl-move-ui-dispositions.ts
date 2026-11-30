@@ -75,6 +75,10 @@ export const UI_STATE_DISPOSITIONS = {
     'Filters belong to the Jira host, not a moved workspace.'
   ),
   taskResumeState: notApplicableDisposition(38),
+  workflowMenuByWorkspace: notApplicableDisposition(
+    38,
+    'Workspace keys are repoIds, which the move keeps.'
+  ),
   hiddenWslMovedProjectKeys: notApplicableDisposition(
     38,
     'Names already-moved projects by the ids a move keeps; pruned once a project is no longer moved.'

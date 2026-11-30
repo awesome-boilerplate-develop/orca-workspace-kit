@@ -125,7 +125,7 @@ describe('project transfer into a profile keeps its floating workspace choice', 
       searchKeybindingSeed: 'done',
       nonMacSearchKeybindingSeed: 'done',
       experimentalNewWorktreeCardStyle: true,
-      experimentalAppRail: true,
+      experimentalAppRail: false,
       nativeChatMarkNewMessages: false,
       floatingWorkspaceInSettings: false,
       floatingTerminalEnabled: false

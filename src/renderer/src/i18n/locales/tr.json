@@ -306,9 +306,6 @@
       "workspaceUnread": "Bu çalışma alanında okunmamış öğe var",
       "unreadTab": "Okunmamış sekme"
     },
-    "botsSplit": {
-      "resize": "Botlar ve projeler bölümlerini yeniden boyutlandır"
-    },
     "projectsSection": {
       "collapse": "{{title}} bölümünü daralt",
       "expand": "{{title}} bölümünü genişlet"
@@ -7817,7 +7814,6 @@
         "SidebarNav": {
           "80611a8b10": "Ara",
           "0c3395fd32": "Worktree'lerde ve tarayıcı sekmelerinde ara",
-          "c86d83b5c3": "Yeni",
           "1b5c41caee": "Orca Mobile",
           "f323383e9a": "Otomasyonlar",
           "e7ad3c540d": "Jira görevlerini aç",

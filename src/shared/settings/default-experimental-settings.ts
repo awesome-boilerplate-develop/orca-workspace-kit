@@ -1,4 +1,5 @@
 import type { GlobalSettings } from './global-settings-types'
+import { APP_RAIL_AVAILABLE } from '../workflow/workflow-fork-surfaces'
 
 export const DEFAULT_EXPERIMENTAL_SETTINGS = {
   // Why: off keeps the cosmetic overlay unmounted for users who never opt in.
@@ -10,7 +11,7 @@ export const DEFAULT_EXPERIMENTAL_SETTINGS = {
   experimentalSharedCodexServers: false,
   agentHibernationIdleMs: 30 * 60 * 1000,
   experimentalNewWorktreeCardStyle: true,
-  experimentalAppRail: true,
+  experimentalAppRail: APP_RAIL_AVAILABLE,
   experimentalActivityCenter: false,
   experimentalEphemeralVms: false,
   experimentalWslHosts: false,

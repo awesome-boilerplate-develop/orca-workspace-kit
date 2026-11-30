@@ -1,5 +1,6 @@
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { APP_RAIL_AVAILABLE } from '../../../../shared/workflow/workflow-fork-surfaces'
 
 type PluginsEntrySettings = Partial<
   Pick<GlobalSettings, 'showPluginsButton' | 'experimentalAppRail'>
@@ -17,5 +18,5 @@ export function shouldShowPluginsRailPage(
 export function shouldShowPluginsStatusSegment(
   settings: PluginsEntrySettings | undefined
 ): boolean {
-  return settings?.experimentalAppRail !== true
+  return !APP_RAIL_AVAILABLE || settings?.experimentalAppRail !== true
 }

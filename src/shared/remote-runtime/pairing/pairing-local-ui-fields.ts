@@ -37,7 +37,9 @@ export const PAIRING_LOCAL_UI_FIELDS = [
   'manuallyUnreadTurnsByPaneKey',
   // The moved-to-WSL list belongs to the desktop that ran the move; hosts' strict ui.set rejects both.
   'wslMovedSectionCollapsed',
-  'hiddenWslMovedProjectKeys'
+  'hiddenWslMovedProjectKeys',
+  // The workflow menu is this fork's per-client view; upstream hosts' strict ui.set rejects the key.
+  'workflowMenuByWorkspace'
 ] as const satisfies readonly (keyof PersistedUIState)[]
 
 export type PairingLocalUiField = (typeof PAIRING_LOCAL_UI_FIELDS)[number]

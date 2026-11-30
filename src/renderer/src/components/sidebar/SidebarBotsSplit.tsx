@@ -195,7 +195,7 @@ export function SidebarBotsSplit({
           tabIndex={0}
           aria-orientation="horizontal"
           aria-valuenow={savedHeight ?? SIDEBAR_BOTS_MIN_HEIGHT}
-          aria-label={t('sidebar.botsSplit.resize', 'Resize bots and projects')}
+          aria-label={t('sidebar.botsSplit.resizeWorkflow', 'Resize bots and workflow')}
           data-sidebar-bots-resize-handle=""
           className={cn(
             'group absolute inset-x-0 z-10 h-2 scroll-my-0.5 cursor-row-resize outline-none focus-visible:bg-ring/10',

@@ -7570,7 +7570,6 @@
         "SidebarNav": {
           "80611a8b10": "Recherche",
           "0c3395fd32": "Rechercher parmi les worktrees et les onglets du navigateur",
-          "c86d83b5c3": "Nouveau",
           "1b5c41caee": "Orca Mobile",
           "f323383e9a": "Automatisations",
           "e7ad3c540d": "Ouvrir les tâches Jira",
@@ -25008,9 +25007,6 @@
     }
   },
   "sidebar": {
-    "botsSplit": {
-      "resize": "Redimensionner les bots et les projets"
-    },
     "projectsSection": {
       "collapse": "Réduire {{title}}",
       "expand": "Développer {{title}}"

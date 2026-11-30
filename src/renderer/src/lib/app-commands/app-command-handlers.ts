@@ -231,8 +231,8 @@ export function createAppCommandHandlers(
           return false
         }
         return claim('workspace.rename', () => {
-          // A bot's or group's page is its home, not a worktree: say so rather than rename
-          // something else or queue a Projects reveal that can never land.
+          // A bot's or group's page is its home, not a worktree, and a plain worktree has no sidebar row in
+          // the workflow fork: say so rather than rename something else or queue a reveal that can never land.
           const unsupported = workspaceRenameUnsupportedReason(readSidebarRevealTarget())
           if (unsupported) {
             toast.info(unsupported)

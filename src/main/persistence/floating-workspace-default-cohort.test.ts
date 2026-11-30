@@ -162,7 +162,7 @@ describe('floating workspace default cohort', () => {
       searchKeybindingSeed: 'done',
       nonMacSearchKeybindingSeed: 'done',
       experimentalNewWorktreeCardStyle: true,
-      experimentalAppRail: true,
+      experimentalAppRail: false,
       worktreeCardsIntroNoticeSeen: true,
       worktreeCardsUpdateNoticeSeen: true,
       nativeChatMarkNewMessages: false,

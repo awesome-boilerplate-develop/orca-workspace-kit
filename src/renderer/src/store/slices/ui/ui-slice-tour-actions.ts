@@ -113,7 +113,8 @@ export function createUiTourActions(set: UISliceSet, get: UISliceGet): Partial<U
           targetExists: hasContextualTourTarget,
           isStepDone: (step) => isContextualTourStepDone(step, s.featureInteractions)
         })
-        if (decision.kind !== 'start') {
+        // A tour retired in the workflow fork has no steps, so it never starts.
+        if (decision.kind !== 'start' || tour.steps.length === 0) {
           if (s.contextualTourNavigationInteractionSnapshot[id] === undefined) {
             return s
           }

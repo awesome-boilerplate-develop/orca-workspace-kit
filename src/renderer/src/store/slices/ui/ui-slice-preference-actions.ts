@@ -49,7 +49,8 @@ export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Par
   return {
     gitGraphFiltersByWorktree: {},
     sidebarBody: 'workspaces',
-    setSidebarBody: (body) => set({ sidebarBody: body }),
+    // Workflow fork: no Activity body in the sidebar (its header bell and rail entry are gone), so it stays on workspaces.
+    setSidebarBody: () => set({ sidebarBody: 'workspaces' }),
 
     groupBy: 'repo',
     // Why: group keys are mode-specific, so clear collapsed state on mode switch — stale keys are meaningless and accumulate.

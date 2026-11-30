@@ -4,7 +4,7 @@ import { waitForSessionReady } from '../desktop/renderer-probes/store'
 import {
   bands,
   enter,
-  rail,
+  openRailPage,
   seedAutomations,
   seedSkills,
   seedTaskProviders,
@@ -263,7 +263,6 @@ for (const layout of layouts) {
     await expect(
       toolbar.locator('[data-contextual-tour-target="tasks-search-presets"]')
     ).toBeVisible()
-    await expect(header.getByRole('button', { name: 'Close tasks' })).toBeHidden()
     const search = toolbar.getByRole('textbox')
     await orcaPage.keyboard.press('ControlOrMeta+f')
     await expect(search).toBeFocused()
@@ -284,56 +283,12 @@ for (const layout of layouts) {
       await toolbar.getByRole('button', { name: 'Search', exact: true }).click()
     }
     await expect(search).toHaveValue(/is:open/)
-    await rail(orcaPage, 'workspaces').click()
+    await header.getByRole('button', { name: 'Close tasks' }).click()
     await expect(root).toBeHidden()
   })
 }
 
-test('Sidebar destinations keep their Close button and page search with the rail off', async ({
-  orcaPage
-}) => {
-  await orcaPage.setViewportSize({ width: 1280, height: 800 })
-  await waitForSessionReady(orcaPage)
-  await orcaPage.evaluate(async () => {
-    const state = window.__store!.getState()
-    await state.updateSettings({
-      experimentalAppRail: false,
-      showTasksButton: true,
-      showSkillsButton: true,
-      defaultTaskSource: 'github'
-    })
-    state.setSidebarOpen(true)
-  })
-  const { header, toolbar } = bands(orcaPage)
-  await orcaPage.locator('[data-contextual-tour-target="sidebar-tasks"]').click()
-  await expect(toolbar.getByRole('textbox')).toBeVisible()
-  const worktreeSidebar = orcaPage.getByRole('listbox', { name: 'Worktrees' })
-  await worktreeSidebar.focus()
-  await expect(worktreeSidebar).toBeFocused()
-  await orcaPage.keyboard.press('ControlOrMeta+f')
-  await expect(toolbar.getByRole('textbox')).toBeFocused()
-  await worktreeSidebar.focus()
-  await orcaPage.evaluate(() =>
-    window.__store!.getState().setKeybindingOverride('page.search', ['Mod+Alt+Shift+J'])
-  )
-  await orcaPage.keyboard.press('ControlOrMeta+f')
-  await expect(toolbar.getByRole('textbox')).not.toBeFocused()
-  await orcaPage.keyboard.press('ControlOrMeta+Alt+Shift+J')
-  await expect(toolbar.getByRole('textbox')).toBeFocused()
-  await header.getByRole('button', { name: 'Close tasks' }).click()
-  await expect(header.getByRole('heading', { name: 'Tasks' })).toBeHidden()
-  await orcaPage.getByRole('button', { name: 'Skills', exact: true }).click()
-  const skillsSearch = toolbar.getByRole('textbox', { name: 'Search skills' })
-  const closeSkills = header.getByRole('button', { name: 'Close skills' })
-  await expect(skillsSearch).toBeVisible()
-  await closeSkills.focus()
-  await orcaPage.keyboard.press('ControlOrMeta+Alt+Shift+J')
-  await expect(skillsSearch).toBeFocused()
-  await closeSkills.click()
-  await expect(header.getByRole('heading', { name: 'Skills' })).toBeHidden()
-})
-
-test('Tasks retains keyboard view selection, draft filtering and rail history', async ({
+test('Tasks retains keyboard view selection, draft filtering and page history', async ({
   orcaPage
 }, info) => {
   await waitForSessionReady(orcaPage)
@@ -389,7 +344,7 @@ test('Tasks retains keyboard view selection, draft filtering and rail history', 
   await expect(toolbar.getByRole('textbox')).toHaveValue(/author:@me/)
   await expect(toolbar.getByRole('textbox')).toHaveValue(/(?:is:)?draft/)
 
-  await rail(orcaPage, 'automations').click()
+  await openRailPage(orcaPage, 'automations')
   await expect(header.getByRole('heading', { name: 'Automations', exact: true })).toBeVisible()
   await orcaPage.getByRole('button', { name: 'Go back', exact: true }).click()
   await expect(root.getByRole('heading', { name: 'Tasks', exact: true })).toBeVisible()
@@ -691,29 +646,6 @@ test('Narrow Tasks keeps Linear search composition and keyboard Clear usable', a
   }
 })
 
-test('The rail still respects an unsaved Settings draft', async ({ orcaPage }) => {
-  await orcaPage.setViewportSize({ width: 1280, height: 800 })
-  await waitForSessionReady(orcaPage)
-  await orcaPage.evaluate(async () => {
-    const state = window.__store!.getState()
-    await state.updateSettings({ experimentalAppRail: true, showTasksButton: true })
-    state.openSettingsTarget({ pane: 'git', repoId: null })
-    state.openSettingsPage()
-  })
-  const commandTemplate = orcaPage.getByRole('textbox', { name: 'Command template' }).first()
-  await expect(commandTemplate).toBeVisible()
-  const original = await commandTemplate.inputValue()
-  await commandTemplate.fill('Print the example label')
-  await rail(orcaPage, 'tasks').click()
-  const confirmation = orcaPage.getByRole('dialog', { name: 'Discard unsaved AI settings?' })
-  await expect(confirmation).toBeVisible()
-  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()
-  await expect(commandTemplate).toHaveValue('Print the example label')
-  await commandTemplate.fill(original)
-  await rail(orcaPage, 'tasks').click()
-  await expect(bands(orcaPage).header.getByRole('heading', { name: 'Tasks' })).toBeVisible()
-})
-
 test('The floating terminal and editor keep Find when Tasks is open', async ({ orcaPage }) => {
   await waitForSessionReady(orcaPage)
   await orcaPage.evaluate(() =>
@@ -748,7 +680,7 @@ test('The floating terminal and editor keep Find when Tasks is open', async ({ o
   await orcaPage.getByRole('button', { name: 'Edit file in Orca', exact: true }).click()
   const editor = panel.locator('.monaco-editor').first()
   await expect(editor).toBeVisible()
-  await rail(orcaPage, 'tasks').click()
+  await openRailPage(orcaPage, 'tasks')
   await expect(toolbar).toBeVisible()
   await editor.locator('.view-lines').click()
   await orcaPage.keyboard.press('ControlOrMeta+f')

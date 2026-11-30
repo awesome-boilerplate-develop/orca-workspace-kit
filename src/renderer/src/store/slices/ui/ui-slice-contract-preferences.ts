@@ -133,6 +133,9 @@ export type UISlicePreferences = {
   setSidebarBotsHeight: (height: number | null) => void
   sidebarProjectsFirst: boolean
   setSidebarProjectsFirst: (projectsFirst: boolean) => void
+  /** Workflow menu item chosen in each workspace, by workspace key; resolve through the menu catalog before use. */
+  workflowMenuByWorkspace: Readonly<Record<string, string>>
+  setWorkflowMenuSelection: (workspaceKey: string, itemId: string) => void
   syncTaskStatusFromWorkspaceBoard: boolean
   setSyncTaskStatusFromWorkspaceBoard: (enabled: boolean) => void
   /** Transient: the in-window Agent Dashboard companion drawer is open. Not persisted. */

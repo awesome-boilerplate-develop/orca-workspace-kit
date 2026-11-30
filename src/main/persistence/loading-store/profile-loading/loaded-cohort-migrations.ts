@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { APP_RAIL_AVAILABLE } from '../../../../shared/workflow/workflow-fork-surfaces'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
 import {
   parseChatUiLaunchTipAudience,
@@ -154,6 +155,9 @@ export class LoadedCohortMigrationOperations {
 
   /** App rail defaults on for new profiles; profiles saved before without a choice keep it off. */
   keepAppRailOffForExistingProfiles(state: PersistedState, savedProfile: unknown): PersistedState {
+    if (!APP_RAIL_AVAILABLE) {
+      return this.forceAppRailOff(state)
+    }
     if (!isRecord(savedProfile) || isTelemetryOnlyProfile(savedProfile)) {
       return state
     }
@@ -163,6 +167,21 @@ export class LoadedCohortMigrationOperations {
     }
     this.runtime.loadNeedsSave = true
     return { ...state, settings: { ...state.settings, experimentalAppRail: false } }
+  }
+
+  /** The workflow fork has no app rail: an earlier opt-in, or Activity Center riding on it, is turned off. */
+  private forceAppRailOff(state: PersistedState): PersistedState {
+    if (
+      state.settings.experimentalAppRail === false &&
+      state.settings.experimentalActivityCenter !== true
+    ) {
+      return state
+    }
+    this.runtime.loadNeedsSave = true
+    return {
+      ...state,
+      settings: { ...state.settings, experimentalAppRail: false, experimentalActivityCenter: false }
+    }
   }
 
   migrateTelemetry(state: PersistedState, fileExistedOnLoad: boolean): PersistedState {

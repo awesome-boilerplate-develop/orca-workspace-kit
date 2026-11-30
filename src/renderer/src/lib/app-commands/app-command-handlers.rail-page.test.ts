@@ -1,24 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { useAppStore } from '@/store/index'
-import type { AppState } from '@/store/types'
 import { TOGGLE_WORKSPACE_BOARD_EVENT } from '@/components/sidebar/workspace-board/surface/useWorkspaceBoardPanel'
-import { APP_RAIL_DESTINATION_IDS } from '@/components/app-rail/app-rail-layout'
 import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
 import { createAppCommandHandlers, type AppShortcutState } from './app-command-handlers'
 
-// Invariant: with the rail on, a rail page hides the workspace list, so the list commands must first return to
-// Workspaces with the list showing, writing nothing else, and only then act. A board-open event that fires while the
-// view is still the page is lost to the collapsed list.
-
-const OPEN_PAGE: Record<(typeof APP_RAIL_DESTINATION_IDS)[number], (s: AppState) => void> = {
-  tasks: (s) => s.openTaskPage(),
-  automations: (s) => s.openAutomationsPage(),
-  artifacts: (s) => s.openArtifactsPage(),
-  skills: (s) => s.openSkillsPage(),
-  mobile: (s) => s.openMobilePage(),
-  plugins: (s) => s.openPluginsPage()
-}
+// Invariant: away from rail pages the list commands act directly. The rail-page case is gone with the fork's rail.
 
 const initial = useAppStore.getState()
 
@@ -61,39 +48,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   useAppStore.setState(initial, true)
-})
-
-it('on a rail page the list commands return to Workspaces with the list showing before acting', () => {
-  for (const id of APP_RAIL_DESTINATION_IDS) {
-    for (const savedOpen of [true, false]) {
-      setUp(true, savedOpen)
-      OPEN_PAGE[id](useAppStore.getState())
-      expect(useAppStore.getState().activeView).toBe(id)
-      expect(handlers().get('sidebar.left.toggle')?.()).toBe(true)
-      expect(useAppStore.getState()).toMatchObject({
-        activeView: 'terminal',
-        sidebarBody: 'workspaces',
-        sidebarOpen: true,
-        sidebarWidth: 312
-      })
-
-      setUp(true, savedOpen)
-      OPEN_PAGE[id](useAppStore.getState())
-      const seen: { activeView: string; sidebarOpen: boolean }[] = []
-      const listener = (): void => {
-        const { activeView, sidebarOpen } = useAppStore.getState()
-        seen.push({ activeView, sidebarOpen })
-      }
-      window.addEventListener(TOGGLE_WORKSPACE_BOARD_EVENT, listener)
-      try {
-        expect(handlers().get('workspace.openBoard')?.()).toBe(true)
-      } finally {
-        window.removeEventListener(TOGGLE_WORKSPACE_BOARD_EVENT, listener)
-      }
-      expect(seen).toEqual([{ activeView: 'terminal', sidebarOpen: true }])
-      expect(useAppStore.getState().sidebarWidth).toBe(312)
-    }
-  }
 })
 
 it('elsewhere the list commands keep their behavior', () => {

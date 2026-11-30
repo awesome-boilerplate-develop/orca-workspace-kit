@@ -6918,7 +6918,6 @@
         "SidebarNav": {
           "80611a8b10": "搜索",
           "0c3395fd32": "搜索工作树和浏览器标签页",
-          "c86d83b5c3": "新功能",
           "1b5c41caee": "Orca 手机端",
           "f323383e9a": "自动化",
           "e7ad3c540d": "打开 Jira 任务",
@@ -24125,9 +24124,6 @@
       "saveFailedToast": "无法保存卡片样式。请重试",
       "keptTitle": "已启用新卡片",
       "keptBody": "可在这里的“卡片样式”中更改"
-    },
-    "botsSplit": {
-      "resize": "调整 bots 和项目区域的大小"
     },
     "projectsSection": {
       "collapse": "折叠 {{title}}",

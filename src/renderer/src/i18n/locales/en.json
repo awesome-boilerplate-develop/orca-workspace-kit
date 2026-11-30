@@ -77,7 +77,7 @@
   },
   "sidebar": {
     "botsSplit": {
-      "resize": "Resize bots and projects"
+      "resizeWorkflow": "Resize bots and workflow"
     },
     "projectsSection": {
       "collapse": "Collapse {{title}}",
@@ -121,7 +121,9 @@
       "botsOff": "Bots are turned off, so this bot isn’t listed",
       "botHidden": "This bot is paused and hidden by Bot options",
       "renameBotPage": "A bot’s or group’s page isn’t a worktree. To rename it, use Rename in its row’s menu.",
-      "renameUnlisted": "This workspace isn’t listed in the sidebar right now, so it can’t be renamed there."
+      "renameUnlisted": "This workspace isn’t listed in the sidebar right now, so it can’t be renamed there.",
+      "noProjectsList": "Worktrees aren’t listed in the sidebar",
+      "renameNoProjectsList": "Worktrees aren’t listed in the sidebar, so this one can’t be renamed there yet."
     },
     "wslMoved": {
       "movedToHost": "Moved to {{distro}} host",
@@ -7844,7 +7846,6 @@
         "SidebarNav": {
           "80611a8b10": "Search",
           "0c3395fd32": "Search worktrees and browser tabs",
-          "c86d83b5c3": "New",
           "1b5c41caee": "Orca Mobile",
           "f323383e9a": "Automations",
           "e7ad3c540d": "Open Jira tasks",
@@ -31597,5 +31598,22 @@
     "itemNeedsYou": "Needs you",
     "accessContextExpires": "Access request · {{source}} · Expires in {{left}}",
     "toDo": "To do"
+  },
+  "workflow": {
+    "menu": {
+      "title": "Workflow",
+      "overview": "Overview",
+      "board": "Board",
+      "storyPlan": "Story Plan",
+      "localBoard": "Local Board",
+      "sessions": "Sessions",
+      "handoff": "Handoff",
+      "projectDocs": "Project Docs",
+      "projectSetup": "Project Setup",
+      "groupIntake": "Intake",
+      "groupExecution": "Execution",
+      "moveBelowBots": "Move Workflow below Bots",
+      "moveAboveBots": "Move Workflow above Bots"
+    }
   }
 }

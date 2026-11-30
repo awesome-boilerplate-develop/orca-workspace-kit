@@ -31,6 +31,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
+import { SIDEBAR_DESTINATION_ROWS_AVAILABLE } from '../../../../shared/workflow/workflow-fork-surfaces'
 import { getActiveSidebarWorkspaceId } from '../../../../shared/workspace/identity/workspace-scope'
 import {
   buildBotWorkerOwners,
@@ -165,7 +166,7 @@ function targetFrom(
     state.activeWorkspaceKey,
     state.activeWorktreeId
   )
-  return resolveSidebarRevealTarget({
+  const target = resolveSidebarRevealTarget({
     ...ownerInputs(state, statuses, bots, groups),
     activeView: state.activeView,
     activeWorkspaceId,
@@ -173,6 +174,9 @@ function targetFrom(
     frontTab: selectFrontTab(state),
     activeIsArchived: activeWorkspaceId ? activeIsArchived(state, activeWorkspaceId) : false
   })
+  return target.section === 'projects' && !SIDEBAR_DESTINATION_ROWS_AVAILABLE
+    ? { section: 'none', reason: 'no-projects-list' }
+    : target
 }
 
 /** What "Reveal current" points at right now, for a click or a command. */

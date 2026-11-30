@@ -1,4 +1,5 @@
 import { ArrowRight, BookOpen } from 'lucide-react'
+import { SIDEBAR_DESTINATION_ROWS_AVAILABLE } from '../../../../../../shared/workflow/workflow-fork-surfaces'
 import { Button } from '@/components/ui/button'
 import { useOrcaProfileAuthStatusRefresh } from '@/components/orca-profiles/use-orca-profile-auth-status-refresh'
 import { useTranslate } from '@/i18n/use-translate'
@@ -88,7 +89,7 @@ export function ShareSkillsSettingsPane(): React.JSX.Element {
           onChange={() => void updateSettings({ agentSkillSharingEnabled: !agentSharingEnabled })}
         />
 
-        {!isWebClient ? (
+        {SIDEBAR_DESTINATION_ROWS_AVAILABLE && !isWebClient ? (
           <SettingsSwitchRow
             label={t('auto.components.settings.shareSkills.showButton', 'Show Skills button')}
             description={t(

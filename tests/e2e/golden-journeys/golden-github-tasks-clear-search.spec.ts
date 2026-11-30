@@ -18,14 +18,13 @@ test('@golden clears the GitHub Tasks search on the first pointer click', async 
       fetchWorkItems: async () => []
     })
     await updateSettings({
-      experimentalAppRail: true,
-      showTasksButton: true,
       defaultTaskSource: 'github',
       defaultTaskViewPreset: 'my-issues'
     })
+    // The workflow fork has no app rail or Tasks row, so open the page through the store.
+    store.getState().openTaskPage()
   })
 
-  await orcaPage.locator('[data-app-rail-item="tasks"]').click()
   const search = orcaPage.locator('[data-github-items-search-input]')
   await expect(search).toHaveValue('assignee:@me is:issue is:open')
   await orcaPage.getByRole('button', { name: 'Clear search', exact: true }).click()

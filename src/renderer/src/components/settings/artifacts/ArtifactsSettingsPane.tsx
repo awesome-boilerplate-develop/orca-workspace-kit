@@ -1,4 +1,5 @@
 import { ArrowRight, Files } from 'lucide-react'
+import { SIDEBAR_DESTINATION_ROWS_AVAILABLE } from '../../../../../shared/workflow/workflow-fork-surfaces'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { Button } from '@/components/ui/button'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
@@ -103,17 +104,19 @@ export function ArtifactsSettingsPane({
           disabled={isWebClient || teamBlocked}
           onChange={() => void updateSettings({ artifactSharingEnabled: !sharingEnabled })}
         />
-        <SettingsSwitchRow
-          label={t('auto.components.settings.artifacts.09f41ce46c', 'Show artifacts button')}
-          description={t(
-            'auto.components.settings.artifacts.showButtonDescription',
-            'Show the Artifacts shortcut in the sidebar.'
-          )}
-          checked={settings.showArtifactsButton === true}
-          onChange={() =>
-            void updateSettings({ showArtifactsButton: !settings.showArtifactsButton })
-          }
-        />
+        {SIDEBAR_DESTINATION_ROWS_AVAILABLE ? (
+          <SettingsSwitchRow
+            label={t('auto.components.settings.artifacts.09f41ce46c', 'Show artifacts button')}
+            description={t(
+              'auto.components.settings.artifacts.showButtonDescription',
+              'Show the Artifacts shortcut in the sidebar.'
+            )}
+            checked={settings.showArtifactsButton === true}
+            onChange={() =>
+              void updateSettings({ showArtifactsButton: !settings.showArtifactsButton })
+            }
+          />
+        ) : null}
         {!signedIn && !teamBlocked ? (
           <section data-settings-row="" className="flex flex-wrap items-center gap-4 py-3">
             <div className="min-w-0 flex-1 space-y-1">

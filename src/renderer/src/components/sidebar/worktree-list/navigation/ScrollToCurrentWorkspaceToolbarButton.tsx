@@ -23,10 +23,12 @@ function useReasonText(reason: SidebarRevealNoneReason | null): string | null {
       return t('sidebar.revealCurrent.botsOff', 'Bots are turned off, so this bot isn’t listed')
     case 'bot-hidden':
       return t('sidebar.revealCurrent.botHidden', 'This bot is paused and hidden by Bot options')
+    case 'no-projects-list':
+      return t('sidebar.revealCurrent.noProjectsList', 'Worktrees aren’t listed in the sidebar')
   }
 }
 
-/** Shows what is in front in the sidebar, in Projects or in Bots; off, with its reason, when nothing lists it. */
+/** Shows what is in front in the sidebar's Bots section; off, with its reason, when nothing lists it. */
 export function ScrollToCurrentWorkspaceToolbarButton(): React.JSX.Element {
   const t = useTranslate()
   const reasonText = useReasonText(useSidebarRevealUnavailableReason())

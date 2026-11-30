@@ -3,6 +3,7 @@ import { getMobilePaneSearchEntries } from './mobile-pane-search'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
+import { SIDEBAR_DESTINATION_ROWS_AVAILABLE } from '../../../../../shared/workflow/workflow-fork-surfaces'
 
 export const getMobileOverviewSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   title: translate('auto.components.settings.mobile.settings.search.ffd52a96e4', 'Mobile'),
@@ -87,7 +88,8 @@ export const getMobileSidebarShortcutSearchEntry = createLocalizedCatalog(
 export const getMobileSettingsPaneSearchEntries = createLocalizedCatalog(
   (): SettingsSearchEntry[] => [
     getMobileOverviewSearchEntry(),
-    getMobileSidebarShortcutSearchEntry(),
+    // The workflow fork hides the Show Orca Mobile button switch, so it is not indexed.
+    ...(SIDEBAR_DESTINATION_ROWS_AVAILABLE ? [getMobileSidebarShortcutSearchEntry()] : []),
     ...getMobilePaneSearchEntries()
   ]
 )

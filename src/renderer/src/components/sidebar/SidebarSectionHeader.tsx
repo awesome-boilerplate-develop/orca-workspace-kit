@@ -66,12 +66,17 @@ export function SidebarSectionHeader({
       )}
     >
       <div
+        // Without a fold button the title area is the drag handle, so the section can still be reordered.
+        ref={fold ? undefined : setActivatorNodeRef}
+        {...(fold ? {} : listeners)}
         className={cn(
           'flex min-w-0 items-center gap-1',
           // The fold button spans the free header width; group/section-header lets summaries react to it.
-          fold && 'group/section-header relative h-full flex-1'
+          fold && 'group/section-header relative h-full flex-1',
+          !fold && reorderable && 'h-full flex-1 cursor-grab active:cursor-grabbing'
         )}
         data-sidebar-section={fold ? sectionId : undefined}
+        data-sidebar-section-drag-handle={!fold && reorderable ? sectionId : undefined}
         data-contextual-tour-target={tourTarget}
       >
         {fold ? (
