@@ -24,6 +24,8 @@ function session(): WorkspaceSetupSession {
       docs: {
         team: { externalFolder: '/srv/team-docs' },
         teamSource: 'local-folder',
+        teamChosenByMember: true,
+        teamFromConfig: false,
         links: [
           {
             line: '- [wiki](https://wiki.example.com) — Wiki',

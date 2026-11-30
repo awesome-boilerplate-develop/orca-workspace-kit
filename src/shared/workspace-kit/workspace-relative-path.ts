@@ -1,13 +1,14 @@
 import { isWindowsAbsolutePathLike } from '../file-access/cross-platform-path'
 
-// Escape rules plus Windows constructs that redirect a write on any host: `:` (drive, alternate
-// data stream) and a trailing `.` or space (Windows trims it). Other Windows name limits are not checked.
+// Escape rules plus constructs that redirect a write on some host: `:` (drive, alternate data stream), a trailing
+// `.` or space (Windows trims it) and invisible characters (HFS+ ignores some, so `.g\u200Cit` is `.git`). 8.3 short
+// names are refused only where they alias a reserved name (`isWindowsShortNameOf`). Other Windows limits are not checked.
 export function workspaceRelativePathError(value: string): string | null {
   if (value.includes('\\')) {
     return 'path must use / separators'
   }
   if (hasControlCharacter(value)) {
-    return 'path contains a control character'
+    return 'path contains a control or invisible character'
   }
   if (value.includes(':')) {
     return 'path must not contain ":"'
@@ -21,6 +22,32 @@ export function workspaceRelativePathError(value: string): string | null {
     }
   }
   return null
+}
+
+/** NTFS gives a long name an 8.3 alias (`.git` → `GIT~1`, `.workspace` → `WORKSP~1`) that opens the same entry. */
+export function isWindowsShortNameOf(segment: string, name: string): boolean {
+  const short = /^([^.~]{1,6})~\d+(?:\.[^.]{0,3})?$/.exec(segment)
+  if (!short) {
+    return false
+  }
+  const stem = name
+    .replace(/^\.+/, '')
+    .replace(/[^a-z0-9]/gi, '')
+    .toLowerCase()
+  return stem.startsWith(short[1].toLowerCase())
+}
+
+export function hasGitSegment(path: string): boolean {
+  return path
+    .split('/')
+    .some((segment) => segment.toLowerCase() === '.git' || isWindowsShortNameOf(segment, '.git'))
+}
+
+/** A folder under the root to read from (team docs): safe, relative, and outside any `.git`. */
+export function workspaceReadFolderError(path: string): string | null {
+  return (
+    workspaceRelativePathError(path) ?? (hasGitSegment(path) ? 'nothing is read from .git' : null)
+  )
 }
 
 export class UnsafeWorkspacePathError extends Error {
@@ -44,7 +71,7 @@ export function assertWorkspaceRelativePath(value: string): string {
 /** Team docs may live outside the root (spec 3.6), so this one path is absolute instead. */
 export function externalFolderPathError(value: string): string | null {
   if (hasControlCharacter(value)) {
-    return 'path contains a control character'
+    return 'path contains a control or invisible character'
   }
   // A URL (`smb://…`) is not absolute, so it is refused here; `user@` in a folder name is fine.
   if (!value.startsWith('/') && !isWindowsAbsolutePathLike(value)) {
@@ -130,6 +157,44 @@ export function workspaceCloneUrlError(value: string): string | null {
   return null
 }
 
-function hasControlCharacter(value: string): boolean {
-  return [...value].some((character) => character.charCodeAt(0) < 0x20)
+/** Control, format (zero-width, bidi) and line/paragraph separator characters: none belongs in a path, URL or line. */
+export function hasControlCharacter(value: string): boolean {
+  return /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value)
+}
+
+/** Two remotes name the same repository: scheme, user info, a trailing `/` or `.git` and host case aside. */
+export function sameCloneOrigin(left: string, right: string): boolean {
+  return cloneOriginKey(left) === cloneOriginKey(right)
+}
+
+function cloneOriginKey(value: string): string {
+  const trimmed = value
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\.git$/i, '')
+  const scp = /^(?:[^\s/@:]+@)?([^\s/@:]+):(.+)$/.exec(trimmed)
+  if (scp && !/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) {
+    return `${scp[1].toLowerCase()}/${scp[2].replace(/^\/+/, '')}`
+  }
+  try {
+    const url = new URL(trimmed)
+    const port = url.port ? `:${url.port}` : ''
+    return `${url.hostname.toLowerCase()}${port}/${url.pathname.replace(/^\/+/, '')}`
+  } catch {
+    return trimmed
+  }
+}
+
+/** Team docs in a folder a repo row clones come with that one clone, so the two must agree on repository and branch. */
+export function sharedCloneError(
+  clone: { url: string; branch: string | null },
+  docs: { url: string; branch?: string | null }
+): string | null {
+  if (!sameCloneOrigin(clone.url, docs.url)) {
+    return 'is cloned from another url'
+  }
+  if (docs.branch && docs.branch !== clone.branch) {
+    return `is cloned on ${clone.branch ?? 'its default branch'}, not ${docs.branch}`
+  }
+  return null
 }

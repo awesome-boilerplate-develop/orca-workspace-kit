@@ -4,12 +4,15 @@ import type { GitRuntimeOptions } from '../../git/command-runner/git-runtime-opt
 import { getClonePathComparisonKey } from '../../git/repositories/cloning/repo-clone-path'
 import { isClonePathBusy } from '../../ipc/repos/clone-path-lock'
 import { cloneBranchError } from '../../../shared/git/clone/clone-target-check'
-import { workspaceCloneUrlError } from '../../../shared/workspace-kit/workspace-relative-path'
+import {
+  sameCloneOrigin,
+  workspaceCloneUrlError
+} from '../../../shared/workspace-kit/workspace-relative-path'
 import type {
   WorkspaceSetupCloneAdmission,
   WorkspaceSetupCloneRequest
 } from '../../../shared/workflow/workspace-setup-host-ops'
-import { sameCloneOrigin, sanitizeSetupUrl } from '../../../shared/workflow/workspace-setup-url'
+import { sanitizeSetupUrl } from '../../../shared/workflow/workspace-setup-url'
 import {
   hasGitEntry,
   lstatOrNull,

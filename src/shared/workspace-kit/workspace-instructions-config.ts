@@ -3,6 +3,7 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import {
   externalFolderPathError,
   workspaceCloneUrlError,
+  workspaceReadFolderError,
   workspaceRelativePathError,
   workspaceUrlError
 } from './workspace-relative-path'
@@ -12,11 +13,20 @@ export const WORKSPACE_INSTRUCTIONS_SCHEMA_VERSION = 1
 /** `.` names the root itself: the single repo of a single-repo workspace. */
 export const WORKSPACE_ROOT_REPO_PATH = '.'
 
-function checked(check: (value: string) => string | null) {
-  return z.string().superRefine((value, ctx) => {
+/** The Repositories step's role catalog (3.3) until the workspace configures its own. */
+export const DEFAULT_WORKSPACE_ROLES = [
+  'implementation',
+  'runtime-verification',
+  'automation',
+  'reference'
+] as const
+
+/** A string `check` explains; the value is not echoed (it may hold a pasted credential), the issue path names it. */
+export function checkedString(check: (value: string) => string | null, max?: number) {
+  return (max === undefined ? z.string() : z.string().max(max)).superRefine((value, ctx) => {
     const error = check(value)
     if (error) {
-      ctx.addIssue({ code: 'custom', message: `${error}: ${value}` })
+      ctx.addIssue({ code: 'custom', message: error })
     }
   })
 }
@@ -27,20 +37,20 @@ function emptyAsDefault<T extends z.ZodType>(schema: T) {
 }
 
 export const workspaceInstructionsConfigSchema = lazyZodSchema(() => {
-  const relativePath = checked(workspaceRelativePathError)
-  const repoPath = checked((value) =>
+  const readFolder = checkedString(workspaceReadFolderError)
+  const repoPath = checkedString((value) =>
     value === WORKSPACE_ROOT_REPO_PATH ? null : workspaceRelativePathError(value)
   )
-  const url = checked(workspaceUrlError)
+  const url = checkedString(workspaceUrlError)
   const teamDocs = z.union([
     z.object({
       repo: repoPath,
       branch: z.string().optional(),
-      path: relativePath.optional(),
-      url: checked(workspaceCloneUrlError).optional()
+      path: readFolder.optional(),
+      url: checkedString(workspaceCloneUrlError).optional()
     }),
-    z.object({ folder: relativePath }),
-    z.object({ externalFolder: checked(externalFolderPathError) })
+    z.object({ folder: readFolder }),
+    z.object({ externalFolder: checkedString(externalFolderPathError) })
   ])
   const workSource = z.object({
     provider: z.string(),

@@ -45,6 +45,12 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   },
   AUTH_HANDLER_GROUP,
   {
+    name: 'workspace-setup',
+    keys: ['workspace-setup check'],
+    load: async () =>
+      (await import('../workspaces/workspace-setup-check.js')).WORKSPACE_SETUP_HANDLERS
+  },
+  {
     name: 'artifacts',
     keys: [
       'artifacts list',

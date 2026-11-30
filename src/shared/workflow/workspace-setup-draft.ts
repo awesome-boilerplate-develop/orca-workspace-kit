@@ -5,21 +5,20 @@ import type {
   WorkspaceInstructionsConfig,
   WorkspaceTeamDocs
 } from '../workspace-kit/workspace-instructions-config'
-import { WORKSPACE_ROOT_REPO_PATH } from '../workspace-kit/workspace-instructions-config'
+import {
+  DEFAULT_WORKSPACE_ROLES,
+  WORKSPACE_ROOT_REPO_PATH
+} from '../workspace-kit/workspace-instructions-config'
 import { sanitizeSetupUrl } from './workspace-setup-url'
 
 /** D15: a plain root or a root holding repos is multi-repo; a Git root without nested repos is single-repo. */
 export type WorkspaceSetupKind = 'multi-repo' | 'single-repo'
 
-export const DEFAULT_WORKSPACE_ROLES = [
-  'implementation',
-  'runtime-verification',
-  'automation',
-  'reference'
-] as const
-
 /** Where a repo row came from; drives the Repositories labels (3.3: Rule match, From chat, Will clone, Review). */
 export type WorkspaceSetupRepoSource = 'scan' | 'chat' | 'manual'
+
+/** Row fields the member can set on the Repositories step; `clone` covers its URL and branch. */
+export type WorkspaceSetupRepoField = 'included' | 'roles' | 'path' | 'clone'
 
 export type WorkspaceSetupDraftRepo = {
   /** Root-relative folder with `/` separators; `.` is the root itself (single-repo only). */
@@ -35,6 +34,12 @@ export type WorkspaceSetupDraftRepo = {
   ignoredByRoot: boolean | null
   /** False keeps the row but leaves it out of the config, `.gitignore` and registration. */
   included: boolean
+  /** Fields the member set; a chat plan never overrides them. A `manual` row is the member's in full. Absent: none. */
+  memberEdits?: WorkspaceSetupRepoField[]
+  /** The folder was found on disk (scan or saved config); a chat plan's claims are checked against it. */
+  onDisk?: boolean
+  /** Roles come from the saved config (settings re-run): a chat plan suggests a change instead of making it. */
+  fromConfig?: boolean
 }
 
 /** 3.5. Phase 1 has only the decision table; the agent's rule plan fills it in step 6. */
@@ -46,7 +51,15 @@ export type WorkspaceSetupRuleDecision = {
   action: WorkspaceSetupRuleAction
   /** `move-to-rules`: the file under `.workspace/rules/` it lands in. */
   ruleFile: string | null
+  /** `move-to-rules`: the `when` line for that file (rule plan, 3.12). */
+  when?: string
+  /** Set once the member changes the row; a later rule plan keeps the member's whole decision. */
+  memberEdits?: WorkspaceSetupRuleField[]
+  /** The `AGENTS.md` line the rule came from; a rule plan that renames the id still finds the row. */
+  sourceLine?: number
 }
+
+export type WorkspaceSetupRuleField = 'action' | 'ruleFile' | 'when'
 
 /** A `.workspace/rules/<file>` Apply creates or updates. */
 export type WorkspaceSetupRuleFile = { file: string; when: string; content: string }
@@ -73,6 +86,10 @@ export type WorkspaceSetupDraft = {
     /** Null is Skip (the default). `externalFolder` is the only path allowed outside the root. */
     team: WorkspaceTeamDocs | null
     teamSource: WorkspaceSetupTeamDocsSource | null
+    /** The member chose team docs on the Docs step (Skip included); a chat plan then leaves them alone. */
+    teamChosenByMember?: boolean
+    /** Team docs come from the saved config: a chat plan suggests a change instead of making it. */
+    teamFromConfig?: boolean
     /** The instructions body's Docs section; existing lines are kept byte for byte. */
     links: WorkspaceDocLink[]
   }
@@ -99,7 +116,13 @@ export function createEmptyWorkspaceSetupDraft(
     repos: kind === 'single-repo' ? [rootRepoRow()] : [],
     workspaceGit: { rootHasGit: options.rootHasGit ?? null, hasRemote: null },
     rules: { skipped: false, decisions: [], files: [] },
-    docs: { team: null, teamSource: null, links: [] },
+    docs: {
+      team: null,
+      teamSource: null,
+      teamChosenByMember: false,
+      teamFromConfig: false,
+      links: []
+    },
     agentInstructions: { claudeCheck: null, addAgentsImport: false, claudeVersion: null },
     workSource: null
   }
@@ -114,7 +137,9 @@ function rootRepoRow(): WorkspaceSetupDraftRepo {
     branch: null,
     remoteUrl: null,
     ignoredByRoot: null,
-    included: true
+    included: true,
+    memberEdits: [],
+    onDisk: true
   }
 }
 
@@ -137,14 +162,18 @@ export function draftFromWorkspaceConfig(
       useAsWorkspaceDefault: config.defaultAgent !== 'inherit'
     },
     roles: config.roles.length > 0 ? [...config.roles] : draft.roles,
+    // The saved config stands against a chat plan, which may only suggest changes (merge notes).
     repos: config.repos.map((repo) => ({
       ...scannedWorkspaceRepo(repo.path),
-      roles: [...repo.roles]
+      roles: [...repo.roles],
+      fromConfig: true
     })),
     rules: { skipped: false, decisions: [], files: current.rules },
     docs: {
       team: config.docs.team,
       teamSource: teamDocsSource(config.docs.team),
+      teamChosenByMember: false,
+      teamFromConfig: true,
       links: current.docLinks
     },
     workSource: config.workSource
@@ -194,7 +223,7 @@ export function mergeScannedRepos(
   // is a finished clone of the reviewed URL (reuse) or something else (the row fails), never the scan.
   const repos = draft.repos.map((repo) => {
     const found = byPath.get(repo.path)
-    return found ? { ...repo, ignoredByRoot: found.ignoredByRoot } : repo
+    return found ? { ...repo, ignoredByRoot: found.ignoredByRoot, onDisk: true } : repo
   })
   const known = new Set(repos.map((repo) => repo.path))
   for (const repo of scanned) {

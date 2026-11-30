@@ -1,0 +1,118 @@
+// The setup agent's validated rule plan → the Rules decision table (spec 3.5, 3.12). Pure; a merge never moves or
+// drops a decision the member made.
+import type { RulePlan, RulePlanDecision } from '../workspace-kit/rule-plan-schema'
+import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
+import type {
+  WorkspaceSetupDraft,
+  WorkspaceSetupRuleAction,
+  WorkspaceSetupRuleDecision
+} from './workspace-setup-draft'
+
+/** `always` is the single-repo name of a core safety rule; the engine keeps both as `keep` (labelled per kind). */
+const RULE_ACTION_BY_DECISION: Record<RulePlanDecision, WorkspaceSetupRuleAction> = {
+  'keep-in-agents-md': 'keep',
+  always: 'keep',
+  'rule-file': 'move-to-rules',
+  'doc-link': 'doc-link',
+  'merge-into-skill': 'merge-skill'
+}
+
+function decisionFromItem(item: RulePlan['items'][number]): WorkspaceSetupRuleDecision {
+  const toFile = item.decision === 'rule-file'
+  return {
+    id: item.id,
+    title: item.text,
+    action: RULE_ACTION_BY_DECISION[item.decision],
+    ruleFile: toFile ? (item.ruleFile ?? null) : null,
+    ...(toFile && item.when !== undefined ? { when: item.when } : {}),
+    ...(item.sourceLine !== undefined ? { sourceLine: item.sourceLine } : {})
+  }
+}
+
+const textKey = (text: string): string => text.trim().replace(/\s+/g, ' ').toLowerCase()
+
+/** Pairs plan items with current rows: by id, then by identical text only where exactly one row and one item share it. */
+function matchRuleRows(
+  current: readonly WorkspaceSetupRuleDecision[],
+  items: RulePlan['items']
+): Map<number, number> {
+  const rowById = new Map(current.map((row, index) => [row.id, index]))
+  const match = new Map<number, number>()
+  items.forEach((item, index) => {
+    const row = rowById.get(item.id)
+    if (row !== undefined) {
+      match.set(index, row)
+    }
+  })
+  const usedRows = new Set(match.values())
+  const freeItems = items.map((_, index) => index).filter((index) => !match.has(index))
+  for (const index of freeItems) {
+    const key = textKey(items[index].text)
+    const rows = current.flatMap((row, position) =>
+      !usedRows.has(position) && textKey(row.title) === key ? [position] : []
+    )
+    const twins = freeItems.filter((other) => textKey(items[other].text) === key)
+    if (rows.length === 1 && twins.length === 1) {
+      match.set(index, rows[0])
+      usedRows.add(rows[0])
+    }
+  }
+  return match
+}
+
+/**
+ * The Rules table follows each rule plan the agent writes (3.5), in plan order. An item finds its row by id, or by
+ * identical text when that pairing is unambiguous; line numbers are not trusted (they shift between rewrites). A row
+ * the member changed keeps the member's whole decision (action, file, `when`); when nothing matches it unambiguously
+ * it stays as its own row at the end and the plan's item is added beside it. Rows only the agent shaped follow the
+ * plan. `rules.skipped` is the member's (`applyMemberDraftEdit`) and is left as it is.
+ */
+export function mergeRulePlanIntoDraft(
+  draft: WorkspaceSetupDraft,
+  plan: RulePlan
+): WorkspaceSetupDraft {
+  const current = draft.rules.decisions
+  const match = matchRuleRows(current, plan.items)
+  // A member row moved into a file without its own `when` takes the plan's line for that file.
+  const whenByFile = new Map(
+    plan.items.flatMap((item) =>
+      item.ruleFile !== undefined && item.when !== undefined
+        ? [[foldWorkspacePath(item.ruleFile), item.when] as const]
+        : []
+    )
+  )
+  const memberDecision = (mine: WorkspaceSetupRuleDecision) => {
+    const fileWhen =
+      mine.action === 'move-to-rules' && mine.ruleFile !== null && mine.when === undefined
+        ? whenByFile.get(foldWorkspacePath(mine.ruleFile))
+        : undefined
+    const when = mine.when ?? fileWhen
+    return {
+      action: mine.action,
+      ruleFile: mine.ruleFile,
+      ...(when !== undefined ? { when } : {}),
+      memberEdits: mine.memberEdits
+    }
+  }
+  const decisions = plan.items.map((item, index) => {
+    const next = decisionFromItem(item)
+    const row = match.get(index)
+    const mine = row === undefined ? undefined : current[row]
+    if (!mine?.memberEdits?.length) {
+      return next
+    }
+    return {
+      id: next.id,
+      title: next.title,
+      ...(next.sourceLine !== undefined ? { sourceLine: next.sourceLine } : {}),
+      ...memberDecision(mine)
+    }
+  })
+  const matched = new Set(match.values())
+  const kept = current.flatMap((row, index) =>
+    !matched.has(index) && (row.memberEdits?.length ?? 0) > 0
+      ? [{ ...row, ...memberDecision(row) }]
+      : []
+  )
+  return { ...draft, rules: { ...draft.rules, decisions: [...decisions, ...kept] } }
+}

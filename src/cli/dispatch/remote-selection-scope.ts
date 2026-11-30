@@ -17,10 +17,18 @@ export function ignoresRemoteSelection(commandPath: readonly string[]): boolean 
     commandPath[0] === 'vm' ||
     commandPath[0] === 'agent-context' ||
     commandPath[0] === 'profile' ||
+    commandPath[0] === 'workspace-setup' ||
     // Authoring works on local files; the handler refuses explicit remote flags.
     (commandPath[0] === 'plugin' &&
       ['create', 'validate', 'inspect'].includes(commandPath[1] ?? '')) ||
     // Skill installs write this machine's agent folders; the handler refuses explicit remote flags.
     (commandPath[0] === 'skills' && ['install', 'update'].includes(commandPath[1] ?? ''))
   )
+}
+
+/** Commands that read only local files and need no caller identity: dispatched before any runtime lookup. */
+const OFFLINE_COMMANDS: ReadonlySet<string> = new Set(['workspace-setup check'])
+
+export function runsOffline(commandPath: readonly string[]): boolean {
+  return OFFLINE_COMMANDS.has(commandPath.join(' '))
 }

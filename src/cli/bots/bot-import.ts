@@ -2,7 +2,6 @@
 // its plan and summary in front of its owner as cards, and list the bots other apps keep on this host.
 import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import type { z } from 'zod'
 import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { BOT_IMPORT_APP_LABELS, type BotImportSource } from '../../shared/bots/bot-import'
 import {
@@ -17,6 +16,7 @@ import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { callBots } from './bot'
 import { resolveCallerFilePath } from '../arguments/caller-file-path'
+import { readCardFile } from '../arguments/json-card-file'
 
 function requireCaller(): string {
   const callerSessionId = readInjectedAgentSessionId()
@@ -24,28 +24,6 @@ function requireCaller(): string {
     throw new RuntimeClientError('invalid_argument', "Run this from a bot's chat.")
   }
   return callerSessionId
-}
-
-/** The --file JSON, checked here so a mistake names the field rather than failing on the host. */
-async function readCardFile<T>(path: string, schema: z.ZodType<T>): Promise<T> {
-  const text = await readFile(resolve(path), 'utf8').catch(() => {
-    throw new RuntimeClientError('invalid_argument', `Can't read ${path}.`)
-  })
-  let value: unknown
-  try {
-    value = JSON.parse(text)
-  } catch {
-    throw new RuntimeClientError('invalid_argument', `${path} is not valid JSON.`)
-  }
-  const parsed = schema.safeParse(value)
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0]
-    throw new RuntimeClientError(
-      'invalid_argument',
-      `${path}: ${issue?.path.join('.') || 'value'}: ${issue?.message ?? 'invalid'}`
-    )
-  }
-  return parsed.data
 }
 
 export function formatBotImportSources(sources: readonly BotImportSource[]): string {

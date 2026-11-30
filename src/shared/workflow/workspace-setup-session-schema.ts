@@ -3,6 +3,7 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { WorkspaceSetupSession, WorkspaceSetupSessions } from './workspace-setup-session'
 import { sanitizeWorkspaceSetupDraft } from './workspace-setup-draft'
 import { WorkspaceFileEditSchema } from './workspace-setup-host-ops'
+import { withDerivedMemberEdits } from './workspace-setup-member-edits'
 
 function applyOpSchema() {
   const path = z.string().min(1).max(1024)
@@ -117,7 +118,10 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
           branch: z.string().nullable(),
           remoteUrl: z.string().nullable(),
           ignoredByRoot: z.boolean().nullable(),
-          included: z.boolean()
+          included: z.boolean(),
+          memberEdits: z.array(z.enum(['included', 'roles', 'path', 'clone'])).optional(),
+          onDisk: z.boolean().optional(),
+          fromConfig: z.boolean().optional()
         })
       ),
       workspaceGit: z.object({
@@ -131,7 +135,10 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
             id: z.string(),
             title: z.string(),
             action: z.enum(['keep', 'move-to-rules', 'doc-link', 'merge-skill']),
-            ruleFile: z.string().nullable()
+            ruleFile: z.string().nullable(),
+            when: z.string().max(2000).optional(),
+            memberEdits: z.array(z.enum(['action', 'ruleFile', 'when'])).optional(),
+            sourceLine: z.number().int().positive().optional()
           })
         ),
         files: z
@@ -147,6 +154,8 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
       docs: z.object({
         team: relativeOrExternalTeamDocs.nullable(),
         teamSource: z.enum(['workspace-repo', 'clone-url', 'local-folder']).nullable(),
+        teamChosenByMember: z.boolean().optional(),
+        teamFromConfig: z.boolean().optional(),
         links: z.array(
           z.union([
             z.object({ line: z.string(), target: docTarget.nullable() }),
@@ -241,7 +250,8 @@ export function normalizeWorkspaceSetupSessions(value: unknown): WorkspaceSetupS
     if (workspaceKey && parsed.success) {
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the schema mirrors WorkspaceSetupSession field for field (op kinds checked; the host re-validates each op).
       const session = parsed.data as WorkspaceSetupSession
-      result[workspaceKey] = { ...session, draft: sanitizeWorkspaceSetupDraft(session.draft) }
+      const draft = withDerivedMemberEdits(session.draft, session.mode)
+      result[workspaceKey] = { ...session, draft: sanitizeWorkspaceSetupDraft(draft) }
     }
   }
   return result

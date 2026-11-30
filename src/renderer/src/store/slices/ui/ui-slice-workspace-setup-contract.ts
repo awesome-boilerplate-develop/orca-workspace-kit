@@ -1,4 +1,5 @@
 import type { WorkspaceSetupDraft } from '../../../../../shared/workflow/workspace-setup-draft'
+import type { WorkspaceSetupMemberEdit } from '../../../../../shared/workflow/workspace-setup-member-edits'
 import type {
   WorkspaceSetupApplyRun,
   WorkspaceSetupSession,
@@ -22,11 +23,16 @@ export type WorkspaceSetupSliceActions = {
   workspaceInstructionsPresenceByWorkspace: Readonly<Record<string, boolean>>
   /** Creates or replaces the session (the + flow, Run guided setup again, the settings page). */
   putWorkspaceSetupSession: (workspaceKey: string, session: WorkspaceSetupSession) => void
-  /** Edits the draft; URLs lose any password or token before the (debounced) save. */
+  /**
+   * System changes to the draft (scan, detection, a chat plan merge); URLs lose any password or token before the
+   * (debounced) save. The member's own changes go through `editWorkspaceSetupDraft` so a later plan keeps them.
+   */
   updateWorkspaceSetupDraft: (
     workspaceKey: string,
     update: (draft: WorkspaceSetupDraft) => WorkspaceSetupDraft
   ) => void
+  /** A member's edit to a repo row, rule decision, Rules skip or team docs choice, recorded as the member's. */
+  editWorkspaceSetupDraft: (workspaceKey: string, edit: WorkspaceSetupMemberEdit) => void
   /** D15: Rescan or the member's explicit type choice confirms (or not) the workspace type. */
   setWorkspaceSetupDetection: (
     workspaceKey: string,

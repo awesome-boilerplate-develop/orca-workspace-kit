@@ -1,5 +1,4 @@
-// Draft validation for the Apply plan: every path stays in the root and out of child repos. Comparisons are case-folded
-// (the pure builder cannot know whether the host's file system is case-sensitive, and macOS/Windows are not).
+// Draft validation for the Apply plan: every path stays in the root and out of child repos (case-folded).
 import { cloneBranchError } from '../git/clone/clone-target-check'
 import type { WorkspaceRuleLink } from '../workspace-kit/workspace-instructions-body'
 import {
@@ -7,71 +6,18 @@ import {
   WORKSPACE_ROOT_REPO_PATH
 } from '../workspace-kit/workspace-instructions-config'
 import {
-  AGENTS_MD_FILE,
-  CLAUDE_MEMORY_FILES,
-  GITIGNORE_FILE,
-  PERSONAL_DOCS_DIR,
-  WORKSPACE_DIR
-} from '../workspace-kit/workspace-managed-blocks'
+  foldWorkspacePath,
+  ruleFileError,
+  workspaceRepoFolderError
+} from '../workspace-kit/workspace-repo-folder'
 import {
-  workspaceCloneUrlError,
-  workspaceRelativePathError
+  sameCloneOrigin,
+  sharedCloneError,
+  workspaceCloneUrlError
 } from '../workspace-kit/workspace-relative-path'
 import type { WorkspaceSetupDraft } from './workspace-setup-draft'
 import { includedDraftRepos, workspaceConfigFromDraft } from './workspace-setup-draft'
 import type { WorkspaceSetupPlanProblem } from './workspace-setup-plan-types'
-
-/** Root entries Orca owns; no repo or clone may live there, or setup would write into it. */
-const RESERVED_ROOT_ENTRIES = [
-  WORKSPACE_DIR,
-  PERSONAL_DOCS_DIR,
-  AGENTS_MD_FILE,
-  GITIGNORE_FILE,
-  '.git',
-  ...CLAUDE_MEMORY_FILES
-].map((entry) => entry.toLowerCase())
-
-const fold = (path: string): string => path.toLowerCase()
-
-export function ruleFileError(file: string): string | null {
-  if (file.includes('/')) {
-    return 'rule files sit directly in .workspace/rules/'
-  }
-  if (!file.toLowerCase().endsWith('.md')) {
-    return 'rule files end in .md'
-  }
-  return workspaceRelativePathError(file)
-}
-
-function isInsideOrEqual(parent: string, path: string): boolean {
-  const folded = fold(path)
-  const base = fold(parent)
-  return folded === base || folded.startsWith(`${base}/`)
-}
-
-/** Why a folder cannot hold a repo or clone: an unsafe path, a `.git` segment, Orca's own entries, or an overlap. */
-function folderError(path: string, taken: readonly string[]): string | null {
-  if (path === WORKSPACE_ROOT_REPO_PATH) {
-    return 'a multi-repo workspace lists its repos by folder'
-  }
-  const error = workspaceRelativePathError(path)
-  if (error) {
-    return error
-  }
-  if (path.split('/').some((segment) => fold(segment) === '.git')) {
-    return 'nothing may live inside .git'
-  }
-  const reserved = RESERVED_ROOT_ENTRIES.find(
-    (entry) => isInsideOrEqual(entry, path) || isInsideOrEqual(path, entry)
-  )
-  if (reserved) {
-    return `${reserved} is Orca's`
-  }
-  const overlap = taken.find(
-    (other) => isInsideOrEqual(other, path) || isInsideOrEqual(path, other)
-  )
-  return overlap ? `overlaps ${overlap}` : null
-}
 
 function cloneRequestError(clone: { url: string; branch: string | null }): string | null {
   return workspaceCloneUrlError(clone.url) ?? (clone.branch ? cloneBranchError(clone.branch) : null)
@@ -98,9 +44,19 @@ export function checkDraft(draft: WorkspaceSetupDraft): DraftChecks {
       })
     }
   }
+  const cloneUrls: { path: string; url: string }[] = []
   for (const repo of draft.kind === 'multi-repo' ? repos : []) {
+    // One repository cloned twice is a renamed row the plan re-added, never two useful copies.
+    const twin = repo.clone
+      ? cloneUrls.find((other) => sameCloneOrigin(other.url, repo.clone?.url ?? ''))
+      : undefined
     const error =
-      folderError(repo.path, repoPaths) ?? (repo.clone ? cloneRequestError(repo.clone) : null)
+      workspaceRepoFolderError(repo.path, repoPaths) ??
+      (repo.clone ? cloneRequestError(repo.clone) : null) ??
+      (twin ? `${twin.path} already clones this repository` : null)
+    if (repo.clone && !twin) {
+      cloneUrls.push({ path: repo.path, url: repo.clone.url })
+    }
     if (error) {
       problems.push({ field: `repos.${repo.path}`, message: `${repo.path}: ${error}` })
       continue
@@ -111,8 +67,9 @@ export function checkDraft(draft: WorkspaceSetupDraft): DraftChecks {
   const ruleFiles = new Set<string>()
   for (const rule of draft.rules.files) {
     const error =
-      ruleFileError(rule.file) ?? (ruleFiles.has(fold(rule.file)) ? 'listed twice' : null)
-    ruleFiles.add(fold(rule.file))
+      ruleFileError(rule.file) ??
+      (ruleFiles.has(foldWorkspacePath(rule.file)) ? 'listed twice' : null)
+    ruleFiles.add(foldWorkspacePath(rule.file))
     if (error) {
       problems.push({ field: `rules.${rule.file}`, message: `${rule.file}: ${error}` })
     }
@@ -145,12 +102,28 @@ function checkTeamDocsClone(
     problems.push({ field: 'docs.team', message: 'Add the team docs clone URL.' })
     return null
   }
-  // Docs that live in a repo row are cloned (or already present) with that row.
-  if (repoPaths.some((path) => fold(path) === fold(team.repo))) {
+  // Docs that live in a repo row come with that row's clone (or folder on disk), so both name one repository.
+  const row = includedDraftRepos(draft).find(
+    (repo) =>
+      repoPaths.includes(repo.path) && foldWorkspacePath(repo.path) === foldWorkspacePath(team.repo)
+  )
+  if (row) {
+    const conflict = row.clone
+      ? sharedCloneError(row.clone, { url: team.url, branch: team.branch })
+      : row.remoteUrl !== null && !sameCloneOrigin(row.remoteUrl, team.url)
+        ? 'has another remote'
+        : null
+    if (conflict) {
+      problems.push({ field: 'docs.team', message: `${row.path} ${conflict}` })
+    }
     return null
   }
   const branch = team.branch ?? null
-  const error = folderError(team.repo, repoPaths) ?? cloneRequestError({ url: team.url, branch })
+  // Folders the member left out are not free: something the member decided against lives there.
+  const leftOut = draft.repos.filter((repo) => !repo.included).map((repo) => repo.path)
+  const error =
+    workspaceRepoFolderError(team.repo, [...repoPaths, ...leftOut]) ??
+    cloneRequestError({ url: team.url, branch })
   if (error) {
     problems.push({ field: 'docs.team', message: `${team.repo}: ${error}` })
     return null
@@ -162,10 +135,10 @@ export function rulesForBody(
   draft: WorkspaceSetupDraft,
   existing: readonly WorkspaceRuleLink[]
 ): WorkspaceRuleLink[] {
-  const byFile = new Map(existing.map((rule) => [fold(rule.file), rule]))
+  const byFile = new Map(existing.map((rule) => [foldWorkspacePath(rule.file), rule]))
   for (const rule of draft.rules.files) {
     if (!ruleFileError(rule.file)) {
-      byFile.set(fold(rule.file), { file: rule.file, when: rule.when })
+      byFile.set(foldWorkspacePath(rule.file), { file: rule.file, when: rule.when })
     }
   }
   return [...byFile.values()].sort((a, b) => a.file.localeCompare(b.file))

@@ -41,26 +41,3 @@ export function redactUrlCredentials(text: string): string {
     .replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, '$1***@')
     .replace(/\b([a-z][a-z0-9+.-]*:\/\/[^\s?#]*)\?[^\s]*/gi, '$1?***')
 }
-
-/** Two remotes name the same repository: scheme, user info, a trailing `/` or `.git` and host case aside. */
-export function sameCloneOrigin(left: string, right: string): boolean {
-  return cloneOriginKey(left) === cloneOriginKey(right)
-}
-
-function cloneOriginKey(value: string): string {
-  const trimmed = value
-    .trim()
-    .replace(/\/+$/, '')
-    .replace(/\.git$/i, '')
-  const scp = /^(?:[^\s/@:]+@)?([^\s/@:]+):(.+)$/.exec(trimmed)
-  if (scp && !/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) {
-    return `${scp[1].toLowerCase()}/${scp[2].replace(/^\/+/, '')}`
-  }
-  try {
-    const url = new URL(trimmed)
-    const port = url.port ? `:${url.port}` : ''
-    return `${url.hostname.toLowerCase()}${port}/${url.pathname.replace(/^\/+/, '')}`
-  } catch {
-    return trimmed
-  }
-}

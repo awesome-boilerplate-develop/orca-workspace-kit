@@ -11,6 +11,7 @@ import {
   workspaceSetupProgressForSession
 } from '../../../../../shared/workflow/workspace-setup-session'
 import { normalizeWorkspaceSetupSessions } from '../../../../../shared/workflow/workspace-setup-session-schema'
+import { applyMemberDraftEdit } from '../../../../../shared/workflow/workspace-setup-member-edits'
 import type { WorkspaceSetupProgress } from '../../../../../shared/workflow/workspace-setup-state'
 import type { UISlice, UISliceSet } from './ui-slice-contract'
 export type {
@@ -202,6 +203,15 @@ export function createUiWorkspaceSetupActions(set: UISliceSet): Partial<UISlice>
       updateSession(
         workspaceKey,
         (session) => ({ ...session, draft: sanitizeWorkspaceSetupDraft(update(session.draft)) }),
+        false
+      ),
+    editWorkspaceSetupDraft: (workspaceKey, edit) =>
+      updateSession(
+        workspaceKey,
+        (session) => ({
+          ...session,
+          draft: sanitizeWorkspaceSetupDraft(applyMemberDraftEdit(session.draft, edit))
+        }),
         false
       ),
     setWorkspaceSetupDetection: (workspaceKey, detection) =>

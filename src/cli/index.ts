@@ -26,7 +26,7 @@ import { COMMAND_SPECS } from './specs'
 import { resolveOrchestrationCliExecutable } from './orchestration/recovery/orchestration-recovery-command'
 import { refuseConflictingSessionCallerFlags } from './orchestration/identity/session-caller-flags'
 import { adoptSessionToolCaller, tradeSessionToolToken } from './runtime/session-tool-caller'
-import { ignoresRemoteSelection } from './dispatch/remote-selection-scope'
+import { ignoresRemoteSelection, runsOffline } from './dispatch/remote-selection-scope'
 import {
   isLocalEnvironmentSelector,
   refuseLocalManagementSelector
@@ -115,6 +115,19 @@ export async function main(
     // Report invalid commands before runtime lookup can mask them with connection errors.
     validateCommandAndFlags(COMMAND_SPECS, parsed)
     configureExecutable?.(parsed.commandPath)
+    // A sandboxed agent cannot reach Orca: no caller adoption (it trades a token over RPC) and no runtime client.
+    if (runsOffline(parsed.commandPath)) {
+      await dispatch(parsed.commandPath, {
+        flags: parsed.flags,
+        get client(): RuntimeClient {
+          throw new RuntimeClientError('invalid_argument', 'This command runs offline.')
+        },
+        cwd,
+        json,
+        rawArgs: argv
+      })
+      return
+    }
     const commandSpec = findCommandSpec(COMMAND_SPECS, parsed.commandPath)
     // Every client below uses the default profile; a foreign pane handle must not reach it.
     if (process.env.ORCA_TERMINAL_HANDLE) {

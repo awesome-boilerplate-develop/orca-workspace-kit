@@ -1,0 +1,146 @@
+// What the member set by hand in Project Setup, kept in the draft so a chat plan merge never overrides it, across
+// restarts and Finish later (spec 3.2, 3.5, 3.6). Steps change member-editable fields only through
+// `applyMemberDraftEdit`, which records each edit; a plain spread of the draft would be invisible to the merge.
+import type { WorkspaceTeamDocs } from '../workspace-kit/workspace-instructions-config'
+import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
+import type {
+  WorkspaceSetupDraft,
+  WorkspaceSetupDraftRepo,
+  WorkspaceSetupRepoField,
+  WorkspaceSetupRuleDecision,
+  WorkspaceSetupRuleField,
+  WorkspaceSetupTeamDocsSource
+} from './workspace-setup-draft'
+
+export type RepoPatch = Partial<Pick<WorkspaceSetupDraftRepo, WorkspaceSetupRepoField>>
+type RulePatch = Partial<Pick<WorkspaceSetupRuleDecision, WorkspaceSetupRuleField>>
+
+/** Every change a setup step makes to a member-editable field. */
+export type WorkspaceSetupMemberEdit =
+  | { kind: 'repo'; path: string; patch: RepoPatch }
+  /** A row the member typed or pasted; it is the member's in full (`source: 'manual'`). */
+  | { kind: 'add-repo'; row: Omit<WorkspaceSetupDraftRepo, 'source' | 'memberEdits'> }
+  | { kind: 'remove-repo'; path: string }
+  | { kind: 'rule'; id: string; patch: RulePatch }
+  | { kind: 'rules-skipped'; skipped: boolean }
+  | {
+      kind: 'team-docs'
+      team: WorkspaceTeamDocs | null
+      teamSource: WorkspaceSetupTeamDocsSource | null
+    }
+
+function withFields<F extends string>(current: readonly F[] | undefined, added: readonly F[]): F[] {
+  return [...new Set([...(current ?? []), ...added])]
+}
+
+/** A Repositories step edit: applies `patch` and marks those fields as the member's. */
+export function editDraftRepo(
+  row: WorkspaceSetupDraftRepo,
+  patch: RepoPatch
+): WorkspaceSetupDraftRepo {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: RepoPatch keys are WorkspaceSetupRepoField.
+  const fields = Object.keys(patch) as WorkspaceSetupRepoField[]
+  return { ...row, ...patch, memberEdits: withFields(row.memberEdits, fields) }
+}
+
+export function isMemberRepoField(
+  row: WorkspaceSetupDraftRepo,
+  field: WorkspaceSetupRepoField
+): boolean {
+  return row.source === 'manual' || (row.memberEdits ?? []).includes(field)
+}
+
+/** A Rules table edit: applies `patch` and marks the row as the member's decision. */
+export function editRuleDecision(
+  decision: WorkspaceSetupRuleDecision,
+  patch: RulePatch
+): WorkspaceSetupRuleDecision {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: RulePatch keys are WorkspaceSetupRuleField.
+  const fields = Object.keys(patch) as WorkspaceSetupRuleField[]
+  return { ...decision, ...patch, memberEdits: withFields(decision.memberEdits, fields) }
+}
+
+/** A Docs step choice, Skip (`team: null`) included. */
+export function chooseTeamDocs(
+  docs: WorkspaceSetupDraft['docs'],
+  team: WorkspaceTeamDocs | null,
+  teamSource: WorkspaceSetupTeamDocsSource | null
+): WorkspaceSetupDraft['docs'] {
+  return { ...docs, team, teamSource, teamChosenByMember: true, teamFromConfig: false }
+}
+
+export function applyMemberDraftEdit(
+  draft: WorkspaceSetupDraft,
+  edit: WorkspaceSetupMemberEdit
+): WorkspaceSetupDraft {
+  const samePath = (row: WorkspaceSetupDraftRepo, path: string) =>
+    foldWorkspacePath(row.path) === foldWorkspacePath(path)
+  switch (edit.kind) {
+    case 'repo':
+      return {
+        ...draft,
+        repos: draft.repos.map((row) =>
+          samePath(row, edit.path) ? editDraftRepo(row, edit.patch) : row
+        )
+      }
+    case 'add-repo':
+      return {
+        ...draft,
+        repos: [...draft.repos, { ...edit.row, source: 'manual', memberEdits: [] }]
+      }
+    case 'remove-repo':
+      return { ...draft, repos: draft.repos.filter((row) => !samePath(row, edit.path)) }
+    case 'rule':
+      return {
+        ...draft,
+        rules: {
+          ...draft.rules,
+          decisions: draft.rules.decisions.map((row) =>
+            row.id === edit.id ? editRuleDecision(row, edit.patch) : row
+          )
+        }
+      }
+    case 'rules-skipped':
+      return { ...draft, rules: { ...draft.rules, skipped: edit.skipped } }
+    case 'team-docs':
+      return { ...draft, docs: chooseTeamDocs(draft.docs, edit.team, edit.teamSource) }
+  }
+}
+
+/**
+ * Drafts saved before the markers existed had no chat. In a guided setup every choice in them was the member's: an
+ * unticked row, scanned roles other than the default, and any team docs. On the settings page they were the saved
+ * config, which a plan may only suggest changes to.
+ */
+export function withDerivedMemberEdits(
+  draft: WorkspaceSetupDraft,
+  mode: 'guided' | 'settings'
+): WorkspaceSetupDraft {
+  const guided = mode === 'guided'
+  return {
+    ...draft,
+    repos: draft.repos.map((row) => {
+      const onDisk = row.onDisk ?? row.source === 'scan'
+      if (row.memberEdits !== undefined) {
+        return { ...row, onDisk }
+      }
+      const memberEdits: WorkspaceSetupRepoField[] = [
+        ...(row.included ? [] : ['included' as const]),
+        ...(guided && row.source === 'scan' && row.roles.join() !== 'implementation'
+          ? ['roles' as const]
+          : [])
+      ]
+      return {
+        ...row,
+        onDisk,
+        memberEdits,
+        fromConfig: row.fromConfig ?? (!guided && row.source === 'scan')
+      }
+    }),
+    docs: {
+      ...draft.docs,
+      teamChosenByMember: draft.docs.teamChosenByMember ?? (guided && draft.docs.team !== null),
+      teamFromConfig: draft.docs.teamFromConfig ?? !guided
+    }
+  }
+}
