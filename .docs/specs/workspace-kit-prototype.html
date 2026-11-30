@@ -2141,9 +2141,10 @@
           }
           return `<h2>Workspace Git</h2>
     <p class="lead">The root has no Git history. A local repository versions docs, skills and plans at the root; nested repos keep their own Git.</p>
-    <div class="card"><div class="row"><span class="toggle ${st.gitInit ? 'on' : ''}" id="gitInit"></span><b class="grow">Initialize local workspace Git</b><span class="badge">No remote</span></div>
-      <div class="why" style="margin-top:6px">Orca never commits or pushes for you.</div></div>
-    ${st.gitInit ? `<div class="card"><b>.gitignore</b> <span class="muted">· new file, Orca-managed block</span><pre class="code mono">${ignoreBlock()}</pre></div>` : '<div class="card skipped"><div class="row"><span class="badge skipb">Skipped</span><span class="grow">No workspace Git. Docs and skills at the root have no history. You can turn it on later in Project Setup.</span></div></div>'}`
+    <div class="card"><div class="row"><span class="badge ok">Always</span><b class="grow">Apply runs git init at the root</b><span class="badge">Local · no remote</span></div>
+      <div class="why" style="margin-top:6px">Every workspace root gets its own local history. Orca never commits or pushes for you.</div></div>
+    <div class="card"><b>.gitignore</b> <span class="muted">· new file, Orca-managed block</span><pre class="code mono">${ignoreBlock()}</pre></div>
+    <div class="card"><div class="row"><span class="badge warn">Tip</span><span class="grow">This history exists only on this disk. Add a private remote or a backup later.</span></div></div>`
         }
 
         function agentsBlock() {
@@ -2707,9 +2708,7 @@ ${docs.map(esc).join('\n')}`
             ? '.workspace/ and .personal-docs/ stay out of git via .git/info/exclude'
             : d().git
               ? `Root Git found · ${d().git.commits} commits${clones ? ` · ${clones} new repos added to .gitignore` : ''}`
-              : st.gitInit
-                ? 'git init (local only) and .gitignore for nested repos'
-                : 'No workspace Git'
+              : 'git init (local only) and .gitignore for nested repos'
           const t = st.team
           const docs = `.personal-docs/ · team docs: ${t ? (t.type === 'folder' ? t.folder : `${t.type === 'url' ? t.cloneTo : t.repo}/${t.path}`) : 'none'}`
           const claudeSkips = d().claude === 'local' && !st.fixClaude
@@ -2979,7 +2978,6 @@ ${instructionsBody(st.rules.status === 'done' ? st.rules.rows : [])}</pre></div>
                 render()
               }
           }
-          t('gitInit', 'gitInit')
           t('useDefault', 'useDefault')
           t('fixClaude', 'fixClaude')
           const ro = document.getElementById('rorg')

@@ -10,7 +10,7 @@ Chờ duyệt · Áp dụng cho các spec đã chốt: [Workspace Tabs](../specs
 
 ## 1. Quyết định đầu vào
 
-Các quyết định sản phẩm nằm trong ba spec ở đầu file (D1–D16, S1–S6, T1–T5). Riêng cho triển khai: repo con đăng ký như project bình thường (D14); làm bước 1–5 trước, bước 6 chờ spike. Thời điểm chạy spike (song song hay sau bước 5) còn chờ chốt.
+Các quyết định sản phẩm nằm trong ba spec ở đầu file (D1–D19, S1–S6, T1–T5). Riêng cho triển khai: repo con đăng ký như project bình thường (D14); làm bước 1–5 trước, bước 6 chờ spike. Thời điểm chạy spike (song song hay sau bước 5) còn chờ chốt.
 
 ## 2. Phát hiện ảnh hưởng tới cách làm
 
@@ -54,7 +54,7 @@ Mỗi bước đứng riêng được và kiểm riêng được, theo thứ t�
 
 - `TabContentType` mới `'workflow'` theo tiền lệ `'git-graph'`. Mỗi workspace có tối đa một tab workflow. Chọn mục ở menu trái thì đổi nội dung tab đó.
 - Overview Phase 1: banner Setup paused, Get started, thẻ Workspace đọc từ `.workspace/instructions.md`.
-- Trang Project Setup: các khối kèm Edit. Edit mở chế độ hướng dẫn (làm ở bước 5).
+- Project Setup chọn chế độ theo trạng thái: chưa setup xong thì mở wizard (làm ở bước 5); đã setup thì mở **trang cấu hình** (spec mục 3.11). Ở bước này trang cấu hình chỉ hiển thị giá trị đọc từ `.workspace/instructions.md` và nút Run guided setup again; form sửa và Apply changes làm ở bước 5 vì cần thư viện ghi file của bước 4.
 - **Kiểm:** ảnh CDP. Phiên được lưu và khôi phục khi restart.
 
 ### Bước 4 · Định dạng file (thư viện thuần, có test)
@@ -67,12 +67,16 @@ Mỗi bước đứng riêng được và kiểm riêng được, theo thứ t�
 
 - **Nút +:** `window.api.repos.pickFolder` (remote dùng `RemoteFileBrowser`). Xác định kiểu workspace (D15) bằng `--show-toplevel` và quét nhanh. `addRepoPath` (F3), thêm vào danh sách tab, mở work tab Project Setup.
 - **Chế độ hướng dẫn trong work tab workflow (D17):** rail gồm các bước theo kiểu workspace (Phase 1: nhiều repo 8 bước, một repo 7 bước; Work Source thêm ở Phase 5), lưu nháp theo workspace khi đi khỏi tab, Skip step cho bước tùy chọn, Continue luôn bấm được và hiện lý do khi thiếu (D19). Dùng `Select`, `Switch`, `ToggleGroup`, `Button` của Orca.
-- **Bước và màn:** Choose AI (agent phát hiện được, công tắc agent mặc định; không có agent thì hướng dẫn cài đặt, Check again). Start (chỉ kết quả quét, chat ở bước 6) và Repositories (F8, bảng quy tắc file đặc trưng) hoặc Repository. Workspace Git (`git:checkIgnored`, `repos:initGit`) hoặc Local files (`.git/info/exclude`). Rules (chỉ bảng quyết định, Organize khi có chat). Docs. Agent Instructions (xem trước khối `AGENTS.md` và `instructions.md`, kiểm Claude). Review & Apply tóm tắt, Change mở lại đúng bước.
-- **Apply:** chạy qua `writeRuntimeFile` / `createRuntimePath`, có Retry, Open terminal at root và Skip, chạy nền được (Run in background, banner View progress / Needs attention trên Overview).
+- **Bước và màn:** Choose AI (agent phát hiện được, công tắc agent mặc định; agent chưa đăng nhập có Sign in; không có agent thì hướng dẫn cài theo hệ điều hành của host, Open terminal at root, Check again). Chỉ đi tới được các bước đã qua (rail khóa bước chưa tới). Start (chỉ kết quả quét, chat ở bước 6) và Repositories (F8, bảng quy tắc file đặc trưng) hoặc Repository. Workspace Git (`git:checkIgnored`, `repos:initGit`) hoặc Local files (`.git/info/exclude`). Rules (chỉ bảng quyết định, Organize khi có chat). Docs. Docs mặc định Skip team docs, cảnh báo khác nhánh hoặc folder ngoài root. Agent Instructions (xem trước khối `AGENTS.md` và `instructions.md`; kiểm Claude theo mục 3.8: chỉ đề xuất `@AGENTS.md` khi có sẵn `CLAUDE.md`/`CLAUDE.local.md` chưa import, kiểm `claude --version`). Review & Apply tóm tắt, Change mở lại đúng bước.
+- **Apply:** chạy qua `writeRuntimeFile` / `createRuntimePath`, có Retry, Open terminal at root và Skip, chạy nền được (Run in background, banner View progress / Needs attention trên Overview). Mở lại từ banner Needs attention thì focus vào đúng dòng lỗi.
+- **Trang cấu hình sau setup (mục 3.11):** form từng config, gom thay đổi, Discard / Apply changes chỉ ghi phần đã đổi rồi sinh lại `instructions.md`; Organize with AI mở bước Rules của wizard.
+- **Bàn phím và trợ năng (mục 3.10):** focus vào nút chính hoặc ô chat khi mở bước, Enter cho nút chính, Esc tương đương Finish later, lỗi gắn `aria-describedby`, thông báo đầu màn dùng `role="alert"`.
 - **Prompt của phiên do Orca mở:** khi workspace có `.workspace/instructions.md`, thêm câu "Read `.workspace/instructions.md` first" vào đầu prompt trong luồng mở agent (`launch-agent-in-new-tab.ts` và các chỗ soạn prompt khởi động).
 - **Kiểm:** CDP với bốn kiểu folder trong thư mục tạm (trống, có repo chưa git, root git có repo con bị ignore, repo đơn). Kiểm file trên đĩa sau Apply, `git status` của repo đơn, Apply hai lần, chạy nền rồi quay lại (P1, P3, P5, P7, P11, P13–P15).
 
 ### Bước 6 · Spike, rồi chat trong Project Setup
+
+Thời điểm chạy spike (song song với bước 1–5 hay sau bước 5) còn chờ chốt.
 
 - Spike trả lời hai câu: nhúng phiên agent gốc vào work tab Project Setup hay mở tab agent riêng rồi quay về; agent trả setup plan và rule plan theo schema JSON bằng cách nào.
 - Sau spike, viết plan riêng cho bước này và duyệt trước khi code.

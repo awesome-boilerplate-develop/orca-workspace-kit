@@ -38,13 +38,13 @@ Phase 0–5 đi theo thứ tự làm việc. Phụ thuộc trong bảng là đi�
 
 **Trạng thái review** · Mốc giao diện: [Prototype](../specs/workspace-kit-prototype.html).
 
-| Mã                 | Trạng thái                                                                                         | Spec                                                                                 |
-| ------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 1.1, 1.3           | Đã chốt spec                                                                                       | [Workspace Tabs + Khôi phục ngữ cảnh](../specs/2026-11-30-workspace-tabs-context.md) |
-| 1.2, 1.7, 1.8, 1.9 | Đã chốt spec. 1.7–1.9 nay là Project Setup có hướng dẫn                                            | [Add Workspace + Project Setup](../specs/2026-11-30-add-workspace-project-setup.md)  |
-| 1.4, 1.5, 1.6      | Đã chốt spec                                                                                       | [Thanh trái, menu workflow và Overview](../specs/2026-11-30-sidebar-overview.md)     |
-| 1.10               | Chờ review                                                                                         |                                                                                      |
-| 1.11               | Đã chốt: repo con đăng ký như project bình thường (D14). Phần hiển thị trong panel phải chờ review | [Add Workspace + Project Setup](../specs/2026-11-30-add-workspace-project-setup.md)  |
+| Mã                 | Trạng thái                                                                                                          | Spec                                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1, 1.3           | Đã chốt spec                                                                                                        | [Workspace Tabs + Khôi phục ngữ cảnh](../specs/2026-11-30-workspace-tabs-context.md)                                                                       |
+| 1.2, 1.7, 1.8, 1.9 | Đã chốt spec. 1.7–1.9 nay là Project Setup có hướng dẫn                                                             | [Add Workspace + Project Setup](../specs/2026-11-30-add-workspace-project-setup.md)                                                                        |
+| 1.4, 1.5, 1.6      | Đã chốt spec                                                                                                        | [Thanh trái, menu workflow và Overview](../specs/2026-11-30-sidebar-overview.md)                                                                           |
+| 1.10               | Đã chốt spec: agent và New Terminal luôn ở root, thêm New Terminal in… ▸ repo con, không có Open in Another Folder  | [Workspace Tabs](../specs/2026-11-30-workspace-tabs-context.md) mục 5                                                                                      |
+| 1.11               | Đã chốt: repo con đăng ký như project bình thường (D14); panel phải dùng thẻ từng repo cho Source Control và Checks | [Add Workspace + Project Setup](../specs/2026-11-30-add-workspace-project-setup.md), [Workspace Tabs](../specs/2026-11-30-workspace-tabs-context.md) mục 6 |
 
 **Plan triển khai** · [Phase 1 · Plan triển khai](2026-11-30-phase1-implementation.md), chia thành 6 bước triển khai. Các mục còn chờ review:
 
@@ -56,6 +56,8 @@ Phase 0–5 đi theo thứ tự làm việc. Phụ thuộc trong bảng là đi�
 **Demo cuối phase** · Thêm một workspace nhiều repo và một workspace một repo từ header, đi hết Project Setup, chuyển qua lại giữa hai tab rồi restart. Mở agent ở root và kiểm agent đọc `.workspace/instructions.md` trước.
 
 ## Phase 2 · Story và Analysis
+
+**Trạng thái review** · Đã chốt spec 2.1–2.9 ở [Story và Analysis](../specs/2026-11-30-story-analysis.md) (P1–P10). Cột "Kiểm chứng" dưới đây là bản trước brainstorm; khi lên plan triển khai sẽ lấy theo spec đó.
 
 | Mã  | Chức năng và phụ thuộc                                                                                                                        | Kiểm chứng khi triển khai                                                                                                                                                                       | Trọng tâm brainstorm                                                                |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |

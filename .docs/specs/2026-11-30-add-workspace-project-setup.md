@@ -85,10 +85,10 @@ Chung cho cả hai:
 
 ### 3.4 Workspace Git (chỉ workspace nhiều repo)
 
-| Root        | Hành vi                                                                                                                                                             |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chưa có git | Gợi ý `git init` (local, không remote) và tạo `.gitignore` chỉ chứa khối Orca. Tắt đi thì hiện Skipped kèm hệ quả.                                                  |
-| Đã có git   | Kiểm repo con đã được ignore chưa. Repo sắp clone được thêm vào khối Orca. Rule trỏ tới thư mục không còn tồn tại thì chỉ báo. Nếu không có remote thì nhắc backup. |
+| Root        | Hành vi                                                                                                                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chưa có git | **Luôn** `git init` (local, không remote) khi Apply và tạo `.gitignore` chỉ chứa khối Orca. Không có công tắc tắt; bước này xem trước khối `.gitignore` và nhắc backup vì chưa có remote. |
+| Đã có git   | Kiểm repo con đã được ignore chưa. Repo sắp clone được thêm vào khối Orca. Rule trỏ tới thư mục không còn tồn tại thì chỉ báo. Nếu không có remote thì nhắc backup.                       |
 
 ### 3.4b Local files (chỉ workspace một repo)
 

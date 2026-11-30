@@ -1,6 +1,6 @@
 # Workspace Tabs + Khôi phục ngữ cảnh
 
-Spec nhỏ theo chức năng · Chờ review · Chi tiết hóa W01 (header) và mục 1.1, 1.3 của plan. Dựa trên D1 của [spec Add Workspace + Project Setup](2026-11-30-add-workspace-project-setup.md): workspace là một Repo của Orca ở folder gốc.
+Spec nhỏ theo chức năng · Chờ review · Chi tiết hóa W01 (header) và mục 1.1, 1.3, 1.10, 1.11 (phần panel phải) của plan. Dựa trên D1 của [spec Add Workspace + Project Setup](2026-11-30-add-workspace-project-setup.md): workspace là một Repo của Orca ở folder gốc.
 
 **Mốc giao diện** · [Prototype](workspace-kit-prototype.html). Header hai hàng, tab workspace có dấu chấm báo hiệu, nút × có hộp thoại xác nhận, panel phải dùng chung.
 
@@ -43,7 +43,32 @@ Spec nhỏ theo chức năng · Chờ review · Chi tiết hóa W01 (header) và
 | Mở workspace lần đầu, hoặc tab/worktree cũ không còn | Về **Overview**, không báo lỗi.                                                                                                                              |
 | Restart Orca                                         | Mở lại đúng workspace và đúng mục đang xem lần trước.                                                                                                        |
 
-## 5. Nghiệm thu
+## 5. Dấu + của work tabs (1.10)
+
+Giữ menu **+** của Orca (ô tìm, hàng tạo nhanh Terminal / Browser / Markdown, danh sách agent, tùy chỉnh thứ tự). Chỉ đổi chỗ mở:
+
+| Mục                         | Mở ở đâu                                                                                                                                                        |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent (Claude Code, Codex…) | Luôn ở **root** của workspace (D2), kèm câu "Read `.workspace/instructions.md` first" ở đầu prompt (D9).                                                        |
+| New Terminal                | Luôn ở **root**, không kế thừa thư mục của tab đang đứng. Menu ghi rõ _at root_.                                                                                |
+| **New Terminal in… ▸**      | Mục mới, liệt kê các repo con đã đăng ký của workspace; chọn repo thì mở terminal trong thư mục repo đó. Chỉ có ở workspace nhiều repo. Agent không có mục này. |
+
+- Không có mục _Open in Another Folder…_: thư mục ngoài workspace thì `cd` trong terminal, hoặc thêm thành workspace khác bằng **+** ở hàng tab workspace.
+- Workspace trên remote host: mọi mục mở trên host đó, như Orca hiện tại.
+
+## 6. Repo con trong panel phải (1.11)
+
+Workspace nhiều repo dùng lại kiểu **thẻ từng repo** mà Orca đã có cho folder workspace (`FolderWorkspaceSourceControlPanel`, `FolderWorktreeSectionHeader`). Workspace một repo giữ nguyên panel gốc.
+
+| Panel              | Hiển thị                                                                                                                                                                                                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Source Control** | Mỗi repo một thẻ: tên, nhánh, ahead/behind, Changes, Commits; commit từng repo ngay trong thẻ. Thứ tự: **root** (nếu root có git) luôn trên cùng → các repo **có thay đổi** (mở sẵn) → các repo **sạch** (thu gọn); trong mỗi nhóm theo tên A–Z. Repo chưa clone không hiện. |
+| **Checks**         | Cùng kiểu thẻ, chỉ cho repo có PR hoặc nhánh đã push. Repo có check lỗi lên đầu và tự mở. Repo không có PR gộp thành một dòng, ví dụ _"3 repositories without a pull request"_.                                                                                              |
+
+- Repo con lấy từ các repo đã đăng ký của workspace (D14), nên Source Control, Checks và tạo PR dùng đúng ID repo của Orca.
+- Đổi tab panel hoặc ẩn/hiện panel không làm đổi tab giữa (T5).
+
+## 7. Nghiệm thu
 
 - **H1** · Hai workspace có tab và mục menu khác nhau. Chuyển qua lại và restart đều khôi phục đúng.
 - **H2** · Hai workspace trùng tên vẫn phân biệt được trên tab và qua tooltip.
@@ -51,3 +76,5 @@ Spec nhỏ theo chức năng · Chờ review · Chi tiết hóa W01 (header) và
 - **H4** · Đóng tab khi còn phiên đang chạy thì có hỏi xác nhận. Cancel giữ nguyên mọi thứ.
 - **H5** · Work tabs ở hàng thứ hai vẫn mở, đóng, kéo thả và chia đôi màn hình như Orca gốc. Điều khiển cửa sổ trên mac, Windows và Linux vẫn dùng được.
 - **H6** · Lần đầu mở fork trên profile có sẵn project: tab hiện đúng theo D16, không có file nào bị ghi.
+- **H8** · Workspace nhiều repo: sửa file ở hai repo con thì Source Control hiện root trên cùng, hai thẻ có thay đổi mở sẵn, các repo sạch thu gọn; commit trong một thẻ chỉ commit repo đó. Checks chỉ hiện repo có PR, repo lỗi lên đầu.
+- **H7** · Ở workspace nhiều repo, + → New Terminal in… ▸ repo con mở terminal đúng thư mục repo đó; New Terminal và mọi agent luôn mở ở root, kể cả khi tab đang đứng là terminal trong repo con.

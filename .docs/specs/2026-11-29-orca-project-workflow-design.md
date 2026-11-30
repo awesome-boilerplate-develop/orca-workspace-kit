@@ -20,7 +20,7 @@ Mô hình đích gồm nhiều workspace (mỗi workspace một tab), một ngu�
 
 ## 2. Danh mục giao diện cần duyệt
 
-**Spec theo chức năng đã chốt** · [Workspace Tabs + Khôi phục ngữ cảnh](2026-11-30-workspace-tabs-context.md) (1.1, 1.3) · [Thanh trái, menu workflow, Overview](2026-11-30-sidebar-overview.md) (1.4–1.6) · [Add Workspace + Project Setup](2026-11-30-add-workspace-project-setup.md) (1.2, 1.7–1.9, 1.11 phần đăng ký repo con, phần kết nối của 5.4–5.5e). Mục 3 dưới đây tóm tắt; chi tiết và nghiệm thu nằm trong các spec đó.
+**Spec theo chức năng đã chốt** · [Workspace Tabs + Khôi phục ngữ cảnh](2026-11-30-workspace-tabs-context.md) (1.1, 1.3) · [Thanh trái, menu workflow, Overview](2026-11-30-sidebar-overview.md) (1.4–1.6) · [Add Workspace + Project Setup](2026-11-30-add-workspace-project-setup.md) (1.2, 1.7–1.9, 1.11 phần đăng ký repo con, phần kết nối của 5.4–5.5e) · [Story và Analysis](2026-11-30-story-analysis.md) (Phase 2, 2.1–2.9). Mục 3 dưới đây tóm tắt; chi tiết và nghiệm thu nằm trong các spec đó.
 
 - **Prototype · App shell và setup** — [Mở prototype](workspace-kit-prototype.html). Bắt đầu ở workspace **A1H**. Bấm **+** để thêm workspace và đi qua Project Setup.
 
@@ -200,6 +200,8 @@ Chi tiết phụ thuộc, điểm dừng review và thứ tự các chức năng
 
 ## 5. Phase 2 chi tiết · Story và Analysis
 
+**Đã chốt thành spec** · [Story và Analysis](2026-11-30-story-analysis.md) (P1–P10). Khi khác với các đoạn dưới, spec đó là bản đúng: form có Fill with AI, thư mục `<key>-<slug>`, revision chờ ở `story.next.md`, Story Plan mở danh sách trước, agent ghi `analysis.draft.md` để member duyệt, Project Docs là trang gộp nguồn, Sessions nhóm theo story.
+
 ### Điểm vào
 
 Từ một workspace đang mở, member dùng **Analyze Story** ở Overview hoặc ở mục Story Plan. Giữ một điểm vào duy nhất. Vẫn dùng tab chat hoặc terminal gốc của Orca. Phiên do Orca mở luôn được nhắc đọc `.workspace/instructions.md` trước.
@@ -273,7 +275,7 @@ Tài liệu cá nhân của workflow nằm ở **`.personal-docs/`** dưới roo
 
 ### Phase 1 · Workspace và app shell
 
-Đã chốt thành spec theo chức năng (xem mục 2) và [plan triển khai Phase 1](../plans/2026-11-30-phase1-implementation.md) gồm 6 bước triển khai. Còn chờ review: **1.10** (dấu **+** của work tabs: menu Claude Code / Codex / Terminal, cwd, Open in Another Folder…) và phần hiển thị repo con trong panel phải của **1.11**. Bổ sung điều phối dựa trên Orca Orchestration chỉ khi việc mở task thủ công đã chạy đúng.
+Đã chốt thành spec theo chức năng (xem mục 2) và [plan triển khai Phase 1](../plans/2026-11-30-phase1-implementation.md) gồm 6 bước triển khai. **1.10** (dấu **+** của work tabs) đã chốt ở [spec Workspace Tabs](2026-11-30-workspace-tabs-context.md) mục 5. Phần hiển thị repo con trong panel phải của **1.11** đã chốt ở cùng spec, mục 6. Bổ sung điều phối dựa trên Orca Orchestration chỉ khi việc mở task thủ công đã chạy đúng.
 
 ## 7. Phần Orca dùng lại
 
@@ -296,7 +298,7 @@ Nếu Phase 2 chưa giúp phiên sau tiếp tục đúng, ưu tiên sửa intake
 
 | Phần         | Mốc HTML final                                                         | Phần cần chốt khi review                                                                                                    |
 | ------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Workspace    | Prototype: tab workspace, Project Setup, Overview.                     | **Đã chốt** ở các spec 1.1–1.9 và 1.11. Còn 1.10 và phần panel phải của 1.11.                                               |
+| Workspace    | Prototype: tab workspace, Project Setup, Overview.                     | **Đã chốt** ở các spec 1.1–1.11.                                                                                            |
 | Agent        | Chat và phản hồi demo nằm trong work tab.                              | Dùng phiên native. Chốt preview context và thao tác lưu kết luận ở 2.4–2.6.                                                 |
 | Story Folder | Project Docs có preview. Open Story Folder mở editor mẫu với Explorer. | Hai điểm vào dùng cùng đường dẫn canonical theo scope nguồn và ID story. Chốt chọn file mặc định và lỗi ghi ở 2.2, 2.7–2.8. |
 | Local Tasks  | Draft đổi repo, Approved Plan có inspector theo bước.                  | Chốt phạm vi editor, kiểm dependency, revision và retry approval ở 3.1–3.5.                                                 |
