@@ -1,0 +1,217 @@
+import type {
+  WorkspaceInstructionsConfig,
+  WorkspaceTeamDocs
+} from './workspace-instructions-config'
+import { WORKSPACE_ROOT_REPO_PATH } from './workspace-instructions-config'
+import {
+  assertWorkspaceRelativePath,
+  workspaceRelativePathError,
+  workspaceUrlError
+} from './workspace-relative-path'
+
+export type WorkspaceRuleLink = {
+  /** Path under `.workspace/rules/`, e.g. `code-conventions.md`. */
+  file: string
+  when: string
+}
+
+/** `path` is root-relative with `/` separators. */
+export type WorkspaceDocTarget = { path: string } | { url: string }
+
+export type WorkspaceDocLink =
+  /** A line already in the Docs section; re-emitted byte for byte. */
+  | { line: string; target: WorkspaceDocTarget | null }
+  /** A link the member just added; Orca renders it. */
+  | { target: WorkspaceDocTarget; description: string }
+
+export type WorkspaceInstructionsBodyInput = {
+  workspaceName: string
+  config: WorkspaceInstructionsConfig
+  rules: readonly WorkspaceRuleLink[]
+  docLinks: readonly WorkspaceDocLink[]
+}
+
+const PERSONAL_DOCS_LINE =
+  'Personal docs: [.personal-docs/](../.personal-docs/) — stories, analysis, plans, NOW.md, evidence'
+const REPOSITORIES_HEADING = '## Repositories'
+const RULES_HEADING = '## Rules — open the file when the situation matches'
+const DOCS_HEADING = '## Docs — open when the situation matches'
+const SECTION_END_RE = /^#{1,2}[ \t]/
+const LINK_START_RE = /^\s*[-*+]\s+\[(?:\\.|[^\]\\])*\]\(/
+
+/** The lines Orca owns inside the generated block of `.workspace/instructions.md`. */
+export function renderWorkspaceInstructionsBody(input: WorkspaceInstructionsBodyInput): string[] {
+  const lines = ['', `# ${oneLine(input.workspaceName)} workspace`, '', PERSONAL_DOCS_LINE, '']
+  // Kept out of the Docs list so no member link can be mistaken for it and dropped.
+  if (input.config.docs.team) {
+    lines.push(renderTeamDocsLine(input.config.docs.team), '')
+  }
+  lines.push(REPOSITORIES_HEADING, '')
+  for (const repo of input.config.repos) {
+    const name = repo.path === WORKSPACE_ROOT_REPO_PATH ? 'This repository' : codeSpan(repo.path)
+    lines.push(withDescription(`- ${name}`, repo.roles.join(', ')))
+  }
+  if (input.config.repos.length === 0) {
+    lines.push('- None yet.')
+  }
+  lines.push('')
+  if (input.rules.length > 0) {
+    lines.push(RULES_HEADING, '')
+    for (const rule of input.rules) {
+      const file = assertWorkspaceRelativePath(rule.file)
+      lines.push(
+        withDescription(
+          `- ${markdownLink(`rules/${file}`, `rules/${encodePath(file)}`)}`,
+          rule.when
+        )
+      )
+    }
+    lines.push('')
+  }
+  if (input.docLinks.length > 0) {
+    lines.push(DOCS_HEADING, '', ...input.docLinks.map(renderDocLink), '')
+  }
+  return lines
+}
+
+/** Doc links live only in the body (D11), so every non-blank line of the Docs section comes back. */
+export function readWorkspaceDocLinks(generatedLines: readonly string[]): WorkspaceDocLink[] {
+  const start = generatedLines.indexOf(DOCS_HEADING)
+  if (start === -1) {
+    return []
+  }
+  const links: WorkspaceDocLink[] = []
+  for (const line of generatedLines.slice(start + 1)) {
+    if (SECTION_END_RE.test(line)) {
+      break
+    }
+    if (line.trim() !== '') {
+      links.push({ line, target: parseDocTarget(line) })
+    }
+  }
+  return links
+}
+
+function renderDocLink(link: WorkspaceDocLink): string {
+  if ('line' in link) {
+    return link.line
+  }
+  if ('url' in link.target) {
+    const error = workspaceUrlError(link.target.url)
+    if (error) {
+      throw new Error(`Unsafe doc link "${link.target.url}": ${error}`)
+    }
+    const url = /[<>]/.test(link.target.url) ? new URL(link.target.url).href : link.target.url
+    return withDescription(`- ${markdownLink(url, url)}`, link.description)
+  }
+  const path = assertWorkspaceRelativePath(link.target.path)
+  return withDescription(`- ${markdownLink(path, `../${encodePath(path)}`)}`, link.description)
+}
+
+function renderTeamDocsLine(team: WorkspaceTeamDocs): string {
+  if ('externalFolder' in team) {
+    return `Team docs: ${codeSpan(team.externalFolder)} — outside the workspace`
+  }
+  const path =
+    'folder' in team
+      ? team.folder
+      : [team.repo, team.path].filter((part) => part && part !== WORKSPACE_ROOT_REPO_PATH).join('/')
+  const branch = 'repo' in team && team.branch ? ` — branch ${oneLine(team.branch)}` : ''
+  if (path === '') {
+    return `Team docs: this repository${branch}`
+  }
+  const link = markdownLink(path, `../${encodePath(assertWorkspaceRelativePath(path))}`)
+  return `Team docs: ${link}${branch}`
+}
+
+function parseDocTarget(line: string): WorkspaceDocTarget | null {
+  const start = LINK_START_RE.exec(line)
+  const destination = start ? readLinkDestination(line, start[0].length) : null
+  if (!destination || destination.startsWith('/')) {
+    return null
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(destination)) {
+    return workspaceUrlError(destination) ? null : { url: destination }
+  }
+  // Links are relative to `.workspace/`, where instructions.md lives.
+  const segments = ['.workspace']
+  for (const segment of decodePath(destination.split('#')[0]).split('/')) {
+    if (segment === '..') {
+      if (segments.pop() === undefined) {
+        return null
+      }
+    } else if (segment !== '.' && segment !== '') {
+      segments.push(segment)
+    }
+  }
+  const path = segments.join('/')
+  return workspaceRelativePathError(path) ? null : { path }
+}
+
+/** CommonMark link destination: `<…>`, or raw text with balanced parentheses and `\` escapes. */
+function readLinkDestination(line: string, from: number): string | null {
+  let index = from
+  while (line[index] === ' ' || line[index] === '\t') {
+    index++
+  }
+  const angled = line[index] === '<'
+  let depth = 0
+  let out = ''
+  for (index += angled ? 1 : 0; index < line.length; index++) {
+    const character = line[index]
+    if (character === '\\' && /[!-/:-@[-`{-~]/.test(line[index + 1] ?? '')) {
+      out += line[++index]
+    } else if (angled) {
+      if (character === '>') {
+        return out
+      }
+      if (character === '<') {
+        return null
+      }
+      out += character
+    } else if (character === ' ' || character === '\t') {
+      break
+    } else if (character === ')' && depth === 0) {
+      break
+    } else {
+      depth += character === '(' ? 1 : character === ')' ? -1 : 0
+      out += character
+    }
+  }
+  return angled || depth !== 0 ? null : out
+}
+
+// Encode only what breaks a Markdown link destination or changes its meaning.
+function encodePath(path: string): string {
+  return path.replace(
+    /[ \t#?%()<>[\]]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`
+  )
+}
+
+function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path)
+  } catch {
+    return path
+  }
+}
+
+/** Line breaks become spaces; other spacing is kept. */
+export function oneLine(value: string): string {
+  return value.replace(/[ \t]*\r?\n[ \t]*/g, ' ').trim()
+}
+
+function withDescription(item: string, description: string): string {
+  const text = oneLine(description)
+  return text ? `${item} — ${text}` : item
+}
+
+function codeSpan(value: string): string {
+  return value.includes('`') ? `\`\` ${value} \`\`` : `\`${value}\``
+}
+
+function markdownLink(label: string, destination: string): string {
+  const safeDestination = /[\s()]/.test(destination) ? `<${destination}>` : destination
+  return `[${label.replace(/[[\]\\]/g, (c) => `\\${c}`)}](${safeDestination})`
+}
