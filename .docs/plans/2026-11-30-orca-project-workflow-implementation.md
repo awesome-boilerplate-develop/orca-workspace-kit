@@ -19,53 +19,41 @@
 
 Phase 0–5 đi theo thứ tự làm việc. Phụ thuộc trong bảng là điều kiện kỹ thuật gần nhất, bên cạnh các phần đã hoàn thành của phase trước. Một hàng nhỏ có thể được duyệt thiết kế trước dù còn chờ phụ thuộc triển khai.
 
-## Ranh giới kỹ thuật cần khóa trong Phase 0
+## Hợp đồng dữ liệu giữa các chức năng
 
-| Khu vực                  | Điểm tích hợp từ spec                                                                            | Trách nhiệm phần mới                                                                                                                                     |
-| ------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Header / sidebar         | `TitlebarMainStrip.tsx`, sidebar native, `SidebarBotsEmptyState.tsx`                             | Header nhận danh sách workspace và active workspace. Menu workflow điều hướng trong context đang chọn.                                                   |
-| Workspace / repo         | `folder-workspace-handlers.ts`, `nested-repo-discovery.ts`                                       | Lưu workspace role, provider và agent mặc định. Mỗi repo giữ ID native nếu có và đường dẫn đã xác minh.                                                  |
-| Story Plan / Local Board | Work tabs của renderer                                                                           | Các view mới dùng chung story identity, plan revision và task selector. Nhóm file mới theo story, task, handoff và provider gần bề mặt native tương ứng. |
-| Agent / worktree         | `launch-agent-in-new-tab.ts`, API worktree Orca                                                  | Lưu liên kết launch và attempt. Lấy checkout và working directory từ Orca.                                                                               |
-| Docs / panel phải        | `filesystem-write-handlers.ts`, `open-file-action.ts`, `right-sidebar-default-activity-items.ts` | Resolve file trong .project-docs/ và chuyển native panel/editor tới đích.                                                                                |
-| Board / provider         | `task-page-jira-board.tsx`, Azure DevOps `client.ts`, Tasks native                               | Chuẩn hóa snapshot và cache theo workspace/provider. Azure Boards có reader riêng khi client native chưa có thao tác tương ứng.                          |
+Điểm tích hợp cụ thể với Orca (file, IPC, store) nằm trong plan triển khai của từng phase, bắt đầu từ [Phase 1 · Plan triển khai](2026-11-30-phase1-implementation.md). Ký hiệu dưới đây diễn tả hợp đồng cần giữ giữa các chức năng.
 
-Đường dẫn đầy đủ của các điểm tích hợp có trong spec. Tên file mới, chữ ký IPC và lệnh test theo checkout sẽ được ghi sau mục 0.1 và cập nhật khi review chức năng liên quan. Ký hiệu dữ liệu dưới đây diễn tả hợp đồng cần kiểm tra giữa các chức năng.
-
-- **Workspace** có ID ổn định, folder gốc đã resolve, repo role, agent mặc định và tối đa một provider đang hoạt động. Trạng thái điều hướng được lưu theo workspace.
+- **Workspace** là một Repo của Orca ở folder gốc, kiểu nhiều repo hoặc một repo. Cấu hình (repo, role, agent mặc định, team docs, tối đa một provider) nằm trong `.workspace/instructions.md`. Trạng thái điều hướng được lưu theo workspace trên máy.
 - **Story snapshot** dùng provider, scope nguồn, ID bất biến và revision trong workspace. Key hiển thị có thể đổi. Với story local, app cấp ID lúc tạo.
 - **Analysis → approved plan** gắn revision nguồn đã chọn. Approval nhận diện bằng story và plan revision. Mỗi local task có ID duy nhất trong plan và repo đích. Plan mới giữ lịch sử task và attempt cũ.
 - **Attempt** gắn một task, checkout thực, phiên native nếu có, và kết quả. Evidence gắn code snapshot cùng các checkout tham gia test. Story Plan, Local Board và Handoff đọc cùng trạng thái.
-- **Project Docs** dùng root `.project-docs/` của workspace. Main/runtime resolve path và quyền. Markdown là phần nhìn thấy được của người dùng. Cách lưu workflow và cơ chế xuất lại Markdown khi lỗi sẽ được chốt ở 2.2 và 3.4.
+- **Personal docs** dùng `.personal-docs/` của workspace. Main/runtime resolve path và quyền. Markdown là phần nhìn thấy được của người dùng. Cách lưu workflow và cơ chế xuất lại Markdown khi lỗi sẽ được chốt ở 2.2 và 3.4.
 - Dùng label tiếng Anh trong UI, fixture tổng hợp và profile dev riêng. Board ngoài chỉ đọc. Việc ghi nhận kết quả là thao tác chủ ý của member.
 
 ## Phase 0 · Baseline Orca
 
-| Mã  | Chức năng và phụ thuộc                                                                                       | Kiểm chứng khi triển khai                                                                                                                                           | Trọng tâm brainstorm                                                  |
-| --- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| 0.1 | **Checkout và chạy fork**. Ghi commit baseline cùng lệnh chạy dev, test, build và các điểm tích hợp thực tế. | Mở checkout với profile riêng, chạy smoke test và ghi kết quả baseline.                                                                                             | Chọn commit theo fork thực tế, phạm vi desktop ban đầu.               |
-| 0.2 | **Baseline folder, tabs và panel** · 0.1.                                                                    | Ghi ảnh hoặc checklist các thao tác Add Folder, đổi context, mở tab mới, Search/Bots, Explorer, Agents, Source Control và Checks. Thử cả folder có và không có Git. | Thành phần nào có thể gọi lại trực tiếp, đâu là điểm đặt control mới. |
-| 0.3 | **Baseline agent và Markdown** · 0.1.                                                                        | Mở Claude Code, Codex, Terminal qua launcher native. Kiểm cwd, mở lại phiên và mở Markdown qua editor. Ghi trạng thái thiếu cấu hình của từng agent.                | API nhận context và trả session handle ở từng chế độ.                 |
-
-**Demo cuối phase** · Chạy lại một lượt trên profile riêng bằng hai folder giả lập. Các lỗi có sẵn được ghi làm baseline để so sánh các phase sau.
+**Đã xong** · App chạy headless với profile riêng qua fixture e2e, chụp UI qua CDP. Lệnh chạy, bố cục thật và các điểm tích hợp đã kiểm nằm ở mục 0 và 2 của [Phase 1 · Plan triển khai](2026-11-30-phase1-implementation.md). Phần còn mở của 0.3 (nhúng phiên agent vào wizard, cách agent trả plan về cho Orca) chuyển thành spike của lát 6.
 
 ## Phase 1 · Workspace và app shell
 
-| Mã   | Chức năng và phụ thuộc                            | Kiểm chứng khi triển khai                                                                                                                                                        | Trọng tâm brainstorm                                                        |
-| ---- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| 1.1  | **Header hiển thị tab workspace** [W01] · 0.2.    | Có một tab cho mỗi folder workspace, chọn tab đổi đúng root. Điều khiển cửa sổ native vẫn dùng được.                                                                             | Tên trùng, overflow và nhãn active.                                         |
-| 1.2  | **Dấu + Add Workspace** [W02] · 1.1.              | Dấu + nằm sau tab cuối. Chọn folder gọi native picker, folder đã có được mở lại, folder không có Git vào được, Cancel giữ tab hiện tại.                                          | Tên mặc định, folder mất quyền hoặc đã di chuyển.                           |
-| 1.3  | **Khôi phục context theo workspace** [W01] · 1.2. | Hai workspace có tab và selection khác nhau. Chuyển qua lại và restart khôi phục đúng workspace, view và native tab còn tồn tại.                                                 | Cách xử lý context trỏ đến tab hoặc repo đã mất.                            |
-| 1.4  | **Search và Bots ở menu trái** [W01] · 0.2.       | Search mở lại nội dung native. Bots mở rộng/thu gọn, New bot và Templates vẫn đi vào luồng native.                                                                               | Phạm vi Search khi hai workspace mở cùng lúc.                               |
-| 1.5  | **Menu workflow bên trái** [W01] · 1.3, 1.4.      | Thứ tự Overview → Intake → Execution → Project Docs → Project Setup. My Work chỉ nằm trong Board. Mỗi mục đã bật dẫn đến một view đúng context.                                  | Mục chưa đến phase hiển thị theo trạng thái nào.                            |
-| 1.6  | **Overview** [W04] · 1.5.                         | Hiện scope workspace, repo và story đang chọn khi có. Workspace mới có đường vào Setup và intake khi đã mở chức năng.                                                            | Thông tin nào đủ để bắt đầu lại một phiên.                                  |
-| 1.7  | **Setup và repo discovery** [W03] · 1.2.          | Native discovery liệt kê repo lồng nhau. Member gán/sửa vai trò Implementation, Runtime verification, Automation hoặc Reference. Repo chỉ tra cứu vẫn mở được từ Explorer.       | Gán nhiều role cho một repo, repo ngoài root, trường hợp repo đã di chuyển. |
-| 1.8  | **Default coding agent** [W03] · 0.3, 1.7.        | Chọn Codex/Claude Code theo workspace, khôi phục sau restart. Agent chưa sẵn sàng có đường cấu hình hoặc chọn agent khác.                                                        | Tên CTA và fallback theo khả năng launcher.                                 |
-| 1.9  | **Project Docs root** [W02, W03, D01] · 1.2.      | Mở hoặc tạo `.project-docs/` dưới root đã xác minh. Nếu thiếu quyền, giữ workspace, hiện lỗi và cho thử lại. Nếu root đã có docs, giữ các file hiện hữu.                         | Thời điểm tạo folder, giữ quy ước workspace có sẵn.                         |
-| 1.10 | **Dấu + của work tabs** [A02] · 1.3, 0.3.         | Menu mở Claude Code, Codex hoặc Terminal. Từ phiên native giữ cwd, từ workflow dùng root. **Open in Another Folder…** mới mở picker, Cancel giữ các tab.                         | Thứ tự launcher và context checkout đang active.                            |
-| 1.11 | **Panel phải native** [R01–R04] · 1.3, 0.2.       | Panel nằm bên phải với Explorer, Agents, Source Control và Checks. Đổi tab panel hoặc ẩn/hiện giữ tab giữa. Từng panel vẫn mở file, phiên, diff hoặc check bằng thao tác native. | Phạm vi repo/worktree khi mở panel từ workspace nhiều repo.                 |
+**Trạng thái review** · Mốc giao diện: [Prototype](../specs/workspace-kit-prototype.html).
 
-**Demo cuối phase** · Thêm hai folder từ header, chọn repo role và agent khác nhau, chuyển workspace rồi mở tab và panel phải đúng context.
+| Mã                 | Trạng thái                                                                                         | Spec                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1.1, 1.3           | Đã chốt spec                                                                                       | [Workspace Tabs + Khôi phục ngữ cảnh](../specs/2026-11-30-workspace-tabs-context.md) |
+| 1.2, 1.7, 1.8, 1.9 | Đã chốt spec. 1.7–1.9 nay là wizard Project Setup 9 bước                                           | [Add Workspace + Project Setup](../specs/2026-11-30-add-workspace-project-setup.md)  |
+| 1.4, 1.5, 1.6      | Đã chốt spec                                                                                       | [Thanh trái, menu workflow và Overview](../specs/2026-11-30-sidebar-overview.md)     |
+| 1.10               | Chờ review                                                                                         |                                                                                      |
+| 1.11               | Đã chốt: repo con đăng ký như project bình thường (D14). Phần hiển thị trong panel phải chờ review | [Add Workspace + Project Setup](../specs/2026-11-30-add-workspace-project-setup.md)  |
+
+**Plan triển khai** · [Phase 1 · Plan triển khai](2026-11-30-phase1-implementation.md), chia thành 6 lát. Các mục còn chờ review:
+
+| Mã   | Chức năng và phụ thuộc                         | Kiểm chứng khi triển khai                                                                                                                                | Trọng tâm brainstorm                             |
+| ---- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1.10 | **Dấu + của work tabs** [A02] · 1.3.           | Menu mở Claude Code, Codex hoặc Terminal. Từ phiên native giữ cwd, từ workflow dùng root. **Open in Another Folder…** mới mở picker, Cancel giữ các tab. | Thứ tự launcher và context checkout đang active. |
+| 1.11 | **Repo con trong panel phải** [R01–R04] · 1.2. | Source Control và Checks hiện được thay đổi của repo con đã đăng ký khi đang ở workspace. Đổi tab panel hoặc ẩn/hiện giữ tab giữa.                       | Cách nhóm nhiều repo con trong panel.            |
+
+**Demo cuối phase** · Thêm một workspace nhiều repo và một workspace một repo từ header, đi hết wizard, chuyển qua lại giữa hai tab rồi restart. Mở agent ở root và kiểm agent đọc `.workspace/instructions.md` trước.
 
 ## Phase 2 · Story và Analysis
 
@@ -113,6 +101,8 @@ Phase 0–5 đi theo thứ tự làm việc. Phụ thuộc trong bảng là đi�
 **Demo cuối phase** · Chạy Implement → Test → Review với repo khác nhau, ghi một kết quả Blocked, retry rồi mở Evidence và Handoff từ phiên mới.
 
 ## Phase 5 · Board trong Tasks và provider
+
+**Trạng thái review** · Phần kết nối của 5.4–5.5e (chọn nhà cung cấp, verify, chọn scope, lưu kết nối chỉ đọc) đã chốt thành bước **Work Source** của wizard, xem [Add Workspace + Project Setup](../specs/2026-11-30-add-workspace-project-setup.md) mục 3.7. Phần còn lại của Phase 5 vẫn chờ review.
 
 | Mã   | Chức năng và phụ thuộc                                              | Kiểm chứng khi triển khai                                                                                                                                                                              | Trọng tâm brainstorm                                                                       |
 | ---- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
