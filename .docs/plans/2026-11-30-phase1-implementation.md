@@ -51,6 +51,13 @@ Mỗi bước đứng riêng được và kiểm riêng được, theo thứ t�
 - **Chuyển project cũ (D16):** chạy một lần khi `workflowWorkspaceRepoIds` chưa có trong profile. Mỗi repo không nằm trong folder của repo khác thành tab nhãn Setup. ProjectGroup có `parentPath` thì thêm root của group thành Repo `folder` và tạo tab. Không ghi file nào.
 - **Kiểm:** ảnh CDP với hai workspace, chuyển qua lại, restart profile. Một profile có sẵn repo và ProjectGroup để kiểm phần chuyển.
 
+### Bước 2b · Menu + của work tab ở root, thẻ repo ở panel phải (1.10, 1.11)
+
+- Menu **+** giữ nguyên của Orca; agent và New Terminal luôn mở ở root, thêm **New Terminal in… ▸** cho repo con. Không có Open in Another Folder.
+- Panel phải của workspace nhiều repo dùng lại thẻ từng repo của folder workspace: Source Control theo thứ tự root → có thay đổi → sạch; Checks chỉ repo có PR.
+- Xác định workspace và root chỉ qua `active-workflow-workspace.ts`.
+- **Kiểm:** H7, H8 bằng ảnh CDP.
+
 ### Bước 3 · Màn workflow dạng work tab + Overview Phase 1 + trang Project Setup
 
 - `TabContentType` mới `'workflow'` theo tiền lệ `'git-graph'`. Mỗi workspace có tối đa một tab workflow. Chọn mục ở menu trái thì đổi nội dung tab đó.
@@ -65,6 +72,8 @@ Mỗi bước đứng riêng được và kiểm riêng được, theo thứ t�
 - **Test được commit** (round-trip, mất dữ liệu): đọc rồi ghi lại không đổi; chạy hai lần không sinh khối thứ hai; chữ ngoài khối được giữ nguyên; đường dẫn repo không thoát được khỏi root.
 
 ### Bước 5 · Add Workspace + Project Setup có hướng dẫn, các bước không cần AI
+
+Chia ba phần: **5A** engine (kiểu dữ liệu nháp lưu trong userData của Orca, F4, F8, dựng danh sách việc Apply, chạy Apply nền, mở rộng nút +, câu prompt D9); sau đó **5B** wizard và **5C** trang cấu hình chạy song song trên hợp đồng của 5A.
 
 - **Nút +:** `window.api.repos.pickFolder` (remote dùng `RemoteFileBrowser`). Xác định kiểu workspace (D15) bằng `--show-toplevel` và quét nhanh. `addRepoPath` (F3), thêm vào danh sách tab, mở work tab Project Setup.
 - **Chế độ hướng dẫn trong work tab workflow (D17):** rail gồm các bước theo kiểu workspace (Phase 1: nhiều repo 8 bước, một repo 7 bước; Work Source thêm ở Phase 5), lưu nháp theo workspace khi đi khỏi tab, Skip step cho bước tùy chọn, Continue luôn bấm được và hiện lý do khi thiếu (D19). Dùng `Select`, `Switch`, `ToggleGroup`, `Button` của Orca.
@@ -84,7 +93,7 @@ Spike đã chạy song song với bước 1–5 và đã chốt (spec mục 3.12
 
 ### Ngoài Phase 1
 
-Work Source (F7) làm ở Phase 5. Nút + của work tabs (1.10) và phần còn lại của panel phải (1.11) chờ review.
+Work Source (F7) làm ở Phase 5.
 
 ## 4. Cách kiểm chung
 
