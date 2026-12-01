@@ -179,10 +179,13 @@ Chi tiết và bằng chứng: [spike](2026-11-30-spike-setup-agent.md).
 ├── AGENTS.md                  ← khối Orca ở đầu file
 ├── .workspace/
 │   ├── instructions.md        ← frontmatter: cấu hình; phần thân: chỉ dẫn do Orca sinh
-│   └── rules/
+│   └── rules/                 ← .gitkeep khi chưa có rule
 ├── .personal-docs/            ← stories/, analysis, plan, NOW.md, evidence
+│   └── stories/               ← .gitkeep khi chưa có story
 └── .gitignore                 ← chỉ workspace nhiều repo: khối Orca
 ```
+
+**Thư mục rỗng (chốt 2026-12-01):** Apply luôn tạo đủ khung thư mục, kể cả khi rỗng: `.workspace/rules/` và `.personal-docs/stories/`. Thư mục nào rỗng thì có file `.gitkeep` (rỗng) để git của root (workspace nhiều repo) theo dõi được và cấu trúc luôn giống nhau. Không ghi đè file có sẵn, Apply lại không tạo thêm, và không xóa `.gitkeep` khi thư mục đã có file.
 
 ### Khối Orca trong `AGENTS.md`
 
