@@ -1,3 +1,4 @@
+import { FORK_PRODUCT_IDENTITY } from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import { Check } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import type { BuiltInWindowsTerminalShell } from '../../../../shared/shell/launch/windows-terminal-shell'
@@ -181,7 +182,8 @@ export function WindowsTerminalStep({
           <p className="text-[13px] leading-relaxed text-muted-foreground">
             {t(
               'auto.components.onboarding.WindowsTerminalStep.defaultShellDescription',
-              'Choose the shell Orca opens for new Windows terminal panes.'
+              'Choose the shell {{product}} opens for new Windows terminal panes.',
+              { product: FORK_PRODUCT_IDENTITY.productName }
             )}
           </p>
         </div>

@@ -1,3 +1,4 @@
+import { FORK_PRODUCT_IDENTITY } from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import { useCallback, useRef, useState } from 'react'
 import { BellRing, Upload } from 'lucide-react'
 import { toast } from 'sonner'
@@ -181,7 +182,8 @@ export function NotificationStep({
           <p className="text-[13px] leading-relaxed text-muted-foreground">
             {t(
               'auto.components.onboarding.NotificationStep.0fe570690c',
-              'Pick the alert Orca plays after a desktop notification is delivered.'
+              'Pick the alert {{product}} plays after a desktop notification is delivered.',
+              { product: FORK_PRODUCT_IDENTITY.productName }
             )}
           </p>
         </div>

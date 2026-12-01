@@ -1,3 +1,4 @@
+import { FORK_PRODUCT_IDENTITY } from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import { translate } from '@/i18n/i18n'
 
 export const stepCopy = {
@@ -39,7 +40,8 @@ export const stepCopy = {
     get subtitle() {
       return translate(
         'components.onboarding.flow.agentTerminal.subtitle',
-        "Orca works with every CLI agent. Choose the one you'll reach for most."
+        "{{product}} works with every CLI agent. Choose the one you'll reach for most.",
+        { product: FORK_PRODUCT_IDENTITY.productName }
       )
     }
   },
@@ -64,7 +66,8 @@ export const stepCopy = {
     get subtitle() {
       return translate(
         'auto.components.onboarding.OnboardingFlow.ff92d15436',
-        'Orca will notify you when agents are done or need help.'
+        '{{product}} will notify you when agents are done or need help.',
+        { product: FORK_PRODUCT_IDENTITY.productName }
       )
     }
   },

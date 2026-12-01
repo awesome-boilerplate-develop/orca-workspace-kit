@@ -2997,7 +2997,7 @@
       "blocked": {
         "notification": {
           "fallback": {
-            "de50bef680": "macOS 正在阻止 Orca 通知"
+            "de50bef680": "macOS 正在阻止 {{product}} 通知"
           }
         }
       },
@@ -16774,7 +16774,7 @@
           "yoloModeLabel": "Yolo 模式",
           "yoloPermissionsDescription": "代理程式會在不詢問的情況下執行命令和編輯檔案，部分代理程式還會繞過沙箱。僅在你信任的專案中使用。",
           "showMoreAgents_other": "再顯示 {{count}} 個代理程式 →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> 尚未加入 PATH。Orca 會將其設為預設，你可以隨時安裝。",
+          "agentNotOnPath": "<agent>{{agent}}</agent> 尚未加入 PATH。{{product}} 會將其設為預設，你可以隨時安裝。",
           "showMoreAgents": "再顯示 {{value0}} 個代理程式 →"
         },
         "IntegrationsStep": {
@@ -16803,7 +16803,7 @@
         "NotificationStep": {
           "3bede04483": "傳送測試通知",
           "dc897423e1": "選擇通知聲音",
-          "0fe570690c": "選擇傳送桌面通知後 Orca 播放的警報。",
+          "0fe570690c": "選擇傳送桌面通知後 {{product}} 播放的警報。",
           "0af746e41f": "選擇聲音",
           "e52aacf380": "正在載入通知設定…",
           "3cd5374e22": "通知設定仍在載入中",
@@ -16813,18 +16813,18 @@
           "56b836215c": "正在檢查通知權限…",
           "fd84d3e9b8": "通知已啟用",
           "4f7bce5644": "當代理程式完成或終端機需要處理時，macOS 會提醒你。",
-          "95d99b52fa": "允許 Orca 傳送通知",
+          "95d99b52fa": "允許 {{product}} 傳送通知",
           "4f6a1da718": "開啟系統設定",
-          "90b5d2e363": "macOS 未送達 Orca 的通知"
+          "90b5d2e363": "macOS 未送達 {{product}} 的通知"
         },
         "OnboardingFlow": {
-          "1b5e182e9f": "歡迎使用 Orca",
+          "1b5e182e9f": "歡迎使用 {{product}}",
           "adaa0aa627": "前往入門步驟 {{value0}}：{{value1}}",
-          "a249f81538": "Orca",
-          "277ba45540": "Orca 入門引導",
+          "a249f81538": "{{product}}",
+          "277ba45540": "{{product}} 入門引導",
           "97c42cda00": "安裝 GitHub CLI 以：",
           "ae3b00ca82": "設定 GitHub 任務",
-          "ff92d15436": "Orca 會在代理程式完成工作或需要協助時發出通知。",
+          "ff92d15436": "{{product}} 會在代理程式完成工作或需要協助時發出通知。",
           "b054332836": "設定通知",
           "f396db9f20": "讓這裡有家的感覺",
           "198b148b3c": "選擇預設代理程式",
@@ -16891,7 +16891,7 @@
           "rightClickMenuDescription": "右鍵按一下會開啟終端機選單。可透過選單或鍵盤貼上。",
           "loading": "正在載入終端機設定...",
           "defaultShell": "預設 Shell",
-          "defaultShellDescription": "選擇 Orca 在新的 Windows 終端機窗格中開啟的 shell。",
+          "defaultShellDescription": "選擇 {{product}} 在新的 Windows 終端機窗格中開啟的 shell。",
           "wslDistribution": "WSL 發行版",
           "wslDistributionDescription": "使用 Windows 預設發行版，或選擇一個已安裝的特定發行版。",
           "loadingDistros": "正在載入發行版",
@@ -16904,7 +16904,7 @@
             "permission": {
               "card": {
                 "f696515944": "在 macOS 對話方塊中點按允許。",
-                "721d2bedb6": "在系統設定中為 Orca 開啟允許通知。"
+                "721d2bedb6": "在系統設定中為 {{product}} 開啟允許通知。"
               }
             }
           }
@@ -20948,7 +20948,7 @@
           "subtitle": "選擇一個聊天介面代理程式。不支援聊天的代理程式會改在終端機中開啟。"
         },
         "agentTerminal": {
-          "subtitle": "Orca 支援所有 CLI 代理程式。選擇你最常用的那一個。"
+          "subtitle": "{{product}} 支援所有 CLI 代理程式。選擇你最常用的那一個。"
         }
       },
       "skipConfirmation": {
@@ -20988,9 +20988,9 @@
       "integrations": {
         "capabilities": {
           "startWorkspaceFromIssue": "從任何 GitHub 議題或 PR 建立工作區，並預先填入標題與上下文",
-          "browseIssues": "在「任務」檢視中瀏覽 GitHub 議題與 PR，無須離開 Orca",
+          "browseIssues": "在「任務」檢視中瀏覽 GitHub 議題與 PR，無須離開 {{product}}",
           "reviewStatus": "查看每個工作樹的議題狀態、審查狀態與 CI 檢查",
-          "managePullRequests": "不離開 Orca，即可閱讀、留言與合併 PR"
+          "managePullRequests": "不離開 {{product}}，即可閱讀、留言與合併 PR"
         }
       },
       "yoloPermissions": {

@@ -213,7 +213,7 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
   tasks.push(personalDocsTask(input))
   // The member's own `.personal-docs` repository is theirs to lay out: setup never writes inside it (D3).
   if (facts.paths[PERSONAL_DOCS_DIR] !== 'git-repo') {
-    tasks.push(skeletonTask(input, PERSONAL_DOCS_STORIES_DIR, false))
+    tasks.push(skeletonTask(input, PERSONAL_DOCS_STORIES_DIR))
   }
   // An occupied team-docs destination is the Docs step's to fix (the folder field), not a row to fail at Apply.
   const teamAdmission = teamClone ? facts.clones[teamClone.path] : undefined
@@ -271,10 +271,8 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
       tasks.push({ ...task, op: ruleFileOp(rule, absent || rule.intent === 'create') })
     }
   }
-  const writesRule = tasks.some(
-    (task) => task.op.type === 'rule-file' && task.changed && task.error === null
-  )
-  tasks.push(skeletonTask(input, WORKSPACE_RULES_DIR, writesRule))
+  // After the rule rows: the host checks the folder when this row runs, so a skipped rule still leaves `.gitkeep`.
+  tasks.push(skeletonTask(input, WORKSPACE_RULES_DIR))
   tasks.push(
     fileTask({
       id: 'agents-md',

@@ -63,6 +63,9 @@ export function buildCompletedOnboardingNotificationSettings(
   }
 }
 
+/** How a completed onboarding ended: in a workspace, at Add Project, or with no workspace at all. */
+export type OnboardingCompletedPath = 'add_project_modal' | 'workspace' | 'no_workspace'
+
 type CloseWithDeps = {
   onOnboardingChange: (state: OnboardingState) => void
   startTimeRef: { current: number }
@@ -103,7 +106,7 @@ export function useCloseWith({ onOnboardingChange, startTimeRef, setError }: Clo
     async (
       outcome: 'completed' | 'dismissed',
       lastStepReached: StepNumber,
-      completedPath?: 'add_project_modal' | 'workspace',
+      completedPath?: OnboardingCompletedPath,
       dismissedExtras?: DismissedExtras
     ): Promise<boolean> => {
       if (closedRef.current) {

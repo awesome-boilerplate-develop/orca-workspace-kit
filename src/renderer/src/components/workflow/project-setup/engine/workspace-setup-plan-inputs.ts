@@ -19,16 +19,22 @@ import {
   registeredChildRepoPaths,
   workspaceSetupPath,
   WorkspaceSetupHostOutdatedError,
+  workspaceSetupHostOutdated,
   workspaceSetupHostSupport,
   type WorkspaceSetupRoot
 } from './workspace-setup-root'
 
 /** 5B/5C Review facts, read on the owning host: Git state, actual exclude path, branch/remote, Claude files and version. */
-export function loadWorkspaceSetupHostFacts(
+export async function loadWorkspaceSetupHostFacts(
   root: WorkspaceSetupRoot,
   session: Pick<WorkspaceSetupSession, 'draft'>
 ): Promise<WorkspaceSetupHostFacts> {
-  return callWorkspaceSetupHostOp(root, workspaceSetupInspectRequest(session.draft))
+  const facts = await callWorkspaceSetupHostOp(root, workspaceSetupInspectRequest(session.draft))
+  // A host that predates the folder skeleton cannot create it: refuse at Review, before any row runs.
+  if (!facts.folders) {
+    throw workspaceSetupHostOutdated()
+  }
+  return facts
 }
 
 /** Everything {@link buildWorkspaceSetupPlan} needs; an SSH host gets an up-front problem and no host call. */

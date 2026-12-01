@@ -3045,7 +3045,7 @@
       "blocked": {
         "notification": {
           "fallback": {
-            "de50bef680": "macOS is blocking Orca notifications"
+            "de50bef680": "macOS is blocking {{product}} notifications"
           }
         }
       },
@@ -17015,7 +17015,7 @@
           "yoloPermissionsDescription": "Agents run commands and edit files without asking, and some also bypass their sandbox. Use only in projects you trust.",
           "showMoreAgents_one": "Show {{count}} more agent →",
           "showMoreAgents_other": "Show {{count}} more agents →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> isn't on your PATH yet. Orca will set it as your default and you can install it any time.",
+          "agentNotOnPath": "<agent>{{agent}}</agent> isn't on your PATH yet. {{product}} will set it as your default and you can install it any time.",
           "showMoreAgents": "Show {{value0}} more agents →"
         },
         "IntegrationsStep": {
@@ -17044,7 +17044,7 @@
         "NotificationStep": {
           "3bede04483": "Send test notification",
           "dc897423e1": "Choose notification sound",
-          "0fe570690c": "Pick the alert Orca plays after a desktop notification is delivered.",
+          "0fe570690c": "Pick the alert {{product}} plays after a desktop notification is delivered.",
           "0af746e41f": "Choose a sound",
           "e52aacf380": "Loading notification settings…",
           "3cd5374e22": "Notification settings are still loading",
@@ -17054,18 +17054,18 @@
           "56b836215c": "Checking notification permission…",
           "fd84d3e9b8": "Notifications are enabled",
           "4f7bce5644": "macOS will alert you when agents finish or terminals need attention.",
-          "95d99b52fa": "Allow notifications for Orca",
+          "95d99b52fa": "Allow notifications for {{product}}",
           "4f6a1da718": "Open System Settings",
-          "90b5d2e363": "macOS is not delivering Orca notifications"
+          "90b5d2e363": "macOS is not delivering {{product}} notifications"
         },
         "OnboardingFlow": {
-          "1b5e182e9f": "Welcome to Orca",
+          "1b5e182e9f": "Welcome to {{product}}",
           "adaa0aa627": "Go to onboarding step {{value0}}: {{value1}}",
-          "a249f81538": "Orca",
-          "277ba45540": "Orca onboarding",
+          "a249f81538": "{{product}}",
+          "277ba45540": "{{product}} onboarding",
           "97c42cda00": "Install the GitHub CLI to:",
           "ae3b00ca82": "Set up GitHub tasks",
-          "ff92d15436": "Orca will notify you when agents are done or need help.",
+          "ff92d15436": "{{product}} will notify you when agents are done or need help.",
           "b054332836": "Set up notifications",
           "f396db9f20": "Make it feel like home",
           "198b148b3c": "Pick your default agent",
@@ -17132,7 +17132,7 @@
           "rightClickMenuDescription": "Right-click opens the terminal menu. Paste from the menu or keyboard.",
           "loading": "Loading terminal settings...",
           "defaultShell": "Default Shell",
-          "defaultShellDescription": "Choose the shell Orca opens for new Windows terminal panes.",
+          "defaultShellDescription": "Choose the shell {{product}} opens for new Windows terminal panes.",
           "wslDistribution": "WSL Distribution",
           "wslDistributionDescription": "Use the Windows default distribution or choose a specific installed distro.",
           "loadingDistros": "Loading distributions",
@@ -17145,7 +17145,7 @@
             "permission": {
               "card": {
                 "f696515944": "Click Allow in the macOS dialog.",
-                "721d2bedb6": "Turn on Allow notifications for Orca in System Settings."
+                "721d2bedb6": "Turn on Allow notifications for {{product}} in System Settings."
               }
             }
           }
@@ -21245,7 +21245,7 @@
           "subtitle": "Pick a Chat UI agent. Agents without chat support open in a terminal instead."
         },
         "agentTerminal": {
-          "subtitle": "Orca works with every CLI agent. Choose the one you'll reach for most."
+          "subtitle": "{{product}} works with every CLI agent. Choose the one you'll reach for most."
         }
       },
       "skipConfirmation": {
@@ -21285,9 +21285,9 @@
       "integrations": {
         "capabilities": {
           "startWorkspaceFromIssue": "Start a workspace from any GitHub issue or pull request, prefilled with its title and context",
-          "browseIssues": "Browse GitHub issues and pull requests in the Tasks view without leaving Orca",
+          "browseIssues": "Browse GitHub issues and pull requests in the Tasks view without leaving {{product}}",
           "reviewStatus": "See issue state, review status, and CI checks on every worktree",
-          "managePullRequests": "Read, comment on, and merge pull requests without leaving Orca"
+          "managePullRequests": "Read, comment on, and merge pull requests without leaving {{product}}"
         }
       },
       "yoloPermissions": {

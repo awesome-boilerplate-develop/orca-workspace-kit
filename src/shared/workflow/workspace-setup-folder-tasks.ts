@@ -28,12 +28,11 @@ export function workspaceSkeletonTaskId(folder: string): string {
 
 /**
  * A skeleton folder (spec 4): created when missing and, while it holds nothing, given an empty `.gitkeep` so the
- * root repo tracks it. `filledByPlan`: this plan writes a file into it, so it needs no `.gitkeep`.
+ * root repo tracks it. Rows planned before it (a rule) may be skipped or fail, so the host decides emptiness live.
  */
 export function skeletonTask(
   input: WorkspaceSetupPlanInput,
-  folder: string,
-  filledByPlan: boolean
+  folder: string
 ): WorkspaceSetupApplyTask {
   const keep = `${folder}/${GITKEEP_FILE}`
   const state = input.facts.folders?.[folder]
@@ -51,7 +50,7 @@ export function skeletonTask(
     target: keep,
     op: { type: 'create-dir', path: folder, gitkeep: true },
     preview: null,
-    changed: error !== null || (needed && !filledByPlan),
+    changed: error !== null || needed,
     error,
     skippable: true
   }

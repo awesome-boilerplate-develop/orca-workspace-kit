@@ -1,3 +1,4 @@
+import { FORK_PRODUCT_IDENTITY } from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import { useEffect, useState } from 'react'
 import { BellRing, Check, Settings, TriangleAlert } from 'lucide-react'
 import type { NotificationDeliveryProbeResult } from '../../../../shared/notifications/notification-settings-types'
@@ -147,7 +148,8 @@ export function MacNotificationPermissionCard({
               <div className="text-sm font-medium text-foreground">
                 {t(
                   'auto.components.onboarding.NotificationStep.95d99b52fa',
-                  'Allow notifications for Orca'
+                  'Allow notifications for {{product}}',
+                  { product: FORK_PRODUCT_IDENTITY.productName }
                 )}
               </div>
               <p className="max-w-[58ch] text-[13px] leading-relaxed text-muted-foreground">
@@ -183,13 +185,15 @@ export function MacNotificationPermissionCard({
               <div className="text-sm font-medium text-foreground">
                 {t(
                   'auto.components.onboarding.NotificationStep.90b5d2e363',
-                  'macOS is not delivering Orca notifications'
+                  'macOS is not delivering {{product}} notifications',
+                  { product: FORK_PRODUCT_IDENTITY.productName }
                 )}
               </div>
               <p className="max-w-[58ch] text-[13px] leading-relaxed text-muted-foreground">
                 {t(
                   'auto.components.onboarding.mac.notification.permission.card.721d2bedb6',
-                  'Turn on Allow notifications for Orca in System Settings.'
+                  'Turn on Allow notifications for {{product}} in System Settings.',
+                  { product: FORK_PRODUCT_IDENTITY.productName }
                 )}
               </p>
             </div>

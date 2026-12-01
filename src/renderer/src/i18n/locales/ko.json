@@ -2294,7 +2294,7 @@
       "blocked": {
         "notification": {
           "fallback": {
-            "de50bef680": "macOS가 Orca 알림을 차단하고 있습니다"
+            "de50bef680": "macOS가 {{product}} 알림을 차단하고 있습니다"
           }
         }
       },
@@ -16206,7 +16206,7 @@
           "yoloPermissionsDescription": "에이전트가 묻지 않고 명령을 실행하고 파일을 편집하며, 일부는 샌드박스도 우회합니다. 신뢰할 수 있는 프로젝트에서만 사용하세요.",
           "showMoreAgents_one": "에이전트 {{count}}개 더 보기 →",
           "showMoreAgents_other": "에이전트 {{count}}개 더 보기 →",
-          "agentNotOnPath": "<agent>{{agent}}</agent>이(가) 아직 PATH에 없습니다. Orca가 기본값으로 설정하며, 언제든 설치할 수 있습니다.",
+          "agentNotOnPath": "<agent>{{agent}}</agent>이(가) 아직 PATH에 없습니다. {{product}}가 기본값으로 설정하며, 언제든 설치할 수 있습니다.",
           "showMoreAgents": "에이전트 {{value0}}개 더 보기→"
         },
         "IntegrationsStep": {
@@ -16235,7 +16235,7 @@
         "NotificationStep": {
           "3bede04483": "테스트 알림 보내기",
           "dc897423e1": "알림 소리 선택",
-          "0fe570690c": "데스크톱 알림이 전달된 후 Orca가 재생하는 경고를 선택합니다.",
+          "0fe570690c": "데스크톱 알림이 전달된 후 {{product}}가 재생하는 경고를 선택합니다.",
           "0af746e41f": "소리를 선택하세요",
           "e52aacf380": "알림 설정 로드 중…",
           "3cd5374e22": "알림 설정이 아직 로드 중입니다.",
@@ -16245,18 +16245,18 @@
           "56b836215c": "알림 권한을 확인하는 중…",
           "fd84d3e9b8": "알림이 활성화되었습니다",
           "4f7bce5644": "에이전트가 완료되거나 터미널에 주의가 필요할 때 macOS가 알려 줍니다.",
-          "95d99b52fa": "Orca 알림 허용",
+          "95d99b52fa": "{{product}} 알림 허용",
           "4f6a1da718": "시스템 설정 열기",
-          "90b5d2e363": "macOS가 Orca 알림을 전달하지 않고 있습니다"
+          "90b5d2e363": "macOS가 {{product}} 알림을 전달하지 않고 있습니다"
         },
         "OnboardingFlow": {
-          "1b5e182e9f": "Orca에 오신 것을 환영합니다",
+          "1b5e182e9f": "{{product}}에 오신 것을 환영합니다",
           "adaa0aa627": "온보딩 단계 {{value0}}: {{value1}}로 이동",
-          "a249f81538": "Orca",
-          "277ba45540": "Orca 온보딩",
+          "a249f81538": "{{product}}",
+          "277ba45540": "{{product}} 온보딩",
           "97c42cda00": "GitHub CLI를 설치하여 다음을 수행합니다.",
           "ae3b00ca82": "GitHub 작업 설정",
-          "ff92d15436": "에이전트 작업이 완료되거나 도움이 필요할 때 Orca가 알려 드립니다.",
+          "ff92d15436": "에이전트 작업이 완료되거나 도움이 필요할 때 {{product}}가 알려 드립니다.",
           "b054332836": "알림 설정",
           "f396db9f20": "집처럼 느껴지도록 하세요",
           "198b148b3c": "기본 에이전트를 선택하세요",
@@ -16323,7 +16323,7 @@
           "rightClickMenuDescription": "오른쪽 클릭하면 터미널 메뉴가 열립니다. 메뉴나 키보드로 붙여넣습니다.",
           "loading": "터미널 설정을 불러오는 중...",
           "defaultShell": "기본 셸",
-          "defaultShellDescription": "Orca가 Windows 터미널의 새 창에서 열 셸을 선택하세요.",
+          "defaultShellDescription": "{{product}}가 Windows 터미널의 새 창에서 열 셸을 선택하세요.",
           "wslDistribution": "WSL 배포판",
           "wslDistributionDescription": "Windows 기본 배포판을 사용하거나 설치된 특정 배포판을 선택하세요.",
           "loadingDistros": "배포판을 불러오는 중",
@@ -16336,7 +16336,7 @@
             "permission": {
               "card": {
                 "f696515944": "macOS 대화 상자에서 허용을 클릭하세요.",
-                "721d2bedb6": "시스템 설정에서 Orca에 대한 알림 허용을 켜세요."
+                "721d2bedb6": "시스템 설정에서 {{product}}에 대한 알림 허용을 켜세요."
               }
             }
           }
@@ -20452,7 +20452,7 @@
           "subtitle": "채팅 UI 에이전트를 선택하세요. 채팅을 지원하지 않는 에이전트는 터미널에서 열립니다."
         },
         "agentTerminal": {
-          "subtitle": "Orca는 모든 CLI 에이전트와 함께 작동합니다. 가장 자주 사용할 에이전트를 선택하세요."
+          "subtitle": "{{product}}는 모든 CLI 에이전트와 함께 작동합니다. 가장 자주 사용할 에이전트를 선택하세요."
         }
       },
       "skipConfirmation": {
@@ -20492,9 +20492,9 @@
       "integrations": {
         "capabilities": {
           "startWorkspaceFromIssue": "GitHub 이슈나 PR에서 제목과 컨텍스트가 미리 채워진 워크스페이스를 시작합니다",
-          "browseIssues": "Orca를 떠나지 않고 작업 화면에서 GitHub 이슈와 PR을 탐색합니다",
+          "browseIssues": "{{product}}를 떠나지 않고 작업 화면에서 GitHub 이슈와 PR을 탐색합니다",
           "reviewStatus": "모든 워크트리에서 이슈 상태, 리뷰 상태 및 CI 체크를 확인합니다",
-          "managePullRequests": "Orca를 떠나지 않고 PR을 읽고, 댓글을 달고, 병합합니다"
+          "managePullRequests": "{{product}}를 떠나지 않고 PR을 읽고, 댓글을 달고, 병합합니다"
         }
       },
       "yoloPermissions": {

@@ -12,8 +12,13 @@ import type { GlobalSettings } from '../../../../shared/settings/global-settings
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import { buildWindowsTerminalSnapshotPayload } from './windows-terminal-onboarding-telemetry'
-import { persistStep, type PersistCurrentStepResult } from './use-onboarding-flow-persistence'
-import { STEPS, type AgentSurface, type StepNumber } from './use-onboarding-flow-types'
+import {
+  persistStep,
+  type OnboardingCompletedPath,
+  type PersistCurrentStepResult,
+  type useCloseWith
+} from './use-onboarding-flow-persistence'
+import { STEPS, type AgentSurface } from './use-onboarding-flow-types'
 import { captureThemeLookSettings } from './onboarding-theme-look-settings'
 import {
   prepareSkippedOnboardingPreferences,
@@ -24,12 +29,7 @@ import {
 
 const OPENS_ADD_PROJECT = FORK_PRODUCT_IDENTITY.seedsHomeWorkspace
 
-type CloseWith = (
-  outcome: 'completed' | 'dismissed',
-  lastStepReached: StepNumber,
-  completedPath?: 'add_project_modal' | 'workspace',
-  dismissedExtras?: { advancedVia: 'button' | 'keyboard'; durationMs: number }
-) => Promise<boolean>
+type CloseWith = ReturnType<typeof useCloseWith>
 
 type OnboardingFlowActionsArgs = {
   busyLabel: string | null
@@ -124,7 +124,7 @@ export function useOnboardingFlowActions({
   const complete = useCallback(
     async (
       workspaceExecutionHostId: Parameters<typeof launchOnboardingCompletionAgent>[2],
-      path: 'workspace' | 'add_project_modal',
+      path: OnboardingCompletedPath,
       agent?: TuiAgent | null
     ): Promise<boolean> => {
       const closed = await closeWith('completed', ONBOARDING_FINAL_STEP, path)
@@ -163,7 +163,7 @@ export function useOnboardingFlowActions({
             )
             await complete(
               workspaceExecutionHostId,
-              worktreeId ? 'workspace' : 'add_project_modal',
+              worktreeId ? 'workspace' : OPENS_ADD_PROJECT ? 'add_project_modal' : 'no_workspace',
               agent
             )
             return

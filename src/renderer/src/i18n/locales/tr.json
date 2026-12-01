@@ -3037,7 +3037,7 @@
       "blocked": {
         "notification": {
           "fallback": {
-            "de50bef680": "macOS, Orca bildirimlerini engelliyor"
+            "de50bef680": "macOS, {{product}} bildirimlerini engelliyor"
           }
         }
       },
@@ -16968,7 +16968,7 @@
           "yoloPermissionsDescription": "Ajanlar sormadan komut çalıştırır ve dosyaları düzenler; bazıları da korumalı alanlarını atlar. Yalnızca güvendiğiniz projelerde kullanın.",
           "showMoreAgents_other": "{{count}} ajan daha göster →",
           "showMoreAgents_one": "{{count}} ajan daha göster →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> henüz PATH'inizde yok. Orca bunu varsayılan olarak ayarlayacak; istediğiniz zaman kurabilirsiniz.",
+          "agentNotOnPath": "<agent>{{agent}}</agent> henüz PATH'inizde yok. {{product}} bunu varsayılan olarak ayarlayacak; istediğiniz zaman kurabilirsiniz.",
           "showMoreAgents": "{{value0}} ajan daha göster →"
         },
         "IntegrationsStep": {
@@ -16997,7 +16997,7 @@
         "NotificationStep": {
           "3bede04483": "Test Bildirimi Gönder",
           "dc897423e1": "Bildirim sesi seç",
-          "0fe570690c": "Orca'nın masaüstü bildirimi gönderildikten sonra çalacağı sesi seçin.",
+          "0fe570690c": "{{product}}'nın masaüstü bildirimi gönderildikten sonra çalacağı sesi seçin.",
           "0af746e41f": "Bir ses seçin",
           "e52aacf380": "Bildirim ayarları yükleniyor…",
           "3cd5374e22": "Bildirim ayarları hâlâ yükleniyor",
@@ -17007,18 +17007,18 @@
           "56b836215c": "Bildirim izni kontrol ediliyor…",
           "fd84d3e9b8": "Bildirimler etkin",
           "4f7bce5644": "Ajanlar bittiğinde veya terminaller dikkat gerektirdiğinde macOS sizi uyaracak.",
-          "95d99b52fa": "Orca için bildirimlere izin ver",
+          "95d99b52fa": "{{product}} için bildirimlere izin ver",
           "4f6a1da718": "Sistem Ayarları'nı Aç",
-          "90b5d2e363": "macOS, Orca bildirimlerini iletmiyor"
+          "90b5d2e363": "macOS, {{product}} bildirimlerini iletmiyor"
         },
         "OnboardingFlow": {
-          "1b5e182e9f": "Orca'ya Hoş Geldiniz",
+          "1b5e182e9f": "{{product}}'ya Hoş Geldiniz",
           "adaa0aa627": "Onboarding adımı {{value0}}'a git: {{value1}}",
-          "a249f81538": "Orca",
-          "277ba45540": "Orca onboarding",
+          "a249f81538": "{{product}}",
+          "277ba45540": "{{product}} onboarding",
           "97c42cda00": "Şunlar için GitHub CLI'yi kurun:",
           "ae3b00ca82": "GitHub görevlerini ayarla",
-          "ff92d15436": "Orca, ajanlar işlerini bitirdiğinde veya yardıma ihtiyaç duyduğunda size bildirim gönderecek.",
+          "ff92d15436": "{{product}}, ajanlar işlerini bitirdiğinde veya yardıma ihtiyaç duyduğunda size bildirim gönderecek.",
           "b054332836": "Bildirimleri ayarla",
           "f396db9f20": "Kendi evinizdeymiş gibi hissettirin",
           "198b148b3c": "Varsayılan ajanınızı seçin",
@@ -17085,7 +17085,7 @@
           "rightClickMenuDescription": "Sağ tık, terminal menüsünü açar. Menüden veya klavyeden yapıştırın.",
           "loading": "Terminal ayarları yükleniyor...",
           "defaultShell": "Varsayılan kabuk",
-          "defaultShellDescription": "Orca'nın yeni Windows terminal bölmeleri için açacağı kabuğu seçin.",
+          "defaultShellDescription": "{{product}}'nın yeni Windows terminal bölmeleri için açacağı kabuğu seçin.",
           "wslDistribution": "WSL Dağıtımı",
           "wslDistributionDescription": "Windows varsayılan dağıtımını kullanın veya belirli bir kurulu dağıtımı seçin.",
           "loadingDistros": "Dağıtımlar yükleniyor",
@@ -17098,7 +17098,7 @@
             "permission": {
               "card": {
                 "f696515944": "macOS diyalogunda İzin Ver'e tıklayın.",
-                "721d2bedb6": "Sistem Ayarları'nda Orca için Bildirimlere İzin Ver'i açın."
+                "721d2bedb6": "Sistem Ayarları'nda {{product}} için Bildirimlere İzin Ver'i açın."
               }
             }
           }
@@ -21198,7 +21198,7 @@
           "subtitle": "Sohbet arayüzünü destekleyen bir ajan seçin. Sohbeti desteklemeyen ajanlar terminalde açılır."
         },
         "agentTerminal": {
-          "subtitle": "Orca tüm CLI ajanlarıyla çalışır. En sık kullanacağınız ajanı seçin."
+          "subtitle": "{{product}} tüm CLI ajanlarıyla çalışır. En sık kullanacağınız ajanı seçin."
         }
       },
       "skipConfirmation": {
@@ -21238,9 +21238,9 @@
       "integrations": {
         "capabilities": {
           "startWorkspaceFromIssue": "Herhangi bir GitHub sorunundan veya pull request'inden, başlığı ve bağlamıyla önceden doldurulmuş bir çalışma alanı başlatın",
-          "browseIssues": "Orca'dan çıkmadan Görevler görünümünde GitHub sorunlarına ve pull request'lerine göz atın",
+          "browseIssues": "{{product}}'dan çıkmadan Görevler görünümünde GitHub sorunlarına ve pull request'lerine göz atın",
           "reviewStatus": "Her worktree'de sorun durumunu, inceleme durumunu ve CI kontrollerini görün",
-          "managePullRequests": "Orca'dan çıkmadan pull request'leri okuyun, yorum yapın ve merge edin"
+          "managePullRequests": "{{product}}'dan çıkmadan pull request'leri okuyun, yorum yapın ve merge edin"
         }
       },
       "yoloPermissions": {

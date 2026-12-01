@@ -1,3 +1,4 @@
+import { FORK_PRODUCT_IDENTITY } from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import { useEffect, useState } from 'react'
 import { ExternalLink, Github, Terminal } from 'lucide-react'
 import { LinearIcon } from '@/components/icons/LinearIcon'
@@ -222,7 +223,7 @@ const CAPABILITIES = [
   },
   {
     key: 'components.onboarding.integrations.capabilities.browseIssues',
-    fallback: 'Browse GitHub issues and pull requests in the Tasks view without leaving Orca'
+    fallback: 'Browse GitHub issues and pull requests in the Tasks view without leaving {{product}}'
   },
   {
     key: 'components.onboarding.integrations.capabilities.reviewStatus',
@@ -230,7 +231,7 @@ const CAPABILITIES = [
   },
   {
     key: 'components.onboarding.integrations.capabilities.managePullRequests',
-    fallback: 'Read, comment on, and merge pull requests without leaving Orca'
+    fallback: 'Read, comment on, and merge pull requests without leaving {{product}}'
   }
 ] as const
 
@@ -248,7 +249,7 @@ export function IntegrationsStep(): React.JSX.Element {
         {CAPABILITIES.map(({ key, fallback }) => (
           <li key={key} className="flex gap-2.5">
             <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" aria-hidden />
-            <span>{t(key, fallback)}</span>
+            <span>{t(key, fallback, { product: FORK_PRODUCT_IDENTITY.productName })}</span>
           </li>
         ))}
       </ul>

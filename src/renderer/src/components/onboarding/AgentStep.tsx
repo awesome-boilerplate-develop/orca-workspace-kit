@@ -1,3 +1,4 @@
+import { FORK_PRODUCT_IDENTITY } from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import { useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { Trans } from 'react-i18next'
@@ -172,8 +173,8 @@ export function AgentStep({
               i18n={i18n}
               defaults={t(
                 'auto.components.onboarding.AgentStep.agentNotOnPath',
-                "<agent>{{agent}}</agent> isn't on your PATH yet. Orca will set it as your default and you can install it any time.",
-                { agent: selectedEntry.label }
+                "<agent>{{agent}}</agent> isn't on your PATH yet. {{product}} will set it as your default and you can install it any time.",
+                { agent: selectedEntry.label, product: FORK_PRODUCT_IDENTITY.productName }
               )}
               components={{ agent: <span className="font-medium text-foreground" /> }}
             />

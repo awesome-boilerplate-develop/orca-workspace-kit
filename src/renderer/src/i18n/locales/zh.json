@@ -2286,7 +2286,7 @@
       "blocked": {
         "notification": {
           "fallback": {
-            "de50bef680": "macOS 正在阻止 Orca 通知"
+            "de50bef680": "macOS 正在阻止 {{product}} 通知"
           }
         }
       },
@@ -16043,7 +16043,7 @@
           "yoloModeLabel": "Yolo 模式",
           "yoloPermissionsDescription": "智能体会在不询问的情况下运行命令和编辑文件，部分智能体还会绕过沙箱，仅在你信任的项目中使用",
           "showMoreAgents_other": "再显示 {{count}} 个智能体 →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> 尚未添加到 PATH。Orca 会将其设为默认，你可以随时安装",
+          "agentNotOnPath": "<agent>{{agent}}</agent> 尚未添加到 PATH。{{product}} 会将其设为默认，你可以随时安装",
           "showMoreAgents": "显示另外 {{value0}} 个代理→"
         },
         "IntegrationsStep": {
@@ -16072,7 +16072,7 @@
         "NotificationStep": {
           "3bede04483": "发送测试通知",
           "dc897423e1": "选择通知声音",
-          "0fe570690c": "选择发送桌面通知后 Orca 播放的警报",
+          "0fe570690c": "选择发送桌面通知后 {{product}} 播放的警报",
           "0af746e41f": "选择声音",
           "e52aacf380": "正在加载通知设置...",
           "3cd5374e22": "通知设置仍在加载中",
@@ -16082,18 +16082,18 @@
           "56b836215c": "正在检查通知权限…",
           "fd84d3e9b8": "通知已启用",
           "4f7bce5644": "当代理完成或终端需要处理时，macOS 会提醒你",
-          "95d99b52fa": "允许 Orca 发送通知",
+          "95d99b52fa": "允许 {{product}} 发送通知",
           "4f6a1da718": "打开系统设置",
-          "90b5d2e363": "macOS 未送达 Orca 的通知"
+          "90b5d2e363": "macOS 未送达 {{product}} 的通知"
         },
         "OnboardingFlow": {
-          "1b5e182e9f": "欢迎使用 Orca",
+          "1b5e182e9f": "欢迎使用 {{product}}",
           "adaa0aa627": "前往入门步骤 {{value0}}：{{value1}}",
-          "a249f81538": "Orca",
-          "277ba45540": "Orca 入门引导",
+          "a249f81538": "{{product}}",
+          "277ba45540": "{{product}} 入门引导",
           "97c42cda00": "安装 GitHub CLI 以：",
           "ae3b00ca82": "设置 GitHub 任务",
-          "ff92d15436": "Orca 会在智能体完成工作或需要帮助时通知你",
+          "ff92d15436": "{{product}} 会在智能体完成工作或需要帮助时通知你",
           "b054332836": "设置通知",
           "f396db9f20": "让这里有家的感觉",
           "198b148b3c": "选择默认代理",
@@ -16160,7 +16160,7 @@
           "rightClickMenuDescription": "右键单击会打开终端菜单，可从菜单或键盘粘贴",
           "loading": "正在加载终端设置...",
           "defaultShell": "默认 Shell",
-          "defaultShellDescription": "选择 Orca 在新的 Windows 终端面板中打开的 shell",
+          "defaultShellDescription": "选择 {{product}} 在新的 Windows 终端面板中打开的 shell",
           "wslDistribution": "WSL 发行版",
           "wslDistributionDescription": "使用 Windows 默认发行版，或选择一个已安装的特定发行版",
           "loadingDistros": "正在加载发行版",
@@ -16173,7 +16173,7 @@
             "permission": {
               "card": {
                 "f696515944": "在 macOS 对话框中点按允许",
-                "721d2bedb6": "在系统设置中为 Orca 开启允许通知"
+                "721d2bedb6": "在系统设置中为 {{product}} 开启允许通知"
               }
             }
           }
@@ -22508,7 +22508,7 @@
           "subtitle": "选择一个聊天界面智能体，不支持聊天的智能体会改在终端中打开"
         },
         "agentTerminal": {
-          "subtitle": "Orca 支持所有 CLI 智能体，选择你最常用的那个"
+          "subtitle": "{{product}} 支持所有 CLI 智能体，选择你最常用的那个"
         }
       },
       "skipConfirmation": {
@@ -22548,9 +22548,9 @@
       "integrations": {
         "capabilities": {
           "startWorkspaceFromIssue": "从任意 GitHub 议题或拉取请求创建工作区，并自动填充标题和上下文",
-          "browseIssues": "无需离开 Orca，即可在任务视图中浏览 GitHub 议题和拉取请求",
+          "browseIssues": "无需离开 {{product}}，即可在任务视图中浏览 GitHub 议题和拉取请求",
           "reviewStatus": "在每个工作树中查看议题状态、评审状态和 CI 检查",
-          "managePullRequests": "无需离开 Orca，即可阅读、评论和合并拉取请求"
+          "managePullRequests": "无需离开 {{product}}，即可阅读、评论和合并拉取请求"
         }
       },
       "yoloPermissions": {

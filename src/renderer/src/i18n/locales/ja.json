@@ -2284,7 +2284,7 @@
       "blocked": {
         "notification": {
           "fallback": {
-            "de50bef680": "macOS が Orca の通知をブロックしています"
+            "de50bef680": "macOS が {{product}} の通知をブロックしています"
           }
         }
       },
@@ -16041,7 +16041,7 @@
           "yoloModeLabel": "Yolo モード",
           "yoloPermissionsDescription": "Agent は確認なしでコマンドを実行しファイルを編集します。一部はサンドボックスも回避します。信頼できるプロジェクトでのみ使用してください。",
           "showMoreAgents_other": "Agent をさらに {{count}} 件表示 →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> はまだ PATH にありません。Orca がデフォルトに設定します。インストールはいつでも可能です。",
+          "agentNotOnPath": "<agent>{{agent}}</agent> はまだ PATH にありません。{{product}} がデフォルトに設定します。インストールはいつでも可能です。",
           "showMoreAgents": "{{value0}} 件の Agent をさらに表示 →"
         },
         "IntegrationsStep": {
@@ -16070,7 +16070,7 @@
         "NotificationStep": {
           "3bede04483": "テスト通知を送信する",
           "dc897423e1": "通知音を選択する",
-          "0fe570690c": "デスクトップ通知が配信された後に Orca が再生するアラートを選択します。",
+          "0fe570690c": "デスクトップ通知が配信された後に {{product}} が再生するアラートを選択します。",
           "0af746e41f": "サウンドを選択",
           "e52aacf380": "通知設定を読み込んでいます…",
           "3cd5374e22": "通知設定をまだ読み込み中です",
@@ -16080,18 +16080,18 @@
           "56b836215c": "通知の権限を確認しています…",
           "fd84d3e9b8": "通知は有効です",
           "4f7bce5644": "Agent の完了やターミナルの要対応時に macOS が通知します。",
-          "95d99b52fa": "Orca の通知を許可",
+          "95d99b52fa": "{{product}} の通知を許可",
           "4f6a1da718": "システム設定を開く",
-          "90b5d2e363": "macOS が Orca の通知を配信していません"
+          "90b5d2e363": "macOS が {{product}} の通知を配信していません"
         },
         "OnboardingFlow": {
-          "1b5e182e9f": "Orca へようこそ",
+          "1b5e182e9f": "{{product}} へようこそ",
           "adaa0aa627": "オンボーディングステップ {{value0}}: {{value1}} に進みます。",
-          "a249f81538": "Orca",
-          "277ba45540": "Orca のオンボーディング",
+          "a249f81538": "{{product}}",
+          "277ba45540": "{{product}} のオンボーディング",
           "97c42cda00": "GitHub CLI をインストールして以下を実行します。",
           "ae3b00ca82": "GitHub タスクをセットアップする",
-          "ff92d15436": "Orca は、Agent の作業が完了したとき、またはサポートが必要になったときに通知します。",
+          "ff92d15436": "{{product}} は、Agent の作業が完了したとき、またはサポートが必要になったときに通知します。",
           "b054332836": "通知を設定する",
           "f396db9f20": "まるで家にいるような気分にさせてくれる",
           "198b148b3c": "デフォルトの Agent を選択",
@@ -16158,7 +16158,7 @@
           "rightClickMenuDescription": "右クリックでターミナルメニューを開きます。メニューまたはキーボードから貼り付けます。",
           "loading": "ターミナル設定を読み込み中…",
           "defaultShell": "デフォルトのシェル",
-          "defaultShellDescription": "Orca が Windows ターミナルの新規ペインで開くシェルを選びます。",
+          "defaultShellDescription": "{{product}} が Windows ターミナルの新規ペインで開くシェルを選びます。",
           "wslDistribution": "WSL ディストリビューション",
           "wslDistributionDescription": "Windows の既定のディストリビューションを使うか、インストール済みの特定のディストリを選びます。",
           "loadingDistros": "ディストリビューションを読み込んでいます",
@@ -16171,7 +16171,7 @@
             "permission": {
               "card": {
                 "f696515944": "macOS のダイアログで許可をクリックします。",
-                "721d2bedb6": "システム設定で Orca の通知を許可するをオンにします。"
+                "721d2bedb6": "システム設定で {{product}} の通知を許可するをオンにします。"
               }
             }
           }
@@ -20232,7 +20232,7 @@
           "subtitle": "チャット UI 対応の Agent を選択してください。チャットに対応していない Agent は代わりにターミナルで開きます。"
         },
         "agentTerminal": {
-          "subtitle": "Orca はすべての CLI Agent で使えます。最もよく使うものを選択してください。"
+          "subtitle": "{{product}} はすべての CLI Agent で使えます。最もよく使うものを選択してください。"
         }
       },
       "skipConfirmation": {
@@ -20272,9 +20272,9 @@
       "integrations": {
         "capabilities": {
           "startWorkspaceFromIssue": "GitHub の Issue や PR から、タイトルとコンテキストがあらかじめ入力されたワークスペースを開始",
-          "browseIssues": "Orca から離れずに、「タスク」ページで GitHub の Issue と PR を閲覧",
+          "browseIssues": "{{product}} から離れずに、「タスク」ページで GitHub の Issue と PR を閲覧",
           "reviewStatus": "すべてのワークツリーで Issue の状態、レビュー状況、CI チェックを確認",
-          "managePullRequests": "Orca から離れずに、PR の閲覧、コメント、マージ"
+          "managePullRequests": "{{product}} から離れずに、PR の閲覧、コメント、マージ"
         }
       },
       "yoloPermissions": {

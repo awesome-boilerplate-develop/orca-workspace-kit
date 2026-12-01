@@ -126,6 +126,15 @@ export function workspaceSetupHostSupport(root: WorkspaceSetupRoot): WorkspaceSe
 /** The host did not answer because it does not know the setup ops (an older Orca there). */
 export class WorkspaceSetupHostOutdatedError extends Error {}
 
+export function workspaceSetupHostOutdated(): WorkspaceSetupHostOutdatedError {
+  return new WorkspaceSetupHostOutdatedError(
+    translate(
+      'workflow.setup.host.outdated',
+      'Orca on this workspace’s host is too old to apply setup. Update Orca there.'
+    )
+  )
+}
+
 /** One setup op on the root's own host, pinned to the root path Review used. */
 export async function callWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['op']>(
   root: WorkspaceSetupRoot,
@@ -151,12 +160,7 @@ export async function callWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['o
       )
     } catch (error) {
       if (error instanceof RuntimeRpcCallError && error.code === 'method_not_found') {
-        throw new WorkspaceSetupHostOutdatedError(
-          translate(
-            'workflow.setup.host.outdated',
-            'Orca on this workspace’s host is too old to apply setup. Update Orca there.'
-          )
-        )
+        throw workspaceSetupHostOutdated()
       }
       throw error
     }

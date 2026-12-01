@@ -286,6 +286,10 @@ Ghi `AGENTS.md` trước, rồi mới chạy kiểm Claude trên nội dung mớ
 - Không nhận `@AGENTS.md` khi import gián tiếp hoặc dính dấu câu, và chưa xét `.claude/CLAUDE.md`; hệ quả chỉ là đề xuất thừa.
 - Đổi cấu hình thì toàn bộ frontmatter được định dạng lại khoảng cách; comment, key lạ, anchor và thứ tự vẫn giữ.
 
+### Giới hạn đã biết của Apply
+
+- Host kiểm tra đường dẫn (không link, không `.git`, không vào repo con) rồi mới ghi, nên còn một khe giữa lúc kiểm tra và lúc ghi: một tiến trình cục bộ đổi thư mục cha thành link đúng lúc đó có thể chuyển hướng lần ghi (ví dụ `.gitkeep` của khung thư mục). Ngoài mô hình đe dọa của Phase 1 (một người dùng trên máy của mình), nên chưa xử lý.
+
 ## 5. Điểm kỹ thuật còn mở
 
 Điểm tích hợp với Orca (thêm repo, quét repo con, ghi file, git, agent, credential) nằm ở mục 2 của [Phase 1 · Plan triển khai](../plans/2026-11-30-phase1-implementation.md). Còn hai câu sẽ trả lời bằng spike của bước triển khai 6: khung chat trong Project Setup dùng phiên agent gốc như thế nào, và agent trả setup plan về cho Orca ra sao.

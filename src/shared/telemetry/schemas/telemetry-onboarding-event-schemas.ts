@@ -156,7 +156,8 @@ export const onboardingWindowsTerminalSnapshotSchema = lazyZodSchema(() =>
 export const onboardingCompletedSchema = lazyZodSchema(() =>
   z
     .object({
-      path: onboardingPathSchema.or(z.literal('workspace')),
+      // `no_workspace`: onboarding ended with no workspace and nothing opened (a build that seeds no Home workspace).
+      path: onboardingPathSchema.or(z.enum(['workspace', 'no_workspace'])),
       total_duration_ms: z.number().int().nonnegative(),
       cohort: cohortSchema
     })

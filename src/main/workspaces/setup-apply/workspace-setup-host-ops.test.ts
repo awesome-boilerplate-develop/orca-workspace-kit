@@ -235,7 +235,15 @@ describe('workspace setup host ops', () => {
   it('leaves the folder skeleton with a .gitkeep only where empty, idempotently, never touching files', async () => {
     const root = tempRoot()
     git(root, 'init', '-q')
-    const draft = createEmptyWorkspaceSetupDraft('multi-repo', { rootHasGit: true })
+    // A planned rule whose row is skipped (only skeleton rows run below) must not cost the folder its .gitkeep.
+    const draft: WorkspaceSetupDraft = {
+      ...createEmptyWorkspaceSetupDraft('multi-repo', { rootHasGit: true }),
+      rules: {
+        skipped: false,
+        decisions: [],
+        files: [{ file: 'code.md', when: 'When coding', content: 'x\n', intent: 'create' }]
+      }
+    }
     mkdirSync(join(root, '.personal-docs'))
     writeFileSync(join(root, '.personal-docs/notes.md'), 'mine\n')
     const apply = async () => {

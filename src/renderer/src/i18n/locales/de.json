@@ -3037,7 +3037,7 @@
       "blocked": {
         "notification": {
           "fallback": {
-            "de50bef680": "macOS blockiert Orca-Benachrichtigungen"
+            "de50bef680": "macOS blockiert {{product}}-Benachrichtigungen"
           }
         }
       },
@@ -16968,7 +16968,7 @@
           "yoloPermissionsDescription": "Agenten führen Befehle aus und bearbeiten Dateien ohne Rückfrage. Einige umgehen dabei auch ihre Sandbox. Nur in vertrauenswürdigen Projekten verwenden.",
           "showMoreAgents_one": "{{count}} weiteren Agenten anzeigen →",
           "showMoreAgents_other": "{{count}} weitere Agenten anzeigen →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> ist noch nicht im PATH. Orca legt ihn als Standard fest; die Installation ist jederzeit möglich.",
+          "agentNotOnPath": "<agent>{{agent}}</agent> ist noch nicht im PATH. {{product}} legt ihn als Standard fest; die Installation ist jederzeit möglich.",
           "showMoreAgents": "{{value0}} weitere Agenten anzeigen →"
         },
         "IntegrationsStep": {
@@ -16997,7 +16997,7 @@
         "NotificationStep": {
           "3bede04483": "Testbenachrichtigung senden",
           "dc897423e1": "Benachrichtigungston auswählen",
-          "0fe570690c": "Den Ton auswählen, den Orca nach der Zustellung einer Desktop-Benachrichtigung abspielt.",
+          "0fe570690c": "Den Ton auswählen, den {{product}} nach der Zustellung einer Desktop-Benachrichtigung abspielt.",
           "0af746e41f": "Ton auswählen",
           "e52aacf380": "Benachrichtigungseinstellungen werden geladen…",
           "3cd5374e22": "Benachrichtigungseinstellungen werden noch geladen",
@@ -17007,18 +17007,18 @@
           "56b836215c": "Benachrichtigungsberechtigung wird geprüft…",
           "fd84d3e9b8": "Benachrichtigungen sind aktiviert",
           "4f7bce5644": "macOS zeigt Benachrichtigungen an, wenn Agenten fertig sind oder Terminals Aufmerksamkeit erfordern.",
-          "95d99b52fa": "Benachrichtigungen für Orca erlauben",
+          "95d99b52fa": "Benachrichtigungen für {{product}} erlauben",
           "4f6a1da718": "System Settings öffnen",
-          "90b5d2e363": "macOS stellt keine Orca-Benachrichtigungen zu"
+          "90b5d2e363": "macOS stellt keine {{product}}-Benachrichtigungen zu"
         },
         "OnboardingFlow": {
-          "1b5e182e9f": "Willkommen bei Orca",
+          "1b5e182e9f": "Willkommen bei {{product}}",
           "adaa0aa627": "Zu Einrichtungsschritt {{value0}} wechseln: {{value1}}",
-          "a249f81538": "Orca",
-          "277ba45540": "Orca-Einrichtung",
+          "a249f81538": "{{product}}",
+          "277ba45540": "{{product}}-Einrichtung",
           "97c42cda00": "Die GitHub CLI für folgende Funktionen installieren:",
           "ae3b00ca82": "GitHub-Aufgaben einrichten",
-          "ff92d15436": "Orca zeigt Benachrichtigungen an, wenn Agenten fertig sind oder Hilfe benötigen.",
+          "ff92d15436": "{{product}} zeigt Benachrichtigungen an, wenn Agenten fertig sind oder Hilfe benötigen.",
           "b054332836": "Benachrichtigungen einrichten",
           "f396db9f20": "Vertraute Umgebung einrichten",
           "198b148b3c": "Standardagenten auswählen",
@@ -17085,7 +17085,7 @@
           "rightClickMenuDescription": "Ein Rechtsklick öffnet das Terminalmenü. Einfügen ist über das Menü oder die Tastatur möglich.",
           "loading": "Terminaleinstellungen werden geladen…",
           "defaultShell": "Standard-Shell",
-          "defaultShellDescription": "Die Shell auswählen, die Orca für neue Terminalbereiche unter Windows öffnet.",
+          "defaultShellDescription": "Die Shell auswählen, die {{product}} für neue Terminalbereiche unter Windows öffnet.",
           "wslDistribution": "WSL-Distribution",
           "wslDistributionDescription": "Die Windows-Standarddistribution verwenden oder eine bestimmte installierte Distribution auswählen.",
           "loadingDistros": "Distributionen werden geladen",
@@ -17098,7 +17098,7 @@
             "permission": {
               "card": {
                 "f696515944": "Im macOS-Dialog auf Allow klicken.",
-                "721d2bedb6": "In System Settings die Option Allow notifications für Orca aktivieren."
+                "721d2bedb6": "In System Settings die Option Allow notifications für {{product}} aktivieren."
               }
             }
           }
@@ -21198,7 +21198,7 @@
           "subtitle": "Wähle einen Agenten für die Chat-Oberfläche. Agenten ohne Chat-Unterstützung werden stattdessen in einem Terminal geöffnet."
         },
         "agentTerminal": {
-          "subtitle": "Orca funktioniert mit jedem CLI-Agenten. Wähle den, den du am häufigsten nutzen wirst."
+          "subtitle": "{{product}} funktioniert mit jedem CLI-Agenten. Wähle den, den du am häufigsten nutzen wirst."
         }
       },
       "skipConfirmation": {
@@ -21238,9 +21238,9 @@
       "integrations": {
         "capabilities": {
           "startWorkspaceFromIssue": "Aus einem beliebigen GitHub-Issue oder Pull Request einen Arbeitsbereich starten, dessen Titel und Kontext bereits ausgefüllt sind",
-          "browseIssues": "GitHub-Issues und Pull Requests in der Ansicht „Aufgaben“ durchsuchen, ohne Orca zu verlassen",
+          "browseIssues": "GitHub-Issues und Pull Requests in der Ansicht „Aufgaben“ durchsuchen, ohne {{product}} zu verlassen",
           "reviewStatus": "Issue-Status, Review-Status und CI-Checks für jeden Worktree anzeigen",
-          "managePullRequests": "Pull Requests lesen, kommentieren und mergen, ohne Orca zu verlassen"
+          "managePullRequests": "Pull Requests lesen, kommentieren und mergen, ohne {{product}} zu verlassen"
         }
       },
       "yoloPermissions": {
