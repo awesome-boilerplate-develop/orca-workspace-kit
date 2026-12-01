@@ -67,6 +67,12 @@ Chung cho cả hai:
 
 ### 3.2 Start (chỉ workspace nhiều repo)
 
+- **Language (chốt 2026-12-02)**, phần đầu tiên của Start. Workspace một repo (không có Start) có cùng phần này ở đầu bước **Repository**. Choose AI chỉ chọn agent.
+  - **Prompt language**: ngôn ngữ member gõ; agent trả lời và hỏi lại bằng ngôn ngữ này. Mặc định theo ngôn ngữ của app.
+  - **File language**: ngôn ngữ agent viết vào file (rule, dòng _when_, mô tả doc link; sau này story, plan trong `.personal-docs/`). Mặc định **English (recommended)**; có **Same as prompt**.
+  - Tiêu đề và marker do Aurox sinh trong file luôn tiếng Anh. Nhãn giao diện theo ngôn ngữ app.
+  - Mọi khung chat setup ở các bước sau dùng Prompt language, kể cả nút prompt mẫu và tin Aurox gửi thay member. Prompt hệ thống của Aurox vẫn gửi bằng tiếng Anh và thu gọn thành một dòng _Aurox setup instructions ▸_ trong transcript.
+  - Lưu trong frontmatter `instructions.md`: `language: { prompt: <bcp47>, files: <bcp47> }`; sửa được ở trang cấu hình.
 - Quét folder trước và hiện kết quả, có **Rescan**.
 - Khung chat với agent đã chọn, chạy ở root. **Enter** gửi, **Shift+Enter** xuống dòng; **Send** là nút phụ để chỉ có một nút chính trên màn. Folder có repo thì chat là tùy chọn, folder trống thì phải chat mới có plan.
 - **Chat không tự mở (chốt 2026-12-01).** Start chỉ hiện kết quả quét kèm một dòng giải thích và nút **Describe with <agent>** (mô tả repo cần clone, role, team docs). Agent chỉ khởi động khi member bấm nút hoặc gõ vào ô mô tả. Quét thấy repo thì nút chính là **Continue** sang Repositories để điền tay; folder trống thì nút mô tả là đường chính. Phiên chat đã mở thì quay lại Start vẫn thấy nguyên.
@@ -99,22 +105,25 @@ Chung cho cả hai:
 
 ### 3.5 Rules (tùy chọn)
 
-Từ trên xuống (cập nhật 2026-12-01):
+Bước Rules lấy **chat làm chính** (chốt 2026-12-02; mockup: https://claude.ai/artifact/T4h8NZH2GF1zuDvEGYydAc). Màn chia **hai khung 50/50**, màn hẹp thì xếp dọc với khung kết quả lên trên:
 
-1. Một dòng giải thích rule đi đâu: mục **Always** của `.workspace/instructions.md`; file chủ đề trong `.workspace/rules/` kèm dòng _when_; doc link; riêng workspace nhiều repo thêm **Keep in AGENTS.md** (rule đã có trong AGENTS.md) và **Merge into skill**.
-2. **Bảng rule luôn ở trên cùng**, đúng là những gì Apply ghi. Nhóm theo nơi đến: Always · từng file rule (tên và _when_ sửa được) · Doc links · (nhiều repo) Keep in AGENTS.md / Merge into skill. Mỗi dòng: ô chọn (ghi hay không), nội dung, nguồn (**You**, **From AGENTS.md**, **Suggested by <agent>**), chọn nơi đến, xóa. Trống thì "No rules yet".
-3. Hành động: **Suggest rules with <agent>** (một repo hoặc chưa có AGENTS.md) hoặc **Organize AGENTS.md with <agent>** (nhiều repo có AGENTS.md); ô **Add a rule** + **Add** gửi rule cho agent xếp chỗ (agent chạy terminal thì member dán tay).
-4. Câu hỏi của agent (nếu có) với **Send answers**; câu hỏi chưa trả lời không chặn Continue.
-5. Khung chat thu gọn mặc định (**Show chat**), có một dòng trạng thái ("<agent> is updating rules…" / "Waiting for you").
+1. **Khung trái · Talk to <agent>:** trạng thái agent (_waiting for you_ / _updating rules…_), một dòng hướng dẫn, transcript, các nút prompt mẫu (_Suggest rules for this repo_, hoặc _Organize my AGENTS.md_ khi workspace nhiều repo có AGENTS.md; _Add: …_), ô nhắn. Member nói rule bằng lời tự nhiên; câu hỏi của agent nằm ngay trong chat (bỏ khung Questions riêng).
+2. **Khung phải · Will be written on Apply**, được làm nổi bằng token nhấn của Orca và lóe nhẹ khi đổi (tắt khi giảm chuyển động). Đây đúng là những gì Apply ghi. Tiêu đề có số đếm (_5 rules · 2 files_) và một dòng: agent bắt đầu từ `.workspace/instructions.md`; rule _every task_ ghi thẳng ở đó, rule theo chủ đề nằm trong `rules/` và được link từ đó kèm tình huống mở.
+   - Nhóm đặt tên theo **hành vi của agent**, đường dẫn là dòng phụ: **Every task** (_written in instructions.md_) · **When committing, branching or opening a PR** (_rules/git.md · linked from instructions.md_) · … · **Reference docs** (_links to existing docs (README, docs/…) · agents open them when needed_). Nhiều repo có thêm **Keep in AGENTS.md** / **Merge into skill**.
+   - Mỗi rule là một dòng gọn: nội dung, dấu ✦ nếu agent gợi ý, nút **×**. Chân khung: chú thích, **Undo**, **Edit manually**.
+   - **Edit manually** mở bảng sửa tay (dùng khi cần chỉnh chữ, hoặc tự mở sẵn khi agent chạy terminal): sửa nội dung; ô chọn nơi ghi hiện **tên file** (`instructions.md`, `rules/<file>.md`…, **Link to a doc**, **✦ Let <agent> choose the file**, **Custom file in rules/…** với tên và _when_). Một dòng chú thích giải thích ba loại.
 
 Hành vi:
 
-- Bảng **tự cập nhật** khi agent kết thúc lượt với rule plan hợp lệ (gộp 6A: sửa của member luôn thắng; dòng mới/đổi được tô sáng ngắn; đang gõ tên file hay _when_ thì chờ rời ô). Không còn nút Review rule plan.
-- Mặc định ô chọn theo nguồn: rule member gõ và rule từ AGENTS.md được chọn; gợi ý của agent chỉ được chọn khi member bấm **Suggest rules** cho lượt gợi ý đó, gợi ý agent tự thêm (khi xếp rule member gõ, khi Organize) thì không chọn. Mỗi nhóm có **Select all suggestions**. Mọi thao tác chọn/bỏ là sửa của member, giữ qua lần gộp sau và qua restart.
-- Continue áp dụng plan mới nhất đã hợp lệ (member đã chat là đã xác nhận) rồi ghi đúng các dòng được chọn. Agent còn đang chạy thì báo "<agent> is still updating rules…" kèm **Continue with current table**. Plan có lỗi thì báo ở đầu bước với **Ask … to fix** / **Skip step**. **Skip step**: không ghi rule nào, xóa rule-plan.json.
-- Workspace một repo: rule luôn áp dụng vào mục Always của `instructions.md`, không bao giờ sửa AGENTS.md của team. Nhiều repo: rule đã có trong AGENTS.md có thể giữ ở đó; rule luôn áp dụng mới cũng vào mục Always.
-- Review & Apply có dòng Rules ("N rule files, M always, K doc links, X suggestions left out", hoặc "No rules — skipped"), mỗi file rule là một việc có Preview, và Preview của `instructions.md` có mục Always và Docs.
-- Apply không xóa plan chưa dùng: rule-plan.json / setup-plan.json chưa được gộp thì giữ lại trong `.workspace/setup/` và báo cho member.
+- Agent xếp rule vào **bộ tên file chuẩn theo ngữ nghĩa** (`git.md`, `testing.md`, `database.md`, `security.md`, `i18n.md`, `deploy.md`, `code-style.md`…), ưu tiên dùng lại file đã có; viết rule thành **một câu mệnh lệnh ngắn bằng File language**; trả lời bằng Prompt language; **hỏi lại khi thiếu thông tin** (ví dụ email cho author) thay vì đoán. Ví dụ: “Tôi muốn thêm Rule commit luôn có author là luanlt15” → `rules/git.md`: _Commit as author luanlt15: set git user.name … before committing_, kèm câu hỏi email.
+- **Doc link** (_Link to a doc_) chỉ trỏ tới tài liệu có sẵn, không chép nội dung.
+- Khung phải **tự cập nhật** khi agent kết thúc lượt với rule plan hợp lệ (gộp 6A: sửa của member luôn thắng). Agent chỉ thêm gợi ý khi member nhờ; gợi ý được thêm thẳng vào khung phải với dấu ✦, member bỏ bằng × hoặc nói với agent. Gợi ý agent tự nghĩ ra khi không được nhờ thì chỉ nêu trong chat, không tự thêm.
+- **×** và **Undo** tức thì, là sửa của member, giữ qua lần gộp sau và qua restart.
+- Continue áp dụng plan mới nhất đã hợp lệ rồi ghi đúng khung phải. Agent còn đang chạy thì báo kèm **Continue with current table**. Plan có lỗi thì báo ở đầu bước với **Ask … to fix** / **Skip step**. **Skip step**: không ghi rule nào, xóa rule-plan.json.
+- Workspace một repo: rule _every task_ vào mục Always của `instructions.md`, không bao giờ sửa AGENTS.md của team.
+- Review & Apply có dòng Rules ("N rule files, M every-task, K doc links" hoặc "No rules — skipped"), mỗi file rule là một việc có Preview.
+- Apply không xóa plan chưa dùng.
+- Trang cấu hình dùng lại đúng hai khung này cho nhóm Rules.
 
 ### 3.6 Docs
 
