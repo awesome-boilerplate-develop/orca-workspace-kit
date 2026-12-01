@@ -42,6 +42,7 @@ import { WizardStepRail } from './WizardStepRail'
 import { useShownOnScreen } from './use-shown-on-screen'
 import { wizardKeyDownHandler } from './wizard-key-handler'
 import { useDefaultAgentSeed } from './use-default-agent-seed'
+import { useWorkspaceSetupDraftWatch } from '../setup-session/use-workspace-setup-draft-watch'
 import { useQueuedStepAction } from './use-queued-step-action'
 import {
   stepWaitsForHostFacts,
@@ -104,6 +105,8 @@ export function WizardScreen({
   const onEdit = (edit: WorkspaceSetupMemberEdit): void =>
     store().editWorkspaceSetupDraft(key, edit)
   useDefaultAgentSeed(key, session, agentsModel)
+  // The setup chat's drafts stay current while Project Setup is open (Step 6C); the Start and Rules steps read them.
+  useWorkspaceSetupDraftWatch(key, session)
 
   const lastPlan = plan.plan
   const problems = useMemo(

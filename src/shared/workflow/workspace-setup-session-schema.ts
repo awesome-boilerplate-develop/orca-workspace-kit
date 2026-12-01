@@ -8,6 +8,8 @@ import {
   WorkspaceSetupWriteExpectationSchema
 } from './workspace-setup-host-ops'
 import { withDerivedMemberEdits } from './workspace-setup-member-edits'
+import { setupChatSessionFields } from './workspace-setup-chat-session-schema'
+import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
 
 function applyOpSchema() {
   const path = z.string().min(1).max(1024)
@@ -109,6 +111,12 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
     z.object({ externalFolder: z.string() })
   ])
 
+  const repoContract = {
+    path: z.string(),
+    roles: z.array(z.string()),
+    clone: z.object({ url: z.string(), branch: z.string().nullable() }).nullable()
+  }
+
   const docTarget = z.union([z.object({ path: z.string() }), z.object({ url: z.string() })])
   const draftSchema = z.object({
     schemaVersion: z.literal(1),
@@ -122,10 +130,10 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
     roles: z.array(z.string()),
     repos: z.array(
       z.object({
-        path: z.string(),
-        roles: z.array(z.string()),
+        path: repoContract.path,
+        roles: repoContract.roles,
         source: z.enum(['scan', 'chat', 'manual']),
-        clone: z.object({ url: z.string(), branch: z.string().nullable() }).nullable(),
+        clone: repoContract.clone,
         branch: z.string().nullable(),
         remoteUrl: z.string().nullable(),
         ignoredByRoot: z.boolean().nullable(),
@@ -248,11 +256,9 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
         message: z.string().max(2000).nullable()
       })
       .default({ status: 'conclusive', message: null }),
-    // Draft files a later step recorded as this session's (beyond the fixed setup-plan/rule-plan names).
-    draftFiles: z
-      .array(z.string().regex(/^[A-Za-z0-9_-][A-Za-z0-9._-]*\.json$/))
-      .max(32)
-      .default([]),
+    // Older sessions carry no id; one is minted so their continuations can still be fenced.
+    setupId: z.string().min(1).max(128).default(createNonSecureContextUuid),
+    ...setupChatSessionFields(relativeOrExternalTeamDocs, repoContract),
     settingsBaseline: z
       .object({ instructionsSignature: z.string().max(256), draft: draftSchema })
       .nullable()

@@ -1,7 +1,12 @@
 import type { WorkspaceSetupDraft } from '../../../../../shared/workflow/workspace-setup-draft'
+import type { SetupChatDraftRead } from '../../../../../shared/workflow/workspace-setup-chat-drafts'
+import type { RulePlan } from '../../../../../shared/workspace-kit/rule-plan-schema'
+import type { SetupPlan } from '../../../../../shared/workspace-kit/setup-plan-schema'
+import type { OwnedAgentSessionRefusal } from '@/lib/agent-session/owned/owned-agent-session'
 import type { WorkspaceSetupMemberEdit } from '../../../../../shared/workflow/workspace-setup-member-edits'
 import type {
   WorkspaceSetupApplyRun,
+  WorkspaceSetupChat,
   WorkspaceSetupSession,
   WorkspaceSetupSessions,
   WorkspaceSetupStepId
@@ -9,6 +14,38 @@ import type {
 
 /** Live clone phase of a running Apply task (`git clone --progress`); never persisted. */
 export type WorkspaceSetupTaskLiveProgress = { phase: string; percent: number | null }
+
+/**
+ * Why the setup chat did not start, change agent, take a message or stop. `unsupported-host`: a paired server owns
+ * the workspace (Phase 1 cannot hide a session there); `no-agent`: Choose AI has no usable agent; `no-session`: send
+ * found no live session; `not-signed-in` / `launch-failed`: the host refused the chat's start (Start again after
+ * signing in); `nothing-to-fix`: Ask … to fix on a draft without problems; `send-refused`: the session would not take the message; `unconfirmed`: Cancel could not
+ * prove the agent stopped.
+ */
+export type WorkspaceSetupChatRefusal = {
+  action: 'start' | 'change-ai' | 'send' | 'stop'
+  reason:
+    | OwnedAgentSessionRefusal
+    | 'no-agent'
+    | 'no-root'
+    | 'no-session'
+    | 'not-signed-in'
+    | 'launch-failed'
+    | 'nothing-to-fix'
+    | 'empty-message'
+    | 'send-refused'
+    | 'unconfirmed'
+  message?: string
+}
+
+/** Transient view of a workspace's setup chat: Orca's last read of each draft and the last refusal. */
+export type WorkspaceSetupChatLive = {
+  drafts: {
+    'setup-plan'?: SetupChatDraftRead<SetupPlan>
+    'rule-plan'?: SetupChatDraftRead<RulePlan>
+  }
+  refusal: WorkspaceSetupChatRefusal | null
+}
 
 export type WorkspaceSetupSliceActions = {
   /** Unfinished guided setups and settings changes, by workspace key (the tab's repo id). Persisted in UI state. */
@@ -19,6 +56,8 @@ export type WorkspaceSetupSliceActions = {
   workspaceSetupTaskLiveProgress: Readonly<
     Record<string, Readonly<Record<string, WorkspaceSetupTaskLiveProgress>>>
   >
+  /** Transient: the setup chat's draft reads and refusal, by workspace key (Step 6C). */
+  workspaceSetupChatLiveByWorkspace: Readonly<Record<string, WorkspaceSetupChatLive>>
   /** Transient: whether the root has `.workspace/instructions.md`, by workspace key; absent = not known yet. */
   workspaceInstructionsPresenceByWorkspace: Readonly<Record<string, boolean>>
   /** Creates or replaces the session (the + flow, Run guided setup again, the settings page). */
@@ -33,6 +72,19 @@ export type WorkspaceSetupSliceActions = {
   ) => void
   /** A member's edit to a repo row, rule decision, Rules skip or team docs choice, recorded as the member's. */
   editWorkspaceSetupDraft: (workspaceKey: string, edit: WorkspaceSetupMemberEdit) => void
+  /** The persisted chat record and the agent's draft files, saved at once (restart keeps the session). */
+  updateWorkspaceSetupChat: (
+    workspaceKey: string,
+    update: (current: Pick<WorkspaceSetupSession, 'chat' | 'draftFiles'>) => {
+      chat: WorkspaceSetupChat | null
+      draftFiles: WorkspaceSetupSession['draftFiles']
+    }
+  ) => void
+  /** Null clears the workspace's live chat view (Cancel, Apply). */
+  setWorkspaceSetupChatLive: (
+    workspaceKey: string,
+    update: (current: WorkspaceSetupChatLive) => WorkspaceSetupChatLive | null
+  ) => void
   /** D15: Rescan or the member's explicit type choice confirms (or not) the workspace type. */
   setWorkspaceSetupDetection: (
     workspaceKey: string,

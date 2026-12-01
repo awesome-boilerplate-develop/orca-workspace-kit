@@ -20,6 +20,7 @@ import {
   normalizeRuntimePathForComparison,
   relativePathInsideRoot
 } from '../../../../../../shared/file-access/cross-platform-path'
+import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { WORKSPACE_ROOT_REPO_PATH } from '../../../../../../shared/workspace-kit/workspace-instructions-config'
 import {
   selectWorkflowWorkspaceRoot,
@@ -51,6 +52,22 @@ export function resolveWorkspaceSetupRoot(workspaceKey: string): WorkspaceSetupR
     files,
     runtimeEnvironmentId: host?.kind === 'runtime' ? host.environmentId : null
   }
+}
+
+/**
+ * The workspace's live setup session, or null. A session saved for another folder (the root was relocated or
+ * moved) is stale: its draft no longer describes this root.
+ */
+export function selectWorkspaceSetupSession(workspaceKey: string): WorkspaceSetupSession | null {
+  const session = useAppStore.getState().workspaceSetupByWorkspace[workspaceKey]
+  const root = resolveWorkspaceSetupRoot(workspaceKey)
+  if (!session || !root) {
+    return null
+  }
+  return normalizeRuntimePathForComparison(session.rootPath) ===
+    normalizeRuntimePathForComparison(root.rootPath)
+    ? session
+    : null
 }
 
 /** Absolute host path of a root-relative draft path (`/` separators; `.` is the root). */

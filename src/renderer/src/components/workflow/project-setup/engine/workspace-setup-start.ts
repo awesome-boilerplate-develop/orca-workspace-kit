@@ -12,17 +12,24 @@ import {
 } from '../../../../../../shared/workflow/workspace-setup-draft'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { createWorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
-import { normalizeRuntimePathForComparison } from '../../../../../../shared/file-access/cross-platform-path'
 import { isWorkspaceSetupApplyRunning } from './workspace-setup-apply-runner'
-import { removeSessionSetupDrafts } from './workspace-setup-drafts-cleanup'
+import { removeSessionSetupDrafts, setupDraftsLeftMessage } from './workspace-setup-drafts-cleanup'
 import { readWorkspaceSettingsSeed } from './workspace-settings-seed'
 import { isDeepEqual } from '../../../../../../shared/workflow/canonical-deep-equal'
+import { stopWorkspaceSetupChatForCleanup } from '../setup-session/workspace-setup-chat-stop'
+import { runSetupChatExclusive } from '../setup-session/workspace-setup-chat-lock'
 import {
   detectWorkspaceType,
   scanWorkspaceRepos,
   type WorkspaceTypeDetection
 } from './workspace-setup-detection'
-import { resolveWorkspaceSetupRoot, workspaceSetupHostSupport } from './workspace-setup-root'
+import {
+  resolveWorkspaceSetupRoot,
+  selectWorkspaceSetupSession,
+  workspaceSetupHostSupport
+} from './workspace-setup-root'
+
+export { selectWorkspaceSetupSession } from './workspace-setup-root'
 
 /** A new guided setup with an empty draft for the detected type (D15); scanned repos are pre-filled. */
 export function guidedSetupSessionFor(
@@ -38,22 +45,6 @@ export function guidedSetupSessionFor(
       message: detection.message
     }
   }
-}
-
-/**
- * The workspace's live setup session, or null. A session saved for another folder (the root was relocated or
- * moved) is stale: its draft no longer describes this root.
- */
-export function selectWorkspaceSetupSession(workspaceKey: string): WorkspaceSetupSession | null {
-  const session = useAppStore.getState().workspaceSetupByWorkspace[workspaceKey]
-  const root = resolveWorkspaceSetupRoot(workspaceKey)
-  if (!session || !root) {
-    return null
-  }
-  return normalizeRuntimePathForComparison(session.rootPath) ===
-    normalizeRuntimePathForComparison(root.rootPath)
-    ? session
-    : null
 }
 
 /** Starts (or keeps) the guided setup of a workspace: detection, an empty draft, nothing written (D5). */
@@ -191,12 +182,18 @@ export function chooseWorkspaceSetupKind(workspaceKey: string, kind: WorkspaceSe
 export type WorkspaceSetupCancelResult = {
   /** What could not be cleaned (the root is gone, the host refused, or other files stay in `.workspace/setup/`). */
   leftOnDisk: string | null
+  /**
+   * The setup agent's stop could not be confirmed: nothing was deleted and the setup was kept (its record is what a
+   * retry stops and cleans), so Cancel did not happen.
+   */
+  agentNotStopped: string | null
 }
 
 /**
- * Cancel (D5): remove this session's agent drafts on the verified root, then forget the answers. Cancel always
- * exits: when the root is gone or cleanup refuses, the session is still discarded and the result says what was left.
- * The session is removed only if it is still the one being cancelled.
+ * Cancel (D5): stop the setup agent with proof, read its drafts a last time, remove only the drafts it wrote on the
+ * verified root, then forget the answers. Runs in the workspace's setup lock, so a Cancel during the first launch
+ * waits for it and stops what it started. When the root is gone or cleanup refuses, the session is still discarded
+ * and the result says what was left; an unconfirmed stop keeps everything for a retry.
  */
 export async function cancelWorkspaceSetup(
   workspaceKey: string
@@ -209,40 +206,56 @@ export async function cancelWorkspaceSetup(
       )
     )
   }
+  return runSetupChatExclusive(workspaceKey, () => cancelUnlocked(workspaceKey))
+}
+
+async function cancelUnlocked(workspaceKey: string): Promise<WorkspaceSetupCancelResult> {
+  // Re-checked in the lock: an Apply may have started while this Cancel waited for a Start or Change AI.
+  if (isWorkspaceSetupApplyRunning(workspaceKey)) {
+    throw new Error(
+      translate(
+        'workflow.setup.cancelWhileApplying',
+        'Setup is applying; wait for it to finish or stop on a failed step before cancelling.'
+      )
+    )
+  }
   const session = useAppStore.getState().workspaceSetupByWorkspace[workspaceKey]
   if (!session) {
-    return { leftOnDisk: null }
+    return { leftOnDisk: null, agentNotStopped: null }
   }
   const root = resolveWorkspaceSetupRoot(workspaceKey)
+  const stopped = await stopWorkspaceSetupChatForCleanup(workspaceKey, root)
+  if (!stopped.ok) {
+    return { leftOnDisk: null, agentNotStopped: stopped.message }
+  }
+  // The final read may have updated the claims: that newer record of the same setup is the one to clean and drop.
+  const cancelled = useAppStore.getState().workspaceSetupByWorkspace[workspaceKey]
+  if (cancelled?.setupId !== session.setupId) {
+    return { leftOnDisk: null, agentNotStopped: null }
+  }
   let leftOnDisk: string | null = null
   if (root && workspaceSetupHostSupport(root).supported) {
     try {
-      const { leftover } = await removeSessionSetupDrafts(root, session)
-      leftOnDisk = leftover
-        ? translate(
-            'workflow.setup.cancelLeftover',
-            '.workspace/setup/ still holds files setup does not own; they were kept.'
-          )
-        : null
+      leftOnDisk = setupDraftsLeftMessage(await removeSessionSetupDrafts(root, cancelled))
     } catch (error) {
       leftOnDisk = error instanceof Error ? error.message : String(error)
     }
-  } else {
+  } else if (cancelled.draftFiles.length > 0) {
     leftOnDisk = translate(
       'workflow.setup.cancelUnreachable',
       'Orca could not reach this workspace’s folder, so any setup drafts there were left as they are.'
     )
   }
   // A rerun the settings page handed over goes back to it with the settings edits it had, never dropped.
-  const handedBack = session.handover
+  const handedBack = cancelled.handover
     ? {
-        ...createWorkspaceSetupSession(session.rootPath, session.handover.draft, 'settings'),
-        settingsBaseline: session.settingsBaseline ?? null
+        ...createWorkspaceSetupSession(cancelled.rootPath, cancelled.handover.draft, 'settings'),
+        settingsBaseline: cancelled.settingsBaseline ?? null
       }
     : null
-  if (useAppStore.getState().transitionWorkspaceSetupSession(workspaceKey, session, handedBack)) {
+  if (useAppStore.getState().transitionWorkspaceSetupSession(workspaceKey, cancelled, handedBack)) {
     useAppStore.getState().setWorkspaceSetupWizardActive(workspaceKey, false)
     rerunBaselines.delete(workspaceKey)
   }
-  return { leftOnDisk }
+  return { leftOnDisk, agentNotStopped: null }
 }

@@ -84,11 +84,9 @@ function openAgentInNewTab(
   } = args
   const store = agentTabLaunchStore(useAppStore.getState(), args)
   // D9 once, here: the destination checkout (Step 2b's root launch rule) on its explicit host.
-  const trimmedPrompt = withWorkspaceInstructionsLine(
-    prompt?.trim() ?? '',
-    worktreeId,
-    args.workspaceExecutionHostId
-  )
+  const trimmedPrompt = args.withoutWorkspaceInstructionsLine
+    ? (prompt?.trim() ?? '')
+    : withWorkspaceInstructionsLine(prompt?.trim() ?? '', worktreeId, args.workspaceExecutionHostId)
   const hasPrompt = trimmedPrompt.length > 0
   const isFollowupPath = TUI_AGENT_CONFIG[agent].promptInjectionMode === 'stdin-after-start'
   // Why: a followup-path agent gets its prompt pasted unsubmitted after start, so route it as a draft.

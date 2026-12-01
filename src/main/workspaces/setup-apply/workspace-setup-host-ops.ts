@@ -1,4 +1,3 @@
-import { rmdir, unlink } from 'node:fs/promises'
 import type { GitRuntimeOptions } from '../../git/command-runner/git-runtime-options'
 import { inspectGitFolderAsync } from '../../git/repositories/discovery/repo-folder-inspection'
 import {
@@ -10,8 +9,7 @@ import { applyWorkspaceFileEdit } from '../../../shared/workspace-kit/workspace-
 import type { WorkspaceFileEdit } from '../../../shared/workspace-kit/workspace-file-edit'
 import {
   CLAUDE_MEMORY_FILES,
-  PERSONAL_DOCS_DIR,
-  WORKSPACE_SETUP_DRAFT_DIR
+  PERSONAL_DOCS_DIR
 } from '../../../shared/workspace-kit/workspace-managed-blocks'
 import type {
   WorkspaceSetupCloneAdmission,
@@ -41,6 +39,7 @@ import {
   samePath
 } from './workspace-setup-host-reads'
 import { admitClone } from './workspace-setup-clone-admission'
+import { readSetupDraftsOnHost, removeSetupDrafts } from './workspace-setup-draft-files'
 import { claudeFiles, claudeVersion } from './workspace-setup-claude-files'
 import { assertWorkspaceSetupOpAllowed } from './workspace-setup-host-allowlist'
 
@@ -182,10 +181,6 @@ async function claudeImport(
   return editFile(root, op.fileName, op.edit, undefined)
 }
 
-/**
- * D5 cleanup: deletes only the named, session-owned draft files, then removes `.workspace/setup/` if nothing else is
- * left. Never recursive: a checkout or any other file there survives.
- */
 /** `.personal-docs/` exists already (a plain folder or the member's own repo) or is created; a file there refuses. */
 async function ensurePersonalDocs(root: string): Promise<{ created: boolean }> {
   const target = await resolveContainedPath(root, PERSONAL_DOCS_DIR, { targetMayBeRepo: true })
@@ -196,41 +191,6 @@ async function ensurePersonalDocs(root: string): Promise<{ created: boolean }> {
     return { created: false }
   }
   return { created: await ensureContainedDirectory(root, PERSONAL_DOCS_DIR) }
-}
-
-async function removeSetupDrafts(
-  root: string,
-  files: readonly string[]
-): Promise<{ removed: string[]; leftover: boolean }> {
-  const folder = await resolveContainedPath(root, WORKSPACE_SETUP_DRAFT_DIR)
-  if (!folder.existing) {
-    return { removed: [], leftover: false }
-  }
-  if (!folder.existing.isDirectory()) {
-    throw new WorkspaceSetupRefusal(`${WORKSPACE_SETUP_DRAFT_DIR} is not a folder.`)
-  }
-  const removed: string[] = []
-  for (const name of files) {
-    const target = await resolveContainedPath(root, `${WORKSPACE_SETUP_DRAFT_DIR}/${name}`)
-    // A link entry is removed itself (unlink never follows it); folders and other kinds stay.
-    if (target.existing && (target.existing.isFile() || target.existing.isSymbolicLink())) {
-      await unlink(target.absolute)
-      removed.push(name)
-    }
-  }
-  try {
-    await rmdir(folder.absolute)
-    return { removed, leftover: false }
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      'code' in error &&
-      (error.code === 'ENOTEMPTY' || error.code === 'EEXIST')
-    ) {
-      return { removed, leftover: true }
-    }
-    throw error
-  }
 }
 
 /** Runs one setup op against a registered root on this host; `expectedRootPath` pins the root Review used. */
@@ -271,6 +231,8 @@ export async function runWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['op
         return claudeImport(root, request)
       case 'remove-setup-drafts':
         return removeSetupDrafts(root, request.files)
+      case 'read-setup-drafts':
+        return readSetupDraftsOnHost(root)
     }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the switch returns the result type of `op.op`, which is K.

@@ -7,7 +7,9 @@ import type { WorkspaceSetupApplyRun } from '../../../../../../shared/workflow/w
 import { isDeepEqual } from '../../../../../../shared/workflow/canonical-deep-equal'
 import { selectWorkflowItem } from '../../tab/workflow-tab-open'
 import { readWorkspaceRootText } from '../../workspace-kit/workspace-kit-snapshot'
-import { removeSessionSetupDrafts } from './workspace-setup-drafts-cleanup'
+import { removeSessionSetupDrafts, setupDraftsLeftMessage } from './workspace-setup-drafts-cleanup'
+import { stopWorkspaceSetupChatForCleanup } from '../setup-session/workspace-setup-chat-stop'
+import { runSetupChatExclusive } from '../setup-session/workspace-setup-chat-lock'
 import {
   currentRun,
   errorText,
@@ -82,26 +84,40 @@ export async function finish(workspaceKey: string, run: WorkspaceSetupApplyRun):
         })
       : null
   if (attention === null && root) {
-    const session = store().workspaceSetupByWorkspace[workspaceKey]
-    try {
-      const { leftover } = session
-        ? await removeSessionSetupDrafts(root, session)
-        : { leftover: false }
-      if (leftover && still()) {
-        toast.info(
-          translate(
-            'workflow.setup.cancelLeftover',
-            '.workspace/setup/ still holds files setup does not own; they were kept.'
-          )
-        )
+    // The setup agent is done once Apply is: stop it with proof, then remove only the versions it wrote. In the
+    // setup lock, so a Change AI or Start in flight finishes first; the run, root and setup are re-checked inside.
+    const setupId = store().workspaceSetupByWorkspace[workspaceKey]?.setupId
+    const fenced = (): boolean =>
+      still() &&
+      pinnedRoot(workspaceKey, run) !== null &&
+      store().workspaceSetupByWorkspace[workspaceKey]?.setupId === setupId
+    const failure = await runSetupChatExclusive(workspaceKey, async () => {
+      if (!fenced()) {
+        return null
       }
-    } catch (error) {
+      const stopped = await stopWorkspaceSetupChatForCleanup(workspaceKey, root)
+      if (!stopped.ok) {
+        return stopped.message
+      }
+      const session = store().workspaceSetupByWorkspace[workspaceKey]
+      if (!fenced() || !session) {
+        return null
+      }
+      try {
+        const left = setupDraftsLeftMessage(await removeSessionSetupDrafts(root, session))
+        if (left && still()) {
+          toast.info(left)
+        }
+        return null
+      } catch (error) {
+        return errorText(error)
+      }
+    })
+    if (failure !== null) {
       attention = translate(
         'workflow.setup.apply.cleanupFailed',
         'Could not remove the setup drafts: {{error}}',
-        {
-          error: errorText(error)
-        }
+        { error: failure }
       )
     }
     if (!still()) {

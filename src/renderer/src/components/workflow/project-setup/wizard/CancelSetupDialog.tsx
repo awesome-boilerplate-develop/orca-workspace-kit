@@ -87,7 +87,12 @@ export function CancelSetupDialog({
               setCancelling(true)
               onCancelling()
               void cancelWorkspaceSetup(workspaceKey)
-                .then(({ leftOnDisk }) => {
+                .then(({ leftOnDisk, agentNotStopped }) => {
+                  // The agent may still be writing: nothing was deleted and setup stays for a retry.
+                  if (agentNotStopped) {
+                    toast.error(agentNotStopped)
+                    return
+                  }
                   if (leftOnDisk) {
                     toast.info(leftOnDisk)
                   }

@@ -14,7 +14,10 @@ import { normalizeWorkspaceSetupSessions } from '../../../../../shared/workflow/
 import { applyMemberDraftEdit } from '../../../../../shared/workflow/workspace-setup-member-edits'
 import type { WorkspaceSetupProgress } from '../../../../../shared/workflow/workspace-setup-state'
 import type { UISlice, UISliceSet } from './ui-slice-contract'
+import { createWorkspaceSetupChatLiveActions } from './ui-slice-workspace-setup-chat-live'
 export type {
+  WorkspaceSetupChatLive,
+  WorkspaceSetupChatRefusal,
   WorkspaceSetupSliceActions,
   WorkspaceSetupTaskLiveProgress
 } from './ui-slice-workspace-setup-contract'
@@ -24,6 +27,7 @@ type SetupState = Pick<
   | 'workspaceSetupByWorkspace'
   | 'workspaceSetupProgressByWorkspace'
   | 'workspaceSetupWizardActiveKey'
+  | 'workspaceSetupChatLiveByWorkspace'
 >
 
 const PERSIST_DEBOUNCE_MS = 300
@@ -149,21 +153,26 @@ export function omitWorkspaceSetupForWorkspaces(
 ): Partial<SetupState> {
   const removed = removedWorkspaceKeys.filter(
     (key) =>
-      key in state.workspaceSetupByWorkspace || key in state.workspaceSetupProgressByWorkspace
+      key in state.workspaceSetupByWorkspace ||
+      key in state.workspaceSetupProgressByWorkspace ||
+      key in state.workspaceSetupChatLiveByWorkspace
   )
   if (removed.length === 0) {
     return {}
   }
   const workspaceSetupByWorkspace = { ...state.workspaceSetupByWorkspace }
   const workspaceSetupProgressByWorkspace = { ...state.workspaceSetupProgressByWorkspace }
+  const workspaceSetupChatLiveByWorkspace = { ...state.workspaceSetupChatLiveByWorkspace }
   for (const key of removed) {
     delete workspaceSetupByWorkspace[key]
     delete workspaceSetupProgressByWorkspace[key]
+    delete workspaceSetupChatLiveByWorkspace[key]
   }
   persistSetupSessions(workspaceSetupByWorkspace, true)
   return {
     workspaceSetupByWorkspace,
     workspaceSetupProgressByWorkspace,
+    workspaceSetupChatLiveByWorkspace,
     ...(state.workspaceSetupWizardActiveKey && removed.includes(state.workspaceSetupWizardActiveKey)
       ? { workspaceSetupWizardActiveKey: null }
       : {})
@@ -214,6 +223,9 @@ export function createUiWorkspaceSetupActions(set: UISliceSet): Partial<UISlice>
         }),
         false
       ),
+    updateWorkspaceSetupChat: (workspaceKey, update) =>
+      updateSession(workspaceKey, (session) => ({ ...session, ...update(session) }), true),
+    ...createWorkspaceSetupChatLiveActions(set),
     setWorkspaceSetupDetection: (workspaceKey, detection) =>
       updateSession(workspaceKey, (session) => ({ ...session, detection }), true),
     setWorkspaceSetupWizardStep: (workspaceKey, stepId, options) =>

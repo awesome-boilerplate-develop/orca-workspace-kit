@@ -2,6 +2,9 @@
 import type { WorkspaceSetupDraft, WorkspaceSetupKind } from './workspace-setup-draft'
 import type { WorkspaceSetupProgress } from './workspace-setup-state'
 import type { WorkspaceSetupApplyOp } from './workspace-setup-plan-types'
+import type { SetupPlanMergeNote } from './workspace-setup-chat-plan'
+import type { SetupDraftBaseline, SetupDraftClaim } from './workspace-setup-chat-drafts'
+import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
 
 /** D18 Phase 1 rails. Work Source joins before Agent Instructions in Phase 5. */
 export const WORKSPACE_SETUP_STEPS: Record<WorkspaceSetupKind, readonly WorkspaceSetupStepId[]> = {
@@ -90,8 +93,30 @@ export type WorkspaceSetupApplyRun = {
 
 export const INTERRUPTED_APPLY_ERROR = 'interrupted'
 
+/** Project Setup's agent (3.12, Step 6C): a hidden owned session at the root, kept across restarts until Cancel or Apply. */
+export type WorkspaceSetupChat = {
+  /** The agent the session runs (a TUI agent id); Change AI relaunches with another. */
+  agent: string
+  surface: 'chat' | 'terminal'
+  /** The owned tab at launch; the live one is found by owner (it follows a chat-to-terminal fallback). */
+  tabId: string | null
+  /** One id per launch (start, relaunch, Change AI); a draft read made for another launch is not reviewed. */
+  launchId: string
+  launchedAt: number
+  /** The rules prompt was sent, so a Change AI handover repeats it. */
+  rulesStarted: boolean
+  /** The two draft artifacts before the first launch: never the agent's; an unknown entry claims nothing. */
+  baseline: SetupDraftBaseline
+  /** What the last Review plan did not take as written, for the Start, Repositories and Docs steps. */
+  setupPlanNotes: SetupPlanMergeNote[]
+  /** Signatures of the plans the member last reviewed, so a rewritten plan reads as new. */
+  reviewed: { setupPlan: string | null; rulePlan: string | null }
+}
+
 export type WorkspaceSetupSession = {
   schemaVersion: 1
+  /** Stable for this setup's life: work that awaited (launch, cleanup) checks it before touching the session. */
+  setupId: string
   /** The root the draft was made for; a session for another path (folder relocated) is discarded. */
   rootPath: string
   /** `guided` is the wizard (3), `settings` is the settings page's Apply changes (3.11). */
@@ -106,8 +131,8 @@ export type WorkspaceSetupSession = {
   apply: WorkspaceSetupApplyRun | null
   /** D15: an inconclusive scan leaves the type unconfirmed until a Rescan or the member's choice (Review blocks). */
   detection: { status: 'conclusive' | 'inconclusive'; message: string | null }
-  /** Draft files under `.workspace/setup/` this session owns beyond the fixed ones (Step 6 records them). */
-  draftFiles: string[]
+  /** Draft files under `.workspace/setup/` this session's agent wrote; cleanup deletes only these (D5). */
+  draftFiles: SetupDraftClaim[]
   /**
    * Settings mode (3.11): the draft the edits started from and the signature of the `.workspace/instructions.md` text
    * it was read from. Apply refuses when the file changed since, so an external edit is never silently overwritten.
@@ -120,6 +145,8 @@ export type WorkspaceSetupSession = {
   handover?: { draft: WorkspaceSetupDraft } | null
   /** Text the member typed for the setup chat (the settings page's add-rule field); Step 6 sends it. */
   pendingChatMessages?: string[]
+  /** Null until the member starts the setup chat. */
+  chat: WorkspaceSetupChat | null
   updatedAt: number
 }
 
@@ -143,6 +170,7 @@ export function createWorkspaceSetupSession(
   const first = WORKSPACE_SETUP_STEPS[draft.kind][0]
   return {
     schemaVersion: 1,
+    setupId: createNonSecureContextUuid(),
     rootPath,
     mode,
     draft,
@@ -154,6 +182,7 @@ export function createWorkspaceSetupSession(
     apply: null,
     detection: { status: 'conclusive', message: null },
     draftFiles: [],
+    chat: null,
     updatedAt: now
   }
 }

@@ -1,0 +1,152 @@
+// Shared pieces of the setup chat controller: the workspace's session and root, its agent, refusals, prompt inputs.
+import { useAppStore } from '@/store'
+import { readOwnedAgentSessionStatus } from '@/lib/agent-session/owned/owned-agent-session-messaging'
+import {
+  ownedAgentSessionHostRefusal,
+  ownedAgentSessionTabId
+} from '@/lib/agent-session/owned/owned-agent-session'
+import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
+import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
+import type {
+  RulePlanPromptInput,
+  SetupChatAnswer,
+  SetupChatDraftKind,
+  SetupPlanPromptInput
+} from '../../../../../../shared/workspace-kit/setup-chat-prompts'
+import { AGENTS_MD_FILE } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
+import { WORKSPACE_ROOT_REPO_PATH } from '../../../../../../shared/workspace-kit/workspace-instructions-config'
+import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
+import type {
+  WorkspaceSetupChatLive,
+  WorkspaceSetupChatRefusal
+} from '@/store/slices/ui/ui-slice-workspace-setup-actions'
+import {
+  readWorkspaceRootText,
+  readWorkspaceRules
+} from '../../workspace-kit/workspace-kit-snapshot'
+import {
+  resolveWorkspaceSetupRoot,
+  selectWorkspaceSetupSession,
+  type WorkspaceSetupRoot
+} from '../engine/workspace-setup-root'
+import { readWorkspaceHostPlatform } from '../sections/use-workspace-host-platform'
+import { workspaceSetupSessionOwner } from './workspace-setup-session'
+
+/**
+ * `state` (launches only): `started` once the agent proved its start, `starting` while the host has published the
+ * chat but the agent has not answered yet (a later refusal shows as the chat view's refusal).
+ */
+export type WorkspaceSetupChatResult =
+  | { ok: true; state?: 'started' | 'starting' }
+  | { ok: false; refusal: WorkspaceSetupChatRefusal }
+
+/** What the member (or a step) sends into the session. */
+export type WorkspaceSetupChatMessage =
+  | { kind: 'member'; text: string }
+  /** Send answers (3.5): the Rules step's choices in one message, plus any rules typed alongside. */
+  | { kind: 'answers'; answers: SetupChatAnswer[]; newRules?: string[] }
+  /** Organize with … (3.5): the rules prompt; starts the session when none runs. */
+  | { kind: 'organize-rules'; chatRules?: string[] }
+  /** Ask … to fix (3.12): the problems Orca found in that draft. */
+  | { kind: 'fix'; draft: SetupChatDraftKind }
+
+export type SetupChatContext = { session: WorkspaceSetupSession; root: WorkspaceSetupRoot }
+
+export function refuse(
+  workspaceKey: string,
+  refusal: WorkspaceSetupChatRefusal
+): { ok: false; refusal: WorkspaceSetupChatRefusal } {
+  useAppStore.getState().setWorkspaceSetupChatLive(workspaceKey, (live) => ({ ...live, refusal }))
+  return { ok: false, refusal }
+}
+
+export function clearRefusal(workspaceKey: string): void {
+  useAppStore
+    .getState()
+    .setWorkspaceSetupChatLive(workspaceKey, (live) =>
+      live.refusal === null ? live : { ...live, refusal: null }
+    )
+}
+
+export function contextFor(workspaceKey: string): SetupChatContext | null {
+  const session = selectWorkspaceSetupSession(workspaceKey)
+  const root = resolveWorkspaceSetupRoot(workspaceKey)
+  return session && root ? { session, root } : null
+}
+
+export function chosenAgent(session: WorkspaceSetupSession): TuiAgent | null {
+  const id = session.draft.agent.agentId
+  return id && isTuiAgent(id) ? id : null
+}
+
+export function ownerOf(workspaceKey: string, root: WorkspaceSetupRoot) {
+  return workspaceSetupSessionOwner(workspaceKey, root.executionHostId)
+}
+
+/**
+ * Why the chat cannot start here, before trying: no reachable root, no usable agent from Choose AI, or a paired
+ * server owning the workspace (6B cannot hide a session there in Phase 1). Null when a start can be tried.
+ */
+export function workspaceSetupChatAvailability(
+  workspaceKey: string
+): WorkspaceSetupChatRefusal | null {
+  const context = contextFor(workspaceKey)
+  if (!context) {
+    return { action: 'start', reason: 'no-root' }
+  }
+  if (!chosenAgent(context.session)) {
+    return { action: 'start', reason: 'no-agent' }
+  }
+  const hostRefusal = ownedAgentSessionHostRefusal(context.root.rootWorktreeId)
+  return hostRefusal ? { action: 'start', reason: hostRefusal } : null
+}
+
+export function setupPromptInput({ session, root }: SetupChatContext): SetupPlanPromptInput {
+  return {
+    kind: session.draft.kind,
+    roles: session.draft.roles,
+    platform: readWorkspaceHostPlatform(root),
+    scan: {
+      repos: session.draft.repos
+        .filter((repo) => repo.onDisk === true && repo.path !== WORKSPACE_ROOT_REPO_PATH)
+        .map((repo) => ({ path: repo.path, branch: repo.branch, remoteUrl: repo.remoteUrl })),
+      complete: session.detection.status === 'conclusive'
+    }
+  }
+}
+
+export async function rulesPromptInput(
+  { session, root }: SetupChatContext,
+  chatRules: readonly string[]
+): Promise<RulePlanPromptInput> {
+  const [agentsMd, rules] = await Promise.all([
+    readWorkspaceRootText(root.files, root.rootPath, AGENTS_MD_FILE).catch(() => null),
+    readWorkspaceRules(root.files, root.rootPath)
+  ])
+  return {
+    kind: session.draft.kind,
+    roles: session.draft.roles,
+    platform: readWorkspaceHostPlatform(root),
+    agentsMd: agentsMd?.kind === 'text' ? agentsMd.text : null,
+    chatRules,
+    existingRuleFiles:
+      rules.status === 'ready'
+        ? rules.rules.map((rule) => ({ file: rule.file, when: rule.when }))
+        : []
+  }
+}
+
+/** A running session; one whose start failed (not signed in) is not, so Start launches again. */
+export function hasLiveSession(workspaceKey: string, root: WorkspaceSetupRoot): boolean {
+  const owner = ownerOf(workspaceKey, root)
+  const state = useAppStore.getState()
+  const phase = readOwnedAgentSessionStatus(state, owner).phase
+  return ownedAgentSessionTabId(state, owner) !== null && phase !== 'gone' && phase !== 'failed'
+}
+
+export function liveDraft<K extends SetupChatDraftKind>(
+  workspaceKey: string,
+  kind: K
+): WorkspaceSetupChatLive['drafts'][K] {
+  return useAppStore.getState().workspaceSetupChatLiveByWorkspace[workspaceKey]?.drafts[kind]
+}

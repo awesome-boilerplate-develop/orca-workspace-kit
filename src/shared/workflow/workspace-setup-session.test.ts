@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyWorkspaceSetupDraft, scannedWorkspaceRepo } from './workspace-setup-draft'
 import type { WorkspaceSetupSession } from './workspace-setup-session'
 import { normalizeWorkspaceSetupSessions } from './workspace-setup-session-schema'
+import { createSetupPlanSchema } from '../workspace-kit/setup-plan-schema'
+import { mergeSetupPlanIntoDraft } from './workspace-setup-chat-plan'
+import { applyMemberDraftEdit } from './workspace-setup-member-edits'
 import {
   createWorkspaceSetupSession,
   interruptWorkspaceSetupRun,
@@ -12,6 +15,7 @@ function session(): WorkspaceSetupSession {
   const draft = createEmptyWorkspaceSetupDraft('multi-repo', { rootHasGit: false })
   return {
     ...createWorkspaceSetupSession('/work/acme', draft, 'guided', 1_700_000_000_000),
+    setupId: 'setup-1',
     draft: {
       ...draft,
       agent: { agentId: 'codex', useAsWorkspaceDefault: false },
@@ -120,6 +124,44 @@ describe('workspace setup sessions', () => {
       branch: 'dev'
     }
     expect(restored).toEqual({ acme: expected })
+  })
+
+  it('saves any plan the 6A merge accepts with its notes and chat as one session, never dropping it', () => {
+    // A custom catalog the 6A plan schema accepts: more roles than any fixed cap, each one long.
+    const roles = Array.from({ length: 24 }, (_, index) => `role-${index}-${'x'.repeat(70)}`)
+    let draft = { ...createEmptyWorkspaceSetupDraft('multi-repo'), roles }
+    draft = { ...draft, repos: [{ ...scannedWorkspaceRepo('api'), onDisk: true }] }
+    draft = applyMemberDraftEdit(draft, { kind: 'repo', path: 'api', patch: { roles: [roles[0]] } })
+    const plan = createSetupPlanSchema(roles).parse({
+      schemaVersion: 1,
+      kind: 'setup-plan',
+      repos: [{ path: 'api', source: 'existing', roles, why: 'all of them' }]
+    })
+    const merged = mergeSetupPlanIntoDraft(draft, plan)
+    expect(merged.notes).toEqual([
+      { reason: 'kept-setting', from: 'member', path: 'api', patch: { roles } }
+    ])
+    const saved: WorkspaceSetupSession = {
+      ...createWorkspaceSetupSession('/work/acme', merged.draft, 'guided', 1),
+      setupId: 'setup-2',
+      draftFiles: [{ name: 'setup-plan.json', signature: 'sig' }],
+      chat: {
+        agent: 'claude',
+        surface: 'chat',
+        tabId: 'tab-1',
+        launchId: 'launch-1',
+        launchedAt: 1,
+        rulesStarted: true,
+        baseline: {
+          'setup-plan.json': { status: 'missing' },
+          'rule-plan.json': { status: 'unknown' }
+        },
+        setupPlanNotes: merged.notes,
+        reviewed: { setupPlan: 'sig', rulePlan: null }
+      }
+    }
+    const restored = normalizeWorkspaceSetupSessions(JSON.parse(JSON.stringify({ acme: saved })))
+    expect(restored).toEqual({ acme: saved })
   })
 
   it('turns a run Orca quit during into Needs attention on the interrupted task', () => {

@@ -1,0 +1,173 @@
+// Review plan → (3.2) and the Rules table (3.5): the agent's valid plan merges into the draft only on the member's action.
+import { useAppStore } from '@/store'
+import type { RulePlan } from '../../../../../../shared/workspace-kit/rule-plan-schema'
+import type { SetupPlan } from '../../../../../../shared/workspace-kit/setup-plan-schema'
+import {
+  mergeSetupPlanIntoDraft,
+  type SetupPlanMergeNote
+} from '../../../../../../shared/workflow/workspace-setup-chat-plan'
+import { mergeRulePlanIntoDraft } from '../../../../../../shared/workflow/workspace-setup-chat-rule-plan'
+import {
+  sameSetupChatReadPin,
+  type SetupChatDraftRead,
+  type SetupChatReadPin
+} from '../../../../../../shared/workflow/workspace-setup-chat-drafts'
+import {
+  resolveWorkspaceSetupRoot,
+  selectWorkspaceSetupSession
+} from '../engine/workspace-setup-root'
+import { readWorkspaceSetupDrafts, setupChatReadPin } from './workspace-setup-draft-reader'
+import { runSetupChatExclusive } from './workspace-setup-chat-lock'
+
+/** `superseded`: the setup, its agent launch or a newer read changed while Review read the file; retry. */
+export type WorkspaceSetupReviewRefusal = 'no-session' | 'no-plan' | 'invalid' | 'superseded'
+
+export type WorkspaceSetupPlanReview =
+  | { ok: true; notes: SetupPlanMergeNote[] }
+  | { ok: false; reason: WorkspaceSetupReviewRefusal }
+
+function validPlan<P>(read: SetupChatDraftRead<P> | undefined): P | 'no-plan' | 'invalid' {
+  if (
+    !read ||
+    read.status === 'missing' ||
+    read.status === 'stale' ||
+    read.status === 'unreadable'
+  ) {
+    return 'no-plan'
+  }
+  return read.status === 'valid' && read.plan !== null ? read.plan : 'invalid'
+}
+
+type FreshPlan<P> =
+  | { ok: true; plan: P; read: SetupChatDraftRead<P>; pin: SetupChatReadPin }
+  | { ok: false; reason: WorkspaceSetupReviewRefusal }
+
+/**
+ * The exact file on disk now, re-validated by this read and still pinned to the session's setup, launch and host;
+ * never a cached read, which may be another launch's or older than the agent's last write.
+ */
+async function freshPlan<K extends 'setup-plan' | 'rule-plan'>(
+  workspaceKey: string,
+  kind: K
+): Promise<FreshPlan<K extends 'setup-plan' ? SetupPlan : RulePlan>> {
+  if (!selectWorkspaceSetupSession(workspaceKey)?.chat) {
+    return { ok: false, reason: 'no-session' }
+  }
+  const result = await readWorkspaceSetupDrafts(workspaceKey)
+  if (!result) {
+    return { ok: false, reason: 'no-session' }
+  }
+  if (!result.current) {
+    return { ok: false, reason: 'superseded' }
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the reader checked each file's kind against its name.
+  const read = result.drafts[kind] as
+    | SetupChatDraftRead<K extends 'setup-plan' ? SetupPlan : RulePlan>
+    | undefined
+  const plan = validPlan(read)
+  if (plan === 'no-plan' || plan === 'invalid' || !read) {
+    return { ok: false, reason: plan === 'invalid' ? 'invalid' : 'no-plan' }
+  }
+  return { ok: true, plan, read, pin: result.pin }
+}
+
+/** The merge runs only if nothing replaced the setup or its launch since the read (the merge itself is synchronous). */
+function stillPinned(workspaceKey: string, pin: SetupChatReadPin): boolean {
+  const current = setupChatReadPin(
+    selectWorkspaceSetupSession(workspaceKey),
+    resolveWorkspaceSetupRoot(workspaceKey)
+  )
+  return current !== null && sameSetupChatReadPin(current, pin)
+}
+
+/**
+ * Review plan → (3.2): merges the agent's valid setup plan into the draft as a system change (6A merge: never over
+ * a member's setting) and keeps the merge notes for the Start, Repositories and Docs steps. Only on this action.
+ */
+export function reviewWorkspaceSetupPlan(workspaceKey: string): Promise<WorkspaceSetupPlanReview> {
+  // Queued behind a Start or Change AI in flight: the merge reads the launch that replaced the old one.
+  return runSetupChatExclusive(workspaceKey, () => reviewSetupPlanUnlocked(workspaceKey))
+}
+
+async function reviewSetupPlanUnlocked(workspaceKey: string): Promise<WorkspaceSetupPlanReview> {
+  const fresh = await freshPlan(workspaceKey, 'setup-plan')
+  if (!fresh.ok) {
+    return fresh
+  }
+  if (!stillPinned(workspaceKey, fresh.pin)) {
+    return { ok: false, reason: 'superseded' }
+  }
+  let notes: SetupPlanMergeNote[] = []
+  const store = useAppStore.getState()
+  store.updateWorkspaceSetupDraft(workspaceKey, (draft) => {
+    const merged = mergeSetupPlanIntoDraft(draft, fresh.plan)
+    notes = merged.notes
+    return merged.draft
+  })
+  store.updateWorkspaceSetupChat(workspaceKey, (session) => ({
+    chat: session.chat
+      ? {
+          ...session.chat,
+          setupPlanNotes: notes,
+          reviewed: { ...session.chat.reviewed, setupPlan: fresh.read.signature }
+        }
+      : null,
+    draftFiles: session.draftFiles
+  }))
+  return { ok: true, notes }
+}
+
+export type WorkspaceRulePlanReview =
+  | { ok: true; questions: NonNullable<RulePlan['questions']> }
+  | { ok: false; reason: WorkspaceSetupReviewRefusal }
+
+/** The Rules table follows the agent's valid rule plan (6A merge keeps the member's decisions); on the member's action. */
+export function reviewWorkspaceRulePlan(workspaceKey: string): Promise<WorkspaceRulePlanReview> {
+  return runSetupChatExclusive(workspaceKey, () => reviewRulePlanUnlocked(workspaceKey))
+}
+
+async function reviewRulePlanUnlocked(workspaceKey: string): Promise<WorkspaceRulePlanReview> {
+  const fresh = await freshPlan(workspaceKey, 'rule-plan')
+  if (!fresh.ok) {
+    return fresh
+  }
+  if (!stillPinned(workspaceKey, fresh.pin)) {
+    return { ok: false, reason: 'superseded' }
+  }
+  const store = useAppStore.getState()
+  store.updateWorkspaceSetupDraft(workspaceKey, (draft) =>
+    mergeRulePlanIntoDraft(draft, fresh.plan)
+  )
+  store.updateWorkspaceSetupChat(workspaceKey, (session) => ({
+    chat: session.chat
+      ? { ...session.chat, reviewed: { ...session.chat.reviewed, rulePlan: fresh.read.signature } }
+      : null,
+    draftFiles: session.draftFiles
+  }))
+  return { ok: true, questions: fresh.plan.questions ?? [] }
+}
+
+/** The member takes a suggestion the merge kept back (a `kept-*` note): it becomes the member's own edit. */
+export function acceptWorkspaceSetupPlanNote(workspaceKey: string, index: number): boolean {
+  const note = selectWorkspaceSetupSession(workspaceKey)?.chat?.setupPlanNotes[index]
+  if (note?.reason !== 'kept-setting' && note?.reason !== 'kept-team-docs') {
+    return false
+  }
+  const store = useAppStore.getState()
+  store.editWorkspaceSetupDraft(
+    workspaceKey,
+    note.reason === 'kept-setting'
+      ? { kind: 'repo', path: note.path, patch: note.patch }
+      : { kind: 'team-docs', team: note.team, teamSource: note.teamSource }
+  )
+  store.updateWorkspaceSetupChat(workspaceKey, (session) => ({
+    chat: session.chat
+      ? {
+          ...session.chat,
+          setupPlanNotes: session.chat.setupPlanNotes.filter((_, at) => at !== index)
+        }
+      : null,
+    draftFiles: session.draftFiles
+  }))
+  return true
+}

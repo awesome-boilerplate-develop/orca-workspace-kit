@@ -31743,6 +31743,7 @@
       },
       "cancelWhileApplying": "Setup is applying; wait for it to finish or stop on a failed step before cancelling.",
       "cancelLeftover": ".workspace/setup/ still holds files setup does not own; they were kept.",
+      "keptDrafts": "{{files}} changed after the setup agent last wrote it, so it was kept in .workspace/setup/.",
       "cancelUnreachable": "Orca could not reach this workspace’s folder, so any setup drafts there were left as they are.",
       "ai": {
         "copyCommand": "Copy the {{agent}} install command",

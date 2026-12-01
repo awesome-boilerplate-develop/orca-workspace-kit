@@ -7,7 +7,15 @@ import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-
 import { collectLeafIds } from '../../../../../shared/workspace-layout/terminal-topology/terminal-pane-layout-tree'
 import { sendMessageToAgent } from '../messaging/agent-message-send'
 import type { ActiveAgentNotesSendResult } from '../messaging/terminal/active-agent-note-send-result'
-import { getStructuredAgentSessionLaunchLifecycle } from '../launch/structured-agent-session-launch-registry'
+import { useSyncExternalStore } from 'react'
+import { recomputeOn } from '@/lib/recompute-on'
+import {
+  getStructuredAgentSessionLaunchFailure,
+  getStructuredAgentSessionLaunchLifecycle
+} from '../launch/structured-agent-session-launch-registry'
+import { subscribeStructuredAgentLaunchStatus } from '../launch/structured-agent-session-launch-state-store'
+import { getStructuredAgentSessionStatusFeed } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
+import { structuredAgentSessionTargetForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { ownedTabsFor, type OwnedTab } from '@/lib/workspace/tabs/owned/owned-tab-index'
 
 type StatusState = Pick<
@@ -32,9 +40,18 @@ export type OwnedAgentSessionStatus = {
   phase: OwnedAgentSessionPhase
   /** The host's stamp of the last finished turn; changes once per turn end. */
   turnEndedAt: number | null
+  /** `failed`: why the chat did not start, as the host said it (`notSignedIn`, …); null when it gave no reason. */
+  failureReason?: string | null
 }
 
 const GONE: OwnedAgentSessionStatus = { phase: 'gone', turnEndedAt: null }
+
+// The launch registry is outside the store; a counter lets status hooks re-render when a launch settles.
+let launchRegistryVersion = 0
+subscribeStructuredAgentLaunchStatus(() => {
+  launchRegistryVersion += 1
+})
+const launchRegistryTick = (): number => launchRegistryVersion
 
 function currentTab(state: StatusState, owner: TabOwner): OwnedTab | null {
   return ownedTabsFor(state, owner).at(-1) ?? null
@@ -62,15 +79,32 @@ export function readOwnedAgentSessionStatus(
   if (!tab) {
     return GONE
   }
+  // A chat whose start the host refused (not signed in, CLI missing) can still report a turn end: the launch
+  // registry's verdict comes first, so the owner sees `failed` and may relaunch.
+  const lifecycle =
+    tab.contentType === 'agent-session'
+      ? getStructuredAgentSessionLaunchLifecycle(tab.worktreeId, tab.entityId)
+      : null
+  if (lifecycle === 'failed' || lifecycle === 'cancelled') {
+    const failure = getStructuredAgentSessionLaunchFailure(tab.worktreeId, tab.entityId)
+    return { phase: 'failed', turnEndedAt: null, failureReason: failure?.details?.reason ?? null }
+  }
   const entry = statusEntry(state, tab)
   if (!entry) {
-    const lifecycle =
-      tab.contentType === 'agent-session'
-        ? getStructuredAgentSessionLaunchLifecycle(tab.worktreeId, tab.entityId)
-        : null
+    return { phase: 'starting', turnEndedAt: null }
+  }
+  // A start the host refused after publishing the chat (Claude not signed in) ends its first turn as a failure with
+  // no reply ever: that is a failed start, not an idle agent.
+  if (
+    entry.state === 'done' &&
+    entry.mainAgent?.outcome === 'failure' &&
+    !entry.lastAssistantMessage &&
+    !entry.lastCompletedAssistantMessage
+  ) {
     return {
-      phase: lifecycle === 'failed' || lifecycle === 'cancelled' ? 'failed' : 'starting',
-      turnEndedAt: null
+      phase: 'failed',
+      turnEndedAt: entry.turnEndedAt ?? entry.stateStartedAt ?? null,
+      failureReason: entry.mainAgent.failure?.error ?? null
     }
   }
   const phase: OwnedAgentSessionPhase =
@@ -85,10 +119,105 @@ export function readOwnedAgentSessionStatus(
   return { phase, turnEndedAt }
 }
 
+/**
+ * How the owner's start settled: `started` once the host proves the provider answered startup (or the agent has
+ * replied or is working on a reply), `failed` when the start was refused, `starting` while neither is known yet.
+ * A published chat is not a started agent: Claude can still refuse its first turn (not signed in).
+ */
+export type OwnedAgentStartVerdict = {
+  state: 'started' | 'starting' | 'failed'
+  status: OwnedAgentSessionStatus
+}
+
+function startVerdict(owner: TabOwner): OwnedAgentStartVerdict | null {
+  const state = useAppStore.getState()
+  const tab = currentTab(state, owner)
+  const status = readOwnedAgentSessionStatus(state, owner)
+  if (status.phase === 'failed') {
+    return { state: 'failed', status }
+  }
+  if (!tab || tab.contentType !== 'agent-session') {
+    // A terminal agent has no acquisition step Orca can see: its PTY running is the start.
+    return tab ? { state: 'started', status } : { state: 'failed', status }
+  }
+  const target = structuredAgentSessionTargetForTab(state, tab)
+  const summary = target
+    ? getStructuredAgentSessionStatusFeed(target).getSnapshot().get(tab.entityId)
+    : undefined
+  const entry = statusEntry(state, tab)
+  const replied = Boolean(entry?.lastAssistantMessage || entry?.lastCompletedAssistantMessage)
+  return summary?.hostExecutionPhase === 'ready' || replied ? { state: 'started', status } : null
+}
+
+/** Waits up to `timeoutMs` for a distinguishable start (see OwnedAgentStartVerdict); later failures show in status. */
+export function waitForOwnedAgentStart(
+  owner: TabOwner,
+  timeoutMs: number
+): Promise<OwnedAgentStartVerdict> {
+  return new Promise((resolve) => {
+    const now = startVerdict(owner)
+    if (now) {
+      resolve(now)
+      return
+    }
+    const state = useAppStore.getState()
+    const tab = currentTab(state, owner)
+    const target = tab ? structuredAgentSessionTargetForTab(state, tab) : null
+    const feed = target ? getStructuredAgentSessionStatusFeed(target) : null
+    const stops: (() => void)[] = []
+    let settled = false
+    const finish = (verdict: OwnedAgentStartVerdict): void => {
+      if (settled) {
+        return
+      }
+      settled = true
+      clearTimeout(timer)
+      stops.forEach((stop) => stop())
+      resolve(verdict)
+    }
+    const check = (): void => {
+      const verdict = startVerdict(owner)
+      if (verdict) {
+        finish(verdict)
+      }
+    }
+    const timer = setTimeout(
+      () =>
+        finish({
+          state: 'starting',
+          status: readOwnedAgentSessionStatus(useAppStore.getState(), owner)
+        }),
+      timeoutMs
+    )
+    if (feed && tab) {
+      stops.push(feed.activate())
+      stops.push(feed.subscribeSession(tab.entityId, check))
+    }
+    stops.push(subscribeStructuredAgentLaunchStatus(check))
+    stops.push(useAppStore.subscribe(check))
+  })
+}
+
 export function useOwnedAgentSessionStatus(owner: TabOwner): OwnedAgentSessionStatus {
-  const phase = useAppStore((state) => readOwnedAgentSessionStatus(state, owner).phase)
-  const turnEndedAt = useAppStore((state) => readOwnedAgentSessionStatus(state, owner).turnEndedAt)
-  return { phase, turnEndedAt }
+  // The launch registry lives outside the store: its version makes a failed start re-read the status.
+  const launchVersion = useSyncExternalStore(
+    subscribeStructuredAgentLaunchStatus,
+    launchRegistryTick,
+    launchRegistryTick
+  )
+  const phase = useAppStore((state) =>
+    recomputeOn([launchVersion], () => readOwnedAgentSessionStatus(state, owner).phase)
+  )
+  const turnEndedAt = useAppStore((state) =>
+    recomputeOn([launchVersion], () => readOwnedAgentSessionStatus(state, owner).turnEndedAt)
+  )
+  const failureReason = useAppStore((state) =>
+    recomputeOn(
+      [launchVersion],
+      () => readOwnedAgentSessionStatus(state, owner).failureReason ?? null
+    )
+  )
+  return { phase, turnEndedAt, failureReason }
 }
 
 /** Calls back each time the owner's agent finishes a turn (Step 6C re-reads its draft files then). */

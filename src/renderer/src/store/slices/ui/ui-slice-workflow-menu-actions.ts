@@ -31,6 +31,7 @@ export type WorkflowWorkspaceStateFields =
   | 'workspaceSetupByWorkspace'
   | 'workspaceSetupProgressByWorkspace'
   | 'workspaceSetupWizardActiveKey'
+  | 'workspaceSetupChatLiveByWorkspace'
 
 /** Everything the workflow keeps per workspace, dropped when the workspace's repo is removed. */
 export function omitWorkflowStateForWorkspaces(

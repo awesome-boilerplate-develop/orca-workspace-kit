@@ -34,6 +34,8 @@ export type OwnedAgentSessionLaunchArgs = {
   surface?: OwnedAgentSessionSurface
   /** First message, submitted once the agent is ready. */
   prompt?: string
+  /** Leave out D9's instructions line (the owner's prompt is about writing those instructions). */
+  withoutWorkspaceInstructionsLine?: true
 }
 
 export type OwnedAgentSessionRefusal =
@@ -112,6 +114,7 @@ function launchHidden(
       : {}),
     requestedSurface: surface,
     ...(args.prompt?.trim() ? { prompt: args.prompt, promptDelivery: 'submit-after-ready' } : {}),
+    ...(args.withoutWorkspaceInstructionsLine ? { withoutWorkspaceInstructionsLine: true } : {}),
     activate: false,
     launchSource: 'unknown'
   })
@@ -146,10 +149,17 @@ function claimPublishedChat(
   return tab ? claimOwnedTab(args.worktreeId, tab.id, args.owner) : false
 }
 
+/** A paired server publishes a workspace's tabs itself; Phase 1 cannot tell it to hide one, so launch refuses. */
+export function ownedAgentSessionHostRefusal(worktreeId: string): 'unsupported-host' | null {
+  return runtimeEnvironmentIdOrLocalUnlessTwin(useAppStore.getState(), worktreeId)
+    ? 'unsupported-host'
+    : null
+}
+
 async function launchForOwner(args: OwnedAgentSessionLaunchArgs): Promise<OwnedAgentSessionLaunch> {
-  // A paired server publishes this workspace's tabs itself; it cannot be told to hide one yet.
-  if (runtimeEnvironmentIdOrLocalUnlessTwin(useAppStore.getState(), args.worktreeId)) {
-    return { ok: false, reason: 'unsupported-host' }
+  const refusal = ownedAgentSessionHostRefusal(args.worktreeId)
+  if (refusal) {
+    return { ok: false, reason: refusal }
   }
   const stopped = await stopOwnerSessions(args.owner)
   if (!stopped.ok) {

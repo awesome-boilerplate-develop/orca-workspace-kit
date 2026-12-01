@@ -1,6 +1,12 @@
 // Project Setup's host boundary: every Apply mutation and every Review fact runs on the host that owns the root.
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import {
+  SETUP_DRAFT_FILE_NAMES,
+  type SetupDraftClaim,
+  type SetupDraftFileName,
+  type SetupDraftHostRead
+} from './workspace-setup-chat-drafts'
 import type { ClaudeMemoryFile } from '../workspace-kit/claude-agents-import'
 import type { WorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
 
@@ -86,8 +92,10 @@ export type WorkspaceSetupHostOp =
   | ({ op: 'clone-admission' } & WorkspaceSetupCloneRequest)
   | { op: 'info-exclude'; patterns: string[] }
   | { op: 'claude-import'; fileName: string; identity: string; edit: WorkspaceFileEdit }
-  /** Deletes only the named session-owned drafts, then `.workspace/setup/` itself if it is left empty. */
-  | { op: 'remove-setup-drafts'; files: string[] }
+  /** Deletes each claimed draft only while its content is still the agent's version, then `.workspace/setup/` if empty. */
+  | { op: 'remove-setup-drafts'; files: SetupDraftClaim[] }
+  /** Read-only: both agent drafts, each from one opened file and capped at SETUP_DRAFT_MAX_BYTES. */
+  | { op: 'read-setup-drafts' }
 
 /**
  * What the file must be when the host reads it to write: `absent` for a file Apply creates and never overwrites
@@ -113,8 +121,9 @@ export type WorkspaceSetupHostOpResult = {
   'clone-admission': WorkspaceSetupCloneAdmission
   'info-exclude': WorkspaceSetupEditResult
   'claude-import': WorkspaceSetupEditResult
-  /** `leftover`: the folder still holds files setup does not own, so it was kept. */
-  'remove-setup-drafts': { removed: string[]; leftover: boolean }
+  /** `kept`: claims the file no longer matches (replaced since); `leftover`: the folder still holds other files. */
+  'remove-setup-drafts': { removed: string[]; kept: string[]; leftover: boolean }
+  'read-setup-drafts': Record<SetupDraftFileName, SetupDraftHostRead>
 }
 
 /** The IPC/RPC envelope: the registered root project and the root path the caller reviewed (a moved root refuses). */
@@ -183,8 +192,15 @@ export const WorkspaceSetupHostOpSchema = lazyZodSchema(() => {
     }),
     z.object({
       op: z.literal('remove-setup-drafts'),
-      files: z.array(z.string().regex(/^[A-Za-z0-9_-][A-Za-z0-9._-]*\.json$/)).max(32)
-    })
+      files: z
+        .array(
+          z
+            // Older clients also sent size and mtime; only the content hash decides now.
+            .object({ name: z.enum(SETUP_DRAFT_FILE_NAMES), signature: z.string().max(256) })
+        )
+        .max(SETUP_DRAFT_FILE_NAMES.length)
+    }),
+    z.object({ op: z.literal('read-setup-drafts') })
   ])
 })
 

@@ -7,6 +7,8 @@ import { getOptionalStringFlag } from '../arguments/flags'
 import { checkJsonCardFile } from '../arguments/json-card-file'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
+import { parseWorkspaceRoleList } from '../../shared/workspace-kit/workspace-role-id'
+import { SETUP_DRAFT_MAX_BYTES } from '../../shared/workflow/workspace-setup-chat-drafts'
 
 function planSummary(file: SetupChatPlanFile): string {
   if (file.kind === 'setup-plan') {
@@ -27,17 +29,21 @@ export const WORKSPACE_SETUP_HANDLERS: Record<string, CommandHandler> = {
       )
     }
     const rolesFlag = getOptionalStringFlag(flags, 'roles')
-    const roles = rolesFlag
-      ?.split(',')
-      .map((role) => role.trim())
-      .filter((role) => role.length > 0)
-    if (roles?.length === 0) {
-      throw new RuntimeClientError('invalid_argument', '--roles needs at least one role id')
+    const parsedRoles = rolesFlag === undefined ? null : parseWorkspaceRoleList(rolesFlag)
+    if (parsedRoles && !parsedRoles.ok) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        parsedRoles.invalid === null
+          ? '--roles needs at least one role id'
+          : `--roles: "${parsedRoles.invalid}" is not a role id (letters, digits and -)`
+      )
     }
+    const roles = parsedRoles?.ok ? parsedRoles.roles : undefined
     const { result, problems } = await checkJsonCardFile(
       resolveCallerFilePath(file, cwd),
       createSetupChatPlanFileSchema(roles),
-      file
+      file,
+      SETUP_DRAFT_MAX_BYTES
     )
     if (!result.ok) {
       throw new RuntimeClientError('invalid_argument', problems.join('\n'), {

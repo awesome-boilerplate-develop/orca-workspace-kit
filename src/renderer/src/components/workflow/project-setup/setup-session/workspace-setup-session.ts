@@ -50,6 +50,8 @@ export async function launchWorkspaceSetupSession(args: {
     workspaceExecutionHostId: root.executionHostId,
     agent: args.agent,
     ...(args.prompt ? { prompt: args.prompt } : {}),
+    // Setup writes `.workspace/instructions.md`; it may not exist yet (D9 does not apply).
+    withoutWorkspaceInstructionsLine: true,
     ...(args.surface ? { surface: args.surface } : {})
   })
 }
@@ -60,6 +62,25 @@ export function disposeWorkspaceSetupSession(
   executionHostId?: ExecutionHostId
 ): Promise<OwnedAgentSessionStop> {
   return disposeOwnedAgentSession(workspaceSetupSessionOwner(workspaceKey, executionHostId))
+}
+
+/**
+ * Cancel and after Apply: stops the session with proof (6B) and forgets the chat's live view; the engine then deletes
+ * the agent's drafts. An unconfirmed stop is recorded as the chat's refusal and the session stays owned for a retry.
+ */
+export async function disposeWorkspaceSetupChat(
+  workspaceKey: string,
+  executionHostId?: ExecutionHostId
+): Promise<OwnedAgentSessionStop> {
+  const stopped = await disposeWorkspaceSetupSession(workspaceKey, executionHostId)
+  useAppStore
+    .getState()
+    .setWorkspaceSetupChatLive(workspaceKey, (live) =>
+      stopped.ok
+        ? null
+        : { ...live, refusal: { action: 'stop', reason: 'unconfirmed', message: stopped.message } }
+    )
+  return stopped
 }
 
 /** The workspace's live setup session tab (a render handle for OwnedTabSurface), or null. */

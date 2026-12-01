@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type { z } from 'zod'
 import { parseJsonCard, type JsonCardParse } from '../../shared/schema/json-card-parse'
@@ -27,8 +27,23 @@ function decodeCardBytes(bytes: Buffer): string | null {
 export async function checkJsonCardFile<T>(
   path: string,
   schema: z.ZodType<T>,
-  shownPath = path
+  shownPath = path,
+  /** Larger files are refused before they are read (the setup drafts' cap). */
+  maxBytes?: number
 ): Promise<{ result: JsonCardParse<T>; problems: string[] }> {
+  if (maxBytes !== undefined) {
+    const size = await stat(resolve(path)).then(
+      (stats) => stats.size,
+      () => null
+    )
+    if (size !== null && size > maxBytes) {
+      const message = `larger than ${Math.floor(maxBytes / 1024)} KiB; keep the file smaller`
+      return {
+        result: { ok: false, notJson: false, issues: [{ field: 'value', message }] },
+        problems: [`${shownPath}: value: ${message}`]
+      }
+    }
+  }
   const bytes = await readFile(resolve(path)).catch(() => {
     throw new RuntimeClientError('invalid_argument', `Can't read ${shownPath}.`)
   })

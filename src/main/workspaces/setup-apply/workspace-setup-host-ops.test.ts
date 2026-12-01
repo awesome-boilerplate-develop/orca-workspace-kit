@@ -95,7 +95,7 @@ describe('workspace setup host ops', () => {
     }
     await expect(edit('.workspace/rules/a.md', RULE_EDIT)).rejects.toThrow('is a link')
     await expect(
-      runWorkspaceSetupHostOp(root, root, { op: 'remove-setup-drafts', files: ['setup-plan.json'] })
+      runWorkspaceSetupHostOp(root, root, { op: 'remove-setup-drafts', files: [] })
     ).rejects.toThrow('is a link')
     // The host allowlist: only Orca's files, with Orca's own edit shapes, whatever the caller sends.
     await expect(edit('apps/web/AGENTS.md')).rejects.toThrow('does not touch')
@@ -131,26 +131,42 @@ describe('workspace setup host ops', () => {
     expect(readFileSync(join(outside, 'shared.md'), 'utf8')).toBe('# shared\n')
   })
 
-  it('removes only the session’s own drafts and keeps a checkout and other files', async () => {
+  it('removes a claimed draft only while it is the file Orca read, and keeps everything else', async () => {
     const root = tempRoot()
     const setup = join(root, '.workspace', 'setup')
     mkdirSync(join(setup, 'archive'), { recursive: true })
     git(join(setup, 'archive'), 'init', '-q')
-    writeFileSync(join(setup, 'setup-plan.json'), '{}')
+    writeFileSync(join(setup, 'setup-plan.json'), '{"by":"agent"}')
+    writeFileSync(join(setup, 'rule-plan.json'), '{"by":"agent"}')
     writeFileSync(join(setup, 'notes.txt'), 'mine\n')
+    const claimOf = (name: 'setup-plan.json' | 'rule-plan.json') => ({
+      name,
+      signature: getDiskBaselineSignature(readFileSync(join(setup, name), 'utf8'))
+    })
+    const claims = [claimOf('setup-plan.json'), claimOf('rule-plan.json')]
+    // The member replaced the rule plan after Orca read it: it is no longer the agent's file.
+    writeFileSync(join(setup, 'rule-plan.json'), '{"by":"member"}')
     const remove = () =>
-      runWorkspaceSetupHostOp(root, root, {
-        op: 'remove-setup-drafts',
-        files: ['setup-plan.json', 'rule-plan.json']
-      })
-    await expect(remove()).resolves.toEqual({ removed: ['setup-plan.json'], leftover: true })
+      runWorkspaceSetupHostOp(root, root, { op: 'remove-setup-drafts', files: claims })
+    await expect(remove()).resolves.toEqual({
+      removed: ['setup-plan.json'],
+      kept: ['rule-plan.json'],
+      leftover: true
+    })
+    expect(readFileSync(join(setup, 'rule-plan.json'), 'utf8')).toBe('{"by":"member"}')
     expect(readFileSync(join(setup, 'notes.txt'), 'utf8')).toBe('mine\n')
     expect(git(join(setup, 'archive'), 'rev-parse', '--is-inside-work-tree').trim()).toBe('true')
 
+    // The capped read never transfers an oversized draft.
+    writeFileSync(join(setup, 'rule-plan.json'), 'x'.repeat(256 * 1024 + 1))
+    await expect(runWorkspaceSetupHostOp(root, root, { op: 'read-setup-drafts' })).resolves.toEqual(
+      { 'setup-plan.json': { status: 'missing' }, 'rule-plan.json': { status: 'too-large' } }
+    )
+
     rmSync(join(setup, 'notes.txt'))
     rmSync(join(setup, 'archive'), { recursive: true })
-    writeFileSync(join(setup, 'rule-plan.json'), '{}')
-    await expect(remove()).resolves.toEqual({ removed: ['rule-plan.json'], leftover: false })
+    rmSync(join(setup, 'rule-plan.json'))
+    await expect(remove()).resolves.toEqual({ removed: [], kept: [], leftover: false })
     expect(existsSync(setup)).toBe(false)
   })
 
