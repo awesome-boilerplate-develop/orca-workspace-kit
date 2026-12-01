@@ -69,6 +69,8 @@ Chung cho cả hai:
 
 - Quét folder trước và hiện kết quả, có **Rescan**.
 - Khung chat với agent đã chọn, chạy ở root. **Enter** gửi, **Shift+Enter** xuống dòng; **Send** là nút phụ để chỉ có một nút chính trên màn. Folder có repo thì chat là tùy chọn, folder trống thì phải chat mới có plan.
+- **Chat không tự mở (chốt 2026-12-01).** Start chỉ hiện kết quả quét kèm một dòng giải thích và nút **Describe with <agent>** (mô tả repo cần clone, role, team docs). Agent chỉ khởi động khi member bấm nút hoặc gõ vào ô mô tả. Quét thấy repo thì nút chính là **Continue** sang Repositories để điền tay; folder trống thì nút mô tả là đường chính. Phiên chat đã mở thì quay lại Start vẫn thấy nguyên.
+- Câu hỏi mở của agent (`openQuestions` trong plan) hiện thành danh sách riêng có ô trả lời và **Send answers**, như bước Rules. Thanh **Plan ready** ghi rõ còn bao nhiêu câu hỏi chưa trả lời.
 - Agent trả về một **setup plan**: repo, URL, nhánh, thư mục, role, team docs. Bấm **Review plan →** để sang Repositories.
 - Khung chat làm ở bước triển khai 6 (cách agent chạy và trả kết quả: mục 3.12). Trước đó bước này chỉ có kết quả quét.
 
