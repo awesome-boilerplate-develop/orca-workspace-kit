@@ -19,8 +19,8 @@ const POSIX_STDIN_DRAIN = '{ command -p cat 2>/dev/null || cat; } >/dev/null 2>&
 const WINDOWS_BARE_PATH = /^[A-Za-z0-9_.:/~-]+$/
 
 function buildPosixCommand(): string {
-  const rootScript = '"${ORCA_WK_AGENT_HOOK_ROOT-}/orca-wk-hooks/codex-hook.sh"'
-  const sharedScript = '"${HOME-}/.orca-workspace-kit/orca-wk-hooks/codex-hook.sh"'
+  const rootScript = '"${ORCA_WK_AGENT_HOOK_ROOT-}/aurox-hooks/codex-hook.sh"'
+  const sharedScript = '"${HOME-}/.aurox/aurox-hooks/codex-hook.sh"'
   // The root branch stays dormant until Orca sets its root; shared hooks require a pane and port.
   // Outside Orca or with hooks off, only drain stdin, preserving the frozen command bytes.
   return [
@@ -65,7 +65,7 @@ function buildWindowsCommand(scriptPath: string, env: WindowsDirectoryEnv): stri
 }
 
 /**
- * Only Windows embeds scriptPath (~/.orca-workspace-kit/orca-wk-hooks); bytes depend on it and the machine's Windows directory.
+ * Only Windows embeds scriptPath (~/.aurox/aurox-hooks); bytes depend on it and the machine's Windows directory.
  */
 export function buildCodexHookCommand(
   scriptPath: string,

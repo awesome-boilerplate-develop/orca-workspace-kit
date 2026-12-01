@@ -195,7 +195,7 @@ export class ZCodeHookService {
     const remoteConfigPath = getZCodeRemoteConfigPath(remoteHome)
     // Remote Windows is unsupported here; local process.platform cannot describe an SSH host.
     const remoteScriptFileName = getZCodePosixManagedScriptFileName()
-    const remoteScriptPath = `${remoteHome.replace(/\/$/, '')}/.orca-workspace-kit/orca-wk-hooks/${remoteScriptFileName}`
+    const remoteScriptPath = `${remoteHome.replace(/\/$/, '')}/.aurox/aurox-hooks/${remoteScriptFileName}`
     // Per-file so an unreadable setting.json still lets config.json install, matching local install().
     const readRemote = async (path: string): Promise<ZCodeHookFile> => {
       try {

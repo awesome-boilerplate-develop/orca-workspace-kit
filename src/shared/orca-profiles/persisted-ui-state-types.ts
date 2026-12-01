@@ -146,6 +146,11 @@ export type PersistedUIState = {
   workflowWorkspaceRepoIds?: string[]
   /** Hosts whose catalog the D16 migration already turned into tabs; each host migrates once. */
   workflowWorkspaceMigratedHostIds?: string[]
+  /**
+   * The repo whose checkout the user left by closing its last tab (at most one): restart then shows that workspace's
+   * empty body instead of reopening the checkout. Any later activation clears it.
+   */
+  workflowEmptiedRepoIds?: string[]
   /** Unfinished Project Setup per workspace key: draft answers and Apply progress (D5: never in the workspace). */
   workspaceSetupByWorkspace?: WorkspaceSetupSessions
   syncTaskStatusFromWorkspaceBoard?: boolean

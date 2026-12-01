@@ -35,7 +35,7 @@ export async function installClaudeHooksRemote({
   // Remote hook installation targets POSIX hosts regardless of the client platform.
   const remoteConfigPath = getRemoteConfigPath(remoteHome, settings)
   const remoteScriptFileName = getPosixManagedScriptFileName(settings)
-  const remoteScriptPath = `${remoteHome.replace(/\/$/, '')}/.orca-workspace-kit/orca-wk-hooks/${remoteScriptFileName}`
+  const remoteScriptPath = `${remoteHome.replace(/\/$/, '')}/.aurox/aurox-hooks/${remoteScriptFileName}`
   try {
     const config = await readHooksJsonRemote(sftp, remoteConfigPath)
     if (!config) {

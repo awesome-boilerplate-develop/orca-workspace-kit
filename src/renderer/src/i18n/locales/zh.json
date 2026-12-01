@@ -2482,7 +2482,7 @@
         }
       },
       "claudeAgentRowView": {
-        "subagentNavigationSetup": "请在“设置 → 智能体”中启用 Claude 子智能体导航，然后在 Orca 中启动 Claude 2.1.300+。检查 keybindings.json 是否仍将 Ctrl+Alt+G、H 或 V 绑定到 command:orca-wk-agent-view",
+        "subagentNavigationSetup": "请在“设置 → 智能体”中启用 Claude 子智能体导航，然后在 Orca 中启动 Claude 2.1.300+。检查 keybindings.json 是否仍将 Ctrl+Alt+G、H 或 V 绑定到 command:aurox-agent-view",
         "permissionPrompt": "请先回应 Claude 的权限提示，再切换智能体",
         "openParentConversation": "打开父级对话",
         "parentViewFailed": "Claude 无法打开父级对话，请在 Claude 窗格中重试",
@@ -13560,8 +13560,8 @@
             "unverifiable": "未完成：Orca 无法确认此服务器上正在运行什么，请在主机可访问时重试",
             "migration": "未完成：迁移到此服务器的操作尚未完成，请先继续该操作",
             "deferred": "尚未完成：服务器尚未准备好执行此操作，请稍后重试",
-            "stopIncomplete": "未完成：Orca 无法确认当前服务器已退出，因此未开始更新，请先查看主机上 ~/.orca-wk-remote 中服务器安装文件夹内的 orcad.log 再重试",
-            "rollbackStopIncomplete": "未完成：Orca 无法确认当前服务器已退出，因此未回滚，请先查看主机上 ~/.orca-wk-remote 中服务器安装文件夹内的 orcad.log 再重试",
+            "stopIncomplete": "未完成：Orca 无法确认当前服务器已退出，因此未开始更新，请先查看主机上 ~/.aurox-remote 中服务器安装文件夹内的 orcad.log 再重试",
+            "rollbackStopIncomplete": "未完成：Orca 无法确认当前服务器已退出，因此未回滚，请先查看主机上 ~/.aurox-remote 中服务器安装文件夹内的 orcad.log 再重试",
             "failed": "Orca 无法在服务器上完成此操作，请重试",
             "defaultServer": "未执行：此服务器是新项目的默认主机，停止前请在“新项目打开位置”中选择其他主机",
             "wslMoveRunning": "未完成：有项目正在移到此服务器上。移动完成后，Orca 会更新它",
@@ -13623,7 +13623,7 @@
           "refusedLeaveBehindUnnamed": "此主机的部分已保存内容无法移到其 Orca 服务器。“仍要迁移”会连接此主机，并将这些内容保留在这台电脑上",
           "windowsBuildUnsupported": "此主机运行的 Windows 版本低于 Windows 10 和 Windows Server 2016，无法运行 Orca 的服务器。请使用 Windows 版本较新的主机，或 Linux、macOS 主机",
           "windowsNoExtractor": "此 Windows 主机上既没有 tar.exe 也没有 PowerShell 的 Expand-Archive，Orca 无法在其中解包服务器。请先在主机上安装 Windows PowerShell 5.1，然后重新连接",
-          "runtimeNoexec": "此主机不允许从 ~/.orca-wk-remote 运行程序，Orca 无法在那里启动服务器，这通常意味着主目录以 noexec 方式挂载，请联系主机管理员允许在该目录运行程序，然后重新连接",
+          "runtimeNoexec": "此主机不允许从 ~/.aurox-remote 运行程序，Orca 无法在那里启动服务器，这通常意味着主目录以 noexec 方式挂载，请联系主机管理员允许在该目录运行程序，然后重新连接",
           "setupContactLost": "Orca 在设置服务器时与此主机失去联系，主机上的任何内容都未被停止，请重新连接以继续",
           "linkedProjects": "此主机的 Orca 服务器已有 {{paths}}，因此此桌面现在使用服务器的副本，此桌面在那里的标签页和 {{count}} 个自动化未被迁移，它在那里创建的工作树会显示为外部工作树",
           "olderTerminals": "由旧版本 Orca 启动的 {{count}} 个终端仍在此主机上运行，且不会自行停止，请在该版本的 Orca 中关闭它们，或在主机上结束它们，然后重新连接",
@@ -26397,7 +26397,8 @@
       "5468defe61": "折叠/展开所有项目",
       "botItemPrevious": "上一个事项",
       "botItemNext": "下一个事项",
-      "pageSearch": "在此页面中搜索"
+      "pageSearch": "在此页面中搜索",
+      "workspaceTabsAdd": "添加工作区"
     },
     "group": {
       "global": "全局",
@@ -28171,7 +28172,7 @@
       "wslSetup": {
         "waiting": "正在等待 {{distro}}…",
         "starting": "正在启动 {{distro}}",
-        "installing": "正在 ~/.orca-wk-remote 中安装 Orca 服务器",
+        "installing": "正在 ~/.aurox-remote 中安装 Orca 服务器",
         "connecting": "正在连接",
         "findingAgents": "正在 {{distro}} 中查找智能体",
         "installingHint": "首次设置还会下载 Linux 版 Node 运行时",
@@ -31153,5 +31154,23 @@
     "itemNeedsYou": "需要你",
     "accessContextExpires": "访问请求 · {{source}} · {{left}} 后过期",
     "toDo": "待办"
+  },
+  "workflow": {
+    "emptyBody": {
+      "noWorkspacesDescription": "工作区是包含你的仓库的文件夹。添加一个即可开始设置。",
+      "workspaceDescription": "此工作区没有打开的标签页。",
+      "finishSetup": "完成设置",
+      "openOverview": "打开 Overview",
+      "newAgent": "在根目录新建智能体",
+      "newTerminal": "在根目录新建终端",
+      "shortcutAdd": "添加工作区",
+      "shortcutNext": "下一个工作区",
+      "shortcutPrevious": "上一个工作区",
+      "shortcutSearch": "搜索",
+      "loading": "正在加载此工作区，主机响应后即会显示。"
+    },
+    "workspaceTabs": {
+      "add": "添加工作区"
+    }
   }
 }

@@ -2,28 +2,30 @@
 
 /** The fork's app identity. Build config and runtime both read it, so a rename is one edit here. */
 export const FORK_PRODUCT_IDENTITY = {
-  productName: 'Orca Workspace Kit',
-  appId: 'dev.orca-workspace-kit.app',
-  devAppName: 'Orca Workspace Kit Dev',
+  productName: 'Aurox',
+  /** The titlebar label beside the sidebar toggle; separate so a longer productName can shorten there. */
+  shortName: 'Aurox',
+  appId: 'dev.aurox.ade',
+  devAppName: 'Aurox Dev',
   /** Packaged userData folder under the platform appData directory. */
-  userDataDirName: 'Orca Workspace Kit',
+  userDataDirName: 'Aurox',
   /** Dev profiles: distinct from upstream's `orca-dev`, yet keep the `orca-dev` prefix dev-mode checks match; short for macOS socket paths. */
-  devUserDataDirName: 'orca-dev-wk',
-  devWorktreeProfilesDirName: 'orca-dev-wk-wt',
-  urlScheme: 'orca-workspace-kit',
+  devUserDataDirName: 'orca-dev-aurox',
+  devWorktreeProfilesDirName: 'orca-dev-aurox-wt',
+  urlScheme: 'aurox',
   /** The command a PATH install creates, so the user's real `orca` is never replaced. */
-  pathCommandName: 'orca-wk',
-  devPathCommandName: 'orca-wk-dev',
+  pathCommandName: 'aurox',
+  devPathCommandName: 'aurox-dev',
   /** Per-user home folder for local credentials and settings that upstream keeps in `~/.orca`. */
-  homeDirName: '.orca-workspace-kit',
+  homeDirName: '.aurox',
   /** Agent hook scripts under the fork home. Never `agent-hooks`: upstream claims any `…/agent-hooks/<script>` entry. */
-  agentHookDirName: 'orca-wk-hooks',
-  /** Managed-server install root on SSH/WSL hosts; upstream deploys to `~/.orca-wk-remote`. */
-  remoteInstallDirName: '.orca-wk-remote',
+  agentHookDirName: 'aurox-hooks',
+  /** Managed-server install root on SSH/WSL hosts; upstream deploys to `~/.orca-remote`. */
+  remoteInstallDirName: '.aurox-remote',
   /** Shared-home per-machine data roots on SSH hosts: `~/<prefix><machine key>`. */
-  remoteMachineDataPrefix: '.orca-wk-',
-  linuxPackageName: 'orca-workspace-kit',
-  artifactPrefix: 'orca-workspace-kit',
+  remoteMachineDataPrefix: '.aurox-',
+  linuxPackageName: 'aurox',
+  artifactPrefix: 'aurox',
   autoUpdateEnabled: false,
   /** Ships and installs only here for now; Windows/Linux packaging and CLI registration refuse. */
   supportedPlatforms: ['darwin'],
@@ -41,6 +43,15 @@ export const FORK_PRODUCT_IDENTITY = {
   syncsClaudeTheme: false,
   /** `serve` login services and their launchd/systemd units are upstream Orca's. */
   installsServeService: false
+} as const
+
+/**
+ * Names an earlier build of this product ("Orca Workspace Kit") wrote. Recognized only so hook entries it installed
+ * count as this product's own: cleanup and uninstall remove them, and they never post beside the current hooks.
+ */
+export const FORK_LEGACY_IDENTITY = {
+  homeDirName: '.orca-workspace-kit',
+  agentHookDirName: 'orca-wk-hooks'
 } as const
 
 /** Upstream Orca's identity: the fork must never take these local names, only recognize them. */
@@ -93,14 +104,14 @@ export function refuseSharedAgentSkillWrites(): void {
 
 /** Copy that names upstream's product (in any locale) names this one instead. */
 export function withForkProductName(text: string): string {
-  return text.replace(/\bOrca\b(?! Workspace Kit)/g, FORK_PRODUCT_IDENTITY.productName)
+  return text.replace(/\bOrca\b/g, FORK_PRODUCT_IDENTITY.productName)
 }
 
 export function forkBundleId(suffix?: string): string {
   return suffix ? `${FORK_PRODUCT_IDENTITY.appId}.${suffix}` : FORK_PRODUCT_IDENTITY.appId
 }
 
-/** Fork links arrive as `orca-workspace-kit://…`; Orca's routers parse the upstream `orca:` form. */
+/** Fork links arrive as `aurox://…`; Orca's routers parse the upstream `orca:` form. */
 export function toUpstreamOrcaLink(url: string): string {
   const prefix = `${FORK_PRODUCT_IDENTITY.urlScheme}:`
   return url.toLowerCase().startsWith(prefix)

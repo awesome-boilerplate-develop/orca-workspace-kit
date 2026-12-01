@@ -16,6 +16,7 @@ import { FloatingTerminalToggleButton } from '../components/floating-terminal/tr
 import { TerminalWorkbenchContainer } from '../components/terminal/workbench/TerminalWorkbenchContainer'
 import { WorkspaceTabRow } from '../components/workflow/workspace-tabs/WorkspaceTabRow'
 import { WorkspaceFolderNotFound } from '../components/workflow/workspace-tabs/WorkspaceFolderNotFound'
+import { WorkspaceEmptyBody } from '../components/workflow/workspace-body/WorkspaceEmptyBody'
 import { TitlebarLeftControls } from './chrome/TitlebarLeftControls'
 import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
 import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
@@ -27,7 +28,6 @@ import type { FloatingWorkspacePanelState } from '../components/floating-termina
 // Skips the shell render each workspace switch causes; its props only change on toggle.
 const MemoFloatingTerminalToggleButton = memo(FloatingTerminalToggleButton)
 
-const Landing = lazy(() => import('../components/onboarding/landing/Landing'))
 const WorktreeCreationPanel = lazy(
   () => import('../components/worktree-creation/WorktreeCreationPanel')
 )
@@ -182,7 +182,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
         missingWorkspaceTabRepoId ? (
           <WorkspaceFolderNotFound repoId={missingWorkspaceTabRepoId} />
         ) : (
-          <Landing />
+          <WorkspaceEmptyBody />
         )
       ) : null}
     </>

@@ -14,7 +14,7 @@ function stepLabel(step: BotWslSetupStage, distro: string, t: Translate): string
     case 'starting-distro':
       return t('bots.new.wslSetup.starting', 'Starting {{distro}}', { distro })
     case 'installing-server':
-      return t('bots.new.wslSetup.installing', 'Installing Orca’s server in ~/.orca-wk-remote')
+      return t('bots.new.wslSetup.installing', 'Installing Orca’s server in ~/.aurox-remote')
     case 'connecting':
       return t('bots.new.wslSetup.connecting', 'Connecting')
     case 'finding-agents':

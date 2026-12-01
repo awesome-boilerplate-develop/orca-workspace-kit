@@ -92,8 +92,8 @@ export type BotsRootPaths = {
   xdgDataHome?: string
 }
 
-// A shared-home SSH server's per-machine data root, `~/.orca-wk-<machine key prefix>`.
-const MACHINE_DATA_ROOT = /^\.orca-wk-[a-f0-9]{8}$/u
+// A shared-home SSH server's per-machine data root, `~/.aurox-<machine key prefix>`.
+const MACHINE_DATA_ROOT = /^\.aurox-[a-f0-9]{8}$/u
 
 /** The hidden Bots project group's folder: `~/.orca/bots` for every profile a real setup runs on
  *  (desktop, shared dev, orcad's defaults, shared-home servers), `<userData>/bots` for any other

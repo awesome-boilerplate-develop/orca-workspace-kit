@@ -11,7 +11,7 @@ export function getStatusPluginFactorySource(options: {
   const expectedAgent = options.expectedAgent ?? (options.emitNextEvents ? 'opencode2' : 'opencode')
   // Both variants share a config directory; duplicate plugin IDs would disable one.
   const pluginID =
-    expectedAgent === 'opencode2' ? 'orca-wk-opencode2-status' : 'orca-wk-opencode-status'
+    expectedAgent === 'opencode2' ? 'aurox-opencode2-status' : 'aurox-opencode-status'
   return [
     ...(options.emitNextEvents ? getOpenCode2EventNormalizationSource() : []),
     '// OpenCode may call the factory without context; destructuring would crash startup.',

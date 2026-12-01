@@ -43,6 +43,7 @@ export const PAIRING_LOCAL_UI_FIELDS = [
   // Workspace tabs are this client's own view (spec T3); upstream hosts reject the key too.
   'workflowWorkspaceRepoIds',
   'workflowWorkspaceMigratedHostIds',
+  'workflowEmptiedRepoIds',
   // Setup drafts and Apply progress are this client's own (D5); upstream hosts reject the key.
   'workspaceSetupByWorkspace'
 ] as const satisfies readonly (keyof PersistedUIState)[]

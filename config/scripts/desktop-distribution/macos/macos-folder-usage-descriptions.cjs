@@ -2,13 +2,21 @@ const { readdirSync, writeFileSync } = require('node:fs')
 const { join } = require('node:path')
 const { execFileSync } = require('node:child_process')
 
+const {
+  withForkProductName
+} = require('../../../../src/shared/app-lifecycle/identity/fork-product-identity.ts')
+
+// Helper apps get these too, so they name this product from the identity module.
 const MACOS_FOLDER_USAGE_DESCRIPTIONS = {
-  NSDesktopFolderUsageDescription:
-    "Orca allows terminal tools to access the user's Desktop folder when requested.",
-  NSDocumentsFolderUsageDescription:
-    "Orca allows terminal tools to access the user's Documents folder when requested.",
-  NSDownloadsFolderUsageDescription:
+  NSDesktopFolderUsageDescription: withForkProductName(
+    "Orca allows terminal tools to access the user's Desktop folder when requested."
+  ),
+  NSDocumentsFolderUsageDescription: withForkProductName(
+    "Orca allows terminal tools to access the user's Documents folder when requested."
+  ),
+  NSDownloadsFolderUsageDescription: withForkProductName(
     "Orca allows terminal tools to access the user's Downloads folder when requested."
+  )
 }
 
 function applyMacHelperFolderUsageDescriptions(appPath, productFilename, run = execFileSync) {

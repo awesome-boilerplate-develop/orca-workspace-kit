@@ -13,8 +13,8 @@ const ORCA_MINTED_HISTFILE = new RegExp(
     // Desktop WSL retains this tail after translation to /mnt/<drive>/... .
     `terminal-history-wsl/[^/]+/${WORKTREE_HASH}/${HISTORY_FILE}` +
     '|' +
-    // Relay: ~/.orca-wk-remote/terminal-history/<hash>-<file>
-    `\\.orca-wk-remote/terminal-history/${WORKTREE_HASH}-${HISTORY_FILE}` +
+    // Relay: ~/.aurox-remote/terminal-history/<hash>-<file>
+    `\\.aurox-remote/terminal-history/${WORKTREE_HASH}-${HISTORY_FILE}` +
     ')$'
 )
 

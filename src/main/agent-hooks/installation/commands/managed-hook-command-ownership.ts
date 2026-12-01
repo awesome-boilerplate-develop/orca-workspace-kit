@@ -1,3 +1,7 @@
+import {
+  FORK_LEGACY_IDENTITY,
+  FORK_PRODUCT_IDENTITY
+} from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import { WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME } from './windows-native-hook-executable'
 import { isOrcaPosixCondition, unquoteSinglePosixToken } from './posix-condition-clauses'
 import { HOOK_PARENT_CAPTURE } from '../scripts/hook-process-capture'
@@ -8,6 +12,12 @@ import {
   WINDOWS_POWERSHELL_HOOK_ENVIRONMENT_GUARD
 } from '../scripts/hook-stdin-contract'
 
+// This product's hook folder, and the one an earlier build of it wrote (owned, so cleanup removes those entries).
+const OWNED_HOOK_DIR_NAMES = [FORK_PRODUCT_IDENTITY, FORK_LEGACY_IDENTITY]
+const OWNED_HOOK_DIRS = `(?:${OWNED_HOOK_DIR_NAMES.map((id) => escapeRegExp(id.agentHookDirName)).join('|')})`
+const OWNED_WINDOWS_HOME_HOOK_DIRS = `(?:${OWNED_HOOK_DIR_NAMES.map((id) => `${escapeRegExp(id.homeDirName)}\\\\${escapeRegExp(id.agentHookDirName)}`).join('|')})`
+const OWNED_POSIX_HOME_HOOK_DIRS = `(?:${OWNED_HOOK_DIR_NAMES.map((id) => `${escapeRegExp(id.homeDirName)}\\/${escapeRegExp(id.agentHookDirName)}`).join('|')})`
+const OWNED_SCRIPT_PATH = new RegExp(`(?:^|/)${OWNED_HOOK_DIRS}/([^/]+)$`)
 const SHELL_METACHAR_PATTERN = /[;&|<>\r\n`]|(?:\$\()/
 const DIRECT_POSIX_SHELL_PREFIX = /^(?:\/bin\/sh|sh|bash)[ \t]+/
 const SIMPLE_ENV_ASSIGNMENT =
@@ -26,8 +36,10 @@ const WINDOWS_CMD_DIRECT_LAUNCHER =
 const POWERSHELL_ENV_ASSIGNMENT = /^\$env:[A-Za-z_][A-Za-z0-9_]*\s*=\s*'(?:[^']|'')*';\s*/i
 const POWERSHELL_TEST_PATH_BRANCH =
   /^if\s*\(\s*Test-Path\s+-LiteralPath\s+'((?:[^']|'')+)'\s+-PathType\s+Leaf\s*\)\s*\{\s*&\s*'((?:[^']|'')+)';\s*exit\s+\$LASTEXITCODE\s*\}(.*)$/i
-const POWERSHELL_RUNTIME_HOME_BRANCH =
-  /^\$homePath\s*=\s*\$env:HOME\s+-replace\s+'\^\/\(\[A-Za-z\]\)\/',\s*'\$1:\/';\s*\$scriptPath\s*=\s*Join-Path\s+\$homePath\s+'\.orca-workspace-kit\\orca-wk-hooks\\([^'\\]+)';\s*if\s*\(\s*Test-Path\s+-LiteralPath\s+\$scriptPath\s+-PathType\s+Leaf\s*\)\s*\{\s*&\s*\$scriptPath;\s*exit\s+\$LASTEXITCODE\s*\}(.*)$/i
+const POWERSHELL_RUNTIME_HOME_BRANCH = new RegExp(
+  String.raw`^\$homePath\s*=\s*\$env:HOME\s+-replace\s+'\^\/\(\[A-Za-z\]\)\/',\s*'\$1:\/';\s*\$scriptPath\s*=\s*Join-Path\s+\$homePath\s+'${OWNED_WINDOWS_HOME_HOOK_DIRS}\\([^'\\]+)';\s*if\s*\(\s*Test-Path\s+-LiteralPath\s+\$scriptPath\s+-PathType\s+Leaf\s*\)\s*\{\s*&\s*\$scriptPath;\s*exit\s+\$LASTEXITCODE\s*\}(.*)$`,
+  'i'
+)
 const POSIX_WRAPPER_LEADING_PREFIXES = [
   /^:\s+orca-agent-hook-form=\d+;\s*/,
   new RegExp(`^${escapeRegExp(HOOK_PARENT_CAPTURE)}`),
@@ -35,7 +47,7 @@ const POSIX_WRAPPER_LEADING_PREFIXES = [
 ]
 
 export const NATIVE_EXE_SUFFIX = new RegExp(
-  `(?:^|/)orca-wk-hooks/${escapeRegExp(WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)}$`
+  `(?:^|/)${OWNED_HOOK_DIRS}/${escapeRegExp(WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)}$`
 )
 
 function escapeRegExp(value: string): string {
@@ -44,7 +56,7 @@ function escapeRegExp(value: string): string {
 
 function isManagedScriptPathValue(pathValue: string, scriptNames: ReadonlySet<string>): boolean {
   const normalized = pathValue.replaceAll('\\', '/')
-  const match = normalized.match(/(?:^|\/)orca-wk-hooks\/([^/]+)$/)
+  const match = normalized.match(OWNED_SCRIPT_PATH)
   return match !== null && scriptNames.has(match[1])
 }
 
@@ -198,7 +210,9 @@ function isOrcaRuntimeHomeWindowsBranch(branch: string, scriptNames: ReadonlySet
   const outer = branch
     .trim()
     .match(
-      /^if\s+\[\s+-f\s+("\$\{HOME-\}\/\.orca-workspace-kit\/orca-wk-hooks\/[^"]+")\s+\];\s+then\s+case\s+"\$\{HOME-\}"\s+in\s+[\s\S]+?\)\s+if\s+\[\s+-f\s+"\$\{SYSTEMROOT-\}\/System32\/WindowsPowerShell\/v1\.0\/powershell\.exe"\s+\];\s+then\s+([\s\S]+?);\s+else\s+([\s\S]+?);\s+fi\s+;;\s+\*\)\s+("\$\{HOME-\}\/\.orca-workspace-kit\/orca-wk-hooks\/[^"]+")\s+;;\s+esac;\s+else\s+([\s\S]+?);\s+fi$/
+      new RegExp(
+        String.raw`^if\s+\[\s+-f\s+("\$\{HOME-\}\/${OWNED_POSIX_HOME_HOOK_DIRS}\/[^"]+")\s+\];\s+then\s+case\s+"\$\{HOME-\}"\s+in\s+[\s\S]+?\)\s+if\s+\[\s+-f\s+"\$\{SYSTEMROOT-\}\/System32\/WindowsPowerShell\/v1\.0\/powershell\.exe"\s+\];\s+then\s+([\s\S]+?);\s+else\s+([\s\S]+?);\s+fi\s+;;\s+\*\)\s+("\$\{HOME-\}\/${OWNED_POSIX_HOME_HOOK_DIRS}\/[^"]+")\s+;;\s+esac;\s+else\s+([\s\S]+?);\s+fi$`
+      )
     )
   return (
     outer !== null &&

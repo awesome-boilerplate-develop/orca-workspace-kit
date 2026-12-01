@@ -11,8 +11,9 @@ import {
 } from '../../../../../shared/keybindings/text-input-shortcut-policy'
 import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
 import { cycleWorkspaceTab } from './workspace-tab-activation'
+import { startAddWorkspace } from './add-workspace-from-folder'
 
-/** Next / previous workspace tab through Orca's keybindings (rebindable in Settings, per platform). */
+/** Add, next and previous workspace tab through Orca's keybindings (rebindable in Settings, per platform). */
 export function useWorkspaceTabShortcuts(): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -32,16 +33,19 @@ export function useWorkspaceTabShortcuts(): void {
         context: getKeybindingContext(event.target),
         terminalShortcutPolicy: state.settings?.terminalShortcutPolicy
       }
-      const matches = (id: 'workspaceTabs.next' | 'workspaceTabs.previous'): boolean =>
-        keybindingMatchesAction(id, event, platform, state.keybindings, options)
-      const direction = matches('workspaceTabs.next')
-        ? 1
-        : matches('workspaceTabs.previous')
-          ? -1
-          : null
+      const matches = (
+        id: 'workspaceTabs.add' | 'workspaceTabs.next' | 'workspaceTabs.previous'
+      ): boolean => keybindingMatchesAction(id, event, platform, state.keybindings, options)
+      const action = matches('workspaceTabs.add')
+        ? 'add'
+        : matches('workspaceTabs.next')
+          ? 1
+          : matches('workspaceTabs.previous')
+            ? -1
+            : null
       // A rebound chord that types a character types it in a text field.
       if (
-        direction === null ||
+        action === null ||
         textInputOwnsComposition(event) ||
         (shortcutProducesText(event, platform) && isEditableTarget(event.target))
       ) {
@@ -49,8 +53,13 @@ export function useWorkspaceTabShortcuts(): void {
       }
       event.preventDefault()
       event.stopPropagation()
-      if (!event.repeat) {
-        cycleWorkspaceTab(direction)
+      if (event.repeat) {
+        return
+      }
+      if (action === 'add') {
+        startAddWorkspace()
+      } else {
+        cycleWorkspaceTab(action)
       }
     }
     addAppKeyListener('keydown', onKeyDown)

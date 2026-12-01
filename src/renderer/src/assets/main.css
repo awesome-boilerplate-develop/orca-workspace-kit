@@ -1852,6 +1852,8 @@ html.native-shell .app-layout {
 .titlebar-app-name {
   -webkit-app-region: no-drag;
   display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
   align-items: center;
   gap: 4px;
   height: 24px;
@@ -1876,7 +1878,10 @@ html.native-shell .app-layout {
 }
 
 .titlebar-app-name-main {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .titlebar-icon-button {

@@ -1,3 +1,4 @@
+import { FORK_PRODUCT_IDENTITY } from '../../shared/app-lifecycle/identity/fork-product-identity'
 import {
   describeKeychainUnavailable,
   probeMacosKeychainReachability
@@ -24,6 +25,6 @@ export async function withholdUnreachableKeychainForServe(
   const reason = describeKeychainUnavailable(reachability.reason)
   withholdSafeStorage(reason)
   ;(deps.warn ?? console.warn)(
-    `[secrets] Secrets are unavailable for this run: ${reason}. Orca will not use the keychain until it restarts, so sealed settings such as a saved proxy URL are not applied. Start orca serve from a logged-in desktop session, or unlock the login keychain, to seal credentials.`
+    `[secrets] Secrets are unavailable for this run: ${reason}. ${FORK_PRODUCT_IDENTITY.productName} will not use the keychain until it restarts, so sealed settings such as a saved proxy URL are not applied. Start ${FORK_PRODUCT_IDENTITY.pathCommandName} serve from a logged-in desktop session, or unlock the login keychain, to seal credentials.`
   )
 }

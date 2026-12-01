@@ -1,4 +1,4 @@
-import React, { useId, useLayoutEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronsRight, Plus, TriangleAlert } from 'lucide-react'
 import {
   DndContext,
@@ -29,10 +29,8 @@ import { splitOverflowingTabs } from './workspace-tab-overflow'
 import { activateWorkspaceTab } from './workspace-tab-activation'
 import { RemoveWorkspaceDialog, type RemoveWorkspaceRequest } from './RemoveWorkspaceDialog'
 import { AddRemoteWorkspaceDialog } from './AddRemoteWorkspaceDialog'
-import {
-  pickLocalFolderAndAddWorkspace,
-  workspaceFolderPickHost
-} from './add-workspace-from-folder'
+import { registerRemoteWorkspaceFolderPicker, startAddWorkspace } from './add-workspace-from-folder'
+import { installWorkspaceEmptiedRecord } from './workspace-emptied-record'
 
 const NO_DRAG: React.CSSProperties & { WebkitAppRegion: 'no-drag' } = { WebkitAppRegion: 'no-drag' }
 // `.titlebar` pins 36px and a bottom border; follow the header height so Linux tiling's compact chrome keeps the
@@ -60,6 +58,8 @@ export function WorkspaceTabRow({
   const [remotePickEnvironmentId, setRemotePickEnvironmentId] = useState<string | null>(null)
   const { tabs, activeRepoId } = useWorkspaceTabViews()
   useWorkspaceTabShortcuts()
+  useEffect(() => registerRemoteWorkspaceFolderPicker(setRemotePickEnvironmentId), [])
+  useEffect(() => installWorkspaceEmptiedRecord(), [])
   const moveTab = useAppStore((s) => s.moveWorkflowWorkspaceTab)
   const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
   const allTabIds = useAppStore((s) => s.workflowWorkspaceRepoIds)
@@ -128,14 +128,6 @@ export function WorkspaceTabRow({
     if (overId && overId !== event.active.id) {
       moveTab(String(event.active.id), (allTabIds ?? []).indexOf(overId))
     }
-  }
-  const addWorkspace = (): void => {
-    const host = workspaceFolderPickHost()
-    if (host.runtimeEnvironmentId) {
-      setRemotePickEnvironmentId(host.runtimeEnvironmentId)
-      return
-    }
-    void pickLocalFolderAndAddWorkspace()
   }
   const addLabel = t('workflow.workspaceTabs.add', 'Add workspace')
   const moreLabel = t('workflow.workspaceTabs.more', 'More workspaces')
@@ -263,7 +255,7 @@ export function WorkspaceTabRow({
               aria-label={addLabel}
               className="shrink-0 self-center"
               style={NO_DRAG}
-              onClick={addWorkspace}
+              onClick={startAddWorkspace}
               data-workspace-tab-add=""
             >
               <Plus className="size-4" />

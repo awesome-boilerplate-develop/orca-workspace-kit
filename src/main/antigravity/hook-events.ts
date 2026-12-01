@@ -1,4 +1,4 @@
-export const ANTIGRAVITY_HOOK_BUNDLE_NAME = 'orca-wk-status'
+export const ANTIGRAVITY_HOOK_BUNDLE_NAME = 'aurox-status'
 
 export const ANTIGRAVITY_EVENTS = [
   {

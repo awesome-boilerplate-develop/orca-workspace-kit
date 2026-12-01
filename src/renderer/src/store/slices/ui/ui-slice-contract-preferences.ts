@@ -145,6 +145,9 @@ export type UISlicePreferences = WorkspaceSetupSliceActions & {
   setWorkflowWorkspaceRepoIds: (repoIds: readonly string[]) => void
   /** Hosts the D16 migration already handled; null until the first migration runs. */
   workflowWorkspaceMigratedHostIds: readonly string[] | null
+  /** The repo whose checkout was left by closing its last tab; restart shows its empty body (at most one). */
+  workflowEmptiedRepoIds: readonly string[]
+  setWorkflowEmptiedRepoId: (repoId: string | null) => void
   /** Appends a host's migrated tabs (skipping ones present or no longer registered) and marks the hosts done. */
   mergeMigratedWorkspaceTabs: (hostIds: readonly string[], repoIds: readonly string[]) => void
   addWorkflowWorkspaceTab: (repoId: string) => void

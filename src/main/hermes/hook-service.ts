@@ -43,8 +43,8 @@ function buildStatus(configPath: string, config: HermesConfig): AgentHookInstall
   const details = [
     pluginFiles.detail,
     enablement.detail,
-    !enablement.enabled ? 'orca-wk-status is not enabled in Hermes config.yaml' : null,
-    enablement.disabled ? 'orca-wk-status is disabled in Hermes config.yaml' : null
+    !enablement.enabled ? 'aurox-status is not enabled in Hermes config.yaml' : null,
+    enablement.disabled ? 'aurox-status is disabled in Hermes config.yaml' : null
   ].filter((detail): detail is string => Boolean(detail))
 
   let state: AgentHookInstallState
@@ -83,7 +83,7 @@ function updateManagedProfiles(
       if (!parsed.ok || next.content === null) {
         continue
       }
-      // Config first: a failed write must not leave orca-wk-status enabled without its plugin.
+      // Config first: a failed write must not leave aurox-status enabled without its plugin.
       if (next.content !== parsed.content) {
         writeConfigFile(configPath, next.content)
       }

@@ -143,9 +143,10 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
         leftTitlebarChromeLayout.isFloating ? ' w-max' : ' w-full'
       }`}
     >
-      <div className="flex h-full items-center">
+      {/* min-w-0 lets the app name truncate before it can push the toggle or the history arrows. */}
+      <div className="flex h-full min-w-0 items-center">
         {hasMacTrafficLights && !isFullScreen ? (
-          <div className="titlebar-traffic-light-pad" />
+          <div className="titlebar-traffic-light-pad shrink-0" />
         ) : hasCustomTitleBar ? (
           /* Replace native Windows/Linux chrome with logo and application-menu access. */
           <>
@@ -174,7 +175,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
           <ContextMenu onOpenChange={setAppNameMenuOpen}>
             <ContextMenuTrigger asChild>
               <div className="titlebar-app-name" aria-label={FORK_PRODUCT_IDENTITY.productName}>
-                <span className="titlebar-app-name-main">{FORK_PRODUCT_IDENTITY.productName}</span>
+                <span className="titlebar-app-name-main">{FORK_PRODUCT_IDENTITY.shortName}</span>
               </div>
             </ContextMenuTrigger>
             {hasOpenedAppNameMenu ? (
@@ -195,7 +196,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
             <TooltipTrigger asChild>
               <button
                 ref={sidebarToggleRef}
-                className="sidebar-toggle"
+                className="sidebar-toggle shrink-0"
                 onClick={() => {
                   if (!showWorkspaceListThen(useAppStore)) {
                     toggleSidebar()
@@ -218,7 +219,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
       {/* Show shared workspace/page history wherever its shortcut is available. */}
       {shouldShowWorktreeHistoryControls(activeView) && (
         // Collapsed headers shrink-wrap, so ml-auto alone cannot leave a history-button gutter.
-        <div className="ml-auto mr-3 flex items-center pl-2">
+        <div className="ml-auto mr-3 flex shrink-0 items-center pl-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <button

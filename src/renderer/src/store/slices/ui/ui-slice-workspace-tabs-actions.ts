@@ -22,12 +22,16 @@ function persist(
 
 export function hydrateWorkspaceTabsState(
   ui: PersistedUIState
-): Pick<UISlice, 'workflowWorkspaceRepoIds' | 'workflowWorkspaceMigratedHostIds'> {
+): Pick<
+  UISlice,
+  'workflowWorkspaceRepoIds' | 'workflowWorkspaceMigratedHostIds' | 'workflowEmptiedRepoIds'
+> {
   // Null keeps "never saved" apart from "no tabs": only the former runs the D16 migration.
   return {
     workflowWorkspaceRepoIds: normalizeWorkflowIdList(ui.workflowWorkspaceRepoIds) ?? null,
     workflowWorkspaceMigratedHostIds:
-      normalizeWorkflowIdList(ui.workflowWorkspaceMigratedHostIds) ?? null
+      normalizeWorkflowIdList(ui.workflowWorkspaceMigratedHostIds) ?? null,
+    workflowEmptiedRepoIds: normalizeWorkflowIdList(ui.workflowEmptiedRepoIds)?.slice(0, 1) ?? []
   }
 }
 
@@ -64,6 +68,16 @@ export function createUiWorkspaceTabsActions(set: UISliceSet): Partial<UISlice> 
   return {
     workflowWorkspaceRepoIds: null,
     workflowWorkspaceMigratedHostIds: null,
+    workflowEmptiedRepoIds: [],
+    setWorkflowEmptiedRepoId: (repoId) =>
+      set((s) => {
+        const workflowEmptiedRepoIds = repoId ? [repoId] : []
+        if (s.workflowEmptiedRepoIds.join('\n') === workflowEmptiedRepoIds.join('\n')) {
+          return s
+        }
+        window.api.ui.set({ workflowEmptiedRepoIds }).catch(console.error)
+        return { workflowEmptiedRepoIds }
+      }),
     missingWorkspaceTabRepoId: null,
     mergeMigratedWorkspaceTabs: (hostIds, repoIds) =>
       set((s) => {

@@ -20,7 +20,7 @@ function isAgentHooksScript(scriptPath: string, fileName: string): boolean {
   const pathApi = scriptPath.includes('\\') ? win32 : posix
   return (
     pathApi.basename(scriptPath).toLowerCase() === fileName &&
-    pathApi.basename(pathApi.dirname(scriptPath)) === 'orca-wk-hooks'
+    pathApi.basename(pathApi.dirname(scriptPath)) === 'aurox-hooks'
   )
 }
 

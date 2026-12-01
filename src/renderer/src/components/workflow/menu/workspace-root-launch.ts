@@ -8,6 +8,7 @@ import type { Repo } from '../../../../../shared/repository/repo-types'
 import { isWorktreeRetiredByRemoval } from '../../../../../shared/worktree/removal/removal-visibility'
 import { settleAgentTabLaunch } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab-host-agents'
 import type { QuickLaunchAgentMenuItemsProps } from '@/components/agent/launch-menu/use-tab-agent-menu-launch'
+import { captureWorkspaceSelection } from '../workspace-tabs/workspace-selection-intent'
 import {
   childCheckoutUnderLinkedRoot,
   selectWorkspaceReposForWorktree,
@@ -42,11 +43,18 @@ export function workspaceRootAvailable(target: WorkspaceRepos): boolean {
 /**
  * Shows the launch checkout once a launch landed there, unless the user has moved on meanwhile (a slow host must
  * not pull them back). The new tab is its surface, so none is seeded. False when the checkout could not be shown.
+ * A null `fromWorktreeId` is a launch from the workspace's empty body, where no checkout is shown: it reveals only
+ * under the click's own `isCurrent` (workspace and host scoped), never on a bare null match.
  */
-export function showWorkspaceRoot(target: WorkspaceRepos, fromWorktreeId: string): boolean {
+export function showWorkspaceRoot(
+  target: WorkspaceRepos,
+  fromWorktreeId: string | null,
+  isCurrent?: () => boolean
+): boolean {
   if (
     target.launchWorktreeId === fromWorktreeId ||
-    useAppStore.getState().activeWorktreeId !== fromWorktreeId
+    useAppStore.getState().activeWorktreeId !== fromWorktreeId ||
+    (isCurrent ? !isCurrent() : fromWorktreeId === null)
   ) {
     return true
   }
@@ -65,19 +73,22 @@ export function showWorkspaceRoot(target: WorkspaceRepos, fromWorktreeId: string
  */
 export function workspaceAgentDestination(
   target: WorkspaceRepos,
-  fromWorktreeId: string
+  fromWorktreeId: string | null,
+  isCurrent?: () => boolean
 ): NonNullable<QuickLaunchAgentMenuItemsProps['destination']> {
   return {
     workspaceExecutionHostId: target.root.executionHostId,
     beforeSurfaceOpen: (surface) =>
-      surface.kind === 'local-terminal' ? showWorkspaceRoot(target, fromWorktreeId) : true,
+      surface.kind === 'local-terminal'
+        ? showWorkspaceRoot(target, fromWorktreeId, isCurrent)
+        : true,
     onLaunched: (result) => {
       if (!result || 'refused' in result || result.surface.kind === 'local-terminal') {
         return
       }
       void settleAgentTabLaunch(result).then((settled) => {
         if (settled.kind === 'terminal' || settled.kind === 'structured') {
-          showWorkspaceRoot(target, fromWorktreeId)
+          showWorkspaceRoot(target, fromWorktreeId, isCurrent)
         }
       })
     }
@@ -93,14 +104,24 @@ function childRepoFolder(target: WorkspaceRepos, checkoutPath: string, repo: Rep
   return childCheckoutUnderLinkedRoot(target, repo, checkouts, checkoutPath)?.path ?? repo.path
 }
 
-/** A terminal in the launch checkout (D2); `childRepo` starts it in that repo's folder instead. */
+/**
+ * A terminal in the launch checkout (D2); `childRepo` starts it in that repo's folder instead. Shown once it settles,
+ * only while the user is still where they clicked. Settles `onSettled` with whether it started.
+ */
 export function openWorkspaceTerminal(
   target: WorkspaceRepos,
-  fromWorktreeId: string,
-  options: { groupId?: string; childRepo?: Repo; shell?: string } = {}
+  fromWorktreeId: string | null,
+  options: {
+    groupId?: string
+    childRepo?: Repo
+    shell?: string
+    onSettled?: (started: boolean) => void
+  } = {}
 ): void {
+  const isCurrent = captureWorkspaceSelection()
   const checkoutPath = launchCheckoutPath(target)
   if (checkoutPath === null) {
+    options.onSettled?.(false)
     return
   }
   createNewTerminalTab(target.launchWorktreeId, options.shell, {
@@ -112,8 +133,9 @@ export function openWorkspaceTerminal(
       ? { groupId: options.groupId }
       : {}),
     onSettled: (started) => {
+      options.onSettled?.(started)
       if (started) {
-        showWorkspaceRoot(target, fromWorktreeId)
+        showWorkspaceRoot(target, fromWorktreeId, isCurrent)
         return
       }
       toast.error(

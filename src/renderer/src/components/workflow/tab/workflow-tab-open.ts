@@ -21,6 +21,7 @@ import {
   rootOwnerStamp
 } from '../workspace-kit/workspace-root-scope'
 import { revealPersonalDocsWhenPresent } from '../workspace-kit/workspace-root-actions'
+import { captureWorkspaceSelection } from '../workspace-tabs/workspace-selection-intent'
 
 /** Keeps the tab title equal to the shown item; the title lives on the view's relativePath. */
 export function syncWorkflowTabLabel(fileId: string, label: string): void {
@@ -152,18 +153,14 @@ function openWorkflowTab(root: WorkflowWorkspaceRoot, label: string, atRoot: boo
 
 let latestRequest = 0
 
-/** A click is current while it is the newest one and the user still sits where they clicked. */
+/**
+ * A click is current while it is the newest one and the user still sits where they clicked: the same checkout and
+ * host, and the same selected workspace tab (from an empty workspace body, switching tabs changes only that).
+ */
 function captureIntent(): () => boolean {
   const request = ++latestRequest
-  const { activeWorktreeId, activeWorkspaceExecutionHostId } = useAppStore.getState()
-  return () => {
-    const state = useAppStore.getState()
-    return (
-      request === latestRequest &&
-      state.activeWorktreeId === activeWorktreeId &&
-      state.activeWorkspaceExecutionHostId === activeWorkspaceExecutionHostId
-    )
-  }
+  const selection = captureWorkspaceSelection()
+  return () => request === latestRequest && selection()
 }
 
 function notifyHostUnavailable(retry: () => void): void {

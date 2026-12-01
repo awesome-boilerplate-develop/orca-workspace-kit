@@ -199,3 +199,27 @@ export async function pickLocalFolderAndAddWorkspace(): Promise<Repo | null> {
   const path = await window.api.repos.pickFolder()
   return path ? addWorkspaceFromFolder({ path, runtimeEnvironmentId: null }) : null
 }
+
+let remoteFolderPicker: ((runtimeEnvironmentId: string) => void) | null = null
+
+/** The tab row owns the paired-server folder browser; it registers here while mounted. */
+export function registerRemoteWorkspaceFolderPicker(
+  open: (runtimeEnvironmentId: string) => void
+): () => void {
+  remoteFolderPicker = open
+  return () => {
+    if (remoteFolderPicker === open) {
+      remoteFolderPicker = null
+    }
+  }
+}
+
+/** Add workspace from anywhere (the + button, its shortcut, the empty body): pick a folder on the creation host. */
+export function startAddWorkspace(): void {
+  const host = workspaceFolderPickHost()
+  if (host.runtimeEnvironmentId) {
+    remoteFolderPicker?.(host.runtimeEnvironmentId)
+    return
+  }
+  void pickLocalFolderAndAddWorkspace()
+}

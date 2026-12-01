@@ -61,7 +61,7 @@ describe('the CLI only inherits a session this product started', () => {
   })
 
   it('keeps a custom profile whose live runtime is this product', () => {
-    const profile = profileWithRuntime('dev.orca-workspace-kit.app')
+    const profile = profileWithRuntime('dev.aurox.ade')
     const env: NodeJS.ProcessEnv = { ...UPSTREAM_SESSION, ORCA_USER_DATA_PATH: profile }
     dropForeignOrcaSessionEnv(env)
     expect(env).toEqual({ PATH: '/usr/bin', ORCA_USER_DATA_PATH: profile })
@@ -71,7 +71,7 @@ describe('the CLI only inherits a session this product started', () => {
     const env: NodeJS.ProcessEnv = {
       ...UPSTREAM_SESSION,
       ORCA_USER_DATA_PATH: '/Users/me/custom',
-      ORCA_PRODUCT_ID: 'dev.orca-workspace-kit.app'
+      ORCA_PRODUCT_ID: 'dev.aurox.ade'
     }
     expect(dropForeignOrcaSessionEnv(env)).toBe(false)
     expect(env.ORCA_USER_DATA_PATH).toBe('/Users/me/custom')
@@ -106,7 +106,7 @@ describe('the CLI never connects to another product’s runtime', () => {
     const upstream = profileWithRuntime()
     expect(() => readMetadata(upstream)).toThrow(/another Orca app/)
     expect(tryReadMetadata(upstream)).toBeNull()
-    expect(readMetadata(profileWithRuntime('dev.orca-workspace-kit.app')).runtimeId).toBe('r')
+    expect(readMetadata(profileWithRuntime('dev.aurox.ade')).runtimeId).toBe('r')
   })
 })
 
@@ -114,11 +114,11 @@ describe('upstream profile paths use the target platform’s rules on any host',
   it.each([
     ['darwin', '/Users/me/Library/Application Support/ORCA', true],
     ['darwin', '/Users/me/Library/Application Support/orca-dev-wt/abc', true],
-    ['darwin', '/Users/me/Library/Application Support/Orca Workspace Kit', false],
-    ['darwin', '/Users/me/Library/Application Support/orca-dev-wk', false],
+    ['darwin', '/Users/me/Library/Application Support/Aurox', false],
+    ['darwin', '/Users/me/Library/Application Support/orca-dev-aurox', false],
     ['win32', 'C:\\Users\\me\\AppData\\Roaming\\Orca', true],
     ['win32', 'c:\\users\\me\\appdata\\roaming\\orca-dev-wt\\abc', true],
-    ['win32', 'C:\\Users\\me\\AppData\\Roaming\\Orca Workspace Kit', false],
+    ['win32', 'C:\\Users\\me\\AppData\\Roaming\\Aurox', false],
     ['linux', '/home/me/.config/orca', true],
     ['linux', '/home/me/.config/Orca', true],
     ['linux', '/home/me/.config/ORCA', false]

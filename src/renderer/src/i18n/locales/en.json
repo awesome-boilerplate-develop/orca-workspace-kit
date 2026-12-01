@@ -3245,7 +3245,7 @@
         "parentViewFailed": "Claude could not open the parent conversation. Try again in the Claude pane.",
         "childViewFailed": "Claude could not open this agent. Try again in the Claude pane.",
         "parentNavigationSetup": "Claude could not open the parent conversation. Enable subagent navigation in Settings → Agents, then restart Claude in this pane.",
-        "subagentNavigationSetup": "Enable Claude subagent navigation in Settings → Agents, then launch Claude 2.1.300+ in Orca. Check that keybindings.json still binds Ctrl+Alt+G, H, or V to command:orca-wk-agent-view.",
+        "subagentNavigationSetup": "Enable Claude subagent navigation in Settings → Agents, then launch Claude 2.1.300+ in Orca. Check that keybindings.json still binds Ctrl+Alt+G, H, or V to command:aurox-agent-view.",
         "permissionPrompt": "Answer Claude’s permission prompt before switching agents."
       },
       "wslHostWindowsDriveRefusal": {
@@ -14377,8 +14377,8 @@
             "unverifiable": "Not done: Orca couldn’t confirm what is running on this server. Try again when the host is reachable.",
             "migration": "Not done: a move onto this server is unfinished. Resume it first.",
             "deferred": "Not done yet: the server isn’t ready for this. Try again later.",
-            "stopIncomplete": "Not done: Orca couldn’t confirm the current server exited, so it did not start the update. Check orcad.log in the server’s install folder under ~/.orca-wk-remote on the host before trying again.",
-            "rollbackStopIncomplete": "Not done: Orca couldn’t confirm the current server exited, so it did not roll back. Check orcad.log in the server’s install folder under ~/.orca-wk-remote on the host before trying again.",
+            "stopIncomplete": "Not done: Orca couldn’t confirm the current server exited, so it did not start the update. Check orcad.log in the server’s install folder under ~/.aurox-remote on the host before trying again.",
+            "rollbackStopIncomplete": "Not done: Orca couldn’t confirm the current server exited, so it did not roll back. Check orcad.log in the server’s install folder under ~/.aurox-remote on the host before trying again.",
             "failed": "Orca couldn’t finish this on the server. Try again.",
             "defaultServer": "Not done: this server is the default host for new projects. Choose another one under New projects open on before stopping it.",
             "wslMoveRunning": "Not done: a project is moving onto this server. Orca updates it once the move finishes.",
@@ -14434,7 +14434,7 @@
           "behindNoTemplate": "Runs a version of Orca’s server this app can’t update; this build has no server for this host.",
           "behindMigrating": "Runs Orca’s server, which updates after its project move finishes.",
           "behindCheckFailed": "Runs Orca’s server; Orca couldn’t check whether it is behind this app.",
-          "runtimeNoexec": "This host doesn’t allow running programs from ~/.orca-wk-remote, so Orca can’t start its server there. This usually means the home folder is mounted with noexec. Ask the host’s administrator to allow running programs there, then connect again.",
+          "runtimeNoexec": "This host doesn’t allow running programs from ~/.aurox-remote, so Orca can’t start its server there. This usually means the home folder is mounted with noexec. Ask the host’s administrator to allow running programs there, then connect again.",
           "setupContactLost": "Orca lost contact with this host while setting up its server. Nothing on the host was stopped. Connect again to continue.",
           "nodeDownloadBlocked": "Neither this computer nor this host could download Node.js, which Orca’s server needs. Use a Node.js mirror, or check the network on both machines.",
           "nodeDownloadBlockedNoMirror": "Neither this computer nor this host could download Node.js, which Orca’s server needs. Check the network or proxy on both machines, then connect again.",
@@ -26986,6 +26986,7 @@
       "botItemPrevious": "Previous item",
       "botItemNext": "Next item",
       "pageSearch": "Search this page",
+      "workspaceTabsAdd": "Add workspace",
       "workspaceTabsNext": "Next workspace tab",
       "workspaceTabsPrevious": "Previous workspace tab"
     },
@@ -28041,7 +28042,7 @@
       "wslSetup": {
         "waiting": "Waiting for {{distro}}…",
         "starting": "Starting {{distro}}",
-        "installing": "Installing Orca’s server in ~/.orca-wk-remote",
+        "installing": "Installing Orca’s server in ~/.aurox-remote",
         "connecting": "Connecting",
         "findingAgents": "Looking for agents in {{distro}}",
         "installingHint": "The first time also downloads its Linux Node runtime.",
@@ -32248,6 +32249,19 @@
       "reviewUnavailable_one": "Pull requests could not be checked for {{count}} repository",
       "reviewUnavailable_other": "Pull requests could not be checked for {{count}} repositories",
       "retry": "Retry"
+    },
+    "emptyBody": {
+      "noWorkspacesDescription": "A workspace is a folder with your repositories. Add one to set it up.",
+      "workspaceDescription": "No tabs are open in this workspace.",
+      "finishSetup": "Finish setup",
+      "openOverview": "Open Overview",
+      "newAgent": "New agent at root",
+      "newTerminal": "New terminal at root",
+      "shortcutAdd": "Add workspace",
+      "shortcutNext": "Next workspace",
+      "shortcutPrevious": "Previous workspace",
+      "shortcutSearch": "Search",
+      "loading": "Loading this workspace. It appears when its host answers."
     }
   }
 }

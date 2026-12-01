@@ -217,18 +217,8 @@ export function createCodexWslRuntimeHookInstallPlan(
   return {
     configPath: pathWin32.join(runtimeHomePath, 'hooks.json'),
     tomlPath: pathWin32.join(runtimeHomePath, 'config.toml'),
-    scriptPath: pathWin32.join(
-      runtimeHomePath,
-      '.orca-workspace-kit',
-      'orca-wk-hooks',
-      'codex-hook.sh'
-    ),
-    commandScriptPath: pathPosix.join(
-      linuxRuntimeHome,
-      '.orca-workspace-kit',
-      'orca-wk-hooks',
-      'codex-hook.sh'
-    ),
+    scriptPath: pathWin32.join(runtimeHomePath, '.aurox', 'aurox-hooks', 'codex-hook.sh'),
+    commandScriptPath: pathPosix.join(linuxRuntimeHome, '.aurox', 'aurox-hooks', 'codex-hook.sh'),
     trustConfigPath: pathPosix.join(linuxRuntimeHome, 'hooks.json'),
     wslDistro: distro,
     linuxRuntimeHome

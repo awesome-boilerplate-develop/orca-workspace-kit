@@ -123,7 +123,7 @@ function assertProtocolStdout(fileName, stdout) {
 }
 
 function readGeneratedScripts(home, minMtime) {
-  const hooksDir = join(home, '.orca-workspace-kit', 'orca-wk-hooks')
+  const hooksDir = join(home, '.aurox', 'aurox-hooks')
   return MANAGED_SCRIPTS.map(([fileName, source]) => {
     const path = join(hooksDir, fileName)
     const stats = statSync(path)
@@ -319,7 +319,7 @@ async function verifyInstalledLauncher(home, payload) {
   )
   if (
     !command ||
-    !command.includes('"${HOME-}/.orca-workspace-kit/orca-wk-hooks/claude-hook.sh"') ||
+    !command.includes('"${HOME-}/.aurox/aurox-hooks/claude-hook.sh"') ||
     !command.includes('] && [ -r ') ||
     !command.includes('else { command -p cat')
   ) {
@@ -334,8 +334,8 @@ async function verifyInstalledLauncher(home, payload) {
     )
     assertSuccessfulWrite(missingResult, 'installed missing-script launcher')
 
-    const failingPath = join(scratch, '.orca-workspace-kit', 'orca-wk-hooks', 'claude-hook.sh')
-    mkdirSync(join(scratch, '.orca-workspace-kit', 'orca-wk-hooks'), { recursive: true })
+    const failingPath = join(scratch, '.aurox', 'aurox-hooks', 'claude-hook.sh')
+    mkdirSync(join(scratch, '.aurox', 'aurox-hooks'), { recursive: true })
     writeFileSync(failingPath, '#!/bin/sh\ncat >/dev/null\nexit 7\n', 'utf8')
     chmodSync(failingPath, 0o755)
     const failingResult = await runShell(

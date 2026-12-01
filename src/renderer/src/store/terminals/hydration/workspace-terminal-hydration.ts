@@ -76,7 +76,9 @@ export function createWorkspaceTerminalHydrationActions(
         const fallbackActiveWorktreeId =
           !session.activeWorktreeId &&
           session.activeRepoId &&
-          knownRepoIds.has(session.activeRepoId)
+          knownRepoIds.has(session.activeRepoId) &&
+          // Workflow fork: a workspace the user emptied restarts on its empty body, not a reopened checkout.
+          !s.workflowEmptiedRepoIds.includes(session.activeRepoId)
             ? (pickFallbackActiveWorktree({
                 candidates: runtimeSessionPlaceholders.worktreesByRepo[session.activeRepoId] ?? [],
                 session,

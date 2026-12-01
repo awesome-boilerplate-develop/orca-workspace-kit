@@ -66,6 +66,7 @@ export function getPersistedUI(
     workflowWorkspaceMigratedHostIds: normalizeWorkflowIdList(
       state.ui?.workflowWorkspaceMigratedHostIds
     ),
+    workflowEmptiedRepoIds: normalizeWorkflowIdList(state.ui?.workflowEmptiedRepoIds),
     syncTaskStatusFromWorkspaceBoard: state.ui?.syncTaskStatusFromWorkspaceBoard === true,
     usagePercentageDisplay: normalizeUsagePercentageDisplay(state.ui?.usagePercentageDisplay),
     statusBarUsageMode: normalizeStatusBarUsageMode(state.ui?.statusBarUsageMode),

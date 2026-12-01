@@ -166,6 +166,9 @@ export function updatePersistedUI(
       sanitizedUpdates.workflowWorkspaceMigratedHostIds ??
         operations.state.ui?.workflowWorkspaceMigratedHostIds
     ),
+    workflowEmptiedRepoIds: normalizeWorkflowIdList(
+      sanitizedUpdates.workflowEmptiedRepoIds ?? operations.state.ui?.workflowEmptiedRepoIds
+    ),
     // Parsed only when this write carries sessions; an unrelated UI write keeps the stored (already parsed) map.
     workspaceSetupByWorkspace:
       sanitizedUpdates.workspaceSetupByWorkspace !== undefined

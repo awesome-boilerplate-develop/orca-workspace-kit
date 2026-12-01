@@ -26,9 +26,9 @@ const markGateway = async (generation: string) => {
 
 beforeEach(async () => {
   home = await mkdtemp(join(tmpdir(), 'orca-hermes-session-env-'))
-  await mkdir(join(home, 'plugins', 'orca-wk-status'), { recursive: true })
-  await writeFile(join(home, 'plugins', 'orca-wk-status', '__init__.py'), getPluginInitSource())
-  await writeFile(join(home, 'config.yaml'), 'plugins:\n  enabled: [orca-wk-status]\n')
+  await mkdir(join(home, 'plugins', 'aurox-status'), { recursive: true })
+  await writeFile(join(home, 'plugins', 'aurox-status', '__init__.py'), getPluginInitSource())
+  await writeFile(join(home, 'config.yaml'), 'plugins:\n  enabled: [aurox-status]\n')
 })
 
 afterEach(async () => {
@@ -70,7 +70,7 @@ describe('publishHermesSessionToolEnv', () => {
     await markGateway(HERMES_PLUGIN_GENERATION)
     await writeFile(
       join(home, 'config.yaml'),
-      'plugins:\n  enabled: [orca-wk-status]\n  disabled: [orca-wk-status]\n'
+      'plugins:\n  enabled: [aurox-status]\n  disabled: [aurox-status]\n'
     )
     await expect(publish('bot', () => true, {})).rejects.toMatchObject({
       reason: 'botToolsNeedStatusHooks'

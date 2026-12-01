@@ -46,8 +46,8 @@ export async function installRemoteGrokHook(
   script: string
 ): Promise<AgentHookInstallStatus> {
   const home = remoteHome.replace(/\/$/, '')
-  const configPath = `${remoteGrokHome(home, remoteGrokHomeDir)}/hooks/orca-wk-status.json`
-  const scriptPath = `${home}/.orca-workspace-kit/orca-wk-hooks/grok-hook.sh`
+  const configPath = `${remoteGrokHome(home, remoteGrokHomeDir)}/hooks/aurox-status.json`
+  const scriptPath = `${home}/.aurox/aurox-hooks/grok-hook.sh`
   try {
     const config = await readHooksJsonRemote(sftp, configPath)
     if (!config) {

@@ -6,6 +6,7 @@ import { rulePlanJsonSchema } from './rule-plan-schema'
 import { setupPlanJsonSchema } from './setup-plan-schema'
 import { WORKSPACE_SETUP_DRAFT_DIR } from './workspace-managed-blocks'
 import { encodeWorkspaceRoleList } from './workspace-role-id'
+import { FORK_PRODUCT_IDENTITY } from '../app-lifecycle/identity/fork-product-identity'
 
 export const SETUP_CHAT_PROMPT_VERSION = 1
 
@@ -27,7 +28,7 @@ const MAX_FIX_ISSUES = 25
 export type SetupChatScanRepo = { path: string; branch: string | null; remoteUrl: string | null }
 
 export type SetupChatPromptHost = {
-  /** The OS the agent's shell runs on; Windows shells do not expand `${ORCA_CLI_COMMAND:-orca}`. */
+  /** The OS the agent's shell runs on; Windows shells do not expand `${ORCA_CLI_COMMAND:-…}`. */
   platform: NodeJS.Platform | null
   roles: readonly string[]
 }
@@ -48,8 +49,10 @@ export type RulePlanPromptInput = SetupChatPromptHost & {
   existingRuleFiles: readonly { file: string; when: string | null }[]
 }
 
+/** This session's CLI; without ORCA_CLI_COMMAND, this product's PATH command (never upstream's `orca`). */
 function cliCommand(platform: NodeJS.Platform | null): string {
-  return platform === 'win32' ? 'orca' : '"${ORCA_CLI_COMMAND:-orca}"'
+  const command = FORK_PRODUCT_IDENTITY.pathCommandName
+  return platform === 'win32' ? command : `"\${ORCA_CLI_COMMAND:-${command}}"`
 }
 
 /**

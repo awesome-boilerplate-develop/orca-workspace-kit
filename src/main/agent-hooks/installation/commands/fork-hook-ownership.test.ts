@@ -16,7 +16,7 @@ describe('this product owns only its own hook registrations', () => {
 
   it('claims the script it installs, outside upstream’s agent-hooks folder', () => {
     const script = getSharedManagedScriptPath('claude-hook.sh')
-    expect(script).toBe(join(homedir(), '.orca-workspace-kit', 'orca-wk-hooks', 'claude-hook.sh'))
+    expect(script).toBe(join(homedir(), '.aurox', 'aurox-hooks', 'claude-hook.sh'))
     expect(ownsClaudeHook(`/bin/sh "${script}"`)).toBe(true)
   })
 })

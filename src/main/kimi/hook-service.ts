@@ -248,8 +248,8 @@ export class KimiHookService {
     const remoteConfigPath = pathPosix.join(remoteHome, '.kimi-code', 'config.toml')
     const remoteScriptPath = pathPosix.join(
       remoteHome,
-      '.orca-workspace-kit',
-      'orca-wk-hooks',
+      '.aurox',
+      'aurox-hooks',
       POSIX_SCRIPT_FILE_NAME
     )
     try {

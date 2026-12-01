@@ -172,7 +172,7 @@ export function getWindowsManagedLifecycleHook(scriptPath: string): HookCommandC
 }
 
 function getWindowsPowerShellLifecycleCommand(scriptPath: string): string {
-  const relativePath = `.orca-workspace-kit\\orca-wk-hooks\\${win32.basename(scriptPath)}`
+  const relativePath = `.aurox\\aurox-hooks\\${win32.basename(scriptPath)}`
   const quotedRelativePath = quotePowerShellLiteral(relativePath)
   return (
     `$scriptPath = Join-Path $env:USERPROFILE ${quotedRelativePath}; ` +

@@ -135,7 +135,8 @@ const devChannelBuildVersion = isHourlyChannel
 const {
   FORK_PRODUCT_IDENTITY,
   isForkSupportedPlatform,
-  UNSUPPORTED_PLATFORM_MESSAGE
+  UNSUPPORTED_PLATFORM_MESSAGE,
+  withForkProductName
 } = require('../src/shared/app-lifecycle/identity/fork-product-identity.ts')
 
 const appId = FORK_PRODUCT_IDENTITY.appId
@@ -242,7 +243,7 @@ const windowsRuntimeResources = existsSync(
   : []
 
 // Shared with the terminal host helper so its purpose strings cannot drift from the app's.
-const macUsageDescriptions = {
+const upstreamMacUsageDescriptions = {
   NSAppleEventsUsageDescription:
     'Orca allows terminal-launched developer tools to automate local apps when you request it.',
   NSBluetoothAlwaysUsageDescription:
@@ -270,6 +271,13 @@ const macUsageDescriptions = {
   NSBonjourServices: ['_http._tcp', '_https._tcp'],
   ...MACOS_FOLDER_USAGE_DESCRIPTIONS
 }
+// macOS permission prompts name this product, from the identity module.
+const macUsageDescriptions = Object.fromEntries(
+  Object.entries(upstreamMacUsageDescriptions).map(([key, value]) => [
+    key,
+    typeof value === 'string' ? withForkProductName(value) : value
+  ])
+)
 // Developer ID team that signs every release-channel mac build.
 const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
 

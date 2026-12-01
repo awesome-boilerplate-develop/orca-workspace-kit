@@ -14,7 +14,7 @@ import {
 } from '../../../../src/shared/app-lifecycle/identity/fork-product-identity.ts'
 
 // A dev profile this product created; a custom root without it is someone else's folder.
-export const FORK_DEV_PROFILE_OWNER_FILE = 'orca-workspace-kit-profile.json'
+export const FORK_DEV_PROFILE_OWNER_FILE = 'aurox-profile.json'
 
 function appDataDir(env, platform) {
   if (platform === 'darwin') {

@@ -219,6 +219,15 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Mod+Alt+ArrowDown'])
   },
   {
+    id: 'workspaceTabs.add',
+    title: 'Add workspace',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'global', 'workspace', 'add', 'open', 'folder'],
+    // Why: the + of the workspace tab row picks a folder, which is the familiar Open Folder chord.
+    defaultBindings: platformBindings(['Mod+O'])
+  },
+  {
     id: 'workspaceTabs.next',
     title: 'Next workspace tab',
     group: 'Global',

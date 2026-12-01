@@ -47,8 +47,8 @@ export function withClaudeAgentViewShortcut(config: HooksConfig): HooksConfig | 
     : null
 }
 
-export const ownership = { owner: 'orca-workspace-kit/claude-agent-view' }
-export const markerName = 'orca-wk-agent-view.json'
+export const ownership = { owner: 'aurox/claude-agent-view' }
+export const markerName = 'aurox-agent-view.json'
 
 function shortcutOwnership(config: HooksConfig, next: HooksConfig): HooksConfig {
   const block = config !== next && Array.isArray(next.bindings) ? next.bindings.at(-1) : undefined

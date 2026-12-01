@@ -55,7 +55,6 @@ export function getJcodeRemoteManagedCommand(scriptPath: string): string {
 // Normalize Windows separators before matching the managed script.
 export function isJcodeManagedCommand(command: string | null | undefined): boolean {
   return (
-    typeof command === 'string' &&
-    command.replaceAll('\\', '/').includes('orca-wk-hooks/jcode-hook')
+    typeof command === 'string' && command.replaceAll('\\', '/').includes('aurox-hooks/jcode-hook')
   )
 }

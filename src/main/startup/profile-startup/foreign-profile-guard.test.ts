@@ -34,7 +34,7 @@ describe('desktop profile ingress', () => {
   })
 
   it('opens a custom profile this product’s runtime owns', () => {
-    expect(describeForeignProfile(customProfile('dev.orca-workspace-kit.app'), appData)).toBeNull()
+    expect(describeForeignProfile(customProfile('dev.aurox.ade'), appData)).toBeNull()
   })
 
   it('drops launch overrides inherited from another Orca app’s terminal', () => {
@@ -44,6 +44,6 @@ describe('desktop profile ingress', () => {
       ORCA_AGENT_HOOK_PORT: '1'
     }
     claimProcessEnvForThisProduct(env)
-    expect(env).toEqual({ ORCA_PRODUCT_ID: 'dev.orca-workspace-kit.app' })
+    expect(env).toEqual({ ORCA_PRODUCT_ID: 'dev.aurox.ade' })
   })
 })

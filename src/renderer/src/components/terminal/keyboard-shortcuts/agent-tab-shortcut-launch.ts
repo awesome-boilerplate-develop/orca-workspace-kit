@@ -17,20 +17,28 @@ import {
   workspaceLaunchTarget,
   workspaceRootAvailable
 } from '@/components/workflow/menu/workspace-root-launch'
+import type { WorkspaceRepos } from '@/components/workflow/menu/workspace-child-repos'
+
+/** A launch from a workspace's empty body: its launch target and the click's own intent (no checkout is shown). */
+export type EmptyWorkspaceLaunch = { target: WorkspaceRepos; isCurrent: () => boolean }
 
 function launchAgentTab(
   worktreeId: string,
   agent: TuiAgent,
-  { groupId, focusIntent }: AgentTabLaunchContext
+  { groupId, focusIntent }: AgentTabLaunchContext,
+  emptyWorkspace?: EmptyWorkspaceLaunch
 ): void {
   // Inside a workspace tab an agent opens where the + menu's would (D2), shown only once it opened there.
-  const workspace = workspaceLaunchTarget(worktreeId)
-  const elsewhere = workspace && workspace.launchWorktreeId !== worktreeId ? workspace : null
+  const workspace = emptyWorkspace?.target ?? workspaceLaunchTarget(worktreeId)
+  const fromWorktreeId = emptyWorkspace ? null : worktreeId
+  const elsewhere = workspace && workspace.launchWorktreeId !== fromWorktreeId ? workspace : null
   if (elsewhere && !workspaceRootAvailable(elsewhere)) {
     focusIntent.cancel()
     return
   }
-  const destination = elsewhere ? workspaceAgentDestination(elsewhere, worktreeId) : null
+  const destination = elsewhere
+    ? workspaceAgentDestination(elsewhere, fromWorktreeId, emptyWorkspace?.isCurrent)
+    : null
   const outcome = launchAgentInNewTabWithOutcome({
     requestId: createNonSecureContextUuid(),
     focusIntent,
@@ -52,18 +60,20 @@ function launchAgentTab(
 export function launchAgentTabShortcut(
   worktreeId: string,
   { agent, pendingAgent }: Pick<TerminalAgentTabShortcut, 'agent' | 'pendingAgent'>,
-  isTargetCurrent: () => boolean
+  isTargetCurrent: () => boolean,
+  /** A launch from this workspace's empty body: into its launch checkout, which `worktreeId` names. */
+  emptyWorkspace?: EmptyWorkspaceLaunch
 ): void {
   const context = captureAgentTabLaunchContext(worktreeId)
   if (agent) {
-    launchAgentTab(worktreeId, agent, context)
+    launchAgentTab(worktreeId, agent, context, emptyWorkspace)
     return
   }
   void pendingAgent?.then((settledAgent) => {
     // Why: a slow host probe must not open a tab in a pane (or on a host) the user has since left.
     const targetCurrent = isTargetCurrent()
     if (settledAgent && targetCurrent) {
-      launchAgentTab(worktreeId, settledAgent, context)
+      launchAgentTab(worktreeId, settledAgent, context, emptyWorkspace)
       return
     }
     context.focusIntent.cancel()

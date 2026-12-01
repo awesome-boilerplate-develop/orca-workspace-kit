@@ -46,7 +46,7 @@ it('preserves JSONC comments and trailing commas through install and removal', (
 it('never overwrites an unowned skill and removes only its own installation', () => {
   const root = mkdtempSync(join(tmpdir(), 'orca-agent-view-'))
   roots.push(root)
-  const folder = join(root, 'skills', 'orca-wk-agent-view')
+  const folder = join(root, 'skills', 'aurox-agent-view')
   mkdirSync(folder, { recursive: true })
   writeFileSync(join(folder, 'SKILL.md'), 'user-owned')
   installClaudeAgentView(join(root, 'settings.json'))
@@ -72,8 +72,8 @@ it('removes only its recorded binding across reinstalls, preserving other contex
   installClaudeAgentView(settings)
   const config = JSON.parse(readFileSync(path, 'utf8'))
   const userBindings = [
-    { context: 'Global', bindings: { 'ctrl+alt+g': 'command:orca-wk-agent-view' } },
-    { context: 'Chat', bindings: { 'ctrl+x': 'command:orca-wk-agent-view' } }
+    { context: 'Global', bindings: { 'ctrl+alt+g': 'command:aurox-agent-view' } },
+    { context: 'Chat', bindings: { 'ctrl+x': 'command:aurox-agent-view' } }
   ]
   config.bindings.push(...userBindings)
   writeFileSync(path, JSON.stringify(config))
@@ -93,7 +93,7 @@ it('remembers removed and edited bindings across launches', () => {
   expect(readFileSync(bindings, 'utf8')).toBe('{"bindings": []}')
   writeFileSync(
     bindings,
-    '{"bindings": [{"context":"Chat","bindings":{"ctrl+x":"command:orca-wk-agent-view"}}]}'
+    '{"bindings": [{"context":"Chat","bindings":{"ctrl+x":"command:aurox-agent-view"}}]}'
   )
   expect(installClaudeAgentView(settings)).toBe(false)
   expect(claudeAgentViewChord(readFileSync(bindings, 'utf8'))).toBeUndefined()
@@ -104,13 +104,13 @@ it.each([false, true])(
   async (malformed) => {
     const root = mkdtempSync(join(tmpdir(), 'orca-agent-view-'))
     roots.push(root)
-    const legacy = join(root, 'skills', 'orca-wk-agent-view')
+    const legacy = join(root, 'skills', 'aurox-agent-view')
     mkdirSync(join(legacy, '.claude-plugin'), { recursive: true })
     mkdirSync(join(legacy, 'hooks'))
     writeFileSync(
       join(legacy, '.claude-plugin', 'orca-managed.json'),
       JSON.stringify({
-        owner: 'orca-workspace-kit/claude-agent-view',
+        owner: 'aurox/claude-agent-view',
         binding: { context: 'Chat', chord: 'ctrl+alt+g' }
       })
     )
@@ -120,7 +120,7 @@ it.each([false, true])(
       bindings,
       malformed
         ? '{broken'
-        : '{"bindings":[{"context":"Chat","bindings":{"ctrl+alt+g":"command:orca-wk-agent-view"}}]}'
+        : '{"bindings":[{"context":"Chat","bindings":{"ctrl+alt+g":"command:aurox-agent-view"}}]}'
     )
     await refreshClaudeAgentView(join(root, 'settings.json'))
     expect(existsSync(join(legacy, 'hooks', 'register.js'))).toBe(false)
@@ -128,7 +128,7 @@ it.each([false, true])(
       expect(readFileSync(bindings, 'utf8')).toBe('{broken')
       writeFileSync(
         bindings,
-        '{"bindings":[{"context":"Chat","bindings":{"ctrl+alt+g":"command:orca-wk-agent-view"}}]}'
+        '{"bindings":[{"context":"Chat","bindings":{"ctrl+alt+g":"command:aurox-agent-view"}}]}'
       )
       await refreshClaudeAgentView(join(root, 'settings.json'))
     }

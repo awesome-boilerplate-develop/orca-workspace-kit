@@ -97,6 +97,7 @@ export function mergeHostWebUIState(
     workflowMenuByWorkspace: local.workflowMenuByWorkspace,
     workflowWorkspaceRepoIds: local.workflowWorkspaceRepoIds,
     workflowWorkspaceMigratedHostIds: local.workflowWorkspaceMigratedHostIds,
+    workflowEmptiedRepoIds: local.workflowEmptiedRepoIds,
     workspaceSetupByWorkspace: local.workspaceSetupByWorkspace
   } satisfies Record<PairingLocalUiField, unknown> & Partial<PersistedUIState>
   return {

@@ -3,8 +3,9 @@ import {
   ORCA_IMAGE_PROTOCOL_VALUE
 } from '../../../terminal/images/terminal-image-protocol'
 import {
+  CLAUDE_ENCODED_HOOK_TOKEN_PATTERN,
   CLAUDE_HOOK_PLUGIN_DIR_ENV,
-  CLAUDE_MANAGED_HOOK_COMMAND_PATTERN
+  CLAUDE_OWNED_HOOK_PATH_PATTERN
 } from '../../../agent-hook-listener/providers/claude/claude-hook-plugin'
 
 /** Re-read account selection on every launch in Orca-routed panes with a real claude binary. Missing/empty pointer restores the user’s config; another pane override wins. Create account homes without a login silently and preserve Anthropic auth. Refuse nonabsolute pointers rather than run under the wrong account. */
@@ -23,7 +24,16 @@ if ! typeset -f claude >/dev/null 2>&1 && [[ -n "\${__orca_claude_binary:-}" && 
     case "$__orca_plugin" in [A-Za-z]:*) __orca_sep=';' ;; esac
     case "$__orca_sep\${CLAUDE_CODE_PLUGIN_DIRS:-}$__orca_sep" in *"$__orca_sep$__orca_plugin$__orca_sep"*) return 0 ;; esac
     [ -f "$__orca_plugin/hooks/hooks.json" ] || return 0
-    ! grep -qsE '${CLAUDE_MANAGED_HOOK_COMMAND_PATTERN}' "$__orca_config/settings.json" || return 0
+    # Why: only this product's own entries count (upstream Orca's post elsewhere); encoded ones name it in their payload.
+    if [ -f "$__orca_config/settings.json" ]; then
+      ! grep -qsE '${CLAUDE_OWNED_HOOK_PATH_PATTERN}' "$__orca_config/settings.json" || return 0
+      local __orca_encoded
+      for __orca_encoded in $(grep -osE -- '${CLAUDE_ENCODED_HOOK_TOKEN_PATTERN}' "$__orca_config/settings.json" | sort -u); do
+        [ "$__orca_encoded" != '-EncodedCommand' ] || continue
+        ! printf '%s' "$__orca_encoded" | base64 --decode 2>/dev/null | iconv -f UTF-16LE -t UTF-8 2>/dev/null |
+          grep -qsE '${CLAUDE_OWNED_HOOK_PATH_PATTERN}' || return 0
+      done
+    fi
     __orca_claude_plugins="\${CLAUDE_CODE_PLUGIN_DIRS:+$CLAUDE_CODE_PLUGIN_DIRS$__orca_sep}$__orca_plugin"
   }
   function claude {
@@ -82,7 +92,13 @@ if test "$__orca_claude_type" = file; and begin; test -n "$ORCA_CLAUDE_PROFILE_P
     string match -qr '^[A-Za-z]:' -- "$plugin"; and set sep ';'
     contains -- "$plugin" (string split -- $sep "$CLAUDE_CODE_PLUGIN_DIRS"); and return 0
     test -f "$plugin/hooks/hooks.json"; or return 0
-    test -f "$config/settings.json"; and string match -qr -- '${CLAUDE_MANAGED_HOOK_COMMAND_PATTERN}' < "$config/settings.json"; and return 0
+    # Why: only this product's own entries count (upstream Orca's post elsewhere); encoded ones name it in their payload.
+    if test -f "$config/settings.json"
+      string match -qr -- '${CLAUDE_OWNED_HOOK_PATH_PATTERN}' < "$config/settings.json"; and return 0
+      for encoded in (string match -ar -- '${CLAUDE_ENCODED_HOOK_TOKEN_PATTERN}' < "$config/settings.json" | string replace -- '-EncodedCommand ' '' | sort -u)
+        printf '%s' "$encoded" | base64 --decode 2>/dev/null | iconv -f UTF-16LE -t UTF-8 2>/dev/null | string match -qr -- '${CLAUDE_OWNED_HOOK_PATH_PATTERN}'; and return 0
+      end
+    end
     if test -n "$CLAUDE_CODE_PLUGIN_DIRS"; echo "$CLAUDE_CODE_PLUGIN_DIRS$sep$plugin"; else; echo "$plugin"; end
   end
   function claude
@@ -167,9 +183,18 @@ function Global:claude {
         $orcaConfig = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
         $sep = [IO.Path]::PathSeparator
         $plugins = @("$env:CLAUDE_CODE_PLUGIN_DIRS".Split($sep) | Where-Object { $_ })
+        # Why: only this product's own entries count (upstream Orca's post elsewhere); encoded ones name it in their payload.
+        $orcaOwnsHooks = $false
+        $orcaSettings = Get-Content -Raw -LiteralPath (Join-Path $orcaConfig 'settings.json') -ErrorAction SilentlyContinue
+        if ("$orcaSettings" -match '${CLAUDE_OWNED_HOOK_PATH_PATTERN}') { $orcaOwnsHooks = $true }
+        elseif ($orcaSettings) {
+            foreach ($orcaEncoded in [regex]::Matches("$orcaSettings", '${CLAUDE_ENCODED_HOOK_TOKEN_PATTERN}')) {
+                try { $orcaDecoded = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($orcaEncoded.Value.Substring(16))) } catch { continue }
+                if ($orcaDecoded -match '${CLAUDE_OWNED_HOOK_PATH_PATTERN}') { $orcaOwnsHooks = $true; break }
+            }
+        }
         if ($orcaPlugin -and $orcaConfig -and $orcaConfig -ne $env:ORCA_CLAUDE_INJECTED_CONFIG_DIR -and $plugins -notcontains $orcaPlugin -and
-            (Test-Path -LiteralPath (Join-Path $orcaPlugin 'hooks/hooks.json') -PathType Leaf) -and
-            -not (Select-String -Quiet -Pattern '${CLAUDE_MANAGED_HOOK_COMMAND_PATTERN}' -LiteralPath (Join-Path $orcaConfig 'settings.json') -ErrorAction SilentlyContinue)) {
+            (Test-Path -LiteralPath (Join-Path $orcaPlugin 'hooks/hooks.json') -PathType Leaf) -and -not $orcaOwnsHooks) {
             $env:CLAUDE_CODE_PLUGIN_DIRS = (@($plugins) + $orcaPlugin) -join $sep
         }
         $binary = Get-Command claude -CommandType Application,ExternalScript -ErrorAction Stop | Select-Object -First 1
