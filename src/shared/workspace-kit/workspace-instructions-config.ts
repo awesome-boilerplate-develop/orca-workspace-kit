@@ -7,6 +7,7 @@ import {
   workspaceRelativePathError,
   workspaceUrlError
 } from './workspace-relative-path'
+import { isWorkspaceLanguageTag } from './workspace-language'
 
 export const WORKSPACE_INSTRUCTIONS_SCHEMA_VERSION = 1
 
@@ -62,10 +63,14 @@ export const workspaceInstructionsConfigSchema = lazyZodSchema(() => {
     access: z.literal('read-only').default('read-only')
   })
   const repo = z.object({ path: repoPath, roles: emptyAsDefault(z.array(z.string()).default([])) })
+  // Tolerant: a file without it, or with a value Orca cannot use, reads as the defaults (3.2).
+  const languageTag = z.string().refine(isWorkspaceLanguageTag).optional().catch(undefined)
+  const language = z.object({ prompt: languageTag, files: languageTag }).optional().catch(undefined)
   return z
     .object({
       schemaVersion: z.literal(WORKSPACE_INSTRUCTIONS_SCHEMA_VERSION),
       kind: z.enum(['multi-repo', 'single-repo']),
+      language,
       docs: emptyAsDefault(
         z.object({ team: teamDocs.nullable().default(null) }).default({ team: null })
       ),
@@ -111,6 +116,7 @@ export type WorkspaceTeamDocs = NonNullable<WorkspaceInstructionsConfig['docs'][
 export const WORKSPACE_INSTRUCTIONS_KEY_ORDER = [
   'schemaVersion',
   'kind',
+  'language',
   'docs',
   'workSource',
   'defaultAgent',

@@ -14,12 +14,16 @@ import { MAX_SETUP_CHAT_MESSAGE_CHARS } from '../../../../../../shared/workflow/
  */
 export function AddRuleField({
   hint,
+  label,
+  placeholder,
   onSubmit
 }: {
   /** Unused by the field itself; callers name the agent in `hint`. */
   agentLabel?: string
   /** What submitting does; defaults to the settings page's hand-over to Rules. */
   hint?: string
+  label?: string
+  placeholder?: string
   /** Resolves true once the text was handed over; the field keeps it otherwise. */
   onSubmit: (text: string) => Promise<boolean>
 }): React.JSX.Element {
@@ -51,7 +55,7 @@ export function AddRuleField({
   }
   return (
     <div className="flex flex-col gap-1.5" data-setup-add-rule>
-      <Label htmlFor={id}>{t('workflow.setup.addRule.label', 'Add a rule')}</Label>
+      <Label htmlFor={id}>{label ?? t('workflow.setup.addRule.label', 'Add a rule')}</Label>
       <div className="flex items-center gap-2">
         <Input
           id={id}
@@ -62,10 +66,13 @@ export function AddRuleField({
               submit()
             }
           }}
-          placeholder={t(
-            'workflow.setup.addRule.placeholder',
-            'e.g. Run pnpm lint in the repository you changed'
-          )}
+          placeholder={
+            placeholder ??
+            t(
+              'workflow.setup.addRule.placeholder',
+              'e.g. Run pnpm lint in the repository you changed'
+            )
+          }
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           value={text}

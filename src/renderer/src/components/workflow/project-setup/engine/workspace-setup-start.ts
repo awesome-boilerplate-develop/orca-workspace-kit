@@ -1,5 +1,5 @@
 import { useAppStore } from '@/store'
-import { translate } from '@/i18n/i18n'
+import { getIntlLocale, translate } from '@/i18n/i18n'
 import type {
   WorkspaceSetupDraft,
   WorkspaceSetupKind
@@ -16,6 +16,7 @@ import { isWorkspaceSetupApplyRunning } from './workspace-setup-apply-runner'
 import { removeSessionSetupDrafts, setupDraftsLeftMessage } from './workspace-setup-drafts-cleanup'
 import { readWorkspaceSettingsSeed } from './workspace-settings-seed'
 import { isDeepEqual } from '../../../../../../shared/workflow/canonical-deep-equal'
+import { defaultWorkspaceLanguage } from '../../../../../../shared/workspace-kit/workspace-language'
 import { stopWorkspaceSetupChatForCleanup } from '../setup-session/workspace-setup-chat-stop'
 import { runSetupChatExclusive } from '../setup-session/workspace-setup-chat-lock'
 import {
@@ -36,7 +37,10 @@ export function guidedSetupSessionFor(
   rootPath: string,
   detection: WorkspaceTypeDetection
 ): WorkspaceSetupSession {
-  const empty = createEmptyWorkspaceSetupDraft(detection.kind, { rootHasGit: detection.rootHasGit })
+  const empty = {
+    ...createEmptyWorkspaceSetupDraft(detection.kind, { rootHasGit: detection.rootHasGit }),
+    language: defaultWorkspaceLanguage(getIntlLocale())
+  }
   const draft = detection.scan.ok ? mergeScannedRepos(empty, detection.scan.repos) : empty
   return {
     ...createWorkspaceSetupSession(rootPath, draft),

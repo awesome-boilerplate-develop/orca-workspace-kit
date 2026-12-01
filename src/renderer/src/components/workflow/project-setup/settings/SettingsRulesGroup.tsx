@@ -14,7 +14,12 @@ import { AddRuleField } from '../sections/AddRuleField'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
 import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
 import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
-import { RulesTable } from '../sections/RulesTable'
+import { RulesResultPane } from '../sections/RulesResultPane'
+import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
+import {
+  setupChatMemberCopy,
+  type SetupChatMemberCopyKey
+} from '../../../../../../shared/workspace-kit/setup-chat-member-copy'
 
 function RuleDescription({ rule }: { rule: WorkspaceRuleSummary }): React.JSX.Element {
   const t = useTranslate()
@@ -46,11 +51,12 @@ function RuleDescription({ rule }: { rule: WorkspaceRuleSummary }): React.JSX.El
 
 /**
  * Rules on the settings page (3.11): the rule files agents read, each with its `when` line and Open; rule files the
- * guided setup added and Apply has yet to write; the add-rule field and Organize, which both need the AI and open the
- * wizard's Rules step (Organize only for multi-repo, as 3.5).
+ * guided setup added and Apply has yet to write; then the Rules step's two panes: prompt chips and the add-rule field
+ * (both open the wizard's Rules step with the words queued for the chat) beside what Apply will write.
  */
 export function SettingsRulesGroup({
   view,
+  draft,
   value,
   context,
   agentLabel,
@@ -59,6 +65,7 @@ export function SettingsRulesGroup({
   onAddRule
 }: {
   view: WorkflowWorkspaceView
+  draft: WorkspaceSetupDraft
   value: WorkspaceSetupDraft['rules']
   context: WorkspaceSetupSectionContext
   agentLabel: string
@@ -67,6 +74,13 @@ export function SettingsRulesGroup({
   onAddRule: (text: string) => Promise<boolean>
 }): React.JSX.Element {
   const t = useTranslate()
+  const language = workspaceSetupResolvedLanguage(draft).prompt
+  const chips: SetupChatMemberCopyKey[] = [
+    ...(onOrganize ? (['organizeAgentsMd'] as const) : []),
+    'suggestRules',
+    'addNoPushMain',
+    'addConventionalCommits'
+  ]
   const read = view.snapshot?.rules
   const existing = read?.status === 'ready' ? read.rules : []
   const existingFiles = new Set(existing.map((rule) => foldWorkspacePath(rule.file)))
@@ -134,21 +148,40 @@ export function SettingsRulesGroup({
       {existing.length === 0 && added.length === 0 && read?.status !== 'unavailable' ? (
         <SettingsRow label={t('workflow.setup.noRules', 'No topic rules')} control={null} />
       ) : null}
-      {value.decisions.some((row) => !row.removed) ? (
-        // The wizard's table, for rules a guided run placed and Apply has yet to write.
-        <div data-settings-row="" className="py-3" data-settings-block="rules-table">
-          <RulesTable
-            rules={value}
-            kind={context.draft.kind}
-            agentLabel={agentLabel}
-            onEdit={onEdit}
-            existingRuleFiles={existing.map((rule) => ({ file: rule.file, when: rule.when }))}
-          />
+      {/* The Rules step's two panes (3.11): the chat opens the wizard's Rules step; the pane is what Apply writes. */}
+      <div
+        data-settings-row=""
+        className="grid gap-4 py-3 md:grid-cols-2"
+        data-settings-block="rules-panes"
+      >
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-chat-pane px-4 py-3">
+          <span className="text-sm font-semibold">
+            {t('workflow.setup.chat.rulesTitle', 'Talk to {{agent}}', { agent: agentLabel })}
+          </span>
+          <div className="flex flex-wrap gap-1.5" data-setup-rules-chips>
+            {chips.map((key) => (
+              <Button
+                key={key}
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => void onAddRule(setupChatMemberCopy(language, key))}
+              >
+                {setupChatMemberCopy(language, key)}
+              </Button>
+            ))}
+          </div>
+          <AddRuleField agentLabel={agentLabel} onSubmit={onAddRule} />
         </div>
-      ) : null}
-      {/* A row of the group (rules between rows, the settings row padding) holding a multi-line field. */}
-      <div data-settings-row="" className="py-3">
-        <AddRuleField agentLabel={agentLabel} onSubmit={onAddRule} />
+        <RulesResultPane
+          undoKey={`settings:${view.root.key}`}
+          rules={value}
+          kind={context.draft.kind}
+          agentLabel={agentLabel}
+          onEdit={onEdit}
+          existingRuleFiles={existing.map((rule) => ({ file: rule.file, when: rule.when }))}
+          onPlaceRule={null}
+        />
       </div>
     </SettingsGroup>
   )

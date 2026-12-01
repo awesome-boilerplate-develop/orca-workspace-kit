@@ -5,6 +5,7 @@ import type { WorkspaceTeamDocs } from '../workspace-kit/workspace-instructions-
 import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
 import {
   MAX_RULE_FILE_CHARS,
+  MAX_RULE_TEXT_CHARS,
   MAX_RULE_WHEN_CHARS,
   type WorkspaceSetupDraft,
   type WorkspaceSetupDraftRepo,
@@ -38,6 +39,8 @@ export type WorkspaceSetupMemberEdit =
   | { kind: 'claude-import'; add: boolean }
   /** Repositories (3.3): clone URLs typed or pasted but not added yet. */
   | { kind: 'pending-clone-urls'; text: string }
+  /** Start / Repository (3.2): Prompt and File language. */
+  | { kind: 'language'; language: NonNullable<WorkspaceSetupDraft['language']> }
 
 function withFields<F extends string>(current: readonly F[] | undefined, added: readonly F[]): F[] {
   return [...new Set([...(current ?? []), ...added])]
@@ -64,6 +67,7 @@ export function isMemberRepoField(
 function clampRulePatch(patch: RulePatch): RulePatch {
   return {
     ...patch,
+    ...(patch.title !== undefined ? { title: patch.title.slice(0, MAX_RULE_TEXT_CHARS) } : {}),
     ...(patch.when !== undefined ? { when: patch.when.slice(0, MAX_RULE_WHEN_CHARS) } : {}),
     ...(typeof patch.ruleFile === 'string'
       ? { ruleFile: patch.ruleFile.slice(0, MAX_RULE_FILE_CHARS) }
@@ -183,6 +187,8 @@ export function applyMemberDraftEdit(
       }
     case 'pending-clone-urls':
       return { ...draft, pendingCloneUrls: edit.text }
+    case 'language':
+      return { ...draft, language: edit.language }
   }
 }
 

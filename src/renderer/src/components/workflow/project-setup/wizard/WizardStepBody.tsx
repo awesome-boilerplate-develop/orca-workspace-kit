@@ -16,13 +16,16 @@ import { LocalFilesSection } from '../sections/LocalFilesSection'
 import { RepositoriesSection } from '../sections/RepositoriesSection'
 import { RepositorySection } from '../sections/RepositorySection'
 import { RulesSection } from '../sections/RulesSection'
+import { LanguageSection } from '../sections/LanguageSection'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
-import { AGENTS_MD_FILE } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { acceptWorkspaceSetupPlanNote } from '../setup-session/workspace-setup-chat-review'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
-import { RulesChatTools } from '../setup-chat/RulesChatTools'
-import { QueuedRules } from '../setup-chat/QueuedRules'
+import { sendRulesChatMessage } from '../setup-chat/RulesChatTools'
+import { workspaceSetupChatAvailability } from '../setup-session/workspace-setup-chat'
+import { setupChatMemberCopy } from '../../../../../../shared/workspace-kit/setup-chat-member-copy'
+import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
+import { SIGN_IN_AWARE_AGENTS } from '../sections/workspace-setup-agent-sign-in'
 import { SetupPlanNotes } from '../setup-chat/SetupPlanNotes'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
 import { WorkspaceGitSection } from '../sections/WorkspaceGitSection'
@@ -72,6 +75,10 @@ export function WizardStepBody({
     agentId && isTuiAgent(agentId)
       ? getAgentLabel(agentId)
       : t('workflow.setup.start.theAi', 'the setup AI')
+  // Claude Code and Codex chat natively; any other agent runs its terminal UI (3.12): Edit manually opens first.
+  const terminalAgent = chatView.chat
+    ? chatView.chat.surface === 'terminal'
+    : agentId !== null && isTuiAgent(agentId) && !SIGN_IN_AWARE_AGENTS.has(agentId)
   switch (stepId) {
     case 'choose-ai':
       return (
@@ -94,6 +101,7 @@ export function WizardStepBody({
           onChooseKind={onChooseKind}
           onAcceptNote={acceptNote}
           onGoTo={onGoTo}
+          onEdit={onEdit}
         />
       )
     case 'repositories':
@@ -126,14 +134,19 @@ export function WizardStepBody({
         </div>
       )
     case 'repository':
-      return <RepositorySection value={draft.repos} onEdit={onEdit} context={context} />
+      return (
+        <div className="flex flex-col gap-4">
+          <LanguageSection draft={draft} onEdit={onEdit} agentLabel={agentLabel} />
+          <RepositorySection value={draft.repos} onEdit={onEdit} context={context} />
+        </div>
+      )
     case 'workspace-git':
       return <WorkspaceGitSection value={draft.workspaceGit} onEdit={onEdit} context={context} />
     case 'local-files':
       return <LocalFilesSection value={draft.workspaceGit} onEdit={onEdit} context={context} />
     case 'rules':
       return (
-        <div className="flex flex-col gap-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
           {session.wizard.skippedStepIds.includes('rules') ? (
             <p className="text-sm text-status-warning-text">
               {t(
@@ -142,29 +155,29 @@ export function WizardStepBody({
               )}
             </p>
           ) : null}
-          <QueuedRules
-            workspaceKey={workspaceKey}
-            session={session}
-            view={chatView}
-            agentLabel={agentLabel}
-          />
           <RulesSection
+            workspaceKey={workspaceKey}
             value={draft.rules}
             onEdit={onEdit}
             context={context}
             agentLabel={agentLabel}
             highlights={chatView.ruleHighlights}
-            chatTools={
-              <RulesChatTools
-                workspaceKey={workspaceKey}
-                session={session}
-                view={chatView}
-                agentLabel={agentLabel}
-                organize={
-                  draft.kind === 'multi-repo' && context.facts?.files[AGENTS_MD_FILE]?.text != null
-                }
-              />
+            onPlaceRule={
+              workspaceSetupChatAvailability(workspaceKey) === null
+                ? (rule) =>
+                    void sendRulesChatMessage(
+                      workspaceKey,
+                      setupChatMemberCopy(
+                        workspaceSetupResolvedLanguage(draft).prompt,
+                        'placeRule',
+                        {
+                          rule
+                        }
+                      )
+                    )
+                : null
             }
+            manualByDefault={terminalAgent}
           />
         </div>
       )

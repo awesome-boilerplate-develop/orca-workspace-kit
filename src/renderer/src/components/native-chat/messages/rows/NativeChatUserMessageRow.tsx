@@ -12,6 +12,8 @@ import type { NativeChatDeliveryNotice } from './NativeChatMessageRow'
 import { NativeChatRewindAction } from '../actions/NativeChatRewindAction'
 import type { NativeChatRewindSurface } from '../actions/use-native-chat-rewind-host'
 import { NativeChatUserMessageBody } from './NativeChatUserMessageBody'
+import { NativeChatSetupPromptFold } from './NativeChatSetupPromptFold'
+import { splitSetupChatPrompt } from '../../../../../../shared/workspace-kit/setup-chat-prompt-fold'
 import { NativeChatCopyButton } from '../actions/NativeChatCopyButton'
 import { NativeChatMessageTimestamp } from './NativeChatMessageTimestamp'
 import { useFoldedIntoBotRequest } from '../../bot-request-folded-mail'
@@ -100,6 +102,7 @@ export function NativeChatUserMessageRow({
   const folded = useFoldedIntoBotRequest(from)
   // A Slack message draws its markup; copy keeps `markdown`, its readable form.
   const drawn = message.drawnMarkdown
+  const setupPrompt = from ? null : splitSetupChatPrompt(markdown)
   if (folded) {
     return <div ref={rowRef} hidden />
   }
@@ -141,14 +144,22 @@ export function NativeChatUserMessageRow({
                 runtimeContext={runtimeContext}
                 enablePreview={runtimeContext !== undefined}
               />
-              <NativeChatUserMessageBody
-                messageId={message.id}
-                markdown={markdown}
-                drawnMarkdown={drawn}
-                structuredAttachments={structuredAttachments}
-                runtimeContext={runtimeContext}
-                onRefolded={onRefolded}
-              />
+              {setupPrompt ? (
+                <NativeChatSetupPromptFold
+                  messageId={message.id}
+                  instructions={setupPrompt.instructions}
+                />
+              ) : null}
+              {setupPrompt?.memberMessage === '' ? null : (
+                <NativeChatUserMessageBody
+                  messageId={message.id}
+                  markdown={setupPrompt?.memberMessage ?? markdown}
+                  drawnMarkdown={setupPrompt ? undefined : drawn}
+                  structuredAttachments={structuredAttachments}
+                  runtimeContext={runtimeContext}
+                  onRefolded={onRefolded}
+                />
+              )}
             </>
           ) : (
             <NativeChatImageAttachments

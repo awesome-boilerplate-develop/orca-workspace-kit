@@ -13,6 +13,8 @@ import type {
 import { SetupPlanNotes } from '../setup-chat/SetupPlanNotes'
 import { SetupPlanState } from '../setup-chat/SetupPlanState'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
+import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
+import { LanguageSection } from '../sections/LanguageSection'
 
 /** The repositories the scan found on disk (a chat row for a folder not on disk is not a scan result). */
 export function scannedRepos(
@@ -34,7 +36,8 @@ export function StartStep({
   onRescan,
   onChooseKind,
   onAcceptNote,
-  onGoTo
+  onGoTo,
+  onEdit
 }: {
   workspaceKey: string
   session: WorkspaceSetupSession
@@ -44,6 +47,7 @@ export function StartStep({
   onChooseKind: (kind: WorkspaceSetupKind) => void
   onAcceptNote: (index: number) => void
   onGoTo: (stepId: WorkspaceSetupStepId) => void
+  onEdit: (edit: WorkspaceSetupMemberEdit) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [rescanning, setRescanning] = useState(false)
@@ -57,6 +61,7 @@ export function StartStep({
   }
   return (
     <div className="flex flex-col gap-4">
+      <LanguageSection draft={session.draft} onEdit={onEdit} agentLabel={agentLabel} />
       <p className="text-sm text-muted-foreground">
         {repos.length > 0
           ? t(

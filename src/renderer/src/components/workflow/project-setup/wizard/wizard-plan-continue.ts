@@ -71,7 +71,7 @@ export async function takeStepPlanOnContinue(
       return { ok: false, reason: 'invalid' }
     }
     const expected = { launchId: result.pin.launchId, signature: read.signature }
-    const includeSuggestions = ruleSuggestionsRequested(
+    const answersSuggest = ruleSuggestionsRequested(
       workspaceKey,
       expected.launchId,
       view.turnEndedAt
@@ -79,9 +79,9 @@ export async function takeStepPlanOnContinue(
     const merged =
       stepId === 'start'
         ? await reviewWorkspaceSetupPlan(workspaceKey, expected)
-        : await reviewWorkspaceRulePlan(workspaceKey, { expected, includeSuggestions })
+        : await reviewWorkspaceRulePlan(workspaceKey, { expected })
     if (merged.ok) {
-      if (includeSuggestions) {
+      if (answersSuggest) {
         requestRuleSuggestions(workspaceKey, null)
       }
       return { ok: true }

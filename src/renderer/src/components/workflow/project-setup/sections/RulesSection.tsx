@@ -1,6 +1,5 @@
 import type React from 'react'
 import { useEffect, useState } from 'react'
-import { useTranslate } from '@/i18n/use-translate'
 import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
 import {
   readWorkspaceRules,
@@ -11,7 +10,7 @@ import type {
   WorkspaceSetupSectionProps
 } from './setup-section-props'
 import { SECTION_PROBLEM_FIELDS, sectionProblems } from './setup-section-props'
-import { RulesTable } from './RulesTable'
+import { RulesResultPane } from './RulesResultPane'
 
 export function useExistingRules(
   context: Pick<WorkspaceSetupSectionContext, 'root'>
@@ -33,45 +32,40 @@ export function useExistingRules(
 }
 
 /**
- * 3.5 Rules: what rules are and where they go, the table (exactly what Apply writes), then the chat's actions and
- * questions (`chatTools`). The table follows each valid rule plan at the agent's turn end; the member's edits win.
+ * 3.5 Rules, the result pane: exactly what Apply writes (RulesResultPane). The chat that fills it sits beside it in
+ * the setup chat panel; the pane follows each valid rule plan at the agent's turn end, and the member's edits win.
  */
 export function RulesSection({
+  workspaceKey,
   value,
   onEdit,
   context,
-  chatTools,
   agentLabel,
-  highlights
+  highlights,
+  onPlaceRule,
+  manualByDefault
 }: WorkspaceSetupSectionProps<WorkspaceSetupDraft['rules']> & {
-  chatTools?: React.ReactNode
+  workspaceKey: string
   agentLabel: string
   highlights?: { ids: string[]; at: number } | null
+  onPlaceRule: ((text: string) => void) | null
+  manualByDefault: boolean
 }): React.JSX.Element {
-  const t = useTranslate()
   const existing = useExistingRules(context)
-  const single = context.draft.kind === 'single-repo'
   const problems = sectionProblems(context.problems, SECTION_PROBLEM_FIELDS.rules)
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
-        {single
-          ? t(
-              'workflow.setup.rules.leadSingle',
-              'Rules tell agents how to work here. Always rules go in the Always section of .workspace/instructions.md; topic rules go in .workspace/rules/ with a “when” line; doc links point to docs. Only ticked rows are written.'
-            )
-          : t(
-              'workflow.setup.rules.leadMulti',
-              'Rules tell agents how to work here. Always rules go in the Always section of .workspace/instructions.md; topic rules go in .workspace/rules/ with a “when” line; doc links point to docs; rules already in AGENTS.md can stay there or merge into a skill. Only ticked rows are written.'
-            )}
-      </p>
-      <RulesTable
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <RulesResultPane
+        undoKey={workspaceKey}
         rules={value}
         kind={context.draft.kind}
         agentLabel={agentLabel}
         onEdit={onEdit}
         existingRuleFiles={existing.map((rule) => ({ file: rule.file, when: rule.when }))}
         highlights={highlights}
+        onPlaceRule={onPlaceRule}
+        manualByDefault={manualByDefault}
+        className="flex-1"
       />
       {problems.length > 0 ? (
         <ul className="text-xs text-destructive" data-setup-rules-problems>
@@ -80,7 +74,6 @@ export function RulesSection({
           ))}
         </ul>
       ) : null}
-      {chatTools}
     </div>
   )
 }

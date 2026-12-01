@@ -1,45 +1,13 @@
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import {
   MAX_RULE_FILE_CHARS,
-  MAX_RULE_WHEN_CHARS,
-  type WorkspaceSetupRuleDecision
+  MAX_RULE_WHEN_CHARS
 } from '../../../../../../shared/workflow/workspace-setup-draft'
 
 const HIGHLIGHT_MS = 4000
-
-export function OriginBadge({
-  origin,
-  agentLabel
-}: {
-  origin: WorkspaceSetupRuleDecision['origin']
-  agentLabel: string
-}): React.JSX.Element | null {
-  const t = useTranslate()
-  switch (origin) {
-    case 'chat':
-      return <Badge variant="secondary">{t('workflow.setup.rules.originYou', 'You')}</Badge>
-    case 'agents-md':
-      return (
-        <Badge variant="outline">
-          {t('workflow.setup.rules.originAgentsMd', 'From AGENTS.md')}
-        </Badge>
-      )
-    case 'suggested':
-      return (
-        <Badge variant="outline">
-          {t('workflow.setup.rules.originSuggested', 'Suggested by {{agent}}', {
-            agent: agentLabel
-          })}
-        </Badge>
-      )
-    case undefined:
-      return null
-  }
-}
 
 const blurOnEnter = (event: React.KeyboardEvent<HTMLInputElement>): void => {
   if (event.key === 'Enter') {

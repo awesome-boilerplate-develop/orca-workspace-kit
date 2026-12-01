@@ -51,7 +51,9 @@ function rulesText(
       count: activeRuleFiles(draft).length,
       defaultValue_one: '{{count}} rule file'
     }),
-    t('workflow.setup.review.ruleAlways', '{{count}} always', { count: table.alwaysLines.length }),
+    t('workflow.setup.review.ruleEveryTask', '{{count}} every-task', {
+      count: table.alwaysLines.length
+    }),
     t('workflow.setup.review.ruleDocLinks', '{{count}} doc links', {
       count: table.docLinks.length,
       defaultValue_one: '{{count}} doc link'

@@ -9,6 +9,10 @@ import {
   DEFAULT_WORKSPACE_ROLES,
   WORKSPACE_ROOT_REPO_PATH
 } from '../workspace-kit/workspace-instructions-config'
+import {
+  resolvedWorkspaceLanguage,
+  type WorkspaceLanguage
+} from '../workspace-kit/workspace-language'
 import { sanitizeSetupUrl } from './workspace-setup-url'
 import { stripPastedUrlCredentials } from './workspace-setup-clone-paste'
 
@@ -66,13 +70,19 @@ export type WorkspaceSetupRuleDecision = {
   sourceLine?: number
   /** Where the rule plan found it: a multi-repo `keep` already in `AGENTS.md` needs no write. */
   origin?: 'agents-md' | 'chat' | 'suggested'
-  /** False: left out of Apply (an agent's own suggestion until the member ticks it). Absent is included. */
+  /** False: left out of Apply (drafts from before the Rules pane, where suggestions waited for a tick). Absent is included. */
   included?: boolean
   /** The member removed the row; kept so a later rule plan does not bring it back. */
   removed?: boolean
 }
 
-export type WorkspaceSetupRuleField = 'action' | 'ruleFile' | 'when' | 'included' | 'removed'
+export type WorkspaceSetupRuleField =
+  | 'title'
+  | 'action'
+  | 'ruleFile'
+  | 'when'
+  | 'included'
+  | 'removed'
 
 /** The rule plan's limits, kept for what the member types too: a longer field never reaches the session. */
 export const MAX_RULE_WHEN_CHARS = 200
@@ -109,6 +119,11 @@ export type WorkspaceSetupDraft = {
     otherDefaultAgent?: string
     recordSetupAgent?: boolean
   }
+  /**
+   * 3.2 Language (Start, or Repository in a single-repo workspace). `files` may be SAME_AS_PROMPT_LANGUAGE. Absent in
+   * drafts saved before it existed and in configs without it: the app language and English are used.
+   */
+  language?: WorkspaceLanguage
   /** Role catalog offered on the Repositories step. */
   roles: string[]
   repos: WorkspaceSetupDraftRepo[]
@@ -203,6 +218,9 @@ export function draftFromWorkspaceConfig(
   return {
     ...draft,
     agent: savedAgent(config),
+    ...(config.language?.prompt && config.language.files
+      ? { language: { prompt: config.language.prompt, files: config.language.files } }
+      : {}),
     // Kept as saved, an empty catalog too; editors offer the default roles when it is empty.
     roles: [...config.roles],
     // The saved config stands against a chat plan, which may only suggest changes (merge notes).
@@ -267,6 +285,7 @@ export function workspaceConfigFromDraft(draft: WorkspaceSetupDraft): WorkspaceI
   return {
     schemaVersion: 1,
     kind: draft.kind,
+    ...(draft.language ? { language: resolvedWorkspaceLanguage(draft.language) } : {}),
     docs: { team: draft.docs.team },
     workSource: draft.workSource,
     defaultAgent: useAsWorkspaceDefault && agentId ? agentId : (otherDefaultAgent ?? 'inherit'),
@@ -330,6 +349,7 @@ export function switchDraftKind(
   return {
     ...fresh,
     agent: draft.agent,
+    ...(draft.language ? { language: draft.language } : {}),
     repos:
       kind === 'multi-repo'
         ? draft.repos.filter((repo) => repo.path !== WORKSPACE_ROOT_REPO_PATH)

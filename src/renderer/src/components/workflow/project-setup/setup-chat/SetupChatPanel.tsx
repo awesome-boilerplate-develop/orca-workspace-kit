@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useState } from 'react'
-import { ChevronDown, ChevronUp, Loader2, MessageSquare } from 'lucide-react'
+import { Loader2, MessageSquare } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { Badge } from '@/components/ui/badge'
@@ -34,6 +34,8 @@ import type { WizardSetupChat } from './use-setup-chat-lifecycle'
 import { SetupChatRefusal } from './SetupChatRefusal'
 import { SetupChatDescribe } from './SetupChatDescribe'
 import { scannedRepos } from '../wizard/StartStep'
+import { RulesChatTools } from './RulesChatTools'
+import { QueuedRules } from './QueuedRules'
 
 /** Claude Code and Codex run in Orca's native chat; any other agent runs its terminal UI, not verified here yet. */
 function untested(surface: 'chat' | 'terminal' | null, agent: TuiAgent | null): boolean {
@@ -52,6 +54,7 @@ export function SetupChatPanel({
   chat,
   session,
   accountsHost,
+  organize,
   onGoTo,
   onOpenTerminal
 }: {
@@ -60,6 +63,8 @@ export function SetupChatPanel({
   session: WorkspaceSetupSession
   /** Whose sign-in to open; null (SSH, WSL) signs in from a terminal at the root. */
   accountsHost: RuntimeClientTarget | null
+  /** Rules: a multi-repo AGENTS.md to organize (its chip comes first). */
+  organize: boolean
   onGoTo: (stepId: WorkspaceSetupStepId) => void
   onOpenTerminal: () => void
 }): React.JSX.Element | null {
@@ -71,6 +76,7 @@ export function SetupChatPanel({
       view={chat.view}
       tabId={chat.tabId}
       accountsHost={accountsHost}
+      organize={organize}
       onGoTo={onGoTo}
       onOpenTerminal={onOpenTerminal}
     />
@@ -84,6 +90,7 @@ function ChatPanel({
   view,
   tabId,
   accountsHost,
+  organize,
   onGoTo,
   onOpenTerminal
 }: {
@@ -93,13 +100,13 @@ function ChatPanel({
   view: WorkspaceSetupChatView
   tabId: string | null
   accountsHost: RuntimeClientTarget | null
+  organize: boolean
   onGoTo: (stepId: WorkspaceSetupStepId) => void
   onOpenTerminal: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [busy, setBusy] = useState<Busy>(null)
-  // Rules keeps the table in front: its chat opens on Show chat (3.5).
-  const [collapsed, setCollapsed] = useState(stepId === 'rules')
+  const rules = stepId === 'rules'
   const chosen = session.draft.agent.agentId
   const chosenAgent = chosen && isTuiAgent(chosen) ? chosen : null
   const recorded = view.chat?.agent ?? null
@@ -166,10 +173,9 @@ function ChatPanel({
         agent !== null && SIGN_IN_AWARE_AGENTS.has(agent)
       )
     : null
-  const folded = collapsed && stepId === 'rules'
-  const showSurface = tabId !== null && refusal?.reason !== 'unsupported-host' && !folded
+  const showSurface = tabId !== null && refusal?.reason !== 'unsupported-host'
   const rulesStatus =
-    stepId === 'rules' && view.chat && !refusal
+    rules && view.chat && !refusal
       ? working
         ? t('workflow.setup.chat.rulesUpdating', '{{agent}} is updating rules…', {
             agent: agentLabel
@@ -184,25 +190,30 @@ function ChatPanel({
       aria-label={t('workflow.setup.chat.region', 'Setup chat')}
       data-setup-chat={stepId}
       className={cn(
-        'flex min-h-0 shrink-0 flex-col border-t border-border bg-chat-pane @6xl:w-[44%] @6xl:border-t-0 @6xl:border-l',
-        // Start's plan and questions sit in the step above; Rules keeps more room for its table.
-        showSurface && stepId === 'start' ? 'h-[48%] min-h-72 @6xl:h-auto' : '',
-        showSurface && stepId === 'rules' ? 'h-[42%] min-h-64 @6xl:h-auto' : '',
-        folded ? '@6xl:w-80' : ''
+        'flex min-h-0 flex-col bg-chat-pane',
+        rules
+          ? // Rules (3.5): the left of two equal panes, below the result pane on narrow widths.
+            'min-h-80 flex-1 overflow-hidden rounded-lg border border-border @3xl:min-h-0 @3xl:w-1/2 @3xl:flex-none'
+          : 'shrink-0 border-t border-border @6xl:w-[44%] @6xl:border-t-0 @6xl:border-l',
+        // Start's plan and questions sit in the step above.
+        showSurface && stepId === 'start' ? 'h-[48%] min-h-72 @6xl:h-auto' : ''
       )}
     >
       {/* Shrinks and scrolls before the surface does: the pane overlays only the surface's own rectangle. */}
       <div
         className={cn(
-          'flex flex-col gap-2 px-8 py-3 @6xl:px-4',
+          'flex flex-col gap-2 py-3',
+          rules ? 'px-4' : 'px-8 @6xl:px-4',
           showSurface ? 'min-h-0 shrink overflow-y-auto scrollbar-sleek' : ''
         )}
         data-setup-chat-header
       >
         <div className="flex flex-wrap items-center gap-2">
           <MessageSquare className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="min-w-0 text-sm">
-            {t('workflow.setup.chat.title', 'Setup chat with {{agent}}', { agent: agentLabel })}
+          <span className={cn('min-w-0 text-sm', rules ? 'font-semibold' : '')}>
+            {rules
+              ? t('workflow.setup.chat.rulesTitle', 'Talk to {{agent}}', { agent: agentLabel })
+              : t('workflow.setup.chat.title', 'Setup chat with {{agent}}', { agent: agentLabel })}
           </span>
           {untested(view.chat?.surface ?? null, agent) ? (
             <Badge variant="warning" data-setup-chat-untested>
@@ -215,21 +226,6 @@ function ChatPanel({
           <Button type="button" size="sm" variant="ghost" onClick={() => onGoTo('choose-ai')}>
             {t('workflow.setup.chat.changeAi', 'Change AI')}
           </Button>
-          {stepId === 'rules' && tabId !== null ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              aria-expanded={!folded}
-              onClick={() => setCollapsed((value) => !value)}
-              data-setup-chat-toggle
-            >
-              {folded ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
-              {folded
-                ? t('workflow.setup.chat.showChat', 'Show chat')
-                : t('workflow.setup.chat.hideChat', 'Hide chat')}
-            </Button>
-          ) : null}
         </div>
         {rulesStatus ? (
           <p
@@ -285,18 +281,41 @@ function ChatPanel({
             onDescribe={describe}
           />
         ) : null}
-        {!view.chat && stepId === 'rules' && !refusal ? (
+        {rules ? (
           <p className="text-xs text-muted-foreground">
             {t(
-              'workflow.setup.chat.rulesIdleTable',
-              'Suggest rules, Organize or Add a rule starts the setup chat. Nothing is written until Apply.'
+              'workflow.setup.chat.rulesLead',
+              'Say a rule in your own words, or ask for suggestions. {{agent}} places it in the right file.',
+              { agent: agentLabel }
             )}
           </p>
+        ) : null}
+        {rules ? (
+          <QueuedRules
+            workspaceKey={workspaceKey}
+            session={session}
+            view={view}
+            agentLabel={agentLabel}
+          />
         ) : null}
       </div>
       {showSurface && tabId ? (
         <div className="min-h-48 flex-1 border-t border-border">
           <OwnedTabSurface tabId={tabId} />
+        </div>
+      ) : rules ? (
+        <div className="flex-1" />
+      ) : null}
+      {rules ? (
+        <div className="border-t border-border px-4 py-3">
+          <RulesChatTools
+            workspaceKey={workspaceKey}
+            session={session}
+            view={view}
+            agentLabel={agentLabel}
+            organize={organize}
+            composer={!showSurface || view.chat?.surface === 'terminal'}
+          />
         </div>
       ) : null}
     </section>

@@ -21,6 +21,7 @@ import type { WorkspaceSetupAgents } from '../sections/use-workspace-setup-agent
 import { SettingsEditorBlock } from './SettingsEditorBlock'
 import { SettingsGitGroup } from './SettingsGitGroup'
 import { SettingsRulesGroup } from './SettingsRulesGroup'
+import { LanguageSection } from '../sections/LanguageSection'
 
 function PersonalDocsRow({ view }: { view: WorkflowWorkspaceView }): React.JSX.Element {
   const t = useTranslate()
@@ -106,6 +107,9 @@ export function SettingsGroups({
           onOpenTerminal={onOpenTerminal}
           layout="select"
         />
+        <div data-settings-row="" className="py-3" data-settings-block="language">
+          <LanguageSection draft={draft} onEdit={onEdit} agentLabel={agentLabel} framed={false} />
+        </div>
       </SettingsGroup>
       <SettingsEditorBlock
         block="repositories"
@@ -134,6 +138,7 @@ export function SettingsGroups({
       />
       <SettingsRulesGroup
         view={view}
+        draft={draft}
         value={draft.rules}
         context={context}
         agentLabel={agentLabel}

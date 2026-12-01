@@ -1,10 +1,13 @@
-// The Rules table by destination (3.5), in the order Apply writes it.
+// The Rules pane by destination (3.5): the rows Apply writes, in the order it writes them.
 import type {
   WorkspaceSetupDraft,
   WorkspaceSetupRuleDecision
 } from '../../../../../../shared/workflow/workspace-setup-draft'
 import { foldWorkspacePath } from '../../../../../../shared/workspace-kit/workspace-repo-folder'
-import { ruleFileWhen } from '../../../../../../shared/workflow/workspace-setup-rule-outputs'
+import {
+  isWrittenRule,
+  ruleFileWhen
+} from '../../../../../../shared/workflow/workspace-setup-rule-outputs'
 
 export type GroupKind = 'always' | 'file' | 'doc-link' | 'agents-md' | 'skill'
 
@@ -17,7 +20,7 @@ export type RuleTableGroup = {
   rows: WorkspaceSetupRuleDecision[]
 }
 
-/** `keep` stays in AGENTS.md only for a multi-repo rule already there; otherwise it is the Always section. */
+/** `keep` stays in AGENTS.md only for a multi-repo rule already there; otherwise it is the Every task section. */
 export function groupKindOf(
   decision: WorkspaceSetupRuleDecision,
   kind: WorkspaceSetupDraft['kind']
@@ -36,14 +39,14 @@ export function groupKindOf(
   }
 }
 
-/** The table by destination, in the order Apply writes it: Always, each rule file, doc links, then multi-repo rows. */
+/** By destination, in the order Apply writes it: Every task, each rule file, doc links, then multi-repo rows. */
 export function ruleTableGroups(
   rules: WorkspaceSetupDraft['rules'],
   kind: WorkspaceSetupDraft['kind']
 ): RuleTableGroup[] {
   const byKey = new Map<string, RuleTableGroup>()
   for (const row of rules.decisions) {
-    if (row.removed) {
+    if (!isWrittenRule(row)) {
       continue
     }
     const groupKind = groupKindOf(row, kind)
@@ -65,14 +68,4 @@ export function ruleTableGroups(
     const rank = order.indexOf(a.kind) - order.indexOf(b.kind)
     return rank !== 0 ? rank : (a.file ?? '').localeCompare(b.file ?? '')
   })
-}
-
-export function freshRuleFileName(taken: readonly string[]): string {
-  const folded = new Set(taken.map(foldWorkspacePath))
-  for (let index = 1; ; index += 1) {
-    const name = index === 1 ? 'new-rules.md' : `new-rules-${index}.md`
-    if (!folded.has(foldWorkspacePath(name))) {
-      return name
-    }
-  }
 }

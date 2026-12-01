@@ -34,7 +34,6 @@ export type WorkspaceSetupReviewRefusal =
 /** How a rule plan merges: `settled` re-checks after the read that the agent is still between the same turns. */
 export type RulePlanMergeRequest = {
   expected?: WorkspaceSetupReviewExpected
-  includeSuggestions?: boolean
   settled?: () => boolean
 }
 
@@ -174,8 +173,7 @@ export type WorkspaceRulePlanReview =
 
 /**
  * The Rules table takes the agent's valid rule plan (6A merge keeps the member's decisions): at the agent's turn end,
- * or on Continue. Suggestions start ticked only for a plan answering the member's Suggest rules
- * (`includeSuggestions`). Refused once Apply has started.
+ * or on Continue. Refused once Apply has started.
  */
 export function reviewWorkspaceRulePlan(
   workspaceKey: string,
@@ -204,9 +202,7 @@ async function reviewRulePlanUnlocked(
   const store = useAppStore.getState()
   let changedIds: string[] = []
   store.updateWorkspaceSetupDraft(workspaceKey, (draft) => {
-    const merged = mergeRulePlan(draft, fresh.plan, {
-      includeSuggestions: request.includeSuggestions === true
-    })
+    const merged = mergeRulePlan(draft, fresh.plan)
     changedIds = merged.changedIds
     return merged.draft
   })

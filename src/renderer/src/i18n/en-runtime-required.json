@@ -4126,6 +4126,12 @@
         "ruleLeftOut_one": "{{count}} suggestion left out",
         "ruleLeftOut_other": "{{count}} suggestions left out"
       },
+      "rules": {
+        "paneFiles_one": "{{count}} file",
+        "paneFiles_other": "{{count}} files",
+        "paneRules_one": "{{count}} rule",
+        "paneRules_other": "{{count}} rules"
+      },
       "settings": {
         "discarded_one": "Discarded {{count}} change",
         "discarded_other": "Discarded {{count}} changes",

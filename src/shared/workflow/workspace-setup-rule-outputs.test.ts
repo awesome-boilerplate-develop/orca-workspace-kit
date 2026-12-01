@@ -84,7 +84,7 @@ function written(result: WorkspaceSetupPlan, path: string): string {
 }
 
 describe('Rules table → what Apply writes', () => {
-  it('writes every ticked rule of a reviewed single-repo plan: rule files, Always and doc links, kept on re-save', () => {
+  it('writes every rule of a reviewed single-repo plan: rule files, Every task and doc links, kept on re-save', () => {
     const existingGit = '---\nwhen: Before committing\n---\n\nKeep commits small.\n'
     const draft = mergeRulePlanIntoDraft(
       createEmptyWorkspaceSetupDraft('single-repo'),
@@ -97,24 +97,31 @@ describe('Rules table → what Apply writes', () => {
         }),
         item('commits', 'chat', 'rule-file', { ruleFile: 'git.md', when: 'Before committing' }),
         item('readme', 'suggested', 'doc-link')
-      ]),
-      { includeSuggestions: true }
-    )
-    // An agent's own suggestion outside a Suggest rules request starts unticked and is never written.
-    const withVolunteer = mergeRulePlanIntoDraft(
-      draft,
-      rulePlan([
-        ...['no-secrets', 'no-push-main'].map((id) =>
-          item(id, id === 'no-push-main' ? 'chat' : 'suggested', 'always')
-        ),
-        item('bun', 'suggested', 'rule-file', {
-          ruleFile: 'dev-workflow.md',
-          when: 'Before running'
-        }),
-        item('commits', 'chat', 'rule-file', { ruleFile: 'git.md', when: 'Before committing' }),
-        item('readme', 'suggested', 'doc-link'),
-        item('volunteer', 'suggested', 'always')
       ])
+    )
+    // A suggestion the agent adds is written like the member's rules (it adds them only when asked, 3.5); the
+    // member's × keeps it out across later plans.
+    const nextPlan = rulePlan([
+      ...['no-secrets', 'no-push-main'].map((id) =>
+        item(id, id === 'no-push-main' ? 'chat' : 'suggested', 'always')
+      ),
+      item('bun', 'suggested', 'rule-file', {
+        ruleFile: 'dev-workflow.md',
+        when: 'Before running'
+      }),
+      item('commits', 'chat', 'rule-file', { ruleFile: 'git.md', when: 'Before committing' }),
+      item('readme', 'suggested', 'doc-link'),
+      item('volunteer', 'suggested', 'always')
+    ])
+    const added = mergeRulePlanIntoDraft(draft, nextPlan)
+    expect(written(plan(added, {}), '.workspace/instructions.md')).toContain('- Rule volunteer')
+    const withVolunteer = mergeRulePlanIntoDraft(
+      applyMemberDraftEdit(added, {
+        kind: 'rule',
+        id: 'volunteer',
+        patch: { removed: true, included: false }
+      }),
+      nextPlan
     )
     const result = plan(withVolunteer, {
       '.workspace/rules/dev-workflow.md': null,
@@ -145,14 +152,14 @@ describe('Rules table → what Apply writes', () => {
     ).toMatchObject({ changed: false })
 
     const instructions = written(result, '.workspace/instructions.md')
-    expect(instructions).toContain('## Always\n\n- Rule no-secrets\n- Rule no-push-main\n')
+    expect(instructions).toContain('## Every task\n\n- Rule no-secrets\n- Rule no-push-main\n')
     expect(instructions).toContain(
       '- [rules/dev-workflow.md](rules/dev-workflow.md) — Before running'
     )
     expect(instructions).toContain('## Docs — open when the situation matches\n\n- Rule readme\n')
     expect(instructions).not.toContain('Rule volunteer')
 
-    // A later save without the table (settings page) keeps the Always section and doc links as written.
+    // A later save without the table (settings page) keeps the Every task section and doc links as written.
     const read = readWorkspaceInstructions(instructions)
     if (!read.ok) {
       throw new Error(read.error)
@@ -164,13 +171,13 @@ describe('Rules table → what Apply writes', () => {
       plan(resaved, { '.workspace/instructions.md': instructions }),
       '.workspace/instructions.md'
     )
-    expect(again).toContain('## Always\n\n- Rule no-secrets\n- Rule no-push-main\n')
+    expect(again).toContain('## Every task\n\n- Rule no-secrets\n- Rule no-push-main\n')
     expect(again).toContain('- Rule readme')
 
     // Skip step writes none of it.
     const skipped = plan({ ...withVolunteer, rules: { ...withVolunteer.rules, skipped: true } }, {})
     expect(skipped.tasks.some((task) => task.id.startsWith('rule:'))).toBe(false)
-    expect(written(skipped, '.workspace/instructions.md')).not.toContain('## Always')
+    expect(written(skipped, '.workspace/instructions.md')).not.toContain('## Every task')
   })
 
   it('adds lines after a closing fence at the end of the file, and keeps the when line the member set', () => {
@@ -213,7 +220,7 @@ describe('Rules table → what Apply writes', () => {
     expect(restored?.draft.rules.fileWhen?.['git.md']).toHaveLength(MAX_RULE_WHEN_CHARS)
   })
 
-  it('leaves a multi-repo rule already in AGENTS.md there and puts a new always-on rule in Always', () => {
+  it('leaves a multi-repo rule already in AGENTS.md there and puts a new always-on rule in Every task', () => {
     const draft = mergeRulePlanIntoDraft(
       createEmptyWorkspaceSetupDraft('multi-repo'),
       rulePlan([
@@ -226,7 +233,7 @@ describe('Rules table → what Apply writes', () => {
       plan(draft, { '.workspace/rules/code.md': null }),
       '.workspace/instructions.md'
     )
-    expect(instructions).toContain('## Always\n\n- Rule typed\n')
+    expect(instructions).toContain('## Every task\n\n- Rule typed\n')
     expect(instructions).not.toContain('Rule core')
     expect(instructions).toContain('- [rules/code.md](rules/code.md) — When coding')
   })

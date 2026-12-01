@@ -7,6 +7,7 @@ import {
 } from '../../../../../../shared/workspace-kit/setup-chat-prompts'
 import type { WorkspaceSetupChatRefusal } from '@/store/slices/ui/ui-slice-workspace-setup-actions'
 import { readWorkspaceHostPlatform } from '../sections/use-workspace-host-platform'
+import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
 import {
   liveDraft,
   rulesPromptInput,
@@ -36,7 +37,8 @@ export async function setupChatMessageText(
       }
       return buildSetupChatFixMessage(message.draft, read.issues, {
         platform: readWorkspaceHostPlatform(context.root),
-        roles: context.session.draft.roles
+        roles: context.session.draft.roles,
+        language: workspaceSetupResolvedLanguage(context.session.draft)
       })
     }
   }

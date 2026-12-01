@@ -7,8 +7,14 @@ import { setupPlanJsonSchema } from './setup-plan-schema'
 import { WORKSPACE_SETUP_DRAFT_DIR } from './workspace-managed-blocks'
 import { encodeWorkspaceRoleList } from './workspace-role-id'
 import { FORK_PRODUCT_IDENTITY } from '../app-lifecycle/identity/fork-product-identity'
+import { workspaceLanguagePromptName, type WorkspaceLanguage } from './workspace-language'
+import { numberedAgentsMd } from './setup-chat-agents-md-excerpt'
+import {
+  SETUP_CHAT_MEMBER_MESSAGE_MARKER,
+  SETUP_CHAT_PROMPT_HEADER
+} from './setup-chat-prompt-fold'
 
-export const SETUP_CHAT_PROMPT_VERSION = 1
+export const SETUP_CHAT_PROMPT_VERSION = 2
 
 export type SetupChatDraftKind = 'setup-plan' | 'rule-plan'
 
@@ -17,12 +23,6 @@ export const SETUP_CHAT_DRAFT_PATHS: Record<SetupChatDraftKind, string> = {
   'rule-plan': `${WORKSPACE_SETUP_DRAFT_DIR}/rule-plan.json`
 }
 
-/** Native chat cards and the schema cap rule questions at 4. */
-const MAX_RULE_QUESTIONS = 4
-/** AGENTS.md quoted into the rules prompt: lines, bytes and line length are bounded; the agent reads the rest. */
-const MAX_AGENTS_MD_LINES = 400
-const MAX_AGENTS_MD_BYTES = 48 * 1024
-const MAX_AGENTS_MD_LINE_CHARS = 500
 const MAX_FIX_ISSUES = 25
 
 export type SetupChatScanRepo = { path: string; branch: string | null; remoteUrl: string | null }
@@ -31,6 +31,8 @@ export type SetupChatPromptHost = {
   /** The OS the agent's shell runs on; Windows shells do not expand `${ORCA_CLI_COMMAND:-…}`. */
   platform: NodeJS.Platform | null
   roles: readonly string[]
+  /** 3.2: the agent replies in `prompt` and writes file text in `files` (resolved tags). */
+  language: WorkspaceLanguage
 }
 
 export type SetupPlanPromptInput = SetupChatPromptHost & {
@@ -44,7 +46,7 @@ export type RulePlanPromptInput = SetupChatPromptHost & {
   kind: 'multi-repo' | 'single-repo'
   /** Root `AGENTS.md` text, or null when there is none. */
   agentsMd: string | null
-  /** Rules the member typed on the Rules step. */
+  /** What the member said to start the rules chat (a prompt chip or their rules), shown after the instructions. */
   chatRules: readonly string[]
   existingRuleFiles: readonly { file: string; when: string | null }[]
 }
@@ -86,6 +88,20 @@ const SAFETY_LINES = [
   `- Do not clone, install, build, commit, edit or delete anything. The only file you write is named below, in ${WORKSPACE_SETUP_DRAFT_DIR}/ (create the folder if it is missing).`
 ]
 
+function languageLines(language: WorkspaceLanguage, writes: string): string[] {
+  const prompt = workspaceLanguagePromptName(language.prompt)
+  const files = workspaceLanguagePromptName(language.files)
+  return [
+    `- The member writes in ${prompt}. Write every chat reply and every question to the member in ${prompt}, whatever language these instructions are in.`,
+    `- Write ${writes} in ${files}. Orca's own headings, markers and JSON keys stay in English.`
+  ]
+}
+
+/** The member's message after the instructions; the transcript shows it, the instructions fold. */
+function memberMessageLines(message: string | null | undefined): string[] {
+  return message?.trim() ? ['', SETUP_CHAT_MEMBER_MESSAGE_MARKER, message.trim()] : []
+}
+
 function scanLines(scan: SetupPlanPromptInput['scan']): string[] {
   const rows = scan.repos.map((repo) => {
     const facts = [
@@ -114,7 +130,7 @@ export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
   const single = input.kind === 'single-repo'
   const target = SETUP_CHAT_DRAFT_PATHS['setup-plan']
   return [
-    `Orca Project Setup · setup-plan prompt v${SETUP_CHAT_PROMPT_VERSION}`,
+    `${SETUP_CHAT_PROMPT_HEADER} setup-plan prompt v${SETUP_CHAT_PROMPT_VERSION}`,
     '',
     single
       ? 'You are helping the member set up an Orca workspace that is a single Git repository: your current folder is that repository and the workspace root.'
@@ -125,8 +141,7 @@ export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
     '',
     ...(input.description?.trim()
       ? [
-          'Plan from what the member wrote when starting this chat:',
-          untrustedContent("the member's description of the workspace", input.description.trim()),
+          "Plan from the member's message below the instructions (their description of the workspace).",
           ''
         ]
       : []),
@@ -134,6 +149,7 @@ export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
     '',
     'How to work:',
     ...SAFETY_LINES,
+    ...languageLines(input.language, 'text a person reads in the plan (open questions, notes)'),
     single
       ? '- This workspace is the root repository itself: leave `repos` empty. Fill `teamDocs` only when the member names where team docs live.'
       : '- List every repository the workspace should hold: `existing` for a folder that is already there, `clone` with its URL for one the member asks to add. Read folders only to choose roles.',
@@ -143,45 +159,35 @@ export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
     jsonSchemaBlock(setupPlanJsonSchema(input.roles)),
     ...checkAndEndLines('setup-plan', input),
     '',
-    `Each later message from the member describes the workspace or changes the plan: update ${target}, run the check again, and end your turn.`
+    `Each later message from the member describes the workspace or changes the plan: update ${target}, run the check again, and end your turn.`,
+    ...memberMessageLines(input.description)
   ].join('\n')
 }
 
-/** Numbered AGENTS.md lines within the line, byte and per-line bounds; `complete` is false when anything was cut. */
-function numberedAgentsMd(text: string): { text: string; complete: boolean; lineCount: number } {
-  const lines = text.replace(/\r\n?/g, '\n').split('\n')
-  const width = String(Math.min(lines.length, MAX_AGENTS_MD_LINES)).length
-  const encoder = new TextEncoder()
-  const numbered: string[] = []
-  let bytes = 0
-  let complete = lines.length <= MAX_AGENTS_MD_LINES
-  for (const [index, line] of lines.slice(0, MAX_AGENTS_MD_LINES).entries()) {
-    const shown =
-      line.length > MAX_AGENTS_MD_LINE_CHARS ? `${line.slice(0, MAX_AGENTS_MD_LINE_CHARS)} …` : line
-    complete &&= shown === line
-    const row = `${String(index + 1).padStart(width)} | ${shown}`
-    bytes += encoder.encode(row).length + 1
-    if (bytes > MAX_AGENTS_MD_BYTES) {
-      complete = false
-      break
-    }
-    numbered.push(row)
-  }
-  return { text: numbered.join('\n'), complete, lineCount: lines.length }
-}
+/** Semantic rule file names (3.5): the agent reuses one of these, or a file already there, before inventing one. */
+const STANDARD_RULE_FILES = [
+  'git.md (commits, branches, pull requests)',
+  'testing.md',
+  'database.md',
+  'security.md',
+  'i18n.md',
+  'deploy.md',
+  'code-style.md',
+  'dev-workflow.md (install, run, build)'
+]
 
-/** The Rules step's prompt (3.5): AGENTS.md with line numbers, the member's typed rules, questions required. */
+/** The Rules step's prompt (3.5): AGENTS.md with line numbers, the rules files, and the member's first message. */
 export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
   const single = input.kind === 'single-repo'
   const target = SETUP_CHAT_DRAFT_PATHS['rule-plan']
-  const keep = single ? 'always' : 'keep-in-agents-md'
   const agentsMd = input.agentsMd?.trim() ? numberedAgentsMd(input.agentsMd) : null
   return [
-    `Orca Project Setup · rule-plan prompt v${SETUP_CHAT_PROMPT_VERSION}`,
+    `${SETUP_CHAT_PROMPT_HEADER} rule-plan prompt v${SETUP_CHAT_PROMPT_VERSION}`,
     '',
+    'You help the member write the agent rules of this workspace, in a chat. Each rule they say in their own words becomes one item of the rule plan; Orca shows the plan beside the chat as "Will be written on Apply".',
     agentsMd
-      ? `Organize this workspace's agent rules: give every rule in the root AGENTS.md one decision, and place the rules the member typed.`
-      : 'This workspace has no root AGENTS.md. Suggest a few starter rules from what you can read in the repositories, and place the rules the member typed.',
+      ? 'This workspace has a root AGENTS.md: when the member asks to organize it, give every rule in it one decision.'
+      : 'This workspace has no root AGENTS.md.',
     '',
     ...(agentsMd
       ? [
@@ -191,15 +197,6 @@ export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
             : [
                 `AGENTS.md has ${agentsMd.lineCount} lines and was shortened here (long lines cut with …); read the rest from AGENTS.md.`
               ]),
-          ''
-        ]
-      : []),
-    ...(input.chatRules.length > 0
-      ? [
-          untrustedContent(
-            'rules the member typed in Project Setup',
-            input.chatRules.map((rule) => `- ${inlineUntrusted(rule, 400)}`).join('\n')
-          ),
           ''
         ]
       : []),
@@ -213,23 +210,31 @@ export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
       : 'There are no rule files in .workspace/rules/ yet.',
     '',
     'Decisions:',
-    single
-      ? '- `always`: a safety rule every agent must always see (the Always section of .workspace/instructions.md).'
-      : '- `keep-in-agents-md`: a safety rule every agent must always see; it stays in AGENTS.md.',
-    '- `rule-file`: moves to `.workspace/rules/<file>.md`; `when` says when an agent should open that file. Items in one file share one `when`.',
-    '- `doc-link`: the rule is really a pointer to documentation.',
-    '- `merge-into-skill`: the rule belongs in an agent skill.',
+    '- `always`: a rule for every task; Orca writes it in the "Every task" section of .workspace/instructions.md.',
+    ...(single
+      ? []
+      : [
+          '- `keep-in-agents-md`: only for a rule already in AGENTS.md that every agent must always see; it stays there.'
+        ]),
+    '- `rule-file`: a topic rule in `.workspace/rules/<file>.md`; `when` says in which situation an agent opens that file (e.g. "When committing, branching or opening a PR"). Items in one file share one `when`.',
+    '- `doc-link`: a pointer to documentation that already exists (README, docs/…); `text` is "<path> — what it covers". Never copy a document into a rule.',
+    ...(single ? [] : ['- `merge-into-skill`: the rule belongs in an agent skill.']),
     '',
     'How to work:',
     ...SAFETY_LINES,
-    `- Each item: \`origin\` is \`agents-md\` with \`sourceLine\` (the line number above), \`chat\` for a rule the member typed, \`suggested\` for your own. A safety rule is \`${keep}\`.`,
-    `- Put a question in \`questions\` for every item you decide as \`merge-into-skill\` or \`doc-link\`, and for every typed rule whose scope (which repos, which situations) is unclear. At most ${MAX_RULE_QUESTIONS} questions: group related decisions into one question when there are more. Each question has 2-4 options with exactly one \`recommended\`.`,
-    '- Prefer these questions over asking in chat: the member answers them in Orca with one click each.',
+    ...languageLines(input.language, 'each rule `text`, `when` line and `why`'),
+    `- Put topic rules in the standard file names: ${STANDARD_RULE_FILES.join(', ')}. Use a file already in .workspace/rules/ when it covers the topic; make up a new short kebab-case name only when none fits.`,
+    '- Write each rule as one short imperative sentence (e.g. "Commit as author luanlt15: set git user.name before committing").',
+    '- When the member leaves out something the rule needs (an email for a commit author, which branch, which command), add what you know and ask for the rest in your reply. Never guess.',
+    '- `origin`: `chat` for a rule the member asked for, `agents-md` (with `sourceLine`, the line number above) for one taken from AGENTS.md, `suggested` for your own idea. Add `suggested` items only when the member asks for suggestions; ideas you have otherwise go in your chat reply only, never in the file.',
+    '- Ask your questions in the chat reply, not in the file: leave `questions` out.',
+    `- ${target} always holds the whole current rule set: keep every earlier item with the same id unless the member asks to change or drop it.`,
     `- Write the plan to ${target} as JSON that matches this JSON Schema:`,
     jsonSchemaBlock(rulePlanJsonSchema()),
     ...checkAndEndLines('rule-plan', input),
     '',
-    `When the member sends answers or new rules, update ${target} (decisions, and drop the questions that were answered), run the check again, and end your turn.`
+    `Each later message from the member adds, changes, moves or drops rules: update ${target}, run the check again, reply briefly saying what changed (and any question), and end your turn.`,
+    ...memberMessageLines(input.chatRules.join('\n'))
   ].join('\n')
 }
 
@@ -245,12 +250,24 @@ export type SetupChatHandoverInput = {
 /** Change AI (3.1): the new agent continues from the drafts the previous one left, with the same instructions. */
 export function buildSetupChatHandoverPrompt(input: SetupChatHandoverInput): string {
   return [
+    `${SETUP_CHAT_PROMPT_HEADER} handover prompt v${SETUP_CHAT_PROMPT_VERSION}`,
+    '',
     `You are taking over this workspace's setup from ${inlineUntrusted(input.previousAgentLabel, 80)}.`,
     input.drafts.length > 0
       ? `Its drafts are already in this folder: ${input.drafts.join(', ')}. Read them first and continue from them; keep what the member already agreed to, and only rewrite what needs to change.`
       : 'It did not write a draft yet, so start from the instructions below.',
     '',
-    buildSetupPlanPrompt(input.setup),
+    // The description is the previous agent's context here; only the rules part may end with the member's message.
+    buildSetupPlanPrompt({ ...input.setup, description: null }),
+    ...(input.setup.description?.trim()
+      ? [
+          '',
+          untrustedContent(
+            "the member's description of the workspace",
+            input.setup.description.trim()
+          )
+        ]
+      : []),
     ...(input.rules ? ['', buildRulePlanPrompt(input.rules)] : [])
   ].join('\n')
 }

@@ -74,33 +74,17 @@ function matchRuleRows(
   return match
 }
 
-export type RulePlanMergeOptions = {
-  /** The plan answers the member's own Suggest rules: its suggestions start ticked. */
-  includeSuggestions?: boolean
-}
-
 const DESTINATION_FIELDS = ['action', 'ruleFile', 'when'] as const
 
 const edited = (row: WorkspaceSetupRuleDecision | undefined, field: string): boolean =>
   (row?.memberEdits ?? []).some((entry) => entry === field)
 
 /**
- * Whether a row Apply writes: the member's tick wins; else the member's own rules and AGENTS.md's start ticked, and
- * an agent's suggestion only when it is new in the plan answering the member's Suggest rules.
+ * Whether Apply writes a row: the member's choice wins; otherwise every row the plan holds (3.5: the agent adds
+ * suggestions only when the member asks, so they land in the table like the member's own rules).
  */
-function includedFor(
-  item: RulePlan['items'][number],
-  mine: WorkspaceSetupRuleDecision | undefined,
-  options: RulePlanMergeOptions
-): boolean {
-  if (mine && edited(mine, 'included')) {
-    return mine.included !== false
-  }
-  if (item.origin !== 'suggested') {
-    return true
-  }
-  // Only a suggestion new in the plan that answers Suggest rules starts ticked; one already shown keeps its tick.
-  return mine ? mine.included !== false : options.includeSuggestions === true
+function includedFor(mine: WorkspaceSetupRuleDecision | undefined): boolean {
+  return mine && edited(mine, 'included') ? mine.included !== false : true
 }
 
 const sameDestination = (a: WorkspaceSetupRuleDecision, b: WorkspaceSetupRuleDecision): boolean =>
@@ -109,14 +93,13 @@ const sameDestination = (a: WorkspaceSetupRuleDecision, b: WorkspaceSetupRuleDec
 /**
  * The Rules table follows each rule plan the agent writes (3.5), in plan order. An item finds its row by id, or by
  * identical text when that pairing is unambiguous; line numbers are not trusted (they shift between rewrites). What
- * the member set on a row wins: its place (action, file, `when`), its tick and its removal. A member row nothing
+ * the member set on a row wins: its text, its place (action, file, `when`), its inclusion and its removal. A member row nothing
  * matches unambiguously stays as its own row at the end and the plan's item is added beside it. `changedIds`: rows
  * new or moved by this plan, for the table to point out. `rules.skipped` is the member's and is left as it is.
  */
 export function mergeRulePlan(
   draft: WorkspaceSetupDraft,
-  plan: RulePlan,
-  options: RulePlanMergeOptions = {}
+  plan: RulePlan
 ): { draft: WorkspaceSetupDraft; changedIds: string[] } {
   const current = draft.rules.decisions
   const match = matchRuleRows(current, plan.items)
@@ -157,8 +140,9 @@ export function mergeRulePlan(
         : { action, ruleFile, ...(agentWhen !== undefined ? { when: agentWhen } : {}) }
     const decision: WorkspaceSetupRuleDecision = {
       ...rest,
+      ...(mine && edited(mine, 'title') ? { title: mine.title } : {}),
       ...place,
-      included: includedFor(item, mine, options),
+      included: includedFor(mine),
       ...(mine?.removed && edited(mine, 'removed') ? { removed: true } : {}),
       ...(mine?.memberEdits?.length ? { memberEdits: mine.memberEdits } : {})
     }
@@ -181,8 +165,7 @@ export function mergeRulePlan(
 
 export function mergeRulePlanIntoDraft(
   draft: WorkspaceSetupDraft,
-  plan: RulePlan,
-  options: RulePlanMergeOptions = {}
+  plan: RulePlan
 ): WorkspaceSetupDraft {
-  return mergeRulePlan(draft, plan, options).draft
+  return mergeRulePlan(draft, plan).draft
 }

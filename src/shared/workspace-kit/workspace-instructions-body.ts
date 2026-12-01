@@ -29,13 +29,15 @@ export type WorkspaceInstructionsBodyInput = {
   config: WorkspaceInstructionsConfig
   rules: readonly WorkspaceRuleLink[]
   docLinks: readonly WorkspaceDocLink[]
-  /** The Always section: safety rules every agent must always see (one line each, kept as given). */
+  /** The Every task section: rules every agent follows on every task (one line each, kept as given). */
   alwaysLines?: readonly string[]
 }
 
 const PERSONAL_DOCS_LINE =
   'Personal docs: [.personal-docs/](../.personal-docs/) — stories, analysis, plans, NOW.md, evidence'
-const ALWAYS_HEADING = '## Always'
+const ALWAYS_HEADING = '## Every task'
+/** The section's heading before the Rules pane (3.5); read so older files keep their lines. */
+const LEGACY_ALWAYS_HEADING = '## Always'
 const REPOSITORIES_HEADING = '## Repositories'
 const RULES_HEADING = '## Rules — open the file when the situation matches'
 const DOCS_HEADING = '## Docs — open when the situation matches'
@@ -107,12 +109,14 @@ export function readWorkspaceDocLinks(generatedLines: readonly string[]): Worksp
   }))
 }
 
-/** The Always section lives only in the body, like the Docs section: its lines come back as written. */
+/** The Every task section lives only in the body, like the Docs section: its lines come back as written. */
 export function readWorkspaceAlwaysLines(generatedLines: readonly string[]): string[] {
-  return sectionLines(generatedLines, ALWAYS_HEADING)
+  return generatedLines.includes(ALWAYS_HEADING)
+    ? sectionLines(generatedLines, ALWAYS_HEADING)
+    : sectionLines(generatedLines, LEGACY_ALWAYS_HEADING)
 }
 
-/** One Always or Docs line for a rule from the Rules table. */
+/** One Every task or Docs line for a rule from the Rules table. */
 export function ruleBulletLine(text: string): string {
   return `- ${oneLine(text)}`
 }

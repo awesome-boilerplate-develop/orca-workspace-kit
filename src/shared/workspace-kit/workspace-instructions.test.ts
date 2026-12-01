@@ -108,6 +108,20 @@ describe('workspace instructions file', () => {
     expect(result).toEqual({ ok: true, text: HAND_EDITED, changed: false })
   })
 
+  it('reads a file without language (or with an unusable one) as defaults, and round-trips a written one', () => {
+    const parsed = read(HAND_EDITED)
+    expect(parsed.config.language).toBeUndefined()
+    const bad = HAND_EDITED.replace('workSource: null', 'language: [vi]\r\nworkSource: null')
+    expect(read(bad).config.language).toBeUndefined()
+    const language = { prompt: 'vi', files: 'en' }
+    const result = write(HAND_EDITED, { ...parsed.config, language }, parsed.generatedLines ?? [])
+    if (!result.ok || !('text' in result)) {
+      throw new Error('write failed')
+    }
+    expect(read(result.text).config.language).toEqual(language)
+    expect(read(result.text).config.repos).toEqual(parsed.config.repos)
+  })
+
   it('regenerating keeps the frontmatter bytes, every member doc line and the notes', () => {
     const once = regenerate(HAND_EDITED)
     expect(regenerate(once)).toBe(once)

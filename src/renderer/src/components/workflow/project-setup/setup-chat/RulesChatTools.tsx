@@ -1,62 +1,79 @@
 import type React from 'react'
 import { useState } from 'react'
-import { Loader2, Sparkles } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
+import {
+  setupChatMemberCopy,
+  type SetupChatMemberCopyKey
+} from '../../../../../../shared/workspace-kit/setup-chat-member-copy'
 import { AddRuleField } from '../sections/AddRuleField'
+import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
 import { sendWorkspaceSetupChat } from '../setup-session/workspace-setup-chat'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
-import { RulesQuestions } from './RulesQuestions'
 import { sendMemberRules } from '../setup-session/workspace-setup-chat-queued-rules'
 import { requestRuleSuggestions } from '../setup-session/workspace-setup-chat-review'
 import { SetupChatDraftState } from './SetupChatDraftState'
 
+/** Sends the member's words in the Rules chat (starting it with the rules prompt when none runs). */
+export function sendRulesChatMessage(workspaceKey: string, text: string): Promise<boolean> {
+  // A terminal agent's message is handed to the member to paste (the chat panel shows it): that counts as sent.
+  return sendMemberRules(workspaceKey, [text]).then(
+    (result) => result.ok || result.refusal.reason === 'manual-delivery'
+  )
+}
+
 /**
- * The Rules step's chat actions under the table (3.5): Suggest rules / Organize AGENTS.md with … sends the rules
- * prompt (starting the chat when none runs; Suggest ticks the suggestions it brings), the member's own rule in words,
- * a rule plan's problems with Ask … to fix, and the latest plan's questions with Send answers (never required).
+ * The Rules chat's tools under the transcript (3.5): a rule plan's problems with Ask … to fix, the prompt chips in the
+ * Prompt language, and a composer while no native chat composer is on screen (before the chat starts, or a terminal
+ * agent). Questions are asked in the chat itself.
  */
 export function RulesChatTools({
   workspaceKey,
   session,
   view,
   agentLabel,
-  organize
+  organize,
+  composer
 }: {
   workspaceKey: string
   session: WorkspaceSetupSession
   view: WorkspaceSetupChatView
   agentLabel: string
-  /** Multi-repo with an AGENTS.md: Organize; otherwise the agent suggests starter rules as questions. */
+  /** Multi-repo with an AGENTS.md: Organize my AGENTS.md is offered first. */
   organize: boolean
+  /** Shows the field for the member's own words (no native composer here). */
+  composer: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const [organizing, setOrganizing] = useState(false)
+  const [sending, setSending] = useState(false)
   const [fixing, setFixing] = useState(false)
+  const language = workspaceSetupResolvedLanguage(session.draft).prompt
   const read = view.drafts['rule-plan']
   const launchRead = read && view.chat && read.pin.launchId === view.chat.launchId ? read : null
-  const current =
-    read?.status === 'valid' && read.plan && view.chat && read.pin.launchId === view.chat.launchId
-      ? read
-      : null
-  const questions = current?.plan?.questions ?? []
-  const runOrganize = (): void => {
-    setOrganizing(true)
-    // Suggest rules ticks only what the turn it starts brings: this launch (or the one it starts) after this stamp.
-    if (!organize) {
+  const working = view.phase === 'working' || view.phase === 'starting'
+  const chips: SetupChatMemberCopyKey[] = [
+    ...(organize ? (['organizeAgentsMd'] as const) : []),
+    'suggestRules',
+    'addNoPushMain',
+    'addConventionalCommits'
+  ]
+  const send = (key: SetupChatMemberCopyKey): void => {
+    setSending(true)
+    if (key === 'suggestRules') {
+      // The turn this starts reads the plan itself once it ends (a launch started by it counts too).
       requestRuleSuggestions(workspaceKey, {
         launchId: view.chat?.launchId ?? null,
         turnEndedAt: view.turnEndedAt
       })
     }
-    void sendWorkspaceSetupChat(workspaceKey, { kind: 'organize-rules' })
-      .then((result) => {
-        if (!result.ok && !organize) {
+    void sendRulesChatMessage(workspaceKey, setupChatMemberCopy(language, key))
+      .then((sent) => {
+        if (!sent && key === 'suggestRules') {
           requestRuleSuggestions(workspaceKey, null)
         }
       })
-      .finally(() => setOrganizing(false))
+      .finally(() => setSending(false))
   }
   const fix = (): void => {
     setFixing(true)
@@ -65,53 +82,7 @@ export function RulesChatTools({
     )
   }
   return (
-    <div className="flex flex-col gap-4" data-setup-rules-chat>
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border px-4 py-3">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={organizing}
-          onClick={runOrganize}
-          data-setup-organize
-        >
-          {organizing ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
-          {organize
-            ? t('workflow.setup.rules.organizeAgentsMdWith', 'Organize AGENTS.md with {{agent}}', {
-                agent: agentLabel
-              })
-            : t('workflow.setup.rules.suggestRulesWith', 'Suggest rules with {{agent}}', {
-                agent: agentLabel
-              })}
-        </Button>
-        <span className="min-w-0 flex-1 text-xs text-muted-foreground">
-          {organize
-            ? t(
-                'workflow.setup.rules.organizeHint',
-                '{{agent}} reads AGENTS.md and suggests where each rule belongs, with a few questions.',
-                { agent: agentLabel }
-              )
-            : t(
-                'workflow.setup.rules.suggestTickedHint',
-                '{{agent}} reads the repositories and suggests starter rules; they arrive ticked.',
-                { agent: agentLabel }
-              )}
-        </span>
-      </div>
-      <AddRuleField
-        agentLabel={agentLabel}
-        hint={t(
-          'workflow.setup.rules.addRuleTableHint',
-          'Sent to {{agent}}, which places the rule in the table. Nothing is written until Apply.',
-          { agent: agentLabel }
-        )}
-        onSubmit={(text) =>
-          // A terminal agent's rule is handed to the member to paste (the chat panel shows it): the field clears.
-          sendMemberRules(workspaceKey, [text]).then(
-            (result) => result.ok || result.refusal.reason === 'manual-delivery'
-          )
-        }
-      />
+    <div className="flex flex-col gap-2" data-setup-rules-chat>
       {launchRead && launchRead.status !== 'valid' ? (
         <SetupChatDraftState
           stepId="rules"
@@ -124,14 +95,40 @@ export function RulesChatTools({
           onFix={fix}
         />
       ) : null}
-      {current && questions.length > 0 && current.signature ? (
-        <RulesQuestions
-          key={current.signature}
-          workspaceKey={workspaceKey}
-          draftKey={`${session.setupId}:${current.pin.launchId}:${current.signature}`}
-          expected={{ launchId: current.pin.launchId, signature: current.signature }}
-          questions={questions}
-          agentLabel={agentLabel}
+      <div
+        className="flex flex-wrap gap-1.5"
+        role="group"
+        aria-label={t('workflow.setup.rules.promptChips', 'Prompts')}
+        data-setup-rules-chips
+      >
+        {chips.map((key) => (
+          <Button
+            key={key}
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={sending || working}
+            onClick={() => send(key)}
+            data-setup-rules-chip={key}
+          >
+            {setupChatMemberCopy(language, key)}
+          </Button>
+        ))}
+      </div>
+      {composer ? (
+        <AddRuleField
+          label={t('workflow.setup.rules.messageAgent', 'Message {{agent}}', { agent: agentLabel })}
+          placeholder={t(
+            'workflow.setup.rules.composerPlaceholder',
+            'Tell {{agent}} a rule, e.g. “branches are named feat/<name>”',
+            { agent: agentLabel }
+          )}
+          hint={t(
+            'workflow.setup.rules.composerHint',
+            '{{agent}} places the rule in the right file. Nothing is written until Apply.',
+            { agent: agentLabel }
+          )}
+          onSubmit={(text) => sendRulesChatMessage(workspaceKey, text)}
         />
       ) : null}
     </div>

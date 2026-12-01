@@ -19,7 +19,7 @@ export function rulesDraftSchema() {
         ruleFile: z.string().transform(clampTo(255)).nullable(),
         when: z.string().transform(clampTo(MAX_RULE_WHEN_CHARS)).optional(),
         memberEdits: z
-          .array(z.enum(['action', 'ruleFile', 'when', 'included', 'removed']))
+          .array(z.enum(['title', 'action', 'ruleFile', 'when', 'included', 'removed']))
           .optional(),
         sourceLine: z.number().int().positive().optional(),
         origin: z.enum(['agents-md', 'chat', 'suggested']).optional(),

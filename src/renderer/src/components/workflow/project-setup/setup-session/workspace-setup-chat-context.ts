@@ -1,4 +1,5 @@
 // Shared pieces of the setup chat controller: the workspace's session and root, its agent, refusals, prompt inputs.
+import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
 import { useAppStore } from '@/store'
 import { readOwnedAgentSessionStatus } from '@/lib/agent-session/owned/owned-agent-session-messaging'
 import {
@@ -110,6 +111,7 @@ export function setupPromptInput({ session, root }: SetupChatContext): SetupPlan
     kind: session.draft.kind,
     roles: session.draft.roles,
     platform: readWorkspaceHostPlatform(root),
+    language: workspaceSetupResolvedLanguage(session.draft),
     scan: {
       repos: session.draft.repos
         .filter((repo) => repo.onDisk === true && repo.path !== WORKSPACE_ROOT_REPO_PATH)
@@ -133,6 +135,7 @@ export async function rulesPromptInput(
     kind: session.draft.kind,
     roles: session.draft.roles,
     platform: readWorkspaceHostPlatform(root),
+    language: workspaceSetupResolvedLanguage(session.draft),
     agentsMd: agentsMd?.kind === 'text' ? agentsMd.text : null,
     chatRules,
     existingRuleFiles:

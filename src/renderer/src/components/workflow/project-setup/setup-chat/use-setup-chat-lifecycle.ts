@@ -144,8 +144,8 @@ const SUGGEST_WAIT_MS = 10 * 60_000
  * 3.5: the Rules table takes the latest valid rule plan once the agent's turn ends (6A merge, the member's edits
  * win). A rename or `when` being typed in the table holds it until that field loses focus. A revision counts as
  * merged only after a read and merge that landed; one superseded (rewritten, or the agent's turn moved during the
- * read) is retried on the latest settled read. Suggestions start ticked only for the settled turn that answers the
- * member's Suggest rules; that request ends with the turn. Nothing merges once Apply has started (`applying`).
+ * read) is retried on the latest settled read. The turn answering Suggest rules always reads the file itself; that
+ * request ends with the turn. Nothing merges once Apply has started (`applying`).
  */
 function useRulePlanAutoMerge(
   workspaceKey: string,
@@ -191,7 +191,6 @@ function useRulePlanAutoMerge(
     let live = true
     let timer: ReturnType<typeof setTimeout> | null = null
     void reviewWorkspaceRulePlan(workspaceKey, {
-      includeSuggestions: answersSuggest,
       settled: () => stillSettledAt(workspaceKey, turnEndedAt)
     }).then((result) => {
       if (result.ok) {

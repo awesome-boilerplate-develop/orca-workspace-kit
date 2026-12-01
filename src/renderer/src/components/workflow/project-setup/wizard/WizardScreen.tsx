@@ -8,7 +8,6 @@ import {
   applyMemberDraftEdit,
   type WorkspaceSetupMemberEdit
 } from '../../../../../../shared/workflow/workspace-setup-member-edits'
-import { workspaceSetupPlanSignature } from '../../../../../../shared/workflow/workspace-setup-plan'
 import {
   OPTIONAL_WORKSPACE_SETUP_STEPS,
   WORKSPACE_SETUP_STEPS,
@@ -35,18 +34,19 @@ import { wizardPrimaryAction } from './wizard-primary-action'
 import { wizardExits } from './wizard-exits'
 import { useRunViewOwnership } from './use-run-view-ownership'
 import { WizardHeader } from './WizardHeader'
+import { WizardContentArea } from './WizardContentArea'
 import { WizardNotices } from './WizardNotices'
 import { WizardStepBody } from './WizardStepBody'
 import { WizardStepRail } from './WizardStepRail'
 import { useShownOnScreen } from './use-shown-on-screen'
 import { wizardKeyDownHandler } from './wizard-key-handler'
 import { useDefaultAgentSeed } from './use-default-agent-seed'
-import { useQueuedStepAction } from './use-queued-step-action'
+import { queueWhileHostPending, useQueuedStepAction } from './use-queued-step-action'
 import { useWizardStepFocus } from './use-wizard-step-focus'
 import { SetupChatPanel } from '../setup-chat/SetupChatPanel'
+import { AGENTS_MD_FILE } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { useWizardSetupChat } from '../setup-chat/use-setup-chat-lifecycle'
 import {
-  stepWaitsForHostFacts,
   wizardStepAlert,
   workspaceSetupProblems,
   workspaceSetupStepBlocker,
@@ -139,21 +139,8 @@ export function WizardScreen({
   }
   const optional = OPTIONAL_WORKSPACE_SETUP_STEPS.has(stepId)
   const next = steps[index + 1]
-  const waitForHost = (action: 'continue' | 'apply'): boolean => {
-    if (plan.status !== 'pending' || !stepWaitsForHostFacts(stepId)) {
-      return false
-    }
-    queue(
-      action === 'apply'
-        ? {
-            action,
-            stepId,
-            shownSignature: plan.plan ? workspaceSetupPlanSignature(plan.plan) : null
-          }
-        : { action, stepId }
-    )
-    return true
-  }
+  const waitForHost = (action: 'continue' | 'apply'): boolean =>
+    queueWhileHostPending(plan, stepId, action, queue)
   const planAlert = (
     planStep: 'start' | 'rules',
     reason: PlanContinueRefusal,
@@ -300,6 +287,67 @@ export function WizardScreen({
       })
     : null
 
+  const header = (
+    <WizardHeader
+      stepId={stepId}
+      index={index}
+      total={steps.length}
+      running={run !== null}
+      rerun={rerun}
+      onCancel={() => setCancelOpen(true)}
+      onLeave={leave}
+    />
+  )
+  const notices = (
+    <WizardNotices
+      hostProblem={hostProblem}
+      readError={run ? null : plan.error}
+      onRetryRead={plan.reload}
+      alert={alert}
+      attempt={attempt?.count ?? 0}
+    />
+  )
+  const main = run ? (
+    <ApplyRunView
+      workspaceKey={key}
+      run={run}
+      onScreen={shown}
+      owner={owner}
+      onRetry={(taskId) => void retryWorkspaceSetupApply(key, taskId)}
+      onSkip={(taskId) => void skipWorkspaceSetupTask(key, taskId)}
+      onOpenTerminal={openTerminal}
+    />
+  ) : (
+    <WizardStepBody
+      workspaceKey={key}
+      chatView={chat.view}
+      stepId={stepId}
+      session={session}
+      context={context}
+      agents={agentsModel}
+      planPending={plan.status === 'pending'}
+      onEdit={onEdit}
+      onGoTo={(target) => goTo(target)}
+      onRescan={() => rescanWorkspaceSetup(key)}
+      onChooseKind={(kind) => {
+        setAttempt(null)
+        chooseWorkspaceSetupKind(key, kind)
+      }}
+      onOpenTerminal={openTerminal}
+    />
+  )
+  const chatPanel = (
+    <SetupChatPanel
+      workspaceKey={key}
+      chat={chat}
+      session={session}
+      accountsHost={agentsModel.accountsHost}
+      organize={draft.kind === 'multi-repo' && plan.facts?.files[AGENTS_MD_FILE]?.text != null}
+      onGoTo={(target) => goTo(target)}
+      onOpenTerminal={openTerminal}
+    />
+  )
+
   return (
     <div
       ref={containerRef}
@@ -321,65 +369,13 @@ export function WizardScreen({
         />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex min-h-0 flex-1 flex-col @6xl:flex-row">
-          <div className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-8 py-6">
-              <WizardHeader
-                stepId={stepId}
-                index={index}
-                total={steps.length}
-                running={run !== null}
-                rerun={rerun}
-                onCancel={() => setCancelOpen(true)}
-                onLeave={leave}
-              />
-              <WizardNotices
-                hostProblem={hostProblem}
-                readError={run ? null : plan.error}
-                onRetryRead={plan.reload}
-                alert={alert}
-                attempt={attempt?.count ?? 0}
-              />
-              {run ? (
-                <ApplyRunView
-                  workspaceKey={key}
-                  run={run}
-                  onScreen={shown}
-                  owner={owner}
-                  onRetry={(taskId) => void retryWorkspaceSetupApply(key, taskId)}
-                  onSkip={(taskId) => void skipWorkspaceSetupTask(key, taskId)}
-                  onOpenTerminal={openTerminal}
-                />
-              ) : (
-                <WizardStepBody
-                  workspaceKey={key}
-                  chatView={chat.view}
-                  stepId={stepId}
-                  session={session}
-                  context={context}
-                  agents={agentsModel}
-                  planPending={plan.status === 'pending'}
-                  onEdit={onEdit}
-                  onGoTo={(target) => goTo(target)}
-                  onRescan={() => rescanWorkspaceSetup(key)}
-                  onChooseKind={(kind) => {
-                    setAttempt(null)
-                    chooseWorkspaceSetupKind(key, kind)
-                  }}
-                  onOpenTerminal={openTerminal}
-                />
-              )}
-            </div>
-          </div>
-          <SetupChatPanel
-            workspaceKey={key}
-            chat={chat}
-            session={session}
-            accountsHost={agentsModel.accountsHost}
-            onGoTo={(target) => goTo(target)}
-            onOpenTerminal={openTerminal}
-          />
-        </div>
+        <WizardContentArea
+          rulesPanes={stepId === 'rules' && run === null}
+          header={header}
+          notices={notices}
+          main={main}
+          chatPanel={chatPanel}
+        />
         <WizardFooter
           primary={primary}
           primaryRef={primaryRef}

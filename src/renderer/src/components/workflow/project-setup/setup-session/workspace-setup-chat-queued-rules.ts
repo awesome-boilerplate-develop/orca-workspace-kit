@@ -23,18 +23,21 @@ export function sendMemberRules(
   const context = contextFor(workspaceKey)
   const running = context !== null && hasLiveSession(workspaceKey, context.root)
   const manual = options.manualFor ? { manualFor: options.manualFor } : {}
-  return running && context.session.chat?.rulesStarted
+  if (!running || !context.session.chat?.rulesStarted) {
+    return sendWorkspaceSetupChat(
+      workspaceKey,
+      { kind: 'organize-rules', chatRules: rules },
+      manual
+    )
+  }
+  // A repeated queued batch needs Orca's dedupe line; the member's own words go as they are (Prompt language).
+  return options.batchId
     ? sendWorkspaceSetupChat(
         workspaceKey,
-        {
-          kind: 'answers',
-          answers: [],
-          newRules: rules,
-          ...(options.batchId ? { batchId: options.batchId } : {})
-        },
+        { kind: 'answers', answers: [], newRules: rules, batchId: options.batchId },
         manual
       )
-    : sendWorkspaceSetupChat(workspaceKey, { kind: 'organize-rules', chatRules: rules }, manual)
+    : sendWorkspaceSetupChat(workspaceKey, { kind: 'member', text: rules.join('\n') }, manual)
 }
 
 /** Accepted only when the native chat's host confirmed it: a sent message, or a start the agent answered. */
