@@ -38,13 +38,19 @@ Worker Codex đối chiếu spec với hai prototype. Đã sửa: không có age
 
 - **Phase 0 · Baseline:** app chạy headless với profile riêng qua fixture e2e, chụp UI qua CDP. Các điểm tích hợp đã kiểm nằm trong [Phase 1 · Plan triển khai](plans/2026-11-30-phase1-implementation.md) mục 0 và 2.
 - **Plan triển khai Phase 1:** 6 bước triển khai. [Phase 1 · Plan triển khai](plans/2026-11-30-phase1-implementation.md).
+- **Phase 1 · Triển khai (2026-12-01):** đã merge vào `dev` đủ các bước 1, 2, 2b, 3, 4, 5A, 5B, 5C, 6A–6D (plan bước 6: [Phase 1 · Bước 6](plans/2026-12-01-phase1-step6-setup-chat.md)). Mỗi bước do worker Sonnet 5.5 làm, Codex và Fable 5.2 review tới khi duyệt; giới hạn đã biết ghi trong commit của từng bước. Chính:
+  - Apply trên SSH bị chặn từ bước Review; workspace trên server ghép đôi chưa mở được chat setup.
+  - Agent chạy trong terminal (không phải chat gốc) nhận tin nhắn setup bằng tay (Copy / I've pasted it).
+  - Mô hình đe dọa một người dùng: không chặn race đổi tên/symlink cục bộ giữa lúc kiểm và lúc ghi.
+  - Hai worktree trùng id trên hai host dùng chung chỗ tab workflow, lựa chọn menu và tiến độ setup.
+  - Locate… chưa có cho remote và cho workspace có repo con đã đăng ký.
 
 ## Bước tiếp theo
 
 **Cách làm (chốt 2026-11-30):** đi **theo từng phase**: brainstorm xong một phase → lên plan triển khai → triển khai phase đó → rồi mới brainstorm phase tiếp theo.
 
-- **Phase 1:** brainstorm xong (gồm 1.10, 1.11), [plan](plans/2026-11-30-phase1-implementation.md) đã cập nhật. Việc tiếp theo là triển khai, bắt đầu từ bước 1 (thanh trái mới). Còn chờ chốt: thời điểm spike bước 6.
-- **Phase 2:** đã brainstorm trước ([spec Story và Analysis](specs/2026-11-30-story-analysis.md)); lên plan sau khi Phase 1 triển khai xong, có thể rà lại theo trải nghiệm dùng thật.
+- **Phase 1:** đã triển khai. Còn lại: bạn dùng thử, đưa hành trình chính (thêm workspace, setup, chuyển tab) vào golden journey, dọn các worktree của worker.
+- **Phase 2:** đã brainstorm trước ([spec Story và Analysis](specs/2026-11-30-story-analysis.md)); rà lại theo trải nghiệm dùng thật Phase 1 rồi lên plan.
 - **Phase 3–5:** brainstorm sau khi phase trước đã triển khai. Phase 3 mới dừng ở câu hỏi đầu (3.1 · draft plan tạo từ đâu).
 - Song song: bạn xem lại prototype (Claude Design và `.docs`), chốt các điểm còn mở ở mục review Codex trước khi tới bước triển khai tương ứng.
 
