@@ -47,7 +47,9 @@ export const FORK_PRODUCT_IDENTITY = {
    * A new profile starts with no workspace (State A), not upstream's home folder project with its terminal; finishing
    * onboarding then leaves State A's Add workspace to the user instead of opening upstream's Add Project dialog.
    */
-  seedsHomeWorkspace: false
+  seedsHomeWorkspace: false,
+  /** Upstream Orca's GitHub star prompts (card, onboarding toast, Settings support row) are not this product's to ask. */
+  promptsUpstreamGitHubStar: false
 } as const
 
 /**

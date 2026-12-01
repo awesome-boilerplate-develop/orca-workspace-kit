@@ -1,8 +1,9 @@
 import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
+import { FORK_PRODUCT_IDENTITY } from '../../../../../shared/app-lifecycle/identity/fork-product-identity'
 
-export const getGeneralSupportSearchEntries = createLocalizedCatalog(() => [
+const starSearchEntries = () => [
   {
     title: translate('auto.components.settings.general.search.36a72f0d9e', 'Star Orca on GitHub'),
     description: translate(
@@ -17,4 +18,9 @@ export const getGeneralSupportSearchEntries = createLocalizedCatalog(() => [
       ...translateSearchKeyword('auto.components.settings.general.search.bdfb6dc21b', 'like')
     ]
   }
-])
+]
+
+// The star row is hidden where upstream's GitHub star is not this product's to ask for.
+export const getGeneralSupportSearchEntries = createLocalizedCatalog(() =>
+  FORK_PRODUCT_IDENTITY.promptsUpstreamGitHubStar ? starSearchEntries() : []
+)

@@ -8,6 +8,7 @@ import {
   ONBOARDING_FLOW_VERSION
 } from '../../../../shared/onboarding/onboarding-defaults'
 import type { EventProps } from '../../../../shared/telemetry/telemetry-event-classification'
+import { FORK_PRODUCT_IDENTITY } from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
@@ -141,7 +142,23 @@ export function useCloseWith({ onOnboardingChange, startTimeRef, setError }: Clo
       if (outcome === 'completed') {
         // Wait until the next commit can unmount onboarding before notifying star nag.
         window.setTimeout(() => {
-          void window.api.starNag.onboardingCompleted()
+          if (FORK_PRODUCT_IDENTITY.promptsUpstreamGitHubStar) {
+            void window.api.starNag.onboardingCompleted()
+            return
+          }
+          toast.success(
+            translate(
+              'auto.components.star.nag.StarNagToastHost.onboardingCompleted',
+              'Onboarding completed!'
+            ),
+            {
+              description: translate(
+                'auto.components.onboarding.OnboardingFlow.1b5e182e9f',
+                'Welcome to {{product}}',
+                { product: FORK_PRODUCT_IDENTITY.productName }
+              )
+            }
+          )
         }, 0)
       } else if (outcome === 'dismissed') {
         trackOnboardingDismissed(lastStepReached, dismissedExtras)

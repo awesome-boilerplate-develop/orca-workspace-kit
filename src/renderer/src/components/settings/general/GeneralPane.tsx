@@ -6,6 +6,7 @@ import { CliSection } from '../cli/install/CliSection'
 import { GeneralEditorSettingsSection } from '../editor/GeneralEditorSettingsSection'
 import { GeneralAutoSaveSetting } from '../editor/GeneralAutoSaveSetting'
 import { GeneralSupportSection } from './GeneralSupportSection'
+import { FORK_PRODUCT_IDENTITY } from '../../../../../shared/app-lifecycle/identity/fork-product-identity'
 import { GeneralUpdateSettingsSection } from '../updates/GeneralUpdateSettingsSection'
 import {
   GeneralWorkspaceSettingsSection,
@@ -304,7 +305,9 @@ function GeneralRootSettings({
       ) : null}
       {aboutMatches ? (
         <GeneralUpdateSettingsSection>
-          <GeneralSupportSection hasPrecedingSections={false} inline />
+          {FORK_PRODUCT_IDENTITY.promptsUpstreamGitHubStar ? (
+            <GeneralSupportSection hasPrecedingSections={false} inline />
+          ) : null}
         </GeneralUpdateSettingsSection>
       ) : null}
     </>

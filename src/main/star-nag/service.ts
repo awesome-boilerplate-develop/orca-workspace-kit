@@ -1,5 +1,6 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../ipc/lazy-ipc-handle-group'
+import { FORK_PRODUCT_IDENTITY } from '../../shared/app-lifecycle/identity/fork-product-identity'
 import { STAR_NAG_INITIAL_THRESHOLD } from '../../shared/feature-education/star-nag/star-nag-threshold'
 import { checkOrcaStarred } from '../github/client/fetch/orca-star'
 import type { Store } from '../persistence/loading-store/store'
@@ -161,7 +162,8 @@ export class StarNagService {
     surface: StarNagSurface = 'card'
   ): boolean {
     const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed())
-    if (!win) {
+    // Every star prompt (card, onboarding toast, agent value moment) is shown here; this product never asks.
+    if (!win || !FORK_PRODUCT_IDENTITY.promptsUpstreamGitHubStar) {
       this.promptVisible = false
       this.promptSession = null
       return false
