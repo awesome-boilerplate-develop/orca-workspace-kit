@@ -73,7 +73,8 @@ export function setupChatSessionFields(teamDocs: z.ZodType, repoContract: RepoCo
           setupPlan: z.string().max(256).nullable(),
           rulePlan: z.string().max(256).nullable()
         }),
-        description: z.string().max(MAX_SETUP_CHAT_MESSAGE_CHARS).optional()
+        description: z.string().max(MAX_SETUP_CHAT_MESSAGE_CHARS).optional(),
+        promptNonce: z.string().max(64).optional().catch(undefined)
       })
       .nullable()
       .catch(null)

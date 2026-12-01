@@ -34,6 +34,8 @@ export type WorkspaceSetupReviewRefusal =
 /** How a rule plan merges: `settled` re-checks after the read that the agent is still between the same turns. */
 export type RulePlanMergeRequest = {
   expected?: WorkspaceSetupReviewExpected
+  /** The plan answers the member's request for suggestions: its new suggestions are written. */
+  acceptSuggestions?: boolean
   settled?: () => boolean
 }
 
@@ -173,7 +175,8 @@ export type WorkspaceRulePlanReview =
 
 /**
  * The Rules table takes the agent's valid rule plan (6A merge keeps the member's decisions): at the agent's turn end,
- * or on Continue. Refused once Apply has started.
+ * or on Continue. New suggestions are written only for a plan answering the member's request for them
+ * (`acceptSuggestions`); others wait in the pane for the member. Refused once Apply has started.
  */
 export function reviewWorkspaceRulePlan(
   workspaceKey: string,
@@ -202,7 +205,9 @@ async function reviewRulePlanUnlocked(
   const store = useAppStore.getState()
   let changedIds: string[] = []
   store.updateWorkspaceSetupDraft(workspaceKey, (draft) => {
-    const merged = mergeRulePlan(draft, fresh.plan)
+    const merged = mergeRulePlan(draft, fresh.plan, {
+      acceptSuggestions: request.acceptSuggestions === true
+    })
     changedIds = merged.changedIds
     return merged.draft
   })
@@ -245,8 +250,8 @@ export function acceptWorkspaceSetupPlanNote(workspaceKey: string, index: number
 }
 
 /**
- * Suggest rules (3.5): only the turn this request starts may tick its suggestions. Kept in memory (a restart never
- * ticks anything) with the launch, the turn stamp before the send and the time, so the launch the send starts (a
+ * Suggest rules (3.5): only the turn this request starts may write its suggestions. Kept in memory (a restart never
+ * writes a suggestion) with the launch, the turn stamp before the send and the time, so the launch the send starts (a
  * first chat, or a relaunch after restart) matches too.
  */
 export function requestRuleSuggestions(

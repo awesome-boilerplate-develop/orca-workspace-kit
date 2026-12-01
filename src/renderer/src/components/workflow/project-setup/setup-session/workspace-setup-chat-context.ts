@@ -10,11 +10,13 @@ import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import type {
   RulePlanPromptInput,
-  SetupChatAnswer,
   SetupChatDraftKind,
-  SetupPlanAnswer,
   SetupPlanPromptInput
 } from '../../../../../../shared/workspace-kit/setup-chat-prompts'
+import type {
+  SetupChatAnswer,
+  SetupPlanAnswer
+} from '../../../../../../shared/workspace-kit/setup-chat-answer-messages'
 import { AGENTS_MD_FILE } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { WORKSPACE_ROOT_REPO_PATH } from '../../../../../../shared/workspace-kit/workspace-instructions-config'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'

@@ -1,6 +1,7 @@
 import type React from 'react'
 import { useState } from 'react'
-import { Loader2, MessageSquare } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { Badge } from '@/components/ui/badge'
@@ -193,7 +194,7 @@ function ChatPanel({
         'flex min-h-0 flex-col bg-chat-pane',
         rules
           ? // Rules (3.5): the left of two equal panes, below the result pane on narrow widths.
-            'min-h-80 flex-1 overflow-hidden rounded-lg border border-border @3xl:min-h-0 @3xl:w-1/2 @3xl:flex-none'
+            'min-h-0 flex-1 overflow-hidden rounded-lg border border-border'
           : 'shrink-0 border-t border-border @6xl:w-[44%] @6xl:border-t-0 @6xl:border-l',
         // Start's plan and questions sit in the step above.
         showSurface && stepId === 'start' ? 'h-[48%] min-h-72 @6xl:h-auto' : ''
@@ -232,7 +233,7 @@ function ChatPanel({
             className="flex items-center gap-2 text-xs text-muted-foreground"
             data-setup-rules-status={working ? 'working' : 'waiting'}
           >
-            {working ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+            {working ? <LoadingSpinner className="size-3.5" /> : null}
             {rulesStatus}
           </p>
         ) : null}
@@ -255,7 +256,7 @@ function ChatPanel({
             className="flex items-center gap-2 text-xs text-muted-foreground"
             data-setup-chat-phase={view.chat ? view.phase : 'requested'}
           >
-            {working ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+            {working ? <LoadingSpinner className="size-3.5" /> : null}
             {phaseText ??
               t('workflow.setup.chat.starting', 'Starting {{agent}}…', { agent: agentLabel })}
             {view.phase === 'gone' && view.chat ? (

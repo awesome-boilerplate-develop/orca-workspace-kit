@@ -109,11 +109,26 @@ export function readWorkspaceDocLinks(generatedLines: readonly string[]): Worksp
   }))
 }
 
-/** The Every task section lives only in the body, like the Docs section: its lines come back as written. */
+/**
+ * The Every task section lives only in the body, like the Docs section: its lines come back as written. A body with
+ * the older "## Always" heading too (a hand migration) gives both sections' lines in file order, each line once, so
+ * the next save writes them under the one heading without losing or repeating any.
+ */
 export function readWorkspaceAlwaysLines(generatedLines: readonly string[]): string[] {
-  return generatedLines.includes(ALWAYS_HEADING)
-    ? sectionLines(generatedLines, ALWAYS_HEADING)
-    : sectionLines(generatedLines, LEGACY_ALWAYS_HEADING)
+  const lines: string[] = []
+  const seen = new Set<string>()
+  generatedLines.forEach((line, index) => {
+    if (line !== ALWAYS_HEADING && line !== LEGACY_ALWAYS_HEADING) {
+      return
+    }
+    for (const entry of sectionLines(generatedLines.slice(index), line)) {
+      if (!seen.has(entry.trim())) {
+        seen.add(entry.trim())
+        lines.push(entry)
+      }
+    }
+  })
+  return lines
 }
 
 /** One Every task or Docs line for a rule from the Rules table. */

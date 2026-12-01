@@ -118,6 +118,8 @@ export type WorkspaceSetupChat = {
   reviewed: { setupPlan: string | null; rulePlan: string | null }
   /** What the member typed on Start before the chat began (3.2); every later prompt for this setup repeats it. */
   description?: string
+  /** This launch's member-message marker nonce: only a prompt carrying it folds in the transcript (3.2). */
+  promptNonce?: string
 }
 
 export type WorkspaceSetupSession = {

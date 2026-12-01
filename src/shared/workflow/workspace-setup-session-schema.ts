@@ -130,7 +130,10 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
       recordSetupAgent: z.boolean().optional()
     }),
     language: z
-      .object({ prompt: z.string().max(64), files: z.string().max(64) })
+      .object({
+        prompt: z.string().max(64).optional().catch(undefined),
+        files: z.string().max(64).optional().catch(undefined)
+      })
       .optional()
       .catch(undefined),
     roles: z.array(z.string()),

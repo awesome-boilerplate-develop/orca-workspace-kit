@@ -156,7 +156,7 @@ export function WizardStepBody({
             </p>
           ) : null}
           <RulesSection
-            workspaceKey={workspaceKey}
+            undoKey={session.setupId}
             value={draft.rules}
             onEdit={onEdit}
             context={context}
@@ -164,15 +164,14 @@ export function WizardStepBody({
             highlights={chatView.ruleHighlights}
             onPlaceRule={
               workspaceSetupChatAvailability(workspaceKey) === null
-                ? (rule) =>
+                ? (row) =>
+                    // The id the agent knows the row by, so its answer moves this row and adds none.
                     void sendRulesChatMessage(
                       workspaceKey,
                       setupChatMemberCopy(
                         workspaceSetupResolvedLanguage(draft).prompt,
                         'placeRule',
-                        {
-                          rule
-                        }
+                        { rule: row.title, id: row.planIds?.at(-1) ?? row.id }
                       )
                     )
                 : null

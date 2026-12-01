@@ -122,6 +122,50 @@ describe('workspace instructions file', () => {
     expect(read(result.text).config.repos).toEqual(parsed.config.repos)
   })
 
+  it('re-saves a body holding both the old Always and the Every task sections without losing or repeating a line', () => {
+    const mixed = [
+      ...FRONTMATTER,
+      '',
+      '<!-- orca-workspace:begin — generated from the settings above -->',
+      '',
+      '# A1H workspace',
+      '',
+      '## Every task',
+      '',
+      '- Never push directly to main',
+      '- Use pnpm',
+      '',
+      '## Always',
+      '',
+      '- Use pnpm',
+      '- Never commit secrets',
+      '',
+      '<!-- orca-workspace:end -->',
+      ''
+    ].join('\n')
+    const save = (text: string): string => {
+      const current = read(text)
+      return write(
+        text,
+        current.config,
+        renderWorkspaceInstructionsBody({
+          workspaceName: 'A1H',
+          config: current.config,
+          rules: [],
+          docLinks: current.docLinks,
+          alwaysLines: current.alwaysLines
+        })
+      ).text
+    }
+    const expected = ['- Never push directly to main', '- Use pnpm', '- Never commit secrets']
+    expect(read(mixed).alwaysLines).toEqual(expected)
+    const once = save(mixed)
+    expect(once).not.toContain('## Always')
+    expect(once.match(/## Every task/g)).toHaveLength(1)
+    expect(read(once).alwaysLines).toEqual(expected)
+    expect(save(once)).toBe(once)
+  })
+
   it('regenerating keeps the frontmatter bytes, every member doc line and the notes', () => {
     const once = regenerate(HAND_EDITED)
     expect(regenerate(once)).toBe(once)

@@ -5,7 +5,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { Input } from '@/components/ui/input'
 import { useAppStore } from '@/store'
 import type { WorkspaceSetupChatAnswers } from '../../../../../../shared/workflow/workspace-setup-session'
-import type { SetupPlanAnswer } from '../../../../../../shared/workspace-kit/setup-chat-prompts'
+import type { SetupPlanAnswer } from '../../../../../../shared/workspace-kit/setup-chat-answer-messages'
 import {
   editSetupAnswers,
   sendSetupAnswers,

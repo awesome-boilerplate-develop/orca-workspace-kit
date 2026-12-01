@@ -6,16 +6,44 @@ import {
   MAX_RULE_FILE_CHARS,
   MAX_RULE_WHEN_CHARS
 } from '../../../../../../shared/workflow/workspace-setup-draft'
+import { ruleFileError } from '../../../../../../shared/workspace-kit/workspace-repo-folder'
+import { setRulesEditorDirty } from './rules-pane-editing'
 
 const HIGHLIGHT_MS = 4000
 
-const blurOnEnter = (event: React.KeyboardEvent<HTMLInputElement>): void => {
+export const blurOnEnter = (event: React.KeyboardEvent<HTMLInputElement>): void => {
   if (event.key === 'Enter') {
     event.currentTarget.blur()
   }
 }
 
-/** A rule file group's name; a change lands on blur or Enter. */
+/**
+ * A Rules pane field's text: follows the saved value, except while the member has unsaved text (a merge never
+ * resets it); the unsaved state holds rule plan merges (rules-pane-editing).
+ */
+export function useRulesFieldText(
+  value: string,
+  dirtyKey: string
+): { text: string; setText: (text: string) => void; reset: () => void } {
+  const [state, setState] = useState({ base: value, text: value })
+  let current = state
+  if (state.base !== value) {
+    current = { base: value, text: state.text === state.base ? value : state.text }
+    setState(current)
+  }
+  const dirty = current.text !== current.base
+  useEffect(() => {
+    setRulesEditorDirty(dirtyKey, dirty)
+  }, [dirtyKey, dirty])
+  useEffect(() => () => setRulesEditorDirty(dirtyKey, false), [dirtyKey])
+  return {
+    text: current.text,
+    setText: (text) => setState((previous) => ({ ...previous, text })),
+    reset: () => setState((previous) => ({ ...previous, text: previous.base }))
+  }
+}
+
+/** A rule file's name; a change lands on blur or Enter (an empty or unchanged name goes back). */
 export function RuleFileName({
   file,
   onRename
@@ -24,25 +52,33 @@ export function RuleFileName({
   onRename: (next: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const [name, setName] = useState(file)
-  useEffect(() => setName(file), [file])
+  const field = useRulesFieldText(file, `file-name:${file}`)
+  const commit = (): void => {
+    const next = field.text.trim()
+    if (next && next !== file && !ruleFileError(next)) {
+      onRename(next)
+    } else {
+      field.reset()
+    }
+  }
   return (
     <Input
-      value={name}
+      value={field.text}
       maxLength={MAX_RULE_FILE_CHARS}
-      onChange={(event) => setName(event.target.value)}
-      onBlur={() => name.trim() && name.trim() !== file && onRename(name.trim())}
+      onChange={(event) => field.setText(event.target.value)}
+      onBlur={commit}
       onKeyDown={blurOnEnter}
       variant="code"
       density="compact"
       className="w-48"
       aria-label={t('workflow.setup.rules.fileName', 'Rule file name')}
+      aria-invalid={field.text.trim() && ruleFileError(field.text.trim()) ? true : undefined}
       data-setup-rule-file-name
     />
   )
 }
 
-/** A rule file group's `when` line: when agents open the file. A change lands on blur or Enter. */
+/** A rule file's `when` line: when agents open the file. A change lands on blur or Enter. */
 export function RuleFileWhen({
   file,
   when,
@@ -53,16 +89,15 @@ export function RuleFileWhen({
   onWhen: (next: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const [line, setLine] = useState(when)
-  useEffect(() => setLine(when), [when])
+  const field = useRulesFieldText(when, `file-when:${file}`)
   return (
     <label className="flex items-center gap-2 text-xs text-muted-foreground">
       <span className="shrink-0">{t('workflow.setup.rules.whenLabel', 'When')}</span>
       <Input
-        value={line}
+        value={field.text}
         maxLength={MAX_RULE_WHEN_CHARS}
-        onChange={(event) => setLine(event.target.value)}
-        onBlur={() => line.trim() !== when && onWhen(line.trim())}
+        onChange={(event) => field.setText(event.target.value)}
+        onBlur={() => (field.text.trim() !== when ? onWhen(field.text.trim()) : field.reset())}
         onKeyDown={blurOnEnter}
         placeholder={t('workflow.setup.rules.whenPlaceholder', 'When should agents open it?')}
         density="compact"

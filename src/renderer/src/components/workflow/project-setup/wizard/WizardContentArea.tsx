@@ -1,4 +1,5 @@
 import type React from 'react'
+import { RulesTwoPanes } from '../sections/RulesTwoPanes'
 
 /**
  * The wizard's area beside the step rail. Rules (3.5): the heading across, then two equal panes, chat left and result
@@ -24,12 +25,7 @@ export function WizardContentArea({
           {header}
           {notices}
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 @3xl:flex-row-reverse">
-          <div className="flex max-h-[45%] min-h-48 flex-col @3xl:max-h-none @3xl:w-1/2">
-            {main}
-          </div>
-          {chatPanel}
-        </div>
+        <RulesTwoPanes className="flex-1" chat={chatPanel} result={main} />
       </div>
     )
   }

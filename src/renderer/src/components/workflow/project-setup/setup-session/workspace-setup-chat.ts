@@ -84,6 +84,7 @@ async function launchAndRecord(
   prompt: string,
   action: WorkspaceSetupChatRefusal['action'],
   rulesStarted: boolean,
+  promptNonce: string,
   manualFor?: WorkspaceSetupChatRefusal['manualFor']
 ): Promise<WorkspaceSetupChatResult> {
   const { setupId } = context.session
@@ -125,6 +126,7 @@ async function launchAndRecord(
       baseline: previous?.baseline ?? baseline,
       setupPlanNotes: previous?.setupPlanNotes ?? [],
       reviewed: previous?.reviewed ?? { setupPlan: null, rulePlan: null },
+      promptNonce,
       ...(description ? { description } : {})
     }
     return { chat, draftFiles: session.draftFiles }
@@ -196,7 +198,12 @@ async function startUnlocked(
   if (!agent) {
     return refuse(workspaceKey, { action: 'start', reason: 'no-agent' })
   }
-  const rules = options.rules ? await rulesPromptInput(context, options.rules.chatRules) : null
+  // One marker nonce per launch, recorded with it: only this prompt folds in the transcript (3.2).
+  const promptNonce = createNonSecureContextUuid()
+  const rules = options.rules
+    ? { ...(await rulesPromptInput(context, options.rules.chatRules)), promptNonce }
+    : null
+  const setup = { ...setupPromptInput(context), promptNonce }
   const previous = context.session.chat
   const prompt = previous
     ? buildSetupChatHandoverPrompt({
@@ -204,12 +211,12 @@ async function startUnlocked(
           ? getAgentLabel(previous.agent)
           : previous.agent,
         drafts: ownedDraftPaths(context.session),
-        setup: setupPromptInput(context),
+        setup,
         rules: rules ?? (previous.rulesStarted ? await rulesPromptInput(context, []) : null)
       })
     : rules
       ? buildRulePlanPrompt(rules)
-      : buildSetupPlanPrompt(setupPromptInput(context))
+      : buildSetupPlanPrompt(setup)
   return launchAndRecord(
     workspaceKey,
     context,
@@ -217,6 +224,7 @@ async function startUnlocked(
     prompt,
     'start',
     rules !== null,
+    promptNonce,
     options.manualFor
   )
 }
@@ -320,11 +328,12 @@ async function changeAgentUnlocked(
   if (!context) {
     return refuse(workspaceKey, { action: 'change-ai', reason: 'no-root' })
   }
+  const promptNonce = createNonSecureContextUuid()
   const prompt = buildSetupChatHandoverPrompt({
     previousAgentLabel: isTuiAgent(previous.agent) ? getAgentLabel(previous.agent) : previous.agent,
     drafts: ownedDraftPaths(context.session),
-    setup: setupPromptInput(context),
+    setup: { ...setupPromptInput(context), promptNonce },
     rules: previous.rulesStarted ? await rulesPromptInput(context, []) : null
   })
-  return launchAndRecord(workspaceKey, context, agent, prompt, 'change-ai', false)
+  return launchAndRecord(workspaceKey, context, agent, prompt, 'change-ai', false, promptNonce)
 }

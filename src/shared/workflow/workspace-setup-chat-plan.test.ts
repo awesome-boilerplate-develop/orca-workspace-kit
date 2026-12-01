@@ -453,14 +453,16 @@ describe('setup chat plans → Project Setup draft: member edits always win', ()
         { ...item('core', 'merge-into-skill', { sourceLine: 3 }), text: 'Never force-push' }
       ])
     )
+    // The row keeps its own id (Undo and edits target it) and answers to the plan's new one.
     expect(placed(second.rules.decisions)).toEqual([
       {
-        id: 'code-style',
+        id: 'style',
         title: 'rule style',
         action: 'move-to-rules',
         ruleFile: 'style.md',
         when: 'When styling',
-        memberEdits: ['ruleFile', 'when']
+        memberEdits: ['ruleFile', 'when'],
+        planIds: ['code-style']
       },
       {
         id: 'core',
@@ -525,7 +527,11 @@ describe('setup chat plans → Project Setup draft: member edits always win', ()
     })
     expect(placed(merged.rules.decisions)).toEqual([
       agent('fresh', 'Original wording'),
-      { ...agent('stable', 'Clarified wording', { action: 'doc-link' }), memberEdits: ['action'] },
+      {
+        ...agent('stable', 'Clarified wording', { action: 'doc-link' }),
+        memberEdits: ['action'],
+        aliases: ['Original wording']
+      },
       agent('r1', 'Run the tests before a commit', { sourceLine: 12 }),
       agent('r2', 'Never push straight to main'),
       agent('x', 'Same text'),
@@ -539,5 +545,9 @@ describe('setup chat plans → Project Setup draft: member edits always win', ()
       draft.rules.decisions[2],
       { ...draft.rules.decisions[3], when: 'When coding' }
     ])
+    // A possible rewording of a rule the member changed is held for the member, never written on a guess.
+    const included = new Map(merged.rules.decisions.map((row) => [row.id, row.included !== false]))
+    expect(['fresh', 'r1', 'code'].map((id) => included.get(id))).toEqual([true, true, true])
+    expect(['r2', 'x', 'y'].map((id) => included.get(id))).toEqual([false, false, false])
   })
 })

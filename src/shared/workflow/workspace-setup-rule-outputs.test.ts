@@ -97,10 +97,11 @@ describe('Rules table → what Apply writes', () => {
         }),
         item('commits', 'chat', 'rule-file', { ruleFile: 'git.md', when: 'Before committing' }),
         item('readme', 'suggested', 'doc-link')
-      ])
+      ]),
+      { acceptSuggestions: true }
     )
-    // A suggestion the agent adds is written like the member's rules (it adds them only when asked, 3.5); the
-    // member's × keeps it out across later plans.
+    // A suggestion nobody asked for is held, never written, also when the same plan merges again (a restart);
+    // a member's × keeps a row out under a new id and wording.
     const nextPlan = rulePlan([
       ...['no-secrets', 'no-push-main'].map((id) =>
         item(id, id === 'no-push-main' ? 'chat' : 'suggested', 'always')
@@ -113,16 +114,21 @@ describe('Rules table → what Apply writes', () => {
       item('readme', 'suggested', 'doc-link'),
       item('volunteer', 'suggested', 'always')
     ])
-    const added = mergeRulePlanIntoDraft(draft, nextPlan)
-    expect(written(plan(added, {}), '.workspace/instructions.md')).toContain('- Rule volunteer')
-    const withVolunteer = mergeRulePlanIntoDraft(
-      applyMemberDraftEdit(added, {
-        kind: 'rule',
-        id: 'volunteer',
-        patch: { removed: true, included: false }
-      }),
-      nextPlan
-    )
+    const held = mergeRulePlanIntoDraft(mergeRulePlanIntoDraft(draft, nextPlan), nextPlan)
+    expect(written(plan(held, {}), '.workspace/instructions.md')).not.toContain('Rule volunteer')
+    const removed = applyMemberDraftEdit(held, {
+      kind: 'rule',
+      id: 'volunteer',
+      patch: { removed: true, included: false }
+    })
+    const reworded = rulePlan([
+      ...nextPlan.items.filter((entry) => entry.id !== 'volunteer'),
+      { ...item('volunteer-2', 'suggested', 'always'), text: 'Rule volunteer again' }
+    ])
+    const withVolunteer = mergeRulePlanIntoDraft(removed, reworded, { acceptSuggestions: true })
+    expect(
+      withVolunteer.rules.decisions.filter((row) => !row.removed).map((row) => row.id)
+    ).not.toContain('volunteer-2')
     const result = plan(withVolunteer, {
       '.workspace/rules/dev-workflow.md': null,
       '.workspace/rules/git.md': existingGit
@@ -157,6 +163,7 @@ describe('Rules table → what Apply writes', () => {
       '- [rules/dev-workflow.md](rules/dev-workflow.md) — Before running'
     )
     expect(instructions).toContain('## Docs — open when the situation matches\n\n- Rule readme\n')
+    expect(instructions).not.toContain('Rule volunteer')
     expect(instructions).not.toContain('Rule volunteer')
 
     // A later save without the table (settings page) keeps the Every task section and doc links as written.

@@ -1,7 +1,6 @@
 import type React from 'react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -12,30 +11,26 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import {
-  MAX_RULE_FILE_CHARS,
   MAX_RULE_TEXT_CHARS,
-  MAX_RULE_WHEN_CHARS,
   type WorkspaceSetupDraft,
   type WorkspaceSetupRuleDecision
 } from '../../../../../../shared/workflow/workspace-setup-draft'
-import {
-  foldWorkspacePath,
-  ruleFileError
-} from '../../../../../../shared/workspace-kit/workspace-repo-folder'
+import { foldWorkspacePath } from '../../../../../../shared/workspace-kit/workspace-repo-folder'
 import { groupKindOf } from './rule-table-groups'
-import { RuleFileName, RuleFileWhen } from './RulesTableFields'
+import { blurOnEnter, RuleFileName, RuleFileWhen, useRulesFieldText } from './RulesTableFields'
+import { AddRuleRow, CustomFileForm, DocLinkForm, rulesPath } from './RulesManualForms'
 
 /** Where a row goes, as the destination select names it. */
 export type RuleDestination =
-  | { kind: 'always' | 'keep' | 'doc-link' | 'merge-skill' }
+  | { kind: 'always' | 'keep' | 'merge-skill' }
+  | { kind: 'doc-link'; path: string }
   | { kind: 'file'; file: string; when: string }
   | { kind: 'agent' }
 
 const AGENT_VALUE = '__agent'
-const INSTRUCTIONS_FILE = 'instructions.md'
-const EXAMPLE_RULE_FILE = 'release.md'
-const rulesPath = (file: string): string => `rules/${file}`
 const CUSTOM_VALUE = '__custom'
+const DOC_VALUE = 'doc-link'
+const INSTRUCTIONS_FILE = 'instructions.md'
 
 function destinationValue(
   row: WorkspaceSetupRuleDecision,
@@ -56,7 +51,7 @@ function destinationValue(
   }
 }
 
-/** A rule's text; a change lands on blur or Enter. */
+/** A rule's text; a change lands on blur or Enter, an empty one goes back. */
 function RuleTextField({
   row,
   onText
@@ -65,82 +60,30 @@ function RuleTextField({
   onText: (text: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const [text, setText] = useState(row.title)
-  useEffect(() => setText(row.title), [row.title])
+  const field = useRulesFieldText(row.title, `rule-text:${row.id}`)
   return (
     <Input
-      value={text}
+      value={field.text}
       maxLength={MAX_RULE_TEXT_CHARS}
       density="compact"
       className="min-w-56 flex-1"
       aria-label={t('workflow.setup.rules.ruleText', 'Rule text')}
-      onChange={(event) => setText(event.target.value)}
-      onBlur={() => text.trim() && text.trim() !== row.title && onText(text.trim())}
-      onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+      onChange={(event) => field.setText(event.target.value)}
+      onBlur={() =>
+        field.text.trim() && field.text.trim() !== row.title
+          ? onText(field.text.trim())
+          : field.reset()
+      }
+      onKeyDown={blurOnEnter}
       data-setup-rule-text
     />
   )
 }
 
-/** Custom file in rules/…: a file name (`.md` added when missing) and its `when` line. */
-function CustomFileForm({
-  onSave,
-  onCancel
-}: {
-  onSave: (file: string, when: string) => void
-  onCancel: () => void
-}): React.JSX.Element {
-  const t = useTranslate()
-  const [name, setName] = useState('')
-  const [when, setWhen] = useState('')
-  const file = name.trim() && !/\.md$/i.test(name.trim()) ? `${name.trim()}.md` : name.trim()
-  const error = file ? ruleFileError(file) : null
-  return (
-    <div className="flex flex-wrap items-center gap-2 pl-2" data-setup-rule-custom-file>
-      <span className="font-mono text-xs text-muted-foreground">{rulesPath('')}</span>
-      <Input
-        value={name}
-        maxLength={MAX_RULE_FILE_CHARS}
-        variant="code"
-        density="compact"
-        className="w-40"
-        placeholder={EXAMPLE_RULE_FILE}
-        aria-label={t('workflow.setup.rules.fileName', 'Rule file name')}
-        aria-invalid={error ? true : undefined}
-        onChange={(event) => setName(event.target.value)}
-        data-setup-rule-custom-name
-      />
-      <Input
-        value={when}
-        maxLength={MAX_RULE_WHEN_CHARS}
-        density="compact"
-        className="min-w-40 flex-1"
-        placeholder={t('workflow.setup.rules.whenPlaceholder', 'When should agents open it?')}
-        aria-label={t('workflow.setup.rules.customWhen', 'When agents open the new file')}
-        onChange={(event) => setWhen(event.target.value)}
-        data-setup-rule-custom-when
-      />
-      <Button
-        type="button"
-        size="xs"
-        variant="outline"
-        disabled={!file || error !== null || !when.trim()}
-        onClick={() => onSave(file, when.trim())}
-        data-setup-rule-custom-save
-      >
-        {t('workflow.setup.rules.customSave', 'Move')}
-      </Button>
-      <Button type="button" size="xs" variant="ghost" onClick={onCancel}>
-        {t('workflow.setup.rules.customCancel', 'Cancel')}
-      </Button>
-      {error ? <p className="w-full text-xs text-destructive">{error}</p> : null}
-    </div>
-  )
-}
-
 /**
  * Edit manually (3.5): each row's text and its destination by file name; Let … choose asks the agent to place it,
- * Custom file makes a new rule file with its `when`. Rule files' names and `when` lines are edited below the rows.
+ * Custom file makes a new rule file with its `when`, Link to a doc points at an existing document. Add writes a new
+ * rule directly (the way forward for a terminal agent). Rule files' names and `when` lines are edited below.
  */
 export function RulesManualEdit({
   rows,
@@ -149,8 +92,10 @@ export function RulesManualEdit({
   fileNames,
   fileGroups,
   canPlace,
+  checkDoc,
   onText,
   onDestination,
+  onAdd,
   onRenameFile,
   onFileWhen
 }: {
@@ -161,35 +106,33 @@ export function RulesManualEdit({
   fileGroups: readonly { file: string; when: string }[]
   /** An agent can take a placement request (a session can start); hides Let … choose otherwise. */
   canPlace: boolean
+  /** Whether a workspace-relative path is an existing file; null hides Link to a doc. */
+  checkDoc: ((path: string) => Promise<boolean>) | null
   onText: (row: WorkspaceSetupRuleDecision, text: string) => void
   onDestination: (row: WorkspaceSetupRuleDecision, destination: RuleDestination) => void
+  onAdd: (text: string) => void
   onRenameFile: (file: string, next: string) => void
   onFileWhen: (file: string, when: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const [customFor, setCustomFor] = useState<string | null>(null)
+  const [form, setForm] = useState<{ id: string; kind: 'custom' | 'doc' } | null>(null)
   const canonical = (file: string): string =>
     fileNames.find((name) => foldWorkspacePath(name) === foldWorkspacePath(file)) ?? file
   const whenOf = (file: string): string =>
     fileGroups.find((group) => foldWorkspacePath(group.file) === foldWorkspacePath(file))?.when ??
     ''
   const choose = (row: WorkspaceSetupRuleDecision, value: string): void => {
-    if (value === CUSTOM_VALUE) {
-      setCustomFor(row.id)
+    if (value === CUSTOM_VALUE || value === DOC_VALUE) {
+      setForm({ id: row.id, kind: value === CUSTOM_VALUE ? 'custom' : 'doc' })
       return
     }
-    setCustomFor(null)
+    setForm(null)
     if (value === AGENT_VALUE) {
       onDestination(row, { kind: 'agent' })
     } else if (value.startsWith('file:')) {
       const file = canonical(value.slice('file:'.length))
       onDestination(row, { kind: 'file', file, when: whenOf(file) })
-    } else if (
-      value === 'always' ||
-      value === 'keep' ||
-      value === 'doc-link' ||
-      value === 'merge-skill'
-    ) {
+    } else if (value === 'always' || value === 'keep' || value === 'merge-skill') {
       onDestination(row, { kind: value })
     }
   }
@@ -201,20 +144,17 @@ export function RulesManualEdit({
           'instructions.md = every task · rules/… = opened when its “when” line matches · Link to a doc = points agents to an existing doc, nothing is copied'
         )}
       </p>
-      {rows.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          {t('workflow.setup.rules.noRules', 'No rules yet')}
-        </p>
-      ) : (
+      {rows.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {rows.map((row) => {
             const current = destinationValue(row, kind, canonical)
+            const open = form?.id === row.id ? form.kind : null
             return (
               <li key={row.id} className="flex flex-col gap-2" data-setup-rule-manual={row.id}>
                 <div className="flex flex-wrap items-center gap-2">
                   <RuleTextField row={row} onText={(text) => onText(row, text)} />
                   <Select
-                    value={customFor === row.id ? CUSTOM_VALUE : current}
+                    value={open === 'custom' ? CUSTOM_VALUE : open === 'doc' ? DOC_VALUE : current}
                     onValueChange={(value) => choose(row, value)}
                   >
                     <SelectTrigger
@@ -237,9 +177,11 @@ export function RulesManualEdit({
                       {current.startsWith('file:') && !fileNames.includes(current.slice(5)) ? (
                         <SelectItem value={current}>{rulesPath(current.slice(5))}</SelectItem>
                       ) : null}
-                      <SelectItem value="doc-link">
-                        {t('workflow.setup.rules.destDocLink', 'Link to a doc')}
-                      </SelectItem>
+                      {checkDoc || current === DOC_VALUE ? (
+                        <SelectItem value={DOC_VALUE}>
+                          {t('workflow.setup.rules.destDocLink', 'Link to a doc')}
+                        </SelectItem>
+                      ) : null}
                       {kind === 'multi-repo' && row.origin === 'agents-md' ? (
                         <SelectItem value="keep">
                           {t('workflow.setup.rules.keep', 'Keep in AGENTS.md')}
@@ -264,12 +206,24 @@ export function RulesManualEdit({
                     </SelectContent>
                   </Select>
                 </div>
-                {customFor === row.id ? (
+                {open === 'custom' ? (
                   <CustomFileForm
-                    onCancel={() => setCustomFor(null)}
+                    rowId={row.id}
+                    onCancel={() => setForm(null)}
                     onSave={(file, when) => {
-                      setCustomFor(null)
+                      setForm(null)
                       onDestination(row, { kind: 'file', file: canonical(file), when })
+                    }}
+                  />
+                ) : null}
+                {open === 'doc' && checkDoc ? (
+                  <DocLinkForm
+                    rowId={row.id}
+                    checkDoc={checkDoc}
+                    onCancel={() => setForm(null)}
+                    onSave={(path) => {
+                      setForm(null)
+                      onDestination(row, { kind: 'doc-link', path })
                     }}
                   />
                 ) : null}
@@ -277,7 +231,8 @@ export function RulesManualEdit({
             )
           })}
         </ul>
-      )}
+      ) : null}
+      <AddRuleRow onAdd={onAdd} />
       {fileGroups.length > 0 ? (
         <div className="flex flex-col gap-2" data-setup-rules-manual-files>
           <h4 className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">

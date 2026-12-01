@@ -25,6 +25,12 @@ export type WorkspaceSetupMemberEdit =
   | { kind: 'add-repo'; row: Omit<WorkspaceSetupDraftRepo, 'source' | 'memberEdits'> }
   | { kind: 'remove-repo'; path: string }
   | { kind: 'rule'; id: string; patch: RulePatch }
+  /** Edit manually's Add (3.5): a rule the member typed straight into the pane; it is the member's in full. */
+  | { kind: 'add-rule'; id: string; title: string }
+  /** Let … choose the file: the row's place is the agent's again, so its next placement lands. */
+  | { kind: 'rule-unpin'; id: string }
+  /** The member's `when` for a rule file set, or cleared (null) so the file's rows decide it again (Undo). */
+  | { kind: 'rule-file-when'; file: string; when: string | null }
   /** A Rules table file group: renames the file or changes its `when`, for every row in it. */
   | { kind: 'rule-file-group'; file: string; patch: Pick<RulePatch, 'ruleFile' | 'when'> }
   | { kind: 'rules-skipped'; skipped: boolean }
@@ -163,6 +169,51 @@ export function applyMemberDraftEdit(
       }
     case 'rule-file-group':
       return { ...draft, rules: editRuleFileGroup(draft.rules, edit.file, edit.patch) }
+    case 'add-rule':
+      return {
+        ...draft,
+        rules: {
+          ...draft.rules,
+          decisions: [
+            ...draft.rules.decisions,
+            {
+              id: edit.id,
+              title: edit.title.slice(0, MAX_RULE_TEXT_CHARS),
+              action: 'always',
+              ruleFile: null,
+              origin: 'chat',
+              memberEdits: ['title', 'action', 'included']
+            }
+          ]
+        }
+      }
+    case 'rule-unpin':
+      return {
+        ...draft,
+        rules: {
+          ...draft.rules,
+          decisions: draft.rules.decisions.map((row) =>
+            row.id === edit.id
+              ? {
+                  ...row,
+                  memberEdits: (row.memberEdits ?? []).filter(
+                    (field) => field !== 'action' && field !== 'ruleFile' && field !== 'when'
+                  )
+                }
+              : row
+          )
+        }
+      }
+    case 'rule-file-when': {
+      const fileWhen = { ...draft.rules.fileWhen }
+      const key = foldWorkspacePath(edit.file)
+      if (edit.when === null) {
+        delete fileWhen[key]
+      } else {
+        fileWhen[key] = edit.when.slice(0, MAX_RULE_WHEN_CHARS)
+      }
+      return { ...draft, rules: { ...draft.rules, fileWhen } }
+    }
     case 'rules-skipped':
       return { ...draft, rules: { ...draft.rules, skipped: edit.skipped } }
     case 'team-docs':

@@ -15,6 +15,8 @@ import type { WorkspaceSetupSectionContext } from '../sections/setup-section-pro
 import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
 import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
 import { RulesResultPane } from '../sections/RulesResultPane'
+import { RulesTwoPanes } from '../sections/RulesTwoPanes'
+import { useRuleDocCheck } from '../sections/RulesSection'
 import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
 import {
   setupChatMemberCopy,
@@ -75,6 +77,7 @@ export function SettingsRulesGroup({
 }): React.JSX.Element {
   const t = useTranslate()
   const language = workspaceSetupResolvedLanguage(draft).prompt
+  const checkDoc = useRuleDocCheck(context)
   const chips: SetupChatMemberCopyKey[] = [
     ...(onOrganize ? (['organizeAgentsMd'] as const) : []),
     'suggestRules',
@@ -148,39 +151,57 @@ export function SettingsRulesGroup({
       {existing.length === 0 && added.length === 0 && read?.status !== 'unavailable' ? (
         <SettingsRow label={t('workflow.setup.noRules', 'No topic rules')} control={null} />
       ) : null}
-      {/* The Rules step's two panes (3.11): the chat opens the wizard's Rules step; the pane is what Apply writes. */}
-      <div
-        data-settings-row=""
-        className="grid gap-4 py-3 md:grid-cols-2"
-        data-settings-block="rules-panes"
-      >
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-chat-pane px-4 py-3">
-          <span className="text-sm font-semibold">
-            {t('workflow.setup.chat.rulesTitle', 'Talk to {{agent}}', { agent: agentLabel })}
-          </span>
-          <div className="flex flex-wrap gap-1.5" data-setup-rules-chips>
-            {chips.map((key) => (
-              <Button
-                key={key}
-                type="button"
-                size="xs"
-                variant="outline"
-                onClick={() => void onAddRule(setupChatMemberCopy(language, key))}
-              >
-                {setupChatMemberCopy(language, key)}
-              </Button>
-            ))}
-          </div>
-          <AddRuleField agentLabel={agentLabel} onSubmit={onAddRule} />
-        </div>
-        <RulesResultPane
-          undoKey={`settings:${view.root.key}`}
-          rules={value}
-          kind={context.draft.kind}
-          agentLabel={agentLabel}
-          onEdit={onEdit}
-          existingRuleFiles={existing.map((rule) => ({ file: rule.file, when: rule.when }))}
-          onPlaceRule={null}
+      {/* The Rules step's two panes (3.11): AI work opens the wizard's Rules step with the words queued for its chat. */}
+      <div data-settings-row="" className="py-3" data-settings-block="rules-panes">
+        <RulesTwoPanes
+          chat={
+            <div className="flex flex-1 flex-col gap-3 rounded-lg border border-border bg-chat-pane px-4 py-3">
+              <span className="text-sm font-semibold">
+                {t('workflow.setup.chat.rulesTitle', 'Talk to {{agent}}', { agent: agentLabel })}
+              </span>
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'workflow.setup.settings.rulesChatHint',
+                  'Opens the Rules step with your words queued for {{agent}}.',
+                  { agent: agentLabel }
+                )}
+              </p>
+              <div className="flex flex-wrap gap-1.5" data-setup-rules-chips>
+                {chips.map((key) => (
+                  <Button
+                    key={key}
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => void onAddRule(setupChatMemberCopy(language, key))}
+                  >
+                    {setupChatMemberCopy(language, key)}
+                  </Button>
+                ))}
+              </div>
+              <AddRuleField agentLabel={agentLabel} onSubmit={onAddRule} />
+            </div>
+          }
+          result={
+            <RulesResultPane
+              undoKey={`settings:${view.root.key}`}
+              rules={value}
+              kind={context.draft.kind}
+              agentLabel={agentLabel}
+              onEdit={onEdit}
+              existingRuleFiles={existing.map((rule) => ({ file: rule.file, when: rule.when }))}
+              onPlaceRule={(row) =>
+                void onAddRule(
+                  setupChatMemberCopy(language, 'placeRule', {
+                    rule: row.title,
+                    id: row.planIds?.at(-1) ?? row.id
+                  })
+                )
+              }
+              checkDoc={checkDoc}
+              className="flex-1"
+            />
+          }
         />
       </div>
     </SettingsGroup>

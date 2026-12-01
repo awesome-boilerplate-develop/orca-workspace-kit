@@ -27,6 +27,7 @@ import { useWorkspaceSetupDraftWatch } from '../setup-session/use-workspace-setu
 import type { WorkspaceSetupRoot } from '../engine/workspace-setup-root'
 import { useAppStore } from '@/store'
 import { readOwnedAgentSessionStatus } from '@/lib/agent-session/owned/owned-agent-session-messaging'
+import { onRulesEditorSettled, rulesEditorBusy } from '../sections/rules-pane-editing'
 import {
   requestRuleSuggestions,
   reviewWorkspaceRulePlan,
@@ -122,11 +123,6 @@ export function setupChatTurnOver(view: Pick<WorkspaceSetupChatView, 'phase' | '
   return view.phase !== 'working' && !(view.phase === 'starting' && view.chat?.surface === 'chat')
 }
 
-function editingRulesTable(): boolean {
-  const active = document.activeElement
-  return active instanceof HTMLInputElement && active.closest('[data-setup-rules-table]') !== null
-}
-
 /** The agent is still between the same turns it was when the read started: a merge of that read may land. */
 function stillSettledAt(workspaceKey: string, turnEndedAt: number | null): boolean {
   const status = readOwnedAgentSessionStatus(
@@ -142,7 +138,7 @@ const SUGGEST_WAIT_MS = 10 * 60_000
 
 /**
  * 3.5: the Rules table takes the latest valid rule plan once the agent's turn ends (6A merge, the member's edits
- * win). A rename or `when` being typed in the table holds it until that field loses focus. A revision counts as
+ * win). A field being edited in the Rules pane (focused, or with unsaved text) holds it until it is left or saved. A revision counts as
  * merged only after a read and merge that landed; one superseded (rewritten, or the agent's turn moved during the
  * read) is retried on the latest settled read. The turn answering Suggest rules always reads the file itself; that
  * request ends with the turn. Nothing merges once Apply has started (`applying`).
@@ -183,14 +179,14 @@ function useRulePlanAutoMerge(
     if (!target || merged.current === target) {
       return undefined
     }
-    if (editingRulesTable()) {
-      const onBlur = (): void => setRetries((count) => count + 1)
-      document.addEventListener('focusout', onBlur, { once: true })
-      return () => document.removeEventListener('focusout', onBlur)
+    if (rulesEditorBusy()) {
+      // The member is typing in the Rules pane: merge once the field is left or its text saved.
+      return onRulesEditorSettled(() => setRetries((count) => count + 1))
     }
     let live = true
     let timer: ReturnType<typeof setTimeout> | null = null
     void reviewWorkspaceRulePlan(workspaceKey, {
+      acceptSuggestions: answersSuggest,
       settled: () => stillSettledAt(workspaceKey, turnEndedAt)
     }).then((result) => {
       if (result.ok) {

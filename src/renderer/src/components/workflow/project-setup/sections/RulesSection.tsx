@@ -1,6 +1,11 @@
 import type React from 'react'
 import { useEffect, useState } from 'react'
-import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
+import type {
+  WorkspaceSetupDraft,
+  WorkspaceSetupRuleDecision
+} from '../../../../../../shared/workflow/workspace-setup-draft'
+import { joinPath } from '@/lib/path'
+import { runtimePathsExist } from '@/runtime/files/metadata/runtime-path-existence-batch'
 import {
   readWorkspaceRules,
   type WorkspaceRuleSummary
@@ -35,8 +40,18 @@ export function useExistingRules(
  * 3.5 Rules, the result pane: exactly what Apply writes (RulesResultPane). The chat that fills it sits beside it in
  * the setup chat panel; the pane follows each valid rule plan at the agent's turn end, and the member's edits win.
  */
+/** Link to a doc: whether `path` (from the root) is an existing file on the workspace's host. */
+export function useRuleDocCheck(context: Pick<WorkspaceSetupSectionContext, 'root'>) {
+  const { files, rootPath } = context.root
+  return (path: string): Promise<boolean> =>
+    runtimePathsExist(files, [joinPath(rootPath, path)]).then(
+      ([result]) => result !== undefined && 'exists' in result && result.exists,
+      () => false
+    )
+}
+
 export function RulesSection({
-  workspaceKey,
+  undoKey,
   value,
   onEdit,
   context,
@@ -45,18 +60,20 @@ export function RulesSection({
   onPlaceRule,
   manualByDefault
 }: WorkspaceSetupSectionProps<WorkspaceSetupDraft['rules']> & {
-  workspaceKey: string
+  /** The setup's Undo history (its setup id). */
+  undoKey: string
   agentLabel: string
   highlights?: { ids: string[]; at: number } | null
-  onPlaceRule: ((text: string) => void) | null
+  onPlaceRule: ((row: WorkspaceSetupRuleDecision) => void) | null
   manualByDefault: boolean
 }): React.JSX.Element {
   const existing = useExistingRules(context)
+  const checkDoc = useRuleDocCheck(context)
   const problems = sectionProblems(context.problems, SECTION_PROBLEM_FIELDS.rules)
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <RulesResultPane
-        undoKey={workspaceKey}
+        undoKey={undoKey}
         rules={value}
         kind={context.draft.kind}
         agentLabel={agentLabel}
@@ -64,6 +81,7 @@ export function RulesSection({
         existingRuleFiles={existing.map((rule) => ({ file: rule.file, when: rule.when }))}
         highlights={highlights}
         onPlaceRule={onPlaceRule}
+        checkDoc={checkDoc}
         manualByDefault={manualByDefault}
         className="flex-1"
       />

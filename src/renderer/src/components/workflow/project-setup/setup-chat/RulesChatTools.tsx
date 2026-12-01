@@ -12,7 +12,6 @@ import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-lang
 import { sendWorkspaceSetupChat } from '../setup-session/workspace-setup-chat'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
 import { sendMemberRules } from '../setup-session/workspace-setup-chat-queued-rules'
-import { requestRuleSuggestions } from '../setup-session/workspace-setup-chat-review'
 import { SetupChatDraftState } from './SetupChatDraftState'
 
 /** Sends the member's words in the Rules chat (starting it with the rules prompt when none runs). */
@@ -60,20 +59,9 @@ export function RulesChatTools({
   ]
   const send = (key: SetupChatMemberCopyKey): void => {
     setSending(true)
-    if (key === 'suggestRules') {
-      // The turn this starts reads the plan itself once it ends (a launch started by it counts too).
-      requestRuleSuggestions(workspaceKey, {
-        launchId: view.chat?.launchId ?? null,
-        turnEndedAt: view.turnEndedAt
-      })
-    }
-    void sendRulesChatMessage(workspaceKey, setupChatMemberCopy(language, key))
-      .then((sent) => {
-        if (!sent && key === 'suggestRules') {
-          requestRuleSuggestions(workspaceKey, null)
-        }
-      })
-      .finally(() => setSending(false))
+    void sendRulesChatMessage(workspaceKey, setupChatMemberCopy(language, key)).finally(() =>
+      setSending(false)
+    )
   }
   const fix = (): void => {
     setFixing(true)

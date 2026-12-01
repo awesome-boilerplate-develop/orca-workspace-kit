@@ -13,7 +13,7 @@ import { NativeChatRewindAction } from '../actions/NativeChatRewindAction'
 import type { NativeChatRewindSurface } from '../actions/use-native-chat-rewind-host'
 import { NativeChatUserMessageBody } from './NativeChatUserMessageBody'
 import { NativeChatSetupPromptFold } from './NativeChatSetupPromptFold'
-import { splitSetupChatPrompt } from '../../../../../../shared/workspace-kit/setup-chat-prompt-fold'
+import { useSetupPromptSplit } from './use-setup-prompt-split'
 import { NativeChatCopyButton } from '../actions/NativeChatCopyButton'
 import { NativeChatMessageTimestamp } from './NativeChatMessageTimestamp'
 import { useFoldedIntoBotRequest } from '../../bot-request-folded-mail'
@@ -100,9 +100,9 @@ export function NativeChatUserMessageRow({
   const slackPost = useNativeChatSlackMirrorPost(message.id)
   // A bot request's answer shows on its card, not as a mailbox pointer.
   const folded = useFoldedIntoBotRequest(from)
+  const setupPrompt = useSetupPromptSplit(markdown, Boolean(from))
   // A Slack message draws its markup; copy keeps `markdown`, its readable form.
   const drawn = message.drawnMarkdown
-  const setupPrompt = from ? null : splitSetupChatPrompt(markdown)
   if (folded) {
     return <div ref={rowRef} hidden />
   }

@@ -9,10 +9,7 @@ import { encodeWorkspaceRoleList } from './workspace-role-id'
 import { FORK_PRODUCT_IDENTITY } from '../app-lifecycle/identity/fork-product-identity'
 import { workspaceLanguagePromptName, type WorkspaceLanguage } from './workspace-language'
 import { numberedAgentsMd } from './setup-chat-agents-md-excerpt'
-import {
-  SETUP_CHAT_MEMBER_MESSAGE_MARKER,
-  SETUP_CHAT_PROMPT_HEADER
-} from './setup-chat-prompt-fold'
+import { SETUP_CHAT_PROMPT_HEADER, setupChatMemberMarker } from './setup-chat-prompt-fold'
 
 export const SETUP_CHAT_PROMPT_VERSION = 2
 
@@ -33,6 +30,8 @@ export type SetupChatPromptHost = {
   roles: readonly string[]
   /** 3.2: the agent replies in `prompt` and writes file text in `files` (resolved tags). */
   language: WorkspaceLanguage
+  /** The launch's marker nonce: the prompt ends with that marker and the member's message (3.2 transcript fold). */
+  promptNonce?: string
 }
 
 export type SetupPlanPromptInput = SetupChatPromptHost & {
@@ -97,9 +96,20 @@ function languageLines(language: WorkspaceLanguage, writes: string): string[] {
   ]
 }
 
-/** The member's message after the instructions; the transcript shows it, the instructions fold. */
-function memberMessageLines(message: string | null | undefined): string[] {
-  return message?.trim() ? ['', SETUP_CHAT_MEMBER_MESSAGE_MARKER, message.trim()] : []
+/** The marker and the member's message after the instructions; the transcript shows only the message. */
+function memberMessageLines(
+  nonce: string | undefined,
+  message: string | null | undefined
+): string[] {
+  if (nonce === undefined) {
+    return message?.trim() ? ['', untrustedContent("the member's message", message.trim())] : []
+  }
+  return ['', setupChatMemberMarker(nonce), ...(message?.trim() ? [message.trim()] : [])]
+}
+
+/** A follow-up Orca sends for the member: the languages again, so a fix or answers keep them. */
+export function followUpLanguageLine(language: WorkspaceLanguage): string {
+  return `Reply in ${workspaceLanguagePromptName(language.prompt)}; write file text in ${workspaceLanguagePromptName(language.files)}.`
 }
 
 function scanLines(scan: SetupPlanPromptInput['scan']): string[] {
@@ -160,7 +170,7 @@ export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
     ...checkAndEndLines('setup-plan', input),
     '',
     `Each later message from the member describes the workspace or changes the plan: update ${target}, run the check again, and end your turn.`,
-    ...memberMessageLines(input.description)
+    ...memberMessageLines(input.promptNonce, input.description)
   ].join('\n')
 }
 
@@ -234,7 +244,7 @@ export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
     ...checkAndEndLines('rule-plan', input),
     '',
     `Each later message from the member adds, changes, moves or drops rules: update ${target}, run the check again, reply briefly saying what changed (and any question), and end your turn.`,
-    ...memberMessageLines(input.chatRules.join('\n'))
+    ...memberMessageLines(input.promptNonce, input.chatRules.join('\n'))
   ].join('\n')
 }
 
@@ -257,8 +267,8 @@ export function buildSetupChatHandoverPrompt(input: SetupChatHandoverInput): str
       ? `Its drafts are already in this folder: ${input.drafts.join(', ')}. Read them first and continue from them; keep what the member already agreed to, and only rewrite what needs to change.`
       : 'It did not write a draft yet, so start from the instructions below.',
     '',
-    // The description is the previous agent's context here; only the rules part may end with the member's message.
-    buildSetupPlanPrompt({ ...input.setup, description: null }),
+    // The description is the previous agent's context here; only the end of the handover carries the marker.
+    buildSetupPlanPrompt({ ...input.setup, description: null, promptNonce: undefined }),
     ...(input.setup.description?.trim()
       ? [
           '',
@@ -268,7 +278,10 @@ export function buildSetupChatHandoverPrompt(input: SetupChatHandoverInput): str
           )
         ]
       : []),
-    ...(input.rules ? ['', buildRulePlanPrompt(input.rules)] : [])
+    ...(input.rules
+      ? ['', buildRulePlanPrompt({ ...input.rules, chatRules: [], promptNonce: undefined })]
+      : []),
+    ...memberMessageLines(input.setup.promptNonce, input.rules?.chatRules.join('\n'))
   ].join('\n')
 }
 
@@ -284,57 +297,8 @@ export function buildSetupChatFixMessage(
     ...shown.map((issue) => `- ${issue.field}: ${inlineUntrusted(issue.message, 300)}`),
     ...(issues.length > shown.length ? [`- and ${issues.length - shown.length} more`] : []),
     'Fix the file.',
+    followUpLanguageLine(host.language),
     // The same check, fallback and completion wording as the first prompt, so a legacy catalog can still finish.
     ...checkAndEndLines(kind, host)
-  ].join('\n')
-}
-
-export type SetupChatAnswer = {
-  questionId: string
-  /** The chosen option id, or null for a free-text answer only. */
-  optionId: string | null
-  optionLabel?: string
-  other?: string
-}
-
-export type SetupPlanAnswer = { question: string; answer: string }
-
-/** Send answers (3.2): the setup plan's open questions with the member's answers, in one message. */
-export function buildSetupPlanAnswersMessage(answers: readonly SetupPlanAnswer[]): string {
-  return [
-    // Exact text both ways: JSON in a fence keeps brackets, quotes and newlines as the member wrote them.
-    untrustedContent(
-      'the member’s answers to the setup-plan open questions (JSON)',
-      JSON.stringify(answers, null, 2)
-    ),
-    `Update ${SETUP_CHAT_DRAFT_PATHS['setup-plan']} with these answers, drop the questions they settle from \`openQuestions\`, run the check again, and end your turn.`
-  ].join('\n')
-}
-
-/** Send answers (3.5): every answer in one message, so the agent rewrites the rule plan once. */
-export function buildSetupChatAnswersMessage(
-  answers: readonly SetupChatAnswer[],
-  newRules: readonly string[] = [],
-  /** Queued rules sent again after an unconfirmed send: the agent must not add them twice. */
-  batchId?: string
-): string {
-  const lines = answers.map((answer) => {
-    const choice = answer.optionId
-      ? `${answer.optionId}${answer.optionLabel ? ` (${inlineUntrusted(answer.optionLabel, 80)})` : ''}`
-      : 'other'
-    const other = answer.other?.trim() ? `: "${inlineUntrusted(answer.other, 400)}"` : ''
-    return `- ${answer.questionId} = ${choice}${other}`
-  })
-  return [
-    ...(lines.length > 0 ? ['Answers to the rule-plan questions:', ...lines] : []),
-    ...(newRules.length > 0
-      ? ['New rules from the member:', ...newRules.map((rule) => `- ${inlineUntrusted(rule, 400)}`)]
-      : []),
-    ...(batchId && newRules.length > 0
-      ? [
-          `These rules are batch ${batchId}; it may arrive more than once. If the rule plan already holds them, keep it as it is.`
-        ]
-      : []),
-    `Update ${SETUP_CHAT_DRAFT_PATHS['rule-plan']}, run the check again, and end your turn.`
   ].join('\n')
 }

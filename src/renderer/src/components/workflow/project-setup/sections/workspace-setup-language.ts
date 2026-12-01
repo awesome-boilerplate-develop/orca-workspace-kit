@@ -6,11 +6,15 @@ import {
   type WorkspaceLanguage
 } from '../../../../../../shared/workspace-kit/workspace-language'
 
-/** The draft's language, or the defaults (app language, English files) for drafts and configs without one. */
+/** The draft's language, each field defaulting on its own (app language, English files) when it is missing. */
 export function workspaceSetupLanguage(
   draft: Pick<WorkspaceSetupDraft, 'language'>
 ): WorkspaceLanguage {
-  return draft.language ?? defaultWorkspaceLanguage(getIntlLocale())
+  const defaults = defaultWorkspaceLanguage(getIntlLocale())
+  return {
+    prompt: draft.language?.prompt ?? defaults.prompt,
+    files: draft.language?.files ?? defaults.files
+  }
 }
 
 /** The tags the agent uses: File language "Same as prompt" resolved. */

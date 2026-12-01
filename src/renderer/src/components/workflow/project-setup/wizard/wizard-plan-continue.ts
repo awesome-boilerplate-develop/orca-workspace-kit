@@ -79,7 +79,10 @@ export async function takeStepPlanOnContinue(
     const merged =
       stepId === 'start'
         ? await reviewWorkspaceSetupPlan(workspaceKey, expected)
-        : await reviewWorkspaceRulePlan(workspaceKey, { expected })
+        : await reviewWorkspaceRulePlan(workspaceKey, {
+            expected,
+            acceptSuggestions: answersSuggest
+          })
     if (merged.ok) {
       if (answersSuggest) {
         requestRuleSuggestions(workspaceKey, null)

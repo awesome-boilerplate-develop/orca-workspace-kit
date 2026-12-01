@@ -1,27 +1,25 @@
 import type React from 'react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { Button } from '@/components/ui/button'
+import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import type {
   WorkspaceSetupDraft,
   WorkspaceSetupRuleDecision
 } from '../../../../../../shared/workflow/workspace-setup-draft'
 import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
 import { foldWorkspacePath } from '../../../../../../shared/workspace-kit/workspace-repo-folder'
-import { ruleTableGroups, type RuleTableGroup } from './rule-table-groups'
+import { ruleTableGroups, type GroupKind, type RuleTableGroup } from './rule-table-groups'
 import { useFreshIds } from './RulesTableFields'
-import { RulesManualEdit, type RuleDestination } from './RulesManualEdit'
-import {
-  popRulesUndo,
-  pushRulesUndo,
-  restoreRuleEdit,
-  rulesUndoDepth,
-  subscribeRulesUndo
-} from './rules-pane-undo'
+import { RulesManualEdit } from './RulesManualEdit'
+import { rulesUndoDepth, subscribeRulesUndo } from './rules-pane-undo'
+import { useRulesPaneActions } from './use-rules-pane-actions'
 
 const FLASH_MS = 900
+/** Groups whose rows Apply does not write (they stay in AGENTS.md, or wait for skill support). */
+const NOT_WRITTEN: ReadonlySet<GroupKind> = new Set(['agents-md', 'skill'])
 
 function useReducedMotion(): boolean {
   return (
@@ -47,9 +45,11 @@ function useChangeFlash(signature: string): boolean {
 }
 
 /**
- * 3.5 "Will be written on Apply": exactly the rows Apply writes, grouped by what the agent does with them (Every task,
- * When <when>, Reference docs; multi-repo Keep in AGENTS.md / Merge into skill), each row its text, ✦ when the agent
- * suggested it, and × to remove. Undo reverses the last × or manual change; Edit manually changes text and file.
+ * 3.5 "Will be written on Apply": the rows Apply writes, grouped by what the agent does with them (Every task,
+ * When <when>, Reference docs), each its text, ✦ when the agent suggested it, and ×. Rows kept in AGENTS.md or bound
+ * for a skill show apart as not written; rows waiting for the member (suggestions nobody asked for, possible repeats
+ * of a rule the member changed) show under Waiting for you with Add and ×. Undo reverses the last member change in
+ * full; Edit manually changes text and file and adds rules.
  */
 export function RulesResultPane({
   undoKey,
@@ -60,10 +60,11 @@ export function RulesResultPane({
   existingRuleFiles,
   highlights,
   onPlaceRule,
+  checkDoc,
   manualByDefault = false,
   className
 }: {
-  /** Whose Undo stack this pane uses (the workspace). */
+  /** Whose Undo stack this pane uses (the setup). */
   undoKey: string
   rules: WorkspaceSetupDraft['rules']
   kind: WorkspaceSetupDraft['kind']
@@ -72,8 +73,10 @@ export function RulesResultPane({
   /** Rule files already in `.workspace/rules/` (name and `when`), offered as destinations. */
   existingRuleFiles: readonly { file: string; when: string | null }[]
   highlights?: { ids: string[]; at: number } | null
-  /** ✦ Let … choose the file: asks the agent to place the rule; null when no agent can take it here. */
-  onPlaceRule: ((text: string) => void) | null
+  /** ✦ Let … choose the file: asks the agent to place this row; null when no agent can take it here. */
+  onPlaceRule: ((row: WorkspaceSetupRuleDecision) => void) | null
+  /** Whether a workspace-relative path is an existing file (Link to a doc); null hides that choice. */
+  checkDoc: ((path: string) => Promise<boolean>) | null
   /** A terminal agent: the manual editor starts open (3.5). */
   manualByDefault?: boolean
   className?: string
@@ -85,13 +88,16 @@ export function RulesResultPane({
   const undoDepth = useSyncExternalStore(subscribeRulesUndo, () => rulesUndoDepth(undoKey))
   const groups = ruleTableGroups(rules, kind)
   const rows = groups.flatMap((group) => group.rows)
+  const held = rules.decisions.filter((row) => !row.removed && row.included === false)
+  const writtenRows = groups
+    .filter((group) => !NOT_WRITTEN.has(group.kind))
+    .flatMap((group) => group.rows)
   const fresh = useFreshIds(highlights)
-  const signature = rows
+  const signature = [...rows, ...held]
     .map((row) => `${row.id}\u0000${row.title}\u0000${row.action}\u0000${row.ruleFile}`)
     .join('\u0001')
   const flash = useChangeFlash(signature)
   const fileGroups = groups.filter((group) => group.kind === 'file' && group.file)
-  const fileCount = fileGroups.length
   const fileNames = [
     ...new Map(
       [
@@ -112,56 +118,16 @@ export function RulesResultPane({
     existingWhen.get(foldWorkspacePath(file)) ??
     ''
 
-  const edit = (inverse: WorkspaceSetupMemberEdit[], edits: WorkspaceSetupMemberEdit[]): void => {
-    pushRulesUndo(undoKey, inverse)
-    edits.forEach(onEdit)
-  }
-  const remove = (row: WorkspaceSetupRuleDecision): void =>
-    edit(
-      [restoreRuleEdit(row)],
-      [{ kind: 'rule', id: row.id, patch: { removed: true, included: false } }]
-    )
-  const undo = (): void => {
-    popRulesUndo(undoKey)?.forEach(onEdit)
-  }
-  const moveTo = (row: WorkspaceSetupRuleDecision, destination: RuleDestination): void => {
-    if (destination.kind === 'agent') {
-      onPlaceRule?.(row.title)
-      return
-    }
-    if (destination.kind === 'file') {
-      const known = whenFor(destination.file)
-      edit(
-        [restoreRuleEdit(row)],
-        [
-          {
-            kind: 'rule',
-            id: row.id,
-            patch: {
-              action: 'move-to-rules',
-              ruleFile: destination.file,
-              when: destination.when || known
-            }
-          },
-          // A new file's `when` is the member's: no agent row for that file overrides it.
-          ...(destination.when && destination.when !== known
-            ? [
-                {
-                  kind: 'rule-file-group' as const,
-                  file: destination.file,
-                  patch: { when: destination.when }
-                }
-              ]
-            : [])
-        ]
-      )
-      return
-    }
-    edit(
-      [restoreRuleEdit(row)],
-      [{ kind: 'rule', id: row.id, patch: { action: destination.kind, ruleFile: null } }]
-    )
-  }
+  const paneRef = useRef<HTMLElement>(null)
+  const { edit, remove, undo, moveTo } = useRulesPaneActions({
+    paneRef,
+    undoKey,
+    rules,
+    kind,
+    onEdit,
+    whenFor,
+    onPlaceRule
+  })
 
   const groupTitle = (group: RuleTableGroup): { label: string; sub: string } => {
     switch (group.kind) {
@@ -179,9 +145,7 @@ export function RulesResultPane({
           sub: t(
             'workflow.setup.rules.paneFileSub',
             'rules/{{file}} · linked from instructions.md',
-            {
-              file: group.file
-            }
+            { file: group.file }
           )
         }
       case 'doc-link':
@@ -195,7 +159,10 @@ export function RulesResultPane({
       case 'agents-md':
         return {
           label: t('workflow.setup.rules.groupAgentsMd', 'Keep in AGENTS.md'),
-          sub: t('workflow.setup.rules.paneAgentsMdSub', 'Stays in AGENTS.md · not moved')
+          sub: t(
+            'workflow.setup.rules.paneAgentsMdKept',
+            'Stays in AGENTS.md · not written by setup'
+          )
         }
       case 'skill':
         return {
@@ -204,9 +171,36 @@ export function RulesResultPane({
         }
     }
   }
+  const order = [...rows, ...held].map((row) => row.id)
+  const removeButton = (row: WorkspaceSetupRuleDecision): React.JSX.Element => (
+    <Button
+      type="button"
+      size="icon-xs"
+      variant="ghost"
+      className="-my-0.5 shrink-0"
+      aria-label={t('workflow.setup.rules.removeRule', 'Remove “{{rule}}”', { rule: row.title })}
+      onClick={() => remove(row, order)}
+      data-setup-rule-remove
+    >
+      <X aria-hidden />
+    </Button>
+  )
+  const suggestedMark = (row: WorkspaceSetupRuleDecision): React.JSX.Element | null =>
+    row.origin === 'suggested' ? (
+      <span
+        className="shrink-0 text-xs text-muted-foreground"
+        title={t('workflow.setup.rules.suggestedBy', 'Suggested by {{agent}}', {
+          agent: agentLabel
+        })}
+        data-setup-rule-suggested
+      >
+        ✦
+      </span>
+    ) : null
 
   return (
     <section
+      ref={paneRef}
       aria-label={t('workflow.setup.rules.paneTitle', 'Will be written on Apply')}
       data-setup-rules-pane
       data-setup-rules-flash={flash ? true : undefined}
@@ -222,15 +216,19 @@ export function RulesResultPane({
             {t('workflow.setup.rules.paneTitle', 'Will be written on Apply')}
           </h3>
           <span className="flex-1" />
-          {rows.length > 0 ? (
+          {rules.skipped ? (
+            <span className="text-xs text-status-warning-text" data-setup-rules-count>
+              {t('workflow.setup.rules.paneSkipped', 'Step skipped · nothing is written')}
+            </span>
+          ) : writtenRows.length > 0 ? (
             <span className="text-xs text-muted-foreground tabular-nums" data-setup-rules-count>
               {t('workflow.setup.rules.paneCount', '{{rules}} · {{files}}', {
                 rules: t('workflow.setup.rules.paneRules', '{{count}} rules', {
-                  count: rows.length,
+                  count: writtenRows.length,
                   defaultValue_one: '{{count}} rule'
                 }),
                 files: t('workflow.setup.rules.paneFiles', '{{count}} files', {
-                  count: fileCount,
+                  count: fileGroups.length,
                   defaultValue_one: '{{count}} file'
                 })
               })}
@@ -245,10 +243,13 @@ export function RulesResultPane({
         </p>
       </header>
       <div
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 scrollbar-sleek"
+        className={cn(
+          'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 scrollbar-sleek',
+          rules.skipped ? 'opacity-60' : ''
+        )}
         aria-live="polite"
       >
-        {groups.length === 0 ? (
+        {groups.length === 0 && held.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground" data-setup-rules-empty>
             {t(
               'workflow.setup.rules.paneEmpty',
@@ -256,63 +257,85 @@ export function RulesResultPane({
               { agent: agentLabel }
             )}
           </p>
-        ) : (
-          groups.map((group) => {
-            const title = groupTitle(group)
-            return (
-              <div
-                key={group.key}
-                className="flex flex-col gap-1"
-                data-setup-rule-group={group.kind}
-                data-setup-rule-file={group.file}
-              >
-                <div className="flex flex-col">
-                  <span className="text-sm font-medium">{title.label}</span>
-                  <span className="font-mono text-2xs text-muted-foreground">{title.sub}</span>
-                </div>
-                <ul className="flex flex-col">
-                  {group.rows.map((row) => (
-                    <li
-                      key={row.id}
-                      data-setup-rule={row.id}
-                      data-setup-rule-new={fresh.has(row.id) ? true : undefined}
-                      className={cn(
-                        'group flex items-start gap-2 rounded-md px-2 py-1 hover:bg-accent motion-safe:transition-colors motion-safe:duration-700',
-                        fresh.has(row.id) ? 'bg-accent' : ''
-                      )}
-                    >
-                      <span className="min-w-0 flex-1 text-sm break-words">{row.title}</span>
-                      {row.origin === 'suggested' ? (
-                        <span
-                          className="shrink-0 text-xs text-muted-foreground"
-                          title={t('workflow.setup.rules.suggestedBy', 'Suggested by {{agent}}', {
-                            agent: agentLabel
-                          })}
-                          data-setup-rule-suggested
-                        >
-                          ✦
-                        </span>
-                      ) : null}
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        className="-my-0.5 shrink-0"
-                        aria-label={t('workflow.setup.rules.removeRule', 'Remove “{{rule}}”', {
-                          rule: row.title
-                        })}
-                        onClick={() => remove(row)}
-                        data-setup-rule-remove
-                      >
-                        <X aria-hidden />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
+        ) : null}
+        {groups.map((group) => {
+          const title = groupTitle(group)
+          return (
+            <div
+              key={group.key}
+              className={cn('flex flex-col gap-1', NOT_WRITTEN.has(group.kind) ? 'opacity-70' : '')}
+              data-setup-rule-group={group.kind}
+              data-setup-rule-file={group.file}
+            >
+              <div className="flex flex-col">
+                <span className="text-sm font-medium">{title.label}</span>
+                <span className="font-mono text-2xs text-muted-foreground">{title.sub}</span>
               </div>
-            )
-          })
-        )}
+              <ul className="flex flex-col">
+                {group.rows.map((row) => (
+                  <li
+                    key={row.id}
+                    data-setup-rule={row.id}
+                    data-setup-rule-new={fresh.has(row.id) ? true : undefined}
+                    className={cn(
+                      'group flex items-start gap-2 rounded-md px-2 py-1 hover:bg-accent motion-safe:transition-colors motion-safe:duration-700',
+                      fresh.has(row.id) ? 'bg-accent' : ''
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 text-sm break-words">{row.title}</span>
+                    {suggestedMark(row)}
+                    {removeButton(row)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })}
+        {held.length > 0 ? (
+          <div
+            className="flex flex-col gap-1 rounded-md border border-dashed border-border p-2"
+            data-setup-rule-group="held"
+          >
+            <div className="flex flex-col">
+              <span className="text-sm font-medium">
+                {t('workflow.setup.rules.paneHeld', 'Waiting for you')}
+              </span>
+              <span className="text-2xs text-muted-foreground">
+                {t(
+                  'workflow.setup.rules.paneHeldSub',
+                  'Not written unless you add them: suggestions you did not ask for, or a possible repeat of a rule you changed'
+                )}
+              </span>
+            </div>
+            <ul className="flex flex-col">
+              {held.map((row) => (
+                <li
+                  key={row.id}
+                  data-setup-rule={row.id}
+                  data-setup-rule-held
+                  className="flex items-start gap-2 rounded-md px-2 py-1 text-muted-foreground hover:bg-accent"
+                >
+                  <span className="min-w-0 flex-1 text-sm break-words">{row.title}</span>
+                  {suggestedMark(row)}
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    className="-my-0.5 shrink-0"
+                    aria-label={t('workflow.setup.rules.addHeld', 'Add “{{rule}}”', {
+                      rule: row.title
+                    })}
+                    onClick={() => edit([{ kind: 'rule', id: row.id, patch: { included: true } }])}
+                    data-setup-rule-add
+                  >
+                    <Plus aria-hidden />
+                  </Button>
+                  {removeButton(row)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {manual ? (
           <RulesManualEdit
             rows={rows}
@@ -324,14 +347,16 @@ export function RulesResultPane({
               when: whenFor(group.file ?? '')
             }))}
             canPlace={onPlaceRule !== null}
-            onText={(row, title) =>
-              edit([restoreRuleEdit(row)], [{ kind: 'rule', id: row.id, patch: { title } }])
-            }
+            checkDoc={checkDoc}
+            onText={(row, title) => edit([{ kind: 'rule', id: row.id, patch: { title } }])}
             onDestination={moveTo}
-            onRenameFile={(file, next) =>
-              onEdit({ kind: 'rule-file-group', file, patch: { ruleFile: next } })
+            onAdd={(title) =>
+              edit([{ kind: 'add-rule', id: `member-${createNonSecureContextUuid()}`, title }])
             }
-            onFileWhen={(file, when) => onEdit({ kind: 'rule-file-group', file, patch: { when } })}
+            onRenameFile={(file, next) =>
+              edit([{ kind: 'rule-file-group', file, patch: { ruleFile: next } }])
+            }
+            onFileWhen={(file, when) => edit([{ kind: 'rule-file-group', file, patch: { when } }])}
           />
         ) : null}
       </div>

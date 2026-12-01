@@ -24,6 +24,12 @@ export function rulesDraftSchema() {
         sourceLine: z.number().int().positive().optional(),
         origin: z.enum(['agents-md', 'chat', 'suggested']).optional(),
         included: z.boolean().optional(),
+        planIds: z.array(z.string().max(128)).max(16).optional().catch(undefined),
+        aliases: z
+          .array(z.string().transform(clampTo(MAX_RULE_TEXT_CHARS)))
+          .max(16)
+          .optional()
+          .catch(undefined),
         removed: z.boolean().optional()
       })
     ),

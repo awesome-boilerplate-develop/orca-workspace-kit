@@ -10,6 +10,7 @@ import {
   WORKSPACE_ROOT_REPO_PATH
 } from '../workspace-kit/workspace-instructions-config'
 import {
+  SAME_AS_PROMPT_LANGUAGE,
   resolvedWorkspaceLanguage,
   type WorkspaceLanguage
 } from '../workspace-kit/workspace-language'
@@ -70,8 +71,15 @@ export type WorkspaceSetupRuleDecision = {
   sourceLine?: number
   /** Where the rule plan found it: a multi-repo `keep` already in `AGENTS.md` needs no write. */
   origin?: 'agents-md' | 'chat' | 'suggested'
-  /** False: left out of Apply (drafts from before the Rules pane, where suggestions waited for a tick). Absent is included. */
+  /**
+   * False: held, not written until the member adds it (a suggestion nobody asked for, or an agent row that may
+   * repeat one the member changed or removed). Absent is included.
+   */
   included?: boolean
+  /** Plan item ids this row answered to besides `id`, which stays the row's own (Undo and edits target it). */
+  planIds?: string[]
+  /** Earlier texts of the row (the agent's and the member's), so a reworded or re-id'd plan item still finds it. */
+  aliases?: string[]
   /** The member removed the row; kept so a later rule plan does not bring it back. */
   removed?: boolean
 }
@@ -123,7 +131,7 @@ export type WorkspaceSetupDraft = {
    * 3.2 Language (Start, or Repository in a single-repo workspace). `files` may be SAME_AS_PROMPT_LANGUAGE. Absent in
    * drafts saved before it existed and in configs without it: the app language and English are used.
    */
-  language?: WorkspaceLanguage
+  language?: Partial<WorkspaceLanguage>
   /** Role catalog offered on the Repositories step. */
   roles: string[]
   repos: WorkspaceSetupDraftRepo[]
@@ -218,8 +226,14 @@ export function draftFromWorkspaceConfig(
   return {
     ...draft,
     agent: savedAgent(config),
-    ...(config.language?.prompt && config.language.files
-      ? { language: { prompt: config.language.prompt, files: config.language.files } }
+    // Each field on its own: a valid prompt tag survives an unusable file tag (and the other way round).
+    ...(config.language?.prompt || config.language?.files
+      ? {
+          language: {
+            ...(config.language.prompt ? { prompt: config.language.prompt } : {}),
+            ...(config.language.files ? { files: config.language.files } : {})
+          }
+        }
       : {}),
     // Kept as saved, an empty catalog too; editors offer the default roles when it is empty.
     roles: [...config.roles],
@@ -279,13 +293,25 @@ export function includedDraftRepos(draft: WorkspaceSetupDraft): WorkspaceSetupDr
   return draft.repos.filter((repo) => repo.included)
 }
 
+/** What the config keeps of the draft's language: the known fields, "Same as prompt" resolved when it can be. */
+function configLanguage(language: Partial<WorkspaceLanguage>): Partial<WorkspaceLanguage> {
+  const { prompt, files } = language
+  if (prompt !== undefined && files !== undefined) {
+    return resolvedWorkspaceLanguage({ prompt, files })
+  }
+  return {
+    ...(prompt !== undefined ? { prompt } : {}),
+    ...(files !== undefined && files !== SAME_AS_PROMPT_LANGUAGE ? { files } : {})
+  }
+}
+
 /** The `.workspace/instructions.md` frontmatter this draft writes. */
 export function workspaceConfigFromDraft(draft: WorkspaceSetupDraft): WorkspaceInstructionsConfig {
   const { agentId, useAsWorkspaceDefault, otherDefaultAgent, recordSetupAgent } = draft.agent
   return {
     schemaVersion: 1,
     kind: draft.kind,
-    ...(draft.language ? { language: resolvedWorkspaceLanguage(draft.language) } : {}),
+    ...(draft.language ? { language: configLanguage(draft.language) } : {}),
     docs: { team: draft.docs.team },
     workSource: draft.workSource,
     defaultAgent: useAsWorkspaceDefault && agentId ? agentId : (otherDefaultAgent ?? 'inherit'),

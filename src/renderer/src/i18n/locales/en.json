@@ -31875,7 +31875,6 @@
         "queuedManual": "Paste these rules into {{agent}} in the terminal below (the chat panel shows the message), then choose I’ve pasted it.",
         "answersManual": "Paste the answers into {{agent}} in the terminal below, then choose I’ve pasted it.",
         "answersUnconfirmed": "Orca could not confirm that {{agent}} received these answers. Send them again if they did not arrive.",
-        "noRules": "No rules yet",
         "groupAgentsMd": "Keep in AGENTS.md",
         "removeRule": "Remove “{{rule}}”",
         "fileName": "Rule file name",
@@ -31901,7 +31900,6 @@
         "paneFileSub": "rules/{{file}} · linked from instructions.md",
         "paneDocs": "Reference docs",
         "paneDocsSub": "Links to existing docs (README, docs/…) · agents open them when needed",
-        "paneAgentsMdSub": "Stays in AGENTS.md · not moved",
         "paneTitle": "Will be written on Apply",
         "paneCount": "{{rules}} · {{files}}",
         "paneRules_one": "{{count}} rule",
@@ -31918,7 +31916,19 @@
         "promptChips": "Prompts",
         "messageAgent": "Message {{agent}}",
         "composerPlaceholder": "Tell {{agent}} a rule, e.g. “branches are named feat/<name>”",
-        "composerHint": "{{agent}} places the rule in the right file. Nothing is written until Apply."
+        "composerHint": "{{agent}} places the rule in the right file. Nothing is written until Apply.",
+        "customTooLong": "A rule file name holds at most {{max}} characters.",
+        "docMissing": "No file at {{path}} in this workspace.",
+        "docPath": "Path of the doc, from the workspace root",
+        "docSave": "Link",
+        "manualAddPlaceholder": "Write a rule, e.g. Run the tests before pushing",
+        "manualAdd": "New rule",
+        "manualAddSubmit": "Add rule",
+        "paneSkipped": "Step skipped · nothing is written",
+        "paneHeld": "Waiting for you",
+        "paneHeldSub": "Not written unless you add them: suggestions you did not ask for, or a possible repeat of a rule you changed",
+        "addHeld": "Add “{{rule}}”",
+        "paneAgentsMdKept": "Stays in AGENTS.md · not written by setup"
       },
       "task": {
         "unchanged": "Unchanged",
@@ -32096,7 +32106,8 @@
         "stillChecking": "Orca was still checking what your latest change writes. Check the list in the bar, then Apply changes again.",
         "reloadFailed": "Orca could not read the settings file.",
         "undoGone": "Undo is no longer available: the settings changed since.",
-        "rereadFailed": "Settings applied, but Orca could not read the file back. Retry before editing again."
+        "rereadFailed": "Settings applied, but Orca could not read the file back. Retry before editing again.",
+        "rulesChatHint": "Opens the Rules step with your words queued for {{agent}}."
       },
       "addRule": {
         "contentMissing": "Write the rule first.",
