@@ -164,3 +164,6 @@ ci-shards/
 /.build/windows-native-benchmark/
 
 .local/static-analysis-research/
+
+# Local build outputs (DMG etc.)
+/.outputs/
