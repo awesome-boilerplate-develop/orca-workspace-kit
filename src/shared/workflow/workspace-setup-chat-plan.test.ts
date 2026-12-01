@@ -363,10 +363,10 @@ describe('setup chat plans → Project Setup draft: member edits always win', ()
         docs: chooseTeamDocs(draft.docs, { repo: team.repo, ...team }, 'clone-url')
       }).problems
     expect(withDocs({ repo: 'docs', url: 'https://x.test/d.git' })).toEqual([
-      { field: 'docs.team', message: 'docs: overlaps docs' }
+      { field: 'docs.team.repo', message: 'docs: overlaps docs' }
     ])
     expect(withDocs({ repo: 'wiki', url: 'https://x.test/w.git', branch: 'release' })).toEqual([
-      { field: 'docs.team', message: 'wiki is cloned on main, not release' }
+      { field: 'docs.team.url', message: 'wiki is cloned on main, not release' }
     ])
     expect(withDocs({ repo: 'wiki', url: 'https://x.test/w.git', branch: 'main' })).toEqual([])
   })

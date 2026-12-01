@@ -19,7 +19,7 @@ import type { WorkspaceSetupDraft, WorkspaceSetupRuleFile } from './workspace-se
 import { getDiskBaselineSignature } from '../file-write/disk-baseline-signature'
 import { includedDraftRepos, workspaceConfigFromDraft } from './workspace-setup-draft'
 import { ruleFileError } from '../workspace-kit/workspace-repo-folder'
-import { checkDraft, rulesForBody } from './workspace-setup-draft-checks'
+import { activeRuleFiles, checkDraft, rulesForBody } from './workspace-setup-draft-checks'
 import type { WorkspaceSetupCloneTarget } from './workspace-setup-draft-checks'
 import { claudeImportTask, fileTask } from './workspace-setup-file-tasks'
 import { hostProblems } from './workspace-setup-host-problems'
@@ -52,7 +52,7 @@ export function workspaceSetupInspectRequest(
     files: [
       ...(draft.kind === 'multi-repo' ? [GITIGNORE_FILE] : []),
       WORKSPACE_INSTRUCTIONS_PATH,
-      ...draft.rules.files.flatMap((rule) =>
+      ...activeRuleFiles(draft).flatMap((rule) =>
         ruleFileError(rule.file) ? [] : [`${WORKSPACE_RULES_DIR}/${rule.file}`]
       ),
       AGENTS_MD_FILE
@@ -227,6 +227,14 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
       ? multiRepoTasks(input, repoPaths, teamClone)
       : [singleRepoTask(input)]
   tasks.push(personalDocsTask(input))
+  // An occupied team-docs destination is the Docs step's to fix (the folder field), not a row to fail at Apply.
+  const teamAdmission = teamClone ? facts.clones[teamClone.path] : undefined
+  if (teamClone && teamAdmission?.status === 'refused') {
+    problems.push({
+      field: 'docs.team.repo',
+      message: `${teamClone.path}: ${teamAdmission.reason}`
+    })
+  }
 
   let generatedLines: string[] | null = null
   try {
@@ -251,7 +259,7 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
     skippable: false
   })
   tasks.push(instructions)
-  for (const rule of draft.rules.files) {
+  for (const rule of activeRuleFiles(draft)) {
     if (!ruleFileError(rule.file)) {
       const path = `${WORKSPACE_RULES_DIR}/${rule.file}`
       // The row keeps only a signature of the rule text; Apply takes the text from the draft and checks it.
@@ -287,4 +295,24 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
       problems.length === 0 && generatedLines !== null ? instructions.preview : null,
     problems
   }
+}
+
+/**
+ * What the member reviewed: every task's intent, target, state and preview, and the instructions text. Apply
+ * compares it with the plan it builds, so a draft or disk change after Review asks for another look.
+ */
+export function workspaceSetupPlanSignature(plan: WorkspaceSetupPlan): string {
+  return JSON.stringify({
+    tasks: plan.tasks.map((task) => [
+      task.id,
+      task.kind,
+      task.target,
+      task.changed,
+      task.error,
+      task.preview,
+      task.op
+    ]),
+    instructions: plan.instructionsPreview,
+    problems: plan.problems.map((problem) => problem.field)
+  })
 }

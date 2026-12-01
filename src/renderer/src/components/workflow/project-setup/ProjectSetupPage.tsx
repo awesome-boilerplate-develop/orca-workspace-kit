@@ -1,49 +1,14 @@
 import type React from 'react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { Button } from '@/components/ui/button'
+import { useAppStore } from '@/store'
 import { WorkflowCard, WorkflowPage } from '../tab/WorkflowPage'
 import type { WorkflowWorkspaceView } from '../tab/workflow-workspace-view'
 import { WorkspaceInstructionsNote } from '../workspace-kit/WorkspaceKitStatus'
 import { SetupProgressBanner } from '../overview/SetupProgressBanner'
 import { guidedSetupAllowed } from '../../../../../shared/workflow/workspace-setup-state'
 import { ProjectSetupSettingsPage } from './ProjectSetupSettingsPage'
-import { useWorkspaceSetupWizardPresence } from './engine/use-workspace-setup-wizard-presence'
-
-/** Where the guided setup will run; Phase 1 step 5 replaces this screen with the wizard. */
-function GuidedSetupPlaceholder({
-  view,
-  onClose
-}: {
-  view: WorkflowWorkspaceView
-  onClose: (() => void) | null
-}): React.JSX.Element {
-  const t = useTranslate()
-  useWorkspaceSetupWizardPresence(view.root.key)
-  return (
-    <WorkflowPage
-      testId="project-setup-guided"
-      title={t('workflow.menu.projectSetup', 'Project Setup')}
-      subtitle={view.root.name}
-      action={
-        onClose ? (
-          <Button type="button" size="sm" variant="ghost" onClick={onClose}>
-            {t('workflow.setup.close', 'Close')}
-          </Button>
-        ) : null
-      }
-    >
-      <WorkflowCard title={t('workflow.setup.guidedTitle', 'Guided setup')}>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            'workflow.setup.guidedLater',
-            'Guided setup arrives in a later build. It will choose an AI, list the repositories, rules and docs, then write .workspace/instructions.md once you apply.'
-          )}
-        </p>
-      </WorkflowCard>
-    </WorkflowPage>
-  )
-}
+import { GuidedSetupWizard } from './wizard/GuidedSetupWizard'
 
 /** An existing instructions file Orca can't use right now: repair or retry, never a fresh setup over it. */
 function SetupBlockedPage({ view }: { view: WorkflowWorkspaceView }): React.JSX.Element {
@@ -66,6 +31,11 @@ function SetupBlockedPage({ view }: { view: WorkflowWorkspaceView }): React.JSX.
 export function ProjectSetupPage({ view }: { view: WorkflowWorkspaceView }): React.JSX.Element {
   const t = useTranslate()
   const [guidedAgain, setGuidedAgain] = useState(false)
+  const finishGuided = useCallback(() => setGuidedAgain(false), [])
+  // A finished run stays on screen until Done, even once the file reads as set up.
+  const runOnScreen = useAppStore(
+    (s) => s.workspaceSetupByWorkspace[view.root.key]?.apply?.state === 'done'
+  )
   const { kind } = view.setupState
   const instructions = view.snapshot?.instructions
   if (kind === 'checking') {
@@ -81,11 +51,13 @@ export function ProjectSetupPage({ view }: { view: WorkflowWorkspaceView }): Rea
   if (kind === 'invalid' || kind === 'unavailable') {
     return <SetupBlockedPage view={view} />
   }
-  if (guidedSetupAllowed(view.setupState, guidedAgain)) {
+  if (guidedSetupAllowed(view.setupState, guidedAgain) || runOnScreen) {
     return (
-      <GuidedSetupPlaceholder
+      <GuidedSetupWizard
         view={view}
-        onClose={guidedAgain && !view.setupState.progress ? () => setGuidedAgain(false) : null}
+        // On a set-up workspace the guided setup is always a rerun: asked for now, or paused earlier and resumed.
+        start={kind === 'not-set-up' ? 'fresh' : 'rerun'}
+        onFinished={finishGuided}
       />
     )
   }
@@ -96,6 +68,6 @@ export function ProjectSetupPage({ view }: { view: WorkflowWorkspaceView }): Rea
       onRunGuidedSetup={() => setGuidedAgain(true)}
     />
   ) : (
-    <GuidedSetupPlaceholder view={view} onClose={null} />
+    <GuidedSetupWizard view={view} start={null} onFinished={finishGuided} />
   )
 }

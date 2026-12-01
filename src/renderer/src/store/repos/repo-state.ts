@@ -177,6 +177,8 @@ export type AddRepoPathOptions = {
   displayName?: string
   /** Workspace tabs' + reopens a registered project as it was, so a dedupe keeps its hook trust. */
   keepHookTrustWhenRegistered?: boolean
+  /** Project Setup registers many child repos at once and shows them on its own Apply rows. */
+  quiet?: boolean
   /** The Add Project dialog shows a WSL host's Windows drive refusal inline; toasts above a modal cannot take clicks. */
   onWindowsDriveRefusal?: (refusal: WslHostWindowsDriveRefusal) => void
 }

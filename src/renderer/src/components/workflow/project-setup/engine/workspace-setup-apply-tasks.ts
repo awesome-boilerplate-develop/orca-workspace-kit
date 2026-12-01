@@ -264,7 +264,8 @@ async function registerRepos(
   for (const path of expected.filter((candidate) => !registered.has(candidate))) {
     const repo = await store().addRepoPath(workspaceSetupPath(root, path), 'git', {
       runtimeEnvironmentId: root.runtimeEnvironmentId,
-      keepHookTrustWhenRegistered: true
+      keepHookTrustWhenRegistered: true,
+      quiet: true
     })
     if (!repo) {
       failed.push(path)

@@ -130,18 +130,22 @@ export function createRepoAddActions(
           }
         })
         if (alreadyAdded) {
-          toast.info(translate('auto.store.slices.repos.a8e4b3af5b', 'Project already added'), {
-            description: repo.displayName
-          })
-        } else {
-          toast.success(
-            isGitRepoKind(repo)
-              ? translate('auto.store.slices.repos.8bb3ad7935', 'Project added')
-              : translate('auto.store.slices.repos.90d129b48b', 'Folder added'),
-            {
+          if (!options?.quiet) {
+            toast.info(translate('auto.store.slices.repos.a8e4b3af5b', 'Project already added'), {
               description: repo.displayName
-            }
-          )
+            })
+          }
+        } else {
+          if (!options?.quiet) {
+            toast.success(
+              isGitRepoKind(repo)
+                ? translate('auto.store.slices.repos.8bb3ad7935', 'Project added')
+                : translate('auto.store.slices.repos.90d129b48b', 'Folder added'),
+              {
+                description: repo.displayName
+              }
+            )
+          }
           // Why: the cross-profile advisory applies to SSH-added projects too; the presence lookup already keys on connection/host.
           await warnIfProjectKnownInAnotherProfile(repo, get().activeOrcaProfileId)
           // Why after the set(): the project row carrying the runtime override only exists once the repo is in state.

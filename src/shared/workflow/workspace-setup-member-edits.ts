@@ -28,6 +28,12 @@ export type WorkspaceSetupMemberEdit =
       team: WorkspaceTeamDocs | null
       teamSource: WorkspaceSetupTeamDocsSource | null
     }
+  /** Choose AI (3.1): the setup AI and whether it becomes the workspace's default agent. */
+  | { kind: 'agent'; agent: WorkspaceSetupDraft['agent'] }
+  /** Agent Instructions (3.8): the member approves or declines the `@AGENTS.md` import. */
+  | { kind: 'claude-import'; add: boolean }
+  /** Repositories (3.3): clone URLs typed or pasted but not added yet. */
+  | { kind: 'pending-clone-urls'; text: string }
 
 function withFields<F extends string>(current: readonly F[] | undefined, added: readonly F[]): F[] {
   return [...new Set([...(current ?? []), ...added])]
@@ -104,6 +110,19 @@ export function applyMemberDraftEdit(
       return { ...draft, rules: { ...draft.rules, skipped: edit.skipped } }
     case 'team-docs':
       return { ...draft, docs: chooseTeamDocs(draft.docs, edit.team, edit.teamSource) }
+    case 'agent':
+      return { ...draft, agent: edit.agent }
+    case 'claude-import':
+      return {
+        ...draft,
+        agentInstructions: {
+          ...draft.agentInstructions,
+          addAgentsImport: edit.add,
+          importChosenByMember: true
+        }
+      }
+    case 'pending-clone-urls':
+      return { ...draft, pendingCloneUrls: edit.text }
   }
 }
 

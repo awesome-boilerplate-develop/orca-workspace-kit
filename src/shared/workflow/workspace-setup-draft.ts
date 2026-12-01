@@ -10,6 +10,7 @@ import {
   WORKSPACE_ROOT_REPO_PATH
 } from '../workspace-kit/workspace-instructions-config'
 import { sanitizeSetupUrl } from './workspace-setup-url'
+import { stripPastedUrlCredentials } from './workspace-setup-clone-paste'
 
 /** D15: a plain root or a root holding repos is multi-repo; a Git root without nested repos is single-repo. */
 export type WorkspaceSetupKind = 'multi-repo' | 'single-repo'
@@ -75,6 +76,8 @@ export type WorkspaceSetupDraft = {
   /** Role catalog offered on the Repositories step. */
   roles: string[]
   repos: WorkspaceSetupDraftRepo[]
+  /** 3.3: clone URLs pasted but not added yet (credentials stripped); resumable, and Continue adds them. */
+  pendingCloneUrls: string
   /** 3.4 Workspace Git: detected state of the root; a root without Git is always `git init`ed on Apply. */
   workspaceGit: { rootHasGit: boolean | null; hasRemote: boolean | null }
   rules: {
@@ -98,6 +101,8 @@ export type WorkspaceSetupDraft = {
     claudeCheck: ClaudeAgentsImportCheck | null
     /** The member approved adding `@AGENTS.md` to the root Claude file (only offered on `needs-import`). */
     addAgentsImport: boolean
+    /** The member set `addAgentsImport` by hand: a later host check keeps it instead of re-proposing. */
+    importChosenByMember?: boolean
     claudeVersion: string | null
   }
   /** Phase 5 (3.7): the wizard never sets it in Phase 1; the settings page keeps what the file has. */
@@ -114,6 +119,7 @@ export function createEmptyWorkspaceSetupDraft(
     agent: { agentId: null, useAsWorkspaceDefault: false },
     roles: [...DEFAULT_WORKSPACE_ROLES],
     repos: kind === 'single-repo' ? [rootRepoRow()] : [],
+    pendingCloneUrls: '',
     workspaceGit: { rootHasGit: options.rootHasGit ?? null, hasRemote: null },
     rules: { skipped: false, decisions: [], files: [] },
     docs: {
@@ -244,6 +250,7 @@ export function sanitizeWorkspaceSetupDraft(draft: WorkspaceSetupDraft): Workspa
       clone: repo.clone ? { ...repo.clone, url: sanitizeSetupUrl(repo.clone.url) } : null,
       remoteUrl: repo.remoteUrl === null ? null : sanitizeSetupUrl(repo.remoteUrl)
     })),
+    pendingCloneUrls: stripPastedUrlCredentials(draft.pendingCloneUrls),
     docs: {
       ...draft.docs,
       team: team && 'repo' in team && team.url ? { ...team, url: sanitizeSetupUrl(team.url) } : team

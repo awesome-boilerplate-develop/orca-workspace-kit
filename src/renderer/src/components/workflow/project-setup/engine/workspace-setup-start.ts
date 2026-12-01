@@ -1,16 +1,26 @@
 import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
-import type { WorkspaceSetupKind } from '../../../../../../shared/workflow/workspace-setup-draft'
+import type {
+  WorkspaceSetupDraft,
+  WorkspaceSetupKind
+} from '../../../../../../shared/workflow/workspace-setup-draft'
 import {
   createEmptyWorkspaceSetupDraft,
+  draftFromWorkspaceConfig,
   mergeScannedRepos,
+  sanitizeWorkspaceSetupDraft,
   switchDraftKind
 } from '../../../../../../shared/workflow/workspace-setup-draft'
+import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
+import { readWorkspaceInstructions } from '../../../../../../shared/workspace-kit/workspace-instructions'
+import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
+import { readWorkspaceRootText } from '../../workspace-kit/workspace-kit-snapshot'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { createWorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { normalizeRuntimePathForComparison } from '../../../../../../shared/file-access/cross-platform-path'
 import { isWorkspaceSetupApplyRunning } from './workspace-setup-apply-runner'
 import { removeSessionSetupDrafts } from './workspace-setup-drafts-cleanup'
+import { isDeepEqual } from './workspace-setup-apply-finish'
 import {
   detectWorkspaceType,
   scanWorkspaceRepos,
@@ -71,6 +81,62 @@ export async function ensureGuidedWorkspaceSetup(
   return session
 }
 
+/** Drafts a rerun started from, by workspace: Close discards silently only while the draft still equals it. */
+const rerunBaselines = new Map<string, WorkspaceSetupDraft>()
+
+/** The member's answers: the Claude facts Review records on its own are not one, the member's import choice is. */
+function answersOf(draft: WorkspaceSetupDraft): unknown {
+  const { importChosenByMember, addAgentsImport } = draft.agentInstructions
+  return { ...draft, agentInstructions: importChosenByMember ? { addAgentsImport } : null }
+}
+
+/** Whether a rerun's answers differ from the saved settings it started from (unknown baseline counts as changed). */
+export function workspaceSetupRerunChanged(
+  workspaceKey: string,
+  draft: WorkspaceSetupDraft
+): boolean {
+  const baseline = rerunBaselines.get(workspaceKey)
+  return !baseline || !isDeepEqual(answersOf(baseline), answersOf(draft))
+}
+
+/**
+ * Run guided setup again (3.11): the draft starts from the saved `.workspace/instructions.md` (roles, team docs, doc
+ * links, agent), with repos found since added, so applying unchanged answers rewrites nothing. A file that no longer
+ * reads falls back to a fresh setup.
+ */
+export async function ensureGuidedSetupRerun(
+  workspaceKey: string
+): Promise<WorkspaceSetupSession | null> {
+  const existing = selectWorkspaceSetupSession(workspaceKey)
+  const root = resolveWorkspaceSetupRoot(workspaceKey)
+  if (existing || !root) {
+    return existing
+  }
+  const read = await readWorkspaceRootText(root.files, root.rootPath, WORKSPACE_INSTRUCTIONS_PATH)
+  const parsed = read.kind === 'text' ? readWorkspaceInstructions(read.text) : null
+  if (!parsed?.ok) {
+    return ensureGuidedWorkspaceSetup(workspaceKey)
+  }
+  let draft = draftFromWorkspaceConfig(parsed.config, { docLinks: parsed.docLinks, rules: [] })
+  draft = {
+    ...draft,
+    workspaceGit: { ...draft.workspaceGit, rootHasGit: isGitRepoKind(root.repo) }
+  }
+  if (draft.kind === 'multi-repo') {
+    const scan = await scanWorkspaceRepos(root)
+    draft = scan.ok ? mergeScannedRepos(draft, scan.repos) : draft
+  }
+  // Sanitized like every stored draft, so an untouched rerun compares equal.
+  draft = sanitizeWorkspaceSetupDraft(draft)
+  if (selectWorkspaceSetupSession(workspaceKey)) {
+    return selectWorkspaceSetupSession(workspaceKey)
+  }
+  const session = createWorkspaceSetupSession(root.rootPath, draft)
+  rerunBaselines.set(workspaceKey, draft)
+  useAppStore.getState().putWorkspaceSetupSession(workspaceKey, session)
+  return session
+}
+
 /**
  * Rescan (3.2/3.3): repos found since are added, rows the member shaped are kept, and a complete scan confirms the
  * type. Returns the scan's message when it could not finish.
@@ -109,6 +175,8 @@ export function chooseWorkspaceSetupKind(workspaceKey: string, kind: WorkspaceSe
   if (!session) {
     return false
   }
+  // Session-level exception to member edits (6A): the type choice restarts the draft, the rail and detection in one
+  // compare-and-set, so it cannot be a field edit; nothing in the restarted draft is a member's answer yet.
   const draft = switchDraftKind(session.draft, kind)
   const restarted = createWorkspaceSetupSession(session.rootPath, draft)
   return useAppStore.getState().transitionWorkspaceSetupSession(workspaceKey, session, {
@@ -166,6 +234,7 @@ export async function cancelWorkspaceSetup(
   }
   if (useAppStore.getState().transitionWorkspaceSetupSession(workspaceKey, session, null)) {
     useAppStore.getState().setWorkspaceSetupWizardActive(workspaceKey, false)
+    rerunBaselines.delete(workspaceKey)
   }
   return { leftOnDisk }
 }

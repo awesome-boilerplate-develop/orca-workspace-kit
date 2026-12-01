@@ -2,8 +2,14 @@ import { translate } from '@/i18n/i18n'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import type { WorkspaceSetupPlanProblem } from '../../../../../../shared/workflow/workspace-setup-plan'
-import { buildWorkspaceSetupPlan } from '../../../../../../shared/workflow/workspace-setup-plan'
-import type { WorkspaceSetupApplyRun } from '../../../../../../shared/workflow/workspace-setup-session'
+import {
+  buildWorkspaceSetupPlan,
+  workspaceSetupPlanSignature
+} from '../../../../../../shared/workflow/workspace-setup-plan'
+import type {
+  WorkspaceSetupApplyRun,
+  WorkspaceSetupApplyTaskState
+} from '../../../../../../shared/workflow/workspace-setup-session'
 import { readWorkspaceSetupPlanInput } from './workspace-setup-plan-inputs'
 import { executeWorkspaceSetupTask } from './workspace-setup-apply-tasks'
 import { finish, stopForAttention } from './workspace-setup-apply-finish'
@@ -12,6 +18,7 @@ import {
   currentRun,
   errorText,
   pinnedRoot,
+  setWorkspaceSetupRunOnScreen,
   store,
   updateRun,
   updateTask
@@ -21,7 +28,8 @@ import { resolveWorkspaceSetupRoot } from './workspace-setup-root'
 export type WorkspaceSetupApplyStart =
   | { ok: true }
   | { ok: false; problems: WorkspaceSetupPlanProblem[] }
-  | { ok: false; message: string }
+  /** `stale`: the plan built now differs from the one the member reviewed; show the new one first. */
+  | { ok: false; message: string; stale?: true }
 
 /** Claimed synchronously, before any await, so two Applies (or Retry during Apply) can never run side by side. */
 const claims = new Map<string, string>()
@@ -32,7 +40,16 @@ const claims = new Map<string, string>()
  */
 export async function startWorkspaceSetupApply(
   workspaceKey: string,
-  options: { background?: boolean } = {}
+  options: {
+    /**
+     * Asked when the run is installed, after the plan is rebuilt: true only if the caller's run view is on screen
+     * then. Without it (or false) the run starts as a background run (toast, banner).
+     */
+    foreground?: () => boolean
+    /** The view that will show the run; its later release (leaving, unmount) makes the run a background one. */
+    owner?: string
+    reviewedSignature?: string
+  } = {}
 ): Promise<WorkspaceSetupApplyStart> {
   if (claims.has(workspaceKey) || currentRun(workspaceKey)?.state === 'running') {
     return { ok: true }
@@ -56,6 +73,21 @@ export async function startWorkspaceSetupApply(
     if (plan.problems.length > 0) {
       return { ok: false, problems: plan.problems }
     }
+    if (
+      options.reviewedSignature !== undefined &&
+      workspaceSetupPlanSignature(plan) !== options.reviewedSignature
+    ) {
+      return {
+        ok: false,
+        stale: true,
+        message: translate(
+          'workflow.setup.apply.changedSinceReview',
+          'Setup changed since you reviewed it. Check the updated list below, then Apply again.'
+        )
+      }
+    }
+    // Visibility is read now, not at the press: a member who left during the rebuild gets a background run.
+    const foreground = options.foreground?.() === true
     const run: WorkspaceSetupApplyRun = {
       runId,
       startedAt: Date.now(),
@@ -64,7 +96,7 @@ export async function startWorkspaceSetupApply(
         executionHostId: getRepoExecutionHostId(root.repo),
         rootPath: root.rootPath
       },
-      background: options.background === true,
+      background: !foreground,
       state: 'running',
       attention: null,
       tasks: plan.tasks.map((task) => ({
@@ -91,6 +123,7 @@ export async function startWorkspaceSetupApply(
       }
     }
     started = true
+    setWorkspaceSetupRunOnScreen(workspaceKey, runId, foreground, options.owner)
     void runLoop(workspaceKey, runId)
     return { ok: true }
   } catch (error) {
@@ -116,14 +149,23 @@ export function retryWorkspaceSetupApply(workspaceKey: string, taskId: string | 
     return false
   }
   claims.set(workspaceKey, run.runId)
-  updateRun(workspaceKey, run.runId, (current) => ({
-    ...current,
-    state: 'running',
-    attention: null,
-    tasks: current.tasks.map((task) =>
-      task.id === row?.id ? { ...task, status: 'pending', error: null } : task
-    )
-  }))
+  // With every row finished, Retry also re-queues the skipped rows: the member may have fixed what failed there.
+  // A re-queued clone also re-queues registration, which left the skipped clone out (D14).
+  const requeued = (task: WorkspaceSetupApplyTaskState): boolean =>
+    task.id === row?.id || (!row && task.status === 'skipped')
+  updateRun(workspaceKey, run.runId, (current) => {
+    const reRegister = current.tasks.some((task) => requeued(task) && task.kind === 'clone')
+    return {
+      ...current,
+      state: 'running',
+      attention: null,
+      tasks: current.tasks.map((task) =>
+        requeued(task) || (reRegister && task.op.type === 'register-repos')
+          ? { ...task, status: 'pending', error: null }
+          : task
+      )
+    }
+  })
   void runLoop(workspaceKey, run.runId)
   return true
 }
@@ -157,7 +199,7 @@ export function skipWorkspaceSetupTask(workspaceKey: string, taskId: string): bo
 export function setWorkspaceSetupApplyBackground(workspaceKey: string, background: boolean): void {
   const run = currentRun(workspaceKey)
   if (run) {
-    updateRun(workspaceKey, run.runId, (current) => ({ ...current, background }))
+    setWorkspaceSetupRunOnScreen(workspaceKey, run.runId, !background)
   }
 }
 

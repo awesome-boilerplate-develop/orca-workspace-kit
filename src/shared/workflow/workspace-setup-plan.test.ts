@@ -220,7 +220,7 @@ describe('buildWorkspaceSetupPlan', () => {
       'repos.Agents.md',
       'repos.tok',
       'repos.br',
-      'docs.team',
+      'docs.team.repo',
       'rules.A.md'
     ])
     expect(plan.tasks.filter((task) => task.kind === 'clone')).toEqual([])
@@ -229,6 +229,33 @@ describe('buildWorkspaceSetupPlan', () => {
       input({ ...multiRepoDraft(), docs: { ...multiRepoDraft().docs, teamSource: 'local-folder' } })
     )
     expect(local.tasks.map((task) => task.id)).not.toContain('clone-team-docs')
+  })
+
+  it('writes no rule file and blocks on no proposal while Rules is skipped, keeping proposals in the draft', () => {
+    const draft = multiRepoDraft()
+    const skipped = {
+      ...draft,
+      rules: {
+        ...draft.rules,
+        skipped: true,
+        files: [...draft.rules.files, { file: 'bad/x.md', when: '', content: '' }]
+      }
+    }
+    const plan = buildWorkspaceSetupPlan(input(skipped))
+    expect(plan.tasks.filter((task) => task.op.type === 'rule-file')).toEqual([])
+    expect(plan.problems).toEqual([])
+    expect(plan.instructionsPreview).not.toContain('rules/code.md')
+    expect(skipped.rules.files).toHaveLength(2)
+  })
+
+  it('requires at least one included repository and an added paste buffer in a multi-repo draft', () => {
+    const draft = multiRepoDraft()
+    const none = { ...draft, repos: draft.repos.map((repo) => ({ ...repo, included: false })) }
+    expect(buildWorkspaceSetupPlan(input(none)).problems.map((p) => p.field)).toContain('repos')
+    const pasted = { ...draft, pendingCloneUrls: 'https://example.com/acme/new.git' }
+    expect(buildWorkspaceSetupPlan(input(pasted)).problems.map((p) => p.field)).toEqual([
+      'repos.paste'
+    ])
   })
 
   it('fails an occupied clone target on its row and reuses a matching finished clone', () => {

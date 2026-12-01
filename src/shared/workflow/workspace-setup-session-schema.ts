@@ -124,6 +124,10 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
           fromConfig: z.boolean().optional()
         })
       ),
+      pendingCloneUrls: z
+        .string()
+        .max(64 * 1024)
+        .default(''),
       workspaceGit: z.object({
         rootHasGit: z.boolean().nullable(),
         hasRemote: z.boolean().nullable()
@@ -176,6 +180,7 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
           ])
           .nullable(),
         addAgentsImport: z.boolean(),
+        importChosenByMember: z.boolean().optional(),
         claudeVersion: z.string().nullable()
       }),
       workSource: z

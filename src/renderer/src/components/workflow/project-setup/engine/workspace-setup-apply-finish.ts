@@ -7,16 +7,30 @@ import type { WorkspaceSetupApplyRun } from '../../../../../../shared/workflow/w
 import { selectWorkflowItem } from '../../tab/workflow-tab-open'
 import { readWorkspaceRootText } from '../../workspace-kit/workspace-kit-snapshot'
 import { removeSessionSetupDrafts } from './workspace-setup-drafts-cleanup'
-import { currentRun, errorText, pinnedRoot, store, updateRun } from './workspace-setup-apply-state'
+import {
+  currentRun,
+  errorText,
+  isWorkspaceSetupRunInBackground,
+  pinnedRoot,
+  store,
+  updateRun,
+  workspaceSetupAttentionToastId
+} from './workspace-setup-apply-state'
 
 export function stopForAttention(workspaceKey: string, runId: string): void {
   updateRun(workspaceKey, runId, (run) => ({ ...run, state: 'needs-attention' }))
   const run = currentRun(workspaceKey)
   const failed = run?.tasks.find((task) => task.status === 'failed')
-  if (!run?.background || !failed) {
+  if (
+    !run ||
+    run.runId !== runId ||
+    !failed ||
+    !isWorkspaceSetupRunInBackground(workspaceKey, runId)
+  ) {
     return
   }
   toast.error(translate('workflow.setup.apply.failedToast', 'Setup needs attention'), {
+    id: workspaceSetupAttentionToastId(workspaceKey),
     description: `${failed.label}: ${failed.error ?? ''}`,
     action: {
       label: translate('workflow.setupBanner.openSetup', 'Open setup'),
@@ -72,7 +86,7 @@ export async function finish(workspaceKey: string, run: WorkspaceSetupApplyRun):
       const { leftover } = session
         ? await removeSessionSetupDrafts(root, session)
         : { leftover: false }
-      if (leftover) {
+      if (leftover && still()) {
         toast.info(
           translate(
             'workflow.setup.cancelLeftover',
@@ -93,6 +107,8 @@ export async function finish(workspaceKey: string, run: WorkspaceSetupApplyRun):
       return
     }
   }
+  // On screen the run view shows (and announces) the result; a toast is for a run the member left.
+  const background = (): boolean => isWorkspaceSetupRunInBackground(workspaceKey, run.runId)
   if (attention !== null) {
     const message = attention
     updateRun(workspaceKey, run.runId, (current) => ({
@@ -100,17 +116,19 @@ export async function finish(workspaceKey: string, run: WorkspaceSetupApplyRun):
       state: 'needs-attention',
       attention: { taskId: skipped[0]?.id ?? null, message }
     }))
-    toast.warning(translate('workflow.setup.apply.incompleteToast', 'Setup is not complete'), {
-      description: message
-    })
+    if (background()) {
+      toast.warning(translate('workflow.setup.apply.incompleteToast', 'Setup is not complete'), {
+        description: message
+      })
+    }
     return
   }
   updateRun(workspaceKey, run.runId, (current) => ({ ...current, state: 'done', attention: null }))
-  toast.success(translate('workflow.setup.apply.doneToast', 'Workspace set up'), {
-    description: root?.name
-  })
   const session = store().workspaceSetupByWorkspace[workspaceKey]
-  if (session?.apply?.runId === run.runId && session.apply.background) {
+  if (session?.apply?.runId === run.runId && background()) {
+    toast.success(translate('workflow.setup.apply.doneToast', 'Workspace set up'), {
+      description: root?.name
+    })
     store().transitionWorkspaceSetupSession(workspaceKey, session, null)
   }
 }
