@@ -3,12 +3,18 @@ import { checkClaudeAgentsImport } from '../workspace-kit/claude-agents-import'
 import { claudeCheckInput } from './workspace-setup-host-ops'
 import type { WorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
 import { applyWorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
-import { claudeAgentsImportBlock } from '../workspace-kit/workspace-managed-blocks'
+import {
+  claudeAgentsImportBlock,
+  WORKSPACE_RULES_DIR
+} from '../workspace-kit/workspace-managed-blocks'
 import type {
   WorkspaceSetupApplyOp,
   WorkspaceSetupApplyTask,
-  WorkspaceSetupPlanInput
+  WorkspaceSetupPlanInput,
+  WorkspaceSetupPlanProblem
 } from './workspace-setup-plan-types'
+import { activeRuleFiles } from './workspace-setup-draft-checks'
+import { ruleFileError } from '../workspace-kit/workspace-repo-folder'
 import type { WorkspaceSetupRuleFile } from './workspace-setup-draft'
 import type { WorkspaceRuleFile } from '../workspace-kit/workspace-rule-file'
 import { getDiskBaselineSignature } from '../file-write/disk-baseline-signature'
@@ -113,16 +119,19 @@ export function ruleFileEditRule(rule: WorkspaceSetupRuleFile): WorkspaceRuleFil
   return { when: rule.when, content: rule.content, ...(rule.addLines ? { addLines: true } : {}) }
 }
 
+/** `append`: table lines added to a file there at Review (its own host op); never with `createOnly`. */
 export function ruleFileOp(
   rule: WorkspaceSetupRuleFile,
-  createOnly: boolean
+  createOnly: boolean,
+  append = false
 ): WorkspaceSetupApplyOp {
   return {
     type: 'rule-file',
     file: rule.file,
     when: rule.when,
     contentSignature: getDiskBaselineSignature(rule.content),
-    ...(createOnly ? { createOnly } : {})
+    ...(createOnly ? { createOnly } : {}),
+    ...(append && !createOnly ? { append } : {})
   }
 }
 
@@ -134,4 +143,48 @@ export function fencedTo(
   return signature && task.op.type === 'edit-file'
     ? { ...task, op: { ...task.op, expect: { kind: 'signature', signature } } }
     : task
+}
+
+/**
+ * One row per `.workspace/rules/` file Apply writes. A new rule, or one absent at Review, is only ever created; table
+ * lines for a file there are added through `append-rule-lines`, which a host that predates it must not be sent.
+ */
+export function ruleFileTasks(
+  input: WorkspaceSetupPlanInput,
+  problems: WorkspaceSetupPlanProblem[]
+): WorkspaceSetupApplyTask[] {
+  const { facts } = input
+  const tasks: WorkspaceSetupApplyTask[] = []
+  for (const rule of activeRuleFiles(input.draft)) {
+    if (ruleFileError(rule.file)) {
+      continue
+    }
+    const path = `${WORKSPACE_RULES_DIR}/${rule.file}`
+    // The row keeps only a signature of the rule text; Apply takes the text from the draft and checks it.
+    const task = fileTask({
+      id: `rule:${rule.file}`,
+      label: path,
+      path,
+      edit: { type: 'rule-file', rule: ruleFileEditRule(rule) },
+      facts,
+      skippable: true
+    })
+    const file = facts.files[path]
+    const absent = file?.text === null && file.problem === null
+    if (rule.intent === 'create' && file?.text != null) {
+      problems.push({
+        field: `rules.${rule.file}`,
+        message: `${rule.file} already exists in ${WORKSPACE_RULES_DIR}/; choose another name for the new rule.`
+      })
+    }
+    const append = rule.addLines === true && file?.text != null
+    if (append && !facts.appendRuleLines) {
+      problems.push({
+        field: 'host',
+        message: `Orca on this workspace’s host is too old to add rules to ${path} without replacing it. Update Orca there.`
+      })
+    }
+    tasks.push({ ...task, op: ruleFileOp(rule, absent || rule.intent === 'create', append) })
+  }
+  return tasks
 }

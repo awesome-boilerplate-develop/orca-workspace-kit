@@ -112,7 +112,8 @@ async function inspect(
     paths,
     folders,
     clones,
-    claude: { files: claude, version }
+    claude: { files: claude, version },
+    appendRuleLines: true
   }
 }
 
@@ -254,6 +255,16 @@ export async function runWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['op
         return upsertGitInfoExcludeBlock(root, request.patterns, options)
       case 'claude-import':
         return claudeImport(root, request)
+      case 'append-rule-lines':
+        return editFile(
+          root,
+          request.path,
+          {
+            type: 'rule-file',
+            rule: { when: request.when, content: request.content, addLines: true }
+          },
+          request.expect
+        )
       case 'remove-setup-drafts':
         return removeSetupDrafts(root, request.files)
       case 'read-setup-drafts':

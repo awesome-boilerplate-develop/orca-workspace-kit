@@ -3,13 +3,15 @@
 // `applyMemberDraftEdit`, which records each edit; a plain spread of the draft would be invisible to the merge.
 import type { WorkspaceTeamDocs } from '../workspace-kit/workspace-instructions-config'
 import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
-import type {
-  WorkspaceSetupDraft,
-  WorkspaceSetupDraftRepo,
-  WorkspaceSetupRepoField,
-  WorkspaceSetupRuleDecision,
-  WorkspaceSetupRuleField,
-  WorkspaceSetupTeamDocsSource
+import {
+  MAX_RULE_FILE_CHARS,
+  MAX_RULE_WHEN_CHARS,
+  type WorkspaceSetupDraft,
+  type WorkspaceSetupDraftRepo,
+  type WorkspaceSetupRepoField,
+  type WorkspaceSetupRuleDecision,
+  type WorkspaceSetupRuleField,
+  type WorkspaceSetupTeamDocsSource
 } from './workspace-setup-draft'
 
 export type RepoPatch = Partial<Pick<WorkspaceSetupDraftRepo, WorkspaceSetupRepoField>>
@@ -58,6 +60,17 @@ export function isMemberRepoField(
   return row.source === 'manual' || (row.memberEdits ?? []).includes(field)
 }
 
+/** What the member typed, cut to the rule plan's limits so an oversized field never reaches the session. */
+function clampRulePatch(patch: RulePatch): RulePatch {
+  return {
+    ...patch,
+    ...(patch.when !== undefined ? { when: patch.when.slice(0, MAX_RULE_WHEN_CHARS) } : {}),
+    ...(typeof patch.ruleFile === 'string'
+      ? { ruleFile: patch.ruleFile.slice(0, MAX_RULE_FILE_CHARS) }
+      : {})
+  }
+}
+
 /** A Rules table edit: applies `patch` and marks the row as the member's decision. */
 export function editRuleDecision(
   decision: WorkspaceSetupRuleDecision,
@@ -65,7 +78,43 @@ export function editRuleDecision(
 ): WorkspaceSetupRuleDecision {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: RulePatch keys are WorkspaceSetupRuleField.
   const fields = Object.keys(patch) as WorkspaceSetupRuleField[]
-  return { ...decision, ...patch, memberEdits: withFields(decision.memberEdits, fields) }
+  return {
+    ...decision,
+    ...clampRulePatch(patch),
+    memberEdits: withFields(decision.memberEdits, fields)
+  }
+}
+
+/**
+ * A rule file group's rename or `when` (3.5): every row in the file follows, and the file's `when` is kept as the
+ * member's so a later agent row for the same file never overrides it.
+ */
+function editRuleFileGroup(
+  rules: WorkspaceSetupDraft['rules'],
+  file: string,
+  patch: Pick<RulePatch, 'ruleFile' | 'when'>
+): WorkspaceSetupDraft['rules'] {
+  const clamped = clampRulePatch(patch)
+  const key = foldWorkspacePath(file)
+  const nextName = typeof clamped.ruleFile === 'string' ? clamped.ruleFile : file
+  const nextKey = foldWorkspacePath(nextName)
+  const fileWhen = { ...rules.fileWhen }
+  const kept = clamped.when ?? fileWhen[key]
+  delete fileWhen[key]
+  if (kept !== undefined) {
+    fileWhen[nextKey] = kept
+  }
+  return {
+    ...rules,
+    fileWhen,
+    decisions: rules.decisions.map((row) =>
+      row.action === 'move-to-rules' &&
+      row.ruleFile !== null &&
+      foldWorkspacePath(row.ruleFile) === key
+        ? editRuleDecision(row, clamped)
+        : row
+    )
+  }
 }
 
 /** A Docs step choice, Skip (`team: null`) included. */
@@ -109,19 +158,7 @@ export function applyMemberDraftEdit(
         }
       }
     case 'rule-file-group':
-      return {
-        ...draft,
-        rules: {
-          ...draft.rules,
-          decisions: draft.rules.decisions.map((row) =>
-            row.action === 'move-to-rules' &&
-            row.ruleFile !== null &&
-            foldWorkspacePath(row.ruleFile) === foldWorkspacePath(edit.file)
-              ? editRuleDecision(row, edit.patch)
-              : row
-          )
-        }
-      }
+      return { ...draft, rules: editRuleFileGroup(draft.rules, edit.file, edit.patch) }
     case 'rules-skipped':
       return { ...draft, rules: { ...draft.rules, skipped: edit.skipped } }
     case 'team-docs':

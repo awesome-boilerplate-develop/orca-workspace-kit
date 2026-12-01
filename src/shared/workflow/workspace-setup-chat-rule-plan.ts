@@ -86,7 +86,7 @@ const edited = (row: WorkspaceSetupRuleDecision | undefined, field: string): boo
 
 /**
  * Whether a row Apply writes: the member's tick wins; else the member's own rules and AGENTS.md's start ticked, and
- * an agent's suggestion only when the member asked for suggestions (else it keeps the tick it had).
+ * an agent's suggestion only when it is new in the plan answering the member's Suggest rules.
  */
 function includedFor(
   item: RulePlan['items'][number],
@@ -96,10 +96,11 @@ function includedFor(
   if (mine && edited(mine, 'included')) {
     return mine.included !== false
   }
-  if (item.origin !== 'suggested' || options.includeSuggestions) {
+  if (item.origin !== 'suggested') {
     return true
   }
-  return mine ? mine.included !== false : false
+  // Only a suggestion new in the plan that answers Suggest rules starts ticked; one already shown keeps its tick.
+  return mine ? mine.included !== false : options.includeSuggestions === true
 }
 
 const sameDestination = (a: WorkspaceSetupRuleDecision, b: WorkspaceSetupRuleDecision): boolean =>
@@ -128,11 +129,15 @@ export function mergeRulePlan(
     )
   )
   const memberPlace = (mine: WorkspaceSetupRuleDecision) => {
+    const inFile = mine.action === 'move-to-rules' && mine.ruleFile !== null
+    const memberFileWhen = inFile
+      ? draft.rules.fileWhen?.[foldWorkspacePath(mine.ruleFile ?? '')]
+      : undefined
     const fileWhen =
-      mine.action === 'move-to-rules' && mine.ruleFile !== null && mine.when === undefined
-        ? whenByFile.get(foldWorkspacePath(mine.ruleFile))
+      inFile && mine.when === undefined
+        ? whenByFile.get(foldWorkspacePath(mine.ruleFile ?? ''))
         : undefined
-    const when = mine.when ?? fileWhen
+    const when = memberFileWhen ?? mine.when ?? fileWhen
     return { action: mine.action, ruleFile: mine.ruleFile, ...(when !== undefined ? { when } : {}) }
   }
   const changedIds: string[] = []
@@ -142,10 +147,14 @@ export function mergeRulePlan(
     const mine = row === undefined ? undefined : current[row]
     const placed = DESTINATION_FIELDS.some((field) => edited(mine, field))
     const { action, ruleFile, when, ...rest } = next
+    // A file whose `when` the member set keeps it for every agent row placed in it.
+    const memberWhen =
+      ruleFile !== null ? draft.rules.fileWhen?.[foldWorkspacePath(ruleFile)] : undefined
+    const agentWhen = memberWhen ?? when
     const place =
       placed && mine
         ? memberPlace(mine)
-        : { action, ruleFile, ...(when !== undefined ? { when } : {}) }
+        : { action, ruleFile, ...(agentWhen !== undefined ? { when: agentWhen } : {}) }
     const decision: WorkspaceSetupRuleDecision = {
       ...rest,
       ...place,

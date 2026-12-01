@@ -22,13 +22,7 @@ import { includedDraftRepos, workspaceConfigFromDraft } from './workspace-setup-
 import { ruleFileError } from '../workspace-kit/workspace-repo-folder'
 import { activeRuleFiles, checkDraft, rulesForBody } from './workspace-setup-draft-checks'
 import type { WorkspaceSetupCloneTarget } from './workspace-setup-draft-checks'
-import {
-  claudeImportTask,
-  fencedTo,
-  fileTask,
-  ruleFileEditRule,
-  ruleFileOp
-} from './workspace-setup-file-tasks'
+import { claudeImportTask, fencedTo, fileTask, ruleFileTasks } from './workspace-setup-file-tasks'
 import { ruleTableOutputs } from './workspace-setup-rule-outputs'
 import { personalDocsTask, skeletonTask } from './workspace-setup-folder-tasks'
 import { hostProblems } from './workspace-setup-host-problems'
@@ -256,30 +250,7 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
     skippable: false
   })
   tasks.push(fencedTo(instructions, input.instructionsBaseline ?? null))
-  for (const rule of activeRuleFiles(draft)) {
-    if (!ruleFileError(rule.file)) {
-      const path = `${WORKSPACE_RULES_DIR}/${rule.file}`
-      // The row keeps only a signature of the rule text; Apply takes the text from the draft and checks it.
-      const task = fileTask({
-        id: `rule:${rule.file}`,
-        label: path,
-        path,
-        edit: { type: 'rule-file', rule: ruleFileEditRule(rule) },
-        facts,
-        skippable: true
-      })
-      // A new rule, or one absent at Review, is only ever created: a file there is a collision, not a target.
-      const file = facts.files[path]
-      const absent = file?.text === null && file.problem === null
-      if (rule.intent === 'create' && file?.text != null) {
-        problems.push({
-          field: `rules.${rule.file}`,
-          message: `${rule.file} already exists in ${WORKSPACE_RULES_DIR}/; choose another name for the new rule.`
-        })
-      }
-      tasks.push({ ...task, op: ruleFileOp(rule, absent || rule.intent === 'create') })
-    }
-  }
+  tasks.push(...ruleFileTasks(input, problems))
   // After the rule rows: the host checks the folder when this row runs, so a skipped rule still leaves `.gitkeep`.
   tasks.push(skeletonTask(input, WORKSPACE_RULES_DIR))
   tasks.push(

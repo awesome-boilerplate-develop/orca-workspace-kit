@@ -130,3 +130,22 @@ export function pinnedRoot(
     ? root
     : null
 }
+
+/** Workspaces whose Apply is being prepared (plan rebuilt, run not installed yet). */
+const applyStarting = new Set<string>()
+
+export function setWorkspaceSetupApplyStarting(workspaceKey: string, starting: boolean): void {
+  if (starting) {
+    applyStarting.add(workspaceKey)
+  } else {
+    applyStarting.delete(workspaceKey)
+  }
+}
+
+/** From Apply's press on, the draft is what the run writes: no agent plan merges into it any more. */
+export function workspaceSetupApplyFrozen(workspaceKey: string): boolean {
+  return (
+    applyStarting.has(workspaceKey) ||
+    (useAppStore.getState().workspaceSetupByWorkspace[workspaceKey]?.apply ?? null) !== null
+  )
+}

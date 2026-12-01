@@ -3,6 +3,7 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { WorkspaceSetupSession, WorkspaceSetupSessions } from './workspace-setup-session'
 import { MAX_PENDING_CHAT_MESSAGES, MAX_SETUP_CHAT_MESSAGE_CHARS } from './workspace-setup-session'
 import { sanitizeWorkspaceSetupDraft } from './workspace-setup-draft'
+import { rulesDraftSchema } from './workspace-setup-rules-schema'
 import {
   WorkspaceFileEditSchema,
   WorkspaceSetupWriteExpectationSchema
@@ -41,7 +42,8 @@ function applyOpSchema() {
       file: z.string().max(255),
       when: z.string().max(2000),
       contentSignature: z.string().max(256),
-      createOnly: z.boolean().optional()
+      createOnly: z.boolean().optional(),
+      append: z.boolean().optional()
     })
   ])
 }
@@ -151,37 +153,7 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
       rootHasGit: z.boolean().nullable(),
       hasRemote: z.boolean().nullable()
     }),
-    rules: z.object({
-      skipped: z.boolean(),
-      decisions: z.array(
-        z.object({
-          id: z.string(),
-          title: z.string(),
-          action: z.enum(['keep', 'always', 'move-to-rules', 'doc-link', 'merge-skill']),
-          ruleFile: z.string().nullable(),
-          when: z.string().max(2000).optional(),
-          memberEdits: z
-            .array(z.enum(['action', 'ruleFile', 'when', 'included', 'removed']))
-            .optional(),
-          sourceLine: z.number().int().positive().optional(),
-          origin: z.enum(['agents-md', 'chat', 'suggested']).optional(),
-          included: z.boolean().optional(),
-          removed: z.boolean().optional()
-        })
-      ),
-      files: z
-        .array(
-          z.object({
-            file: z.string().max(255),
-            when: z.string().max(2000),
-            content: z.string().max(256 * 1024),
-            intent: z.enum(['create', 'update']).optional(),
-            addLines: z.boolean().optional()
-          })
-        )
-        .max(64),
-      alwaysLines: z.array(z.string().max(2000)).max(500).optional()
-    }),
+    rules: rulesDraftSchema(),
     docs: z.object({
       team: relativeOrExternalTeamDocs.nullable(),
       teamSource: z.enum(['workspace-repo', 'clone-url', 'local-folder']).nullable(),
@@ -240,6 +212,16 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
         state: z.enum(['running', 'needs-attention', 'done']),
         root: z.object({ repoId: z.string(), executionHostId: z.string(), rootPath: z.string() }),
         attention: z.object({ taskId: z.string().nullable(), message: z.string() }).nullable(),
+        consumedDrafts: z
+          .array(
+            z.object({
+              name: z.enum(['setup-plan.json', 'rule-plan.json']),
+              signature: z.string().max(256)
+            })
+          )
+          .max(8)
+          .optional()
+          .catch(undefined),
         tasks: z.array(
           z.object({
             id: z.string(),

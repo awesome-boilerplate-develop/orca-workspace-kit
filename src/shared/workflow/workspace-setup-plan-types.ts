@@ -37,6 +37,8 @@ export type WorkspaceSetupApplyOp =
       when: string
       contentSignature: string
       createOnly?: boolean
+      /** Adds the table's lines to the file there (`append-rule-lines`), keeping its `when` and body. */
+      append?: boolean
     }
 
 export type WorkspaceSetupApplyTask = {

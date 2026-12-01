@@ -1,4 +1,4 @@
-// Review plan → (3.2) and the Rules table (3.5): the agent's valid plan merges into the draft only on the member's action.
+// Review plan → (3.2) and the Rules table (3.5): the agent's valid plan merges into the draft (Review, Continue, Rules turn end).
 import { useAppStore } from '@/store'
 import type { RulePlan } from '../../../../../../shared/workspace-kit/rule-plan-schema'
 import type { SetupPlan } from '../../../../../../shared/workspace-kit/setup-plan-schema'
@@ -18,9 +18,25 @@ import {
 } from '../engine/workspace-setup-root'
 import { readWorkspaceSetupDrafts, setupChatReadPin } from './workspace-setup-draft-reader'
 import { runSetupChatExclusive } from './workspace-setup-chat-lock'
+import { workspaceSetupApplyFrozen } from '../engine/workspace-setup-apply-state'
 
-/** `superseded`: the setup, its agent launch or a newer read changed while Review read the file; retry. */
-export type WorkspaceSetupReviewRefusal = 'no-session' | 'no-plan' | 'invalid' | 'superseded'
+/**
+ * `superseded`: the setup, its agent launch, a newer read or (for a background merge) the agent's turn changed while
+ * the file was read; retry on the latest read. `applying`: Apply has started, so no plan merges any more.
+ */
+export type WorkspaceSetupReviewRefusal =
+  | 'no-session'
+  | 'no-plan'
+  | 'invalid'
+  | 'superseded'
+  | 'applying'
+
+/** How a rule plan merges: `settled` re-checks after the read that the agent is still between the same turns. */
+export type RulePlanMergeRequest = {
+  expected?: WorkspaceSetupReviewExpected
+  includeSuggestions?: boolean
+  settled?: () => boolean
+}
 
 /** The revision the member saw when pressing Review: another one (rewritten, or another launch) is `superseded`. */
 export type WorkspaceSetupReviewExpected = { launchId: string; signature: string }
@@ -119,9 +135,15 @@ async function reviewSetupPlanUnlocked(
   workspaceKey: string,
   expected: WorkspaceSetupReviewExpected | undefined
 ): Promise<WorkspaceSetupPlanReview> {
+  if (workspaceSetupApplyFrozen(workspaceKey)) {
+    return { ok: false, reason: 'applying' }
+  }
   const fresh = await freshPlan(workspaceKey, 'setup-plan', expected)
   if (!fresh.ok) {
     return fresh
+  }
+  if (workspaceSetupApplyFrozen(workspaceKey)) {
+    return { ok: false, reason: 'applying' }
   }
   if (!stillPinned(workspaceKey, fresh.pin)) {
     return { ok: false, reason: 'superseded' }
@@ -152,51 +174,49 @@ export type WorkspaceRulePlanReview =
 
 /**
  * The Rules table takes the agent's valid rule plan (6A merge keeps the member's decisions): at the agent's turn end,
- * or on Continue. A plan answering Suggest rules starts its suggestions ticked.
+ * or on Continue. Suggestions start ticked only for a plan answering the member's Suggest rules
+ * (`includeSuggestions`). Refused once Apply has started.
  */
 export function reviewWorkspaceRulePlan(
   workspaceKey: string,
-  expected?: WorkspaceSetupReviewExpected
+  request: RulePlanMergeRequest = {}
 ): Promise<WorkspaceRulePlanReview> {
-  return runSetupChatExclusive(workspaceKey, () => reviewRulePlanUnlocked(workspaceKey, expected))
+  return runSetupChatExclusive(workspaceKey, () => reviewRulePlanUnlocked(workspaceKey, request))
 }
 
 async function reviewRulePlanUnlocked(
   workspaceKey: string,
-  expected: WorkspaceSetupReviewExpected | undefined
+  request: RulePlanMergeRequest
 ): Promise<WorkspaceRulePlanReview> {
-  const fresh = await freshPlan(workspaceKey, 'rule-plan', expected)
+  if (workspaceSetupApplyFrozen(workspaceKey)) {
+    return { ok: false, reason: 'applying' }
+  }
+  const fresh = await freshPlan(workspaceKey, 'rule-plan', request.expected)
   if (!fresh.ok) {
     return fresh
   }
-  if (!stillPinned(workspaceKey, fresh.pin)) {
+  if (workspaceSetupApplyFrozen(workspaceKey)) {
+    return { ok: false, reason: 'applying' }
+  }
+  if (!stillPinned(workspaceKey, fresh.pin) || (request.settled && !request.settled())) {
     return { ok: false, reason: 'superseded' }
   }
   const store = useAppStore.getState()
-  const includeSuggestions =
-    selectWorkspaceSetupSession(workspaceKey)?.chat?.suggestRequested === true
   let changedIds: string[] = []
   store.updateWorkspaceSetupDraft(workspaceKey, (draft) => {
-    const merged = mergeRulePlan(draft, fresh.plan, { includeSuggestions })
+    const merged = mergeRulePlan(draft, fresh.plan, {
+      includeSuggestions: request.includeSuggestions === true
+    })
     changedIds = merged.changedIds
     return merged.draft
   })
-  const signature = fresh.read.signature ?? ''
   store.setWorkspaceSetupChatLive(workspaceKey, (live) => ({
     ...live,
-    reviewedRuleOrigins: {
-      signature,
-      byId: Object.fromEntries(fresh.plan.items.map((item) => [item.id, item.origin]))
-    },
     ruleHighlights: changedIds.length > 0 ? { ids: changedIds, at: Date.now() } : null
   }))
   store.updateWorkspaceSetupChat(workspaceKey, (session) => ({
     chat: session.chat
-      ? {
-          ...session.chat,
-          suggestRequested: false,
-          reviewed: { ...session.chat.reviewed, rulePlan: fresh.read.signature }
-        }
+      ? { ...session.chat, reviewed: { ...session.chat.reviewed, rulePlan: fresh.read.signature } }
       : null,
     draftFiles: session.draftFiles
   }))
@@ -228,10 +248,36 @@ export function acceptWorkspaceSetupPlanNote(workspaceKey: string, index: number
   return true
 }
 
-/** The member asked for suggestions (Suggest rules): the next rule plan merged starts its suggestions ticked. */
-export function requestRuleSuggestions(workspaceKey: string): void {
-  useAppStore.getState().updateWorkspaceSetupChat(workspaceKey, (session) => ({
-    chat: session.chat ? { ...session.chat, suggestRequested: true } : null,
-    draftFiles: session.draftFiles
+/**
+ * Suggest rules (3.5): only the turn this request starts may tick its suggestions. Kept in memory (a restart never
+ * ticks anything) with the launch, the turn stamp before the send and the time, so the launch the send starts (a
+ * first chat, or a relaunch after restart) matches too.
+ */
+export function requestRuleSuggestions(
+  workspaceKey: string,
+  request: { launchId: string | null; turnEndedAt: number | null } | null
+): void {
+  useAppStore.getState().setWorkspaceSetupChatLive(workspaceKey, (live) => ({
+    ...live,
+    suggestRequest: request ? { ...request, at: Date.now() } : null
   }))
+}
+
+/** Whether a plan read after the turn now settled answers the member's Suggest rules request. */
+export function ruleSuggestionsRequested(
+  workspaceKey: string,
+  launchId: string,
+  turnEndedAt: number | null
+): boolean {
+  const request =
+    useAppStore.getState().workspaceSetupChatLiveByWorkspace[workspaceKey]?.suggestRequest
+  if (!request || turnEndedAt === null) {
+    return false
+  }
+  if (request.launchId === launchId) {
+    return turnEndedAt !== request.turnEndedAt
+  }
+  // A launch started by (after) the request: its first settled turn answers it.
+  const chat = selectWorkspaceSetupSession(workspaceKey)?.chat
+  return chat?.launchId === launchId && chat.launchedAt >= request.at
 }

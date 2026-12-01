@@ -105,7 +105,10 @@ export async function finish(workspaceKey: string, run: WorkspaceSetupApplyRun):
       }
       try {
         const left = setupDraftsLeftMessage(
-          await removeSessionSetupDrafts(root, session, { afterApply: true })
+          // The drafts this run used, as captured when it started (absent on an older run: none).
+          await removeSessionSetupDrafts(root, session, {
+            consumed: session.apply?.consumedDrafts ?? []
+          })
         )
         if (left && still()) {
           toast.info(left)

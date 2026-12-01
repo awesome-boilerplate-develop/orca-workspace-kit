@@ -4,7 +4,14 @@ import { parseSetupChatPlanFile } from '../workspace-kit/setup-chat-plan-file'
 import { applyWorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
 import { readWorkspaceInstructions } from '../workspace-kit/workspace-instructions'
 import { mergeRulePlanIntoDraft } from './workspace-setup-chat-rule-plan'
-import { createEmptyWorkspaceSetupDraft, type WorkspaceSetupDraft } from './workspace-setup-draft'
+import {
+  createEmptyWorkspaceSetupDraft,
+  MAX_RULE_WHEN_CHARS,
+  type WorkspaceSetupDraft
+} from './workspace-setup-draft'
+import { applyMemberDraftEdit } from './workspace-setup-member-edits'
+import { createWorkspaceSetupSession } from './workspace-setup-session'
+import { normalizeWorkspaceSetupSessions } from './workspace-setup-session-schema'
 import type { WorkspaceSetupHostFacts } from './workspace-setup-host-ops'
 import { buildWorkspaceSetupPlan, type WorkspaceSetupPlan } from './workspace-setup-plan'
 
@@ -34,7 +41,8 @@ const item = (
 
 function plan(
   draft: WorkspaceSetupDraft,
-  files: Record<string, string | null>
+  files: Record<string, string | null>,
+  host: { appendRuleLines?: boolean } = { appendRuleLines: true }
 ): WorkspaceSetupPlan {
   const facts: WorkspaceSetupHostFacts = {
     rootPath: '/work/acme',
@@ -51,7 +59,8 @@ function plan(
     paths: { '.personal-docs': 'missing', '.workspace/setup': 'missing' },
     folders: { '.workspace/rules': 'missing', '.personal-docs/stories': 'missing' },
     clones: {},
-    claude: { files: [], version: null }
+    claude: { files: [], version: null },
+    ...host
   }
   return buildWorkspaceSetupPlan({
     draft,
@@ -116,7 +125,16 @@ describe('Rules table → what Apply writes', () => {
     expect(written(result, '.workspace/rules/dev-workflow.md')).toBe(
       '---\nwhen: Before running\n---\n\n- Rule bun\n'
     )
-    // A rule file already there keeps its `when` and body; the table's lines are added once.
+    // A rule file already there keeps its `when` and body; the table's lines are added once, through the host op
+    // older hosts refuse (they would replace the whole file), and such a host is a problem before Apply.
+    expect(result.tasks.find((task) => task.id === 'rule:git.md')?.op).toMatchObject({
+      append: true
+    })
+    expect(
+      plan(withVolunteer, { '.workspace/rules/git.md': existingGit }, {}).problems.map(
+        (problem) => problem.field
+      )
+    ).toEqual(['host'])
     const git = written(result, '.workspace/rules/git.md')
     expect(git).toBe(`${existingGit}- Rule commits\n`)
     expect(
@@ -153,6 +171,46 @@ describe('Rules table → what Apply writes', () => {
     const skipped = plan({ ...withVolunteer, rules: { ...withVolunteer.rules, skipped: true } }, {})
     expect(skipped.tasks.some((task) => task.id.startsWith('rule:'))).toBe(false)
     expect(written(skipped, '.workspace/instructions.md')).not.toContain('## Always')
+  })
+
+  it('adds lines after a closing fence at the end of the file, and keeps the when line the member set', () => {
+    const eof = '---\nwhen: Before committing\n---'
+    expect(
+      applyWorkspaceFileEdit(eof, {
+        type: 'rule-file',
+        rule: { when: 'ignored', content: '- Rule a\n', addLines: true }
+      })
+    ).toMatchObject({ ok: true, text: '---\nwhen: Before committing\n---\n- Rule a\n' })
+
+    const first = mergeRulePlanIntoDraft(
+      createEmptyWorkspaceSetupDraft('single-repo'),
+      rulePlan([item('a', 'chat', 'rule-file', { ruleFile: 'git.md', when: 'Agent when' })])
+    )
+    const edited = applyMemberDraftEdit(first, {
+      kind: 'rule-file-group',
+      file: 'GIT.md',
+      patch: { when: 'Member when' }
+    })
+    // A later agent row for the same file, listed first and with its own `when`, never overrides the member's.
+    const later = mergeRulePlanIntoDraft(
+      edited,
+      rulePlan([
+        item('b', 'chat', 'rule-file', { ruleFile: 'git.md', when: 'Another agent when' }),
+        item('a', 'chat', 'rule-file', { ruleFile: 'git.md', when: 'Another agent when' })
+      ])
+    )
+    expect(later.rules.decisions.map((row) => row.when)).toEqual(['Member when', 'Member when'])
+    const result = plan(later, { '.workspace/rules/git.md': eof })
+    expect(written(result, '.workspace/rules/git.md')).toBe(`${eof}\n- Rule b\n- Rule a\n`)
+    expect(written(result, '.workspace/instructions.md')).toContain(
+      '- [rules/git.md](rules/git.md) — Member when'
+    )
+
+    // An oversized field from an older build is cut to its limit; the saved session is kept.
+    const long = { ...later, rules: { ...later.rules, fileWhen: { 'git.md': 'x'.repeat(5000) } } }
+    const saved = { acme: createWorkspaceSetupSession('/work/acme', long, 'guided', 1) }
+    const restored = normalizeWorkspaceSetupSessions(JSON.parse(JSON.stringify(saved))).acme
+    expect(restored?.draft.rules.fileWhen?.['git.md']).toHaveLength(MAX_RULE_WHEN_CHARS)
   })
 
   it('leaves a multi-repo rule already in AGENTS.md there and puts a new always-on rule in Always', () => {

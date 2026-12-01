@@ -74,6 +74,11 @@ export type WorkspaceSetupRuleDecision = {
 
 export type WorkspaceSetupRuleField = 'action' | 'ruleFile' | 'when' | 'included' | 'removed'
 
+/** The rule plan's limits, kept for what the member types too: a longer field never reaches the session. */
+export const MAX_RULE_WHEN_CHARS = 200
+export const MAX_RULE_FILE_CHARS = 80
+export const MAX_RULE_TEXT_CHARS = 400
+
 /**
  * A `.workspace/rules/<file>` Apply creates or updates. `intent: 'create'` (a new rule): a file already there is a
  * collision to resolve, never a target; absent intent updates a file there and creates a missing one.
@@ -117,6 +122,8 @@ export type WorkspaceSetupDraft = {
     files: WorkspaceSetupRuleFile[]
     /** Lines already in the instructions body's Always section; re-emitted byte for byte. */
     alwaysLines?: string[]
+    /** The `when` the member set for a rule file, by folded file name: no agent row overrides it. */
+    fileWhen?: Record<string, string>
   }
   docs: {
     /** Null is Skip (the default). `externalFolder` is the only path allowed outside the root. */

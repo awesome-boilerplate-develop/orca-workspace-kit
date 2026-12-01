@@ -82,6 +82,8 @@ export function assertWorkspaceSetupOpAllowed(op: WorkspaceSetupHostOp): void {
     op.folders?.filter((path) => !isSkeletonFolder(path)).forEach(refuse)
   } else if (op.op === 'edit-file' && !editAllowed(op.path, op.edit)) {
     refuse(`${op.path} with that change`)
+  } else if (op.op === 'append-rule-lines' && !isRuleFile(op.path)) {
+    refuse(op.path)
   } else if (
     op.op === 'ensure-dir' &&
     (op.gitkeep ? !isSkeletonFolder(op.path) : op.path !== PERSONAL_DOCS_DIR)

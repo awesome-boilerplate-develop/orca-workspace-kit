@@ -14,7 +14,6 @@ import { WORKSPACE_RULES_DIR } from '../../../../../../shared/workspace-kit/work
 import type { WorkspaceSetupEditResult } from '../../../../../../shared/workflow/workspace-setup-host-ops'
 import type { WorkspaceSetupApplyOp } from '../../../../../../shared/workflow/workspace-setup-plan'
 import { activeRuleFiles } from '../../../../../../shared/workflow/workspace-setup-draft-checks'
-import { ruleFileEditRule } from '../../../../../../shared/workflow/workspace-setup-file-tasks'
 import type {
   WorkspaceSetupApplyRun,
   WorkspaceSetupApplyTaskState
@@ -154,18 +153,26 @@ async function writeRuleFile(
     )
   }
   const path = `${WORKSPACE_RULES_DIR}/${op.file}`
+  const expect = op.createOnly ? { expect: { kind: 'absent' as const } } : {}
   requireWritten(
     path,
-    await callWorkspaceSetupHostOp(
-      root,
-      {
-        op: 'edit-file',
-        path,
-        edit: { type: 'rule-file', rule: ruleFileEditRule(rule) },
-        ...(op.createOnly ? { expect: { kind: 'absent' as const } } : {})
-      },
-      pinned
-    )
+    op.append
+      ? await callWorkspaceSetupHostOp(
+          root,
+          { op: 'append-rule-lines', path, when: rule.when, content: rule.content },
+          pinned
+        )
+      : await callWorkspaceSetupHostOp(
+          root,
+          {
+            op: 'edit-file',
+            path,
+            // A file absent at Review is created whole: no lines to keep, and every host serves this shape.
+            edit: { type: 'rule-file', rule: { when: rule.when, content: rule.content } },
+            ...expect
+          },
+          pinned
+        )
   )
 }
 

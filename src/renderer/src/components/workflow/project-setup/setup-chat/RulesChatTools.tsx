@@ -43,10 +43,17 @@ export function RulesChatTools({
   const questions = current?.plan?.questions ?? []
   const runOrganize = (): void => {
     setOrganizing(true)
+    // Suggest rules ticks only what the turn it starts brings: this launch (or the one it starts) after this stamp.
+    if (!organize) {
+      requestRuleSuggestions(workspaceKey, {
+        launchId: view.chat?.launchId ?? null,
+        turnEndedAt: view.turnEndedAt
+      })
+    }
     void sendWorkspaceSetupChat(workspaceKey, { kind: 'organize-rules' })
       .then((result) => {
-        if (result.ok && !organize) {
-          requestRuleSuggestions(workspaceKey)
+        if (!result.ok && !organize) {
+          requestRuleSuggestions(workspaceKey, null)
         }
       })
       .finally(() => setOrganizing(false))

@@ -32175,7 +32175,9 @@
         "showChat": "Show chat",
         "hideChat": "Hide chat",
         "rulesIdleTable": "Suggest rules, Organize or Add a rule starts the setup chat. Nothing is written until Apply.",
-        "planChangedContinue": "The plan changed while Orca read it. Check it, then Continue again."
+        "planKeptChanging": "{{agent}} kept changing the plan while Orca read it. Wait a moment, then Retry.",
+        "planTooLargeContinue": "{{agent}}’s plan file is too large for Orca to read, so it isn’t used. Ask {{agent}} to fix it, or go on without it.",
+        "planUnreadableContinue": "Orca could not read {{agent}}’s plan file, so it isn’t used yet. Retry, or go on without it."
       },
       "notes": {
         "roles": "roles {{roles}}",

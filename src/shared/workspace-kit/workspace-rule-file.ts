@@ -65,10 +65,11 @@ export function writeWorkspaceRuleFile(
   const current = found.when
   const eol = detectLineEnding(existing)
   if (rule.addLines) {
-    return {
-      ok: true,
-      text: split.opening + split.yaml + split.closing + withLines(split.body, rule.content, eol)
-    }
+    const head = split.opening + split.yaml + split.closing
+    // A closing fence at the end of the file has no line break: added lines start on their own line.
+    const body = split.body === '' && !head.endsWith('\n') ? eol : split.body
+    const next = withLines(body, rule.content, eol)
+    return { ok: true, text: next === body ? existing : head + next }
   }
   // A block scalar's range swallows its last line break; put one back.
   const replaced = split.yaml.slice(current.start, current.end)

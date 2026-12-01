@@ -44,6 +44,30 @@ function alwaysTarget(draft: WorkspaceSetupDraft, decision: WorkspaceSetupRuleDe
   )
 }
 
+/**
+ * One rule file's `when`: the member's for that file, else a row's the member set, else the first agent row's. A
+ * later agent row for the same file never overrides what the member set (render, merge and write all read this).
+ */
+export function ruleFileWhen(
+  rules: Pick<WorkspaceSetupDraft['rules'], 'decisions' | 'fileWhen'>,
+  file: string
+): string | undefined {
+  const key = foldWorkspacePath(file)
+  const member = rules.fileWhen?.[key]
+  if (member !== undefined) {
+    return member
+  }
+  const rows = rules.decisions.filter(
+    (row) =>
+      row.action === 'move-to-rules' &&
+      row.ruleFile !== null &&
+      !row.removed &&
+      foldWorkspacePath(row.ruleFile) === key
+  )
+  const edited = rows.find((row) => row.memberEdits?.includes('when') && row.when?.trim())
+  return (edited ?? rows.find((row) => row.when?.trim()))?.when
+}
+
 /** The rows Apply writes: not removed, and ticked. */
 export function isWrittenRule(decision: WorkspaceSetupRuleDecision): boolean {
   return decision.removed !== true && decision.included !== false
@@ -99,8 +123,8 @@ export function ruleTableOutputs(draft: WorkspaceSetupDraft): RuleTableOutputs {
   }
   const files: WorkspaceSetupRuleFile[] = []
   for (const rows of groups.values()) {
-    const when = rows.find((row) => row.when?.trim())?.when
-    if (when === undefined) {
+    const when = ruleFileWhen(draft.rules, rows[0].ruleFile ?? '')
+    if (when === undefined || when.trim() === '') {
       unplaced.push(...rows)
       continue
     }

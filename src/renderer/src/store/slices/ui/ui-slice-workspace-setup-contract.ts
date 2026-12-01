@@ -52,8 +52,8 @@ export type WorkspaceSetupChatLive = {
     'rule-plan'?: SetupChatDraftRead<RulePlan>
   }
   refusal: WorkspaceSetupChatRefusal | null
-  /** Where each decision of the last reviewed rule plan came from (the Rules table's badges). */
-  reviewedRuleOrigins?: { signature: string; byId: Record<string, RulePlanItemOrigin> } | null
+  /** The member's Suggest rules: the launch and the turn stamp before it was sent (memory only, never persisted). */
+  suggestRequest?: { launchId: string | null; turnEndedAt: number | null; at: number } | null
   /** Rows the last merged rule plan added or moved, for the table to point out briefly. */
   ruleHighlights?: { ids: string[]; at: number } | null
 }
@@ -127,5 +127,3 @@ export type WorkspaceSetupSliceActions = {
   ) => void
   setWorkspaceInstructionsPresence: (workspaceKey: string, present: boolean | null) => void
 }
-
-export type RulePlanItemOrigin = RulePlan['items'][number]['origin']

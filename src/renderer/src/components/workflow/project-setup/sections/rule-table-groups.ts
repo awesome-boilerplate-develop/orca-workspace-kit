@@ -4,6 +4,7 @@ import type {
   WorkspaceSetupRuleDecision
 } from '../../../../../../shared/workflow/workspace-setup-draft'
 import { foldWorkspacePath } from '../../../../../../shared/workspace-kit/workspace-repo-folder'
+import { ruleFileWhen } from '../../../../../../shared/workflow/workspace-setup-rule-outputs'
 
 export type GroupKind = 'always' | 'file' | 'doc-link' | 'agents-md' | 'skill'
 
@@ -53,8 +54,8 @@ export function ruleTableGroups(
       ...(groupKind === 'file' ? { file: row.ruleFile ?? '', when: '' } : {}),
       rows: []
     }
-    if (groupKind === 'file' && !group.when && row.when) {
-      group.when = row.when
+    if (groupKind === 'file' && group.when === '') {
+      group.when = ruleFileWhen(rules, row.ruleFile ?? '') ?? ''
     }
     group.rows.push(row)
     byKey.set(key, group)

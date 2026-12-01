@@ -1,4 +1,5 @@
 import type React from 'react'
+import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -53,7 +54,30 @@ export function RulesTable({
   const t = useTranslate()
   const groups = ruleTableGroups(rules, kind)
   const fresh = useFreshIds(highlights)
+  const tableRef = useRef<HTMLDivElement & HTMLParagraphElement>(null)
+  // After a move or Remove the row's controls remount elsewhere: focus follows to the moved row, or the next control.
+  const focusNext = useRef<string | null>(null)
+  useEffect(() => {
+    const selector = focusNext.current
+    if (!selector) {
+      return undefined
+    }
+    focusNext.current = null
+    const frame = requestAnimationFrame(() => {
+      const target =
+        tableRef.current?.querySelector<HTMLElement>(selector) ??
+        tableRef.current?.parentElement?.querySelector<HTMLElement>(
+          '[data-setup-organize], [data-setup-add-rule] input'
+        )
+      target?.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [rules])
+  const orderedIds = groups.flatMap((group) => group.rows.map((row) => row.id))
+  const rowSelector = (id: string, control: string): string =>
+    `[data-setup-rule="${CSS.escape(id)}"] ${control}`
   const fileGroups = groups.filter((group) => group.kind === 'file' && group.file)
+  // The member's `when` for a file wins over the one already on disk and over any agent row's.
   const fileWhen = new Map<string, string>()
   for (const rule of existingRuleFiles) {
     if (rule.when) {
@@ -64,6 +88,9 @@ export function RulesTable({
     if (group.file && group.when) {
       fileWhen.set(foldWorkspacePath(group.file), group.when)
     }
+  }
+  for (const [file, when] of Object.entries(rules.fileWhen ?? {})) {
+    fileWhen.set(file, when)
   }
   const fileNames = [
     ...new Map(
@@ -76,6 +103,7 @@ export function RulesTable({
   if (groups.length === 0) {
     return (
       <p
+        ref={tableRef}
         className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground"
         data-setup-rules-empty
       >
@@ -111,9 +139,12 @@ export function RulesTable({
     }
   }
 
+  const canonicalFile = (file: string): string =>
+    fileNames.find((name) => foldWorkspacePath(name) === foldWorkspacePath(file)) ?? file
   const setDestination = (row: WorkspaceSetupRuleDecision, value: string): void => {
+    focusNext.current = rowSelector(row.id, '[data-setup-rule-destination]')
     if (value.startsWith('file:')) {
-      const file = value.slice('file:'.length)
+      const file = canonicalFile(value.slice('file:'.length))
       onEdit({
         kind: 'rule',
         id: row.id,
@@ -141,13 +172,13 @@ export function RulesTable({
   const destinationOf = (row: WorkspaceSetupRuleDecision): string => {
     const groupKind = groupKindOf(row, kind)
     if (groupKind === 'file') {
-      return `file:${row.ruleFile ?? ''}`
+      return `file:${canonicalFile(row.ruleFile ?? '')}`
     }
     return groupKind === 'agents-md' ? 'keep' : groupKind === 'skill' ? 'merge-skill' : groupKind
   }
 
   return (
-    <div className="flex flex-col gap-3" data-setup-rules-table>
+    <div ref={tableRef} className="flex flex-col gap-3" data-setup-rules-table>
       {groups.map((group) => {
         const suggestions = group.rows.filter((row) => row.origin === 'suggested')
         const allSuggestionsOn = suggestions.every((row) => row.included !== false)
@@ -253,6 +284,7 @@ export function RulesTable({
                     <SelectTrigger
                       size="sm"
                       className="w-48"
+                      data-setup-rule-destination
                       aria-label={t('workflow.setup.rules.actionFor', 'Where “{{rule}}” goes', {
                         rule: row.title
                       })}
@@ -301,13 +333,19 @@ export function RulesTable({
                     aria-label={t('workflow.setup.rules.removeRule', 'Remove “{{rule}}”', {
                       rule: row.title
                     })}
-                    onClick={() =>
+                    onClick={() => {
+                      const at = orderedIds.indexOf(row.id)
+                      const next = orderedIds[at + 1] ?? orderedIds[at - 1]
+                      // The last row gone: the next control after the table (Suggest / Organize, or Add a rule).
+                      focusNext.current = next
+                        ? rowSelector(next, '[data-setup-rule-remove]')
+                        : '[data-setup-rule-none]'
                       onEdit({
                         kind: 'rule',
                         id: row.id,
                         patch: { removed: true, included: false }
                       })
-                    }
+                    }}
                     data-setup-rule-remove
                   >
                     <X aria-hidden />

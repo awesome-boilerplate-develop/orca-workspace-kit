@@ -79,7 +79,7 @@ export function SetupPlanState({
       const result =
         stepId === 'start'
           ? await reviewWorkspaceSetupPlan(workspaceKey, expected)
-          : await reviewWorkspaceRulePlan(workspaceKey, expected)
+          : await reviewWorkspaceRulePlan(workspaceKey, { expected })
       if (result.ok) {
         if (stepId === 'start') {
           onGoTo('repositories')

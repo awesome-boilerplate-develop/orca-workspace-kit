@@ -9,35 +9,33 @@ import type { SetupChatDraftKind } from '../../../../../../shared/workspace-kit/
 import { sendWorkspaceSetupChat } from '../setup-session/workspace-setup-chat'
 import type { WizardAlert } from './wizard-step-gate'
 import {
+  requestRuleSuggestions,
   reviewWorkspaceRulePlan,
-  reviewWorkspaceSetupPlan
+  reviewWorkspaceSetupPlan,
+  ruleSuggestionsRequested
 } from '../setup-session/workspace-setup-chat-review'
+import { readWorkspaceSetupDrafts } from '../setup-session/workspace-setup-draft-reader'
+import { selectWorkspaceSetupSession } from '../engine/workspace-setup-root'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
 import { setupChatTurnOver } from '../setup-chat/use-setup-chat-lifecycle'
 
-/** `mid-turn`: Rules while the agent still writes; `invalid`: the latest plan has problems; `superseded`: it changed. */
-export type PlanContinueRefusal = 'mid-turn' | 'invalid' | 'superseded'
+/**
+ * `mid-turn`: Rules while the agent still writes; `invalid`, `too-large`, `unreadable`: the latest plan on disk
+ * cannot be used as it is; `superseded`: it kept changing while Orca read it.
+ */
+export type PlanContinueRefusal = 'mid-turn' | 'invalid' | 'too-large' | 'unreadable' | 'superseded'
 
-export type PlanContinue = { ok: true } | { ok: false; reason: PlanContinueRefusal }
+export type PlanContinue =
+  | { ok: true }
+  | { ok: false; reason: PlanContinueRefusal; message?: string }
 
-/** The latest read of this launch's plan has problems Orca reported (never one already taken). */
-function invalidPlan(view: WorkspaceSetupChatView, kind: SetupChatDraftKind): boolean {
-  const read = view.drafts[kind]
-  const chat = view.chat
-  if (!read || !chat || read.pin.launchId !== chat.launchId) {
-    return false
-  }
-  const taken = kind === 'rule-plan' ? chat.reviewed.rulePlan : chat.reviewed.setupPlan
-  return (
-    (read.status === 'invalid' || read.status === 'too-large' || read.status === 'unreadable') &&
-    read.signature !== taken
-  )
-}
+const READ_ATTEMPTS = 3
 
 /**
- * What Continue does with the step's plan: Rules waits for the agent's turn to end (unless the member continues
- * with the table as it is), then takes the shown revision; Start takes the shown one. Never an unseen revision: a
- * file rewritten since Orca's read is `superseded`.
+ * What Continue does with the step's plan (3.2, 3.5): Rules waits for the agent's turn to end (unless the member
+ * continues with the table as it is). Then the plan is read from disk now, never only the cached read (a write may
+ * sit in the watcher's debounce), and a version not merged yet is merged as read; a read or merge that another write
+ * superseded is retried on the latest. A plan that cannot be used is a refusal, never skipped silently.
  */
 export async function takeStepPlanOnContinue(
   workspaceKey: string,
@@ -45,33 +43,57 @@ export async function takeStepPlanOnContinue(
   view: WorkspaceSetupChatView,
   options: { currentTable?: boolean } = {}
 ): Promise<PlanContinue> {
-  if (!view.chat) {
-    return { ok: true }
-  }
-  const kind: SetupChatDraftKind = stepId === 'start' ? 'setup-plan' : 'rule-plan'
-  if (options.currentTable) {
+  if (!view.chat || options.currentTable) {
     return { ok: true }
   }
   if (stepId === 'rules' && !setupChatTurnOver(view)) {
     return { ok: false, reason: 'mid-turn' }
   }
-  if (invalidPlan(view, kind)) {
-    return { ok: false, reason: 'invalid' }
+  const kind: SetupChatDraftKind = stepId === 'start' ? 'setup-plan' : 'rule-plan'
+  for (let attempt = 0; attempt < READ_ATTEMPTS; attempt += 1) {
+    const result = await readWorkspaceSetupDrafts(workspaceKey)
+    if (!result) {
+      return { ok: true }
+    }
+    if (!result.current) {
+      continue
+    }
+    const read = result.drafts[kind]
+    const reviewed = selectWorkspaceSetupSession(workspaceKey)?.chat?.reviewed
+    const taken = kind === 'rule-plan' ? reviewed?.rulePlan : reviewed?.setupPlan
+    if (!read || read.status === 'missing' || read.status === 'stale' || read.signature === taken) {
+      return { ok: true }
+    }
+    if (read.status === 'too-large' || read.status === 'unreadable') {
+      return { ok: false, reason: read.status, ...(read.message ? { message: read.message } : {}) }
+    }
+    if (read.status !== 'valid' || !read.signature) {
+      return { ok: false, reason: 'invalid' }
+    }
+    const expected = { launchId: result.pin.launchId, signature: read.signature }
+    const includeSuggestions = ruleSuggestionsRequested(
+      workspaceKey,
+      expected.launchId,
+      view.turnEndedAt
+    )
+    const merged =
+      stepId === 'start'
+        ? await reviewWorkspaceSetupPlan(workspaceKey, expected)
+        : await reviewWorkspaceRulePlan(workspaceKey, { expected, includeSuggestions })
+    if (merged.ok) {
+      if (includeSuggestions) {
+        requestRuleSuggestions(workspaceKey, null)
+      }
+      return { ok: true }
+    }
+    if (merged.reason === 'invalid') {
+      return { ok: false, reason: 'invalid' }
+    }
+    if (merged.reason !== 'superseded') {
+      return { ok: true }
+    }
   }
-  const ready = stepId === 'start' ? view.setupPlanReady : view.rulePlanReady
-  const read = view.drafts[kind]
-  if (!ready || !read?.signature) {
-    return { ok: true }
-  }
-  const expected = { launchId: read.pin.launchId, signature: read.signature }
-  const result =
-    stepId === 'start'
-      ? await reviewWorkspaceSetupPlan(workspaceKey, expected)
-      : await reviewWorkspaceRulePlan(workspaceKey, expected)
-  if (result.ok || result.reason === 'no-plan' || result.reason === 'no-session') {
-    return { ok: true }
-  }
-  return { ok: false, reason: result.reason === 'invalid' ? 'invalid' : 'superseded' }
+  return { ok: false, reason: 'superseded' }
 }
 
 /** D19 for a plan Continue could not take: the ways forward are buttons in the alert. */
@@ -79,7 +101,13 @@ export function planContinueAlert(
   workspaceKey: string,
   stepId: 'start' | 'rules',
   reason: PlanContinueRefusal,
-  args: { agentId: string | null; onContinueCurrent: () => void; onSkip: () => void }
+  args: {
+    agentId: string | null
+    onContinueCurrent: () => void
+    onSkip: () => void
+    onRetry: () => void
+    message?: string
+  }
 ): WizardAlert {
   const agent =
     args.agentId && isTuiAgent(args.agentId)
@@ -110,13 +138,39 @@ export function planContinueAlert(
       actions: [withCurrent]
     }
   }
+  const retry = { label: translate('workflow.workspace.retry', 'Retry'), run: args.onRetry }
+  const way = stepId === 'rules' ? skip : withCurrent
   if (reason === 'superseded') {
     return {
       text: translate(
-        'workflow.setup.chat.planChangedContinue',
-        'The plan changed while Orca read it. Check it, then Continue again.'
+        'workflow.setup.chat.planKeptChanging',
+        '{{agent}} kept changing the plan while Orca read it. Wait a moment, then Retry.',
+        { agent }
       ),
-      details: []
+      details: [],
+      actions: [retry]
+    }
+  }
+  if (reason === 'too-large') {
+    return {
+      text: translate(
+        'workflow.setup.chat.planTooLargeContinue',
+        '{{agent}}’s plan file is too large for Orca to read, so it isn’t used. Ask {{agent}} to fix it, or go on without it.',
+        { agent }
+      ),
+      details: [],
+      actions: [fix, way]
+    }
+  }
+  if (reason === 'unreadable') {
+    return {
+      text: translate(
+        'workflow.setup.chat.planUnreadableContinue',
+        'Orca could not read {{agent}}’s plan file, so it isn’t used yet. Retry, or go on without it.',
+        { agent }
+      ),
+      details: args.message ? [args.message] : [],
+      actions: [retry, way]
     }
   }
   if (stepId === 'start') {

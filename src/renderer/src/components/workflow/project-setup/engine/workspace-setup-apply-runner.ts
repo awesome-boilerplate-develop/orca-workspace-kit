@@ -1,3 +1,4 @@
+import { consumedSetupDrafts } from './workspace-setup-drafts-cleanup'
 import { translate } from '@/i18n/i18n'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
@@ -22,7 +23,8 @@ import {
   setWorkspaceSetupRunOnScreen,
   store,
   updateRun,
-  updateTask
+  updateTask,
+  setWorkspaceSetupApplyStarting
 } from './workspace-setup-apply-state'
 import { resolveWorkspaceSetupRoot } from './workspace-setup-root'
 
@@ -60,6 +62,7 @@ export async function startWorkspaceSetupApply(
   }
   const runId = createNonSecureContextUuid()
   claims.set(workspaceKey, runId)
+  setWorkspaceSetupApplyStarting(workspaceKey, true)
   let started = false
   try {
     const session = store().workspaceSetupByWorkspace[workspaceKey]
@@ -125,6 +128,7 @@ export async function startWorkspaceSetupApply(
       background: !foreground,
       state: 'running',
       attention: null,
+      consumedDrafts: consumedSetupDrafts(session),
       tasks: plan.tasks.map((task) => ({
         id: task.id,
         kind: task.kind,
@@ -156,6 +160,7 @@ export async function startWorkspaceSetupApply(
   } catch (error) {
     return { ok: false, message: errorText(error) }
   } finally {
+    setWorkspaceSetupApplyStarting(workspaceKey, false)
     if (!started && claims.get(workspaceKey) === runId) {
       claims.delete(workspaceKey)
     }

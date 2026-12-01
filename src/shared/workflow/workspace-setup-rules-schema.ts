@@ -1,0 +1,47 @@
+// The stored Rules step of a setup draft (3.5). A field over its limit (an older build, a hand edit) is cut to it,
+// never a reason to drop the whole session.
+import { z } from 'zod'
+import { MAX_RULE_TEXT_CHARS, MAX_RULE_WHEN_CHARS } from './workspace-setup-draft'
+
+const clampTo =
+  (max: number) =>
+  (value: string): string =>
+    value.length > max ? value.slice(0, max) : value
+
+export function rulesDraftSchema() {
+  return z.object({
+    skipped: z.boolean(),
+    decisions: z.array(
+      z.object({
+        id: z.string(),
+        title: z.string().transform(clampTo(MAX_RULE_TEXT_CHARS)),
+        action: z.enum(['keep', 'always', 'move-to-rules', 'doc-link', 'merge-skill']),
+        ruleFile: z.string().transform(clampTo(255)).nullable(),
+        when: z.string().transform(clampTo(MAX_RULE_WHEN_CHARS)).optional(),
+        memberEdits: z
+          .array(z.enum(['action', 'ruleFile', 'when', 'included', 'removed']))
+          .optional(),
+        sourceLine: z.number().int().positive().optional(),
+        origin: z.enum(['agents-md', 'chat', 'suggested']).optional(),
+        included: z.boolean().optional(),
+        removed: z.boolean().optional()
+      })
+    ),
+    files: z
+      .array(
+        z.object({
+          file: z.string().max(255),
+          when: z.string().transform(clampTo(2000)),
+          content: z.string().max(256 * 1024),
+          intent: z.enum(['create', 'update']).optional(),
+          addLines: z.boolean().optional()
+        })
+      )
+      .max(64),
+    alwaysLines: z
+      .array(z.string().transform(clampTo(2000)))
+      .transform((lines) => lines.slice(0, 500))
+      .optional(),
+    fileWhen: z.record(z.string(), z.string().transform(clampTo(MAX_RULE_WHEN_CHARS))).optional()
+  })
+}

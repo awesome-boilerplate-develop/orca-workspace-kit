@@ -80,6 +80,8 @@ export type WorkspaceSetupHostFacts = {
   clones: Record<string, WorkspaceSetupCloneAdmission>
   /** 3.8 inputs: root and parent Claude memory files with identity, and `claude --version` on the host. */
   claude: { files: WorkspaceSetupClaudeFileFact[]; version: string | null }
+  /** The host serves `append-rule-lines`; absent from hosts that predate it (they would replace the whole file). */
+  appendRuleLines?: boolean
 }
 
 export type WorkspaceSetupCloneRequest = { path: string; url: string; branch: string | null }
@@ -104,6 +106,17 @@ export type WorkspaceSetupHostOp =
   | ({ op: 'clone-admission' } & WorkspaceSetupCloneRequest)
   | { op: 'info-exclude'; patterns: string[] }
   | { op: 'claude-import'; fileName: string; identity: string; edit: WorkspaceFileEdit }
+  /**
+   * Adds the lines of `content` a `.workspace/rules/` file lacks, keeping its `when` and body (creates a missing one).
+   * Its own op so a host that predates it refuses it, instead of reading it as a whole-file `rule-file` edit.
+   */
+  | {
+      op: 'append-rule-lines'
+      path: string
+      when: string
+      content: string
+      expect?: WorkspaceSetupWriteExpectation
+    }
   /** Deletes each claimed draft only while its content is still the agent's version, then `.workspace/setup/` if empty. */
   | { op: 'remove-setup-drafts'; files: SetupDraftClaim[] }
   /** Read-only: both agent drafts, each from one opened file and capped at SETUP_DRAFT_MAX_BYTES. */
@@ -133,6 +146,7 @@ export type WorkspaceSetupHostOpResult = {
   'clone-admission': WorkspaceSetupCloneAdmission
   'info-exclude': WorkspaceSetupEditResult
   'claude-import': WorkspaceSetupEditResult
+  'append-rule-lines': WorkspaceSetupEditResult
   /** `kept`: claims the file no longer matches (replaced since); `leftover`: the folder still holds other files. */
   'remove-setup-drafts': { removed: string[]; kept: string[]; leftover: boolean }
   'read-setup-drafts': Record<SetupDraftFileName, SetupDraftHostRead>
@@ -163,11 +177,8 @@ export const WorkspaceFileEditSchema = lazyZodSchema(() =>
     }),
     z.object({
       type: z.literal('rule-file'),
-      rule: z.object({
-        when: z.string().max(2000),
-        content: z.string().max(256 * 1024),
-        addLines: z.boolean().optional()
-      })
+      // Strict: adding lines is `append-rule-lines`, never a flag a host could drop and then replace the file.
+      rule: z.object({ when: z.string().max(2000), content: z.string().max(256 * 1024) }).strict()
     })
   ])
 )
@@ -210,6 +221,13 @@ export const WorkspaceSetupHostOpSchema = lazyZodSchema(() => {
       fileName: z.string(),
       identity: z.string(),
       edit
+    }),
+    z.object({
+      op: z.literal('append-rule-lines'),
+      path: z.string(),
+      when: z.string().max(2000),
+      content: z.string().max(256 * 1024),
+      expect: WorkspaceSetupWriteExpectationSchema.optional()
     }),
     z.object({
       op: z.literal('remove-setup-drafts'),

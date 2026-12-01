@@ -19,10 +19,19 @@ import {
   useWorkspaceSetupChat,
   type WorkspaceSetupChatView
 } from '../setup-session/workspace-setup-chat-view'
-import { useWorkspaceSetupSessionTabId } from '../setup-session/workspace-setup-session'
+import {
+  useWorkspaceSetupSessionTabId,
+  workspaceSetupSessionOwner
+} from '../setup-session/workspace-setup-session'
 import { useWorkspaceSetupDraftWatch } from '../setup-session/use-workspace-setup-draft-watch'
 import type { WorkspaceSetupRoot } from '../engine/workspace-setup-root'
-import { reviewWorkspaceRulePlan } from '../setup-session/workspace-setup-chat-review'
+import { useAppStore } from '@/store'
+import { readOwnedAgentSessionStatus } from '@/lib/agent-session/owned/owned-agent-session-messaging'
+import {
+  requestRuleSuggestions,
+  reviewWorkspaceRulePlan,
+  ruleSuggestionsRequested
+} from '../setup-session/workspace-setup-chat-review'
 import { scannedRepos } from '../wizard/StartStep'
 
 export function isSetupChatStep(stepId: WorkspaceSetupStepId): stepId is 'start' | 'rules' {
@@ -118,31 +127,94 @@ function editingRulesTable(): boolean {
   return active instanceof HTMLInputElement && active.closest('[data-setup-rules-table]') !== null
 }
 
+/** The agent is still between the same turns it was when the read started: a merge of that read may land. */
+function stillSettledAt(workspaceKey: string, turnEndedAt: number | null): boolean {
+  const status = readOwnedAgentSessionStatus(
+    useAppStore.getState(),
+    workspaceSetupSessionOwner(workspaceKey)
+  )
+  return status.phase !== 'working' && status.turnEndedAt === turnEndedAt
+}
+
+const SUPERSEDED_RETRY_MS = 500
+/** How long a Suggest rules request holds background merges for its own turn. */
+const SUGGEST_WAIT_MS = 10 * 60_000
+
 /**
- * 3.5: the Rules table takes each valid rule plan once the agent's turn ends (6A merge, the member's edits win). A
- * rename or `when` being typed in the table holds it until that field loses focus. Each revision is tried once.
+ * 3.5: the Rules table takes the latest valid rule plan once the agent's turn ends (6A merge, the member's edits
+ * win). A rename or `when` being typed in the table holds it until that field loses focus. A revision counts as
+ * merged only after a read and merge that landed; one superseded (rewritten, or the agent's turn moved during the
+ * read) is retried on the latest settled read. Suggestions start ticked only for the settled turn that answers the
+ * member's Suggest rules; that request ends with the turn. Nothing merges once Apply has started (`applying`).
  */
-function useRulePlanAutoMerge(workspaceKey: string, view: WorkspaceSetupChatView): void {
+function useRulePlanAutoMerge(
+  workspaceKey: string,
+  view: WorkspaceSetupChatView,
+  applying: boolean
+): void {
   const read = view.drafts['rule-plan']
-  const ready = view.rulePlanReady && setupChatTurnOver(view) && Boolean(read?.signature)
-  const launchId = ready ? (read?.pin.launchId ?? null) : null
-  const signature = ready ? (read?.signature ?? null) : null
-  const tried = useRef<string | null>(null)
-  const [blurs, setBlurs] = useState(0)
+  const launchId = view.chat?.launchId ?? null
+  const settled = view.chat !== null && setupChatTurnOver(view)
+  const turnEndedAt = view.turnEndedAt
+  const signature = view.rulePlanReady ? (read?.signature ?? null) : null
+  const suggest = useAppStore(
+    (state) => state.workspaceSetupChatLiveByWorkspace[workspaceKey]?.suggestRequest ?? null
+  )
+  const merged = useRef<string | null>(null)
+  const [retries, setRetries] = useState(0)
   useEffect(() => {
-    const target = launchId && signature ? `${launchId}:${signature}` : null
-    if (!launchId || !signature || tried.current === target) {
+    if (applying || !settled || !launchId) {
+      return undefined
+    }
+    const answersSuggest =
+      suggest !== null && ruleSuggestionsRequested(workspaceKey, launchId, turnEndedAt)
+    // The turn Suggest rules started has not reported its end yet (the phase can settle before the stamp lands):
+    // wait for it rather than merge its plan as unsolicited.
+    if (suggest !== null && !answersSuggest && Date.now() - suggest.at < SUGGEST_WAIT_MS) {
+      return undefined
+    }
+    const target = signature
+      ? `${launchId}:${signature}`
+      : answersSuggest
+        ? `${launchId}:suggest`
+        : null
+    // No ready revision and no Suggest turn to answer: nothing to merge. (The turn answering Suggest rules always
+    // reads the file itself: the watcher's read of its plan may not have landed yet.)
+    if (!target || merged.current === target) {
       return undefined
     }
     if (editingRulesTable()) {
-      const onBlur = (): void => setBlurs((count) => count + 1)
+      const onBlur = (): void => setRetries((count) => count + 1)
       document.addEventListener('focusout', onBlur, { once: true })
       return () => document.removeEventListener('focusout', onBlur)
     }
-    tried.current = target
-    void reviewWorkspaceRulePlan(workspaceKey, { launchId, signature })
-    return undefined
-  }, [launchId, signature, blurs, workspaceKey])
+    let live = true
+    let timer: ReturnType<typeof setTimeout> | null = null
+    void reviewWorkspaceRulePlan(workspaceKey, {
+      includeSuggestions: answersSuggest,
+      settled: () => stillSettledAt(workspaceKey, turnEndedAt)
+    }).then((result) => {
+      if (result.ok) {
+        merged.current = signature ? target : null
+      }
+      // The Suggest turn is answered once its plan merged, or once the file shows it brought none.
+      if (
+        answersSuggest &&
+        (result.ok || result.reason === 'no-plan' || result.reason === 'invalid')
+      ) {
+        requestRuleSuggestions(workspaceKey, null)
+      }
+      if (!result.ok && result.reason === 'superseded' && live) {
+        timer = setTimeout(() => setRetries((count) => count + 1), SUPERSEDED_RETRY_MS)
+      }
+    })
+    return () => {
+      live = false
+      if (timer) {
+        clearTimeout(timer)
+      }
+    }
+  }, [applying, launchId, retries, settled, signature, suggest, turnEndedAt, workspaceKey])
 }
 
 export type WizardSetupChat = {
@@ -168,7 +240,7 @@ export function useWizardSetupChat(
   const view = useWorkspaceSetupChat(workspaceKey, root, session)
   const tabId = useWorkspaceSetupSessionTabId(workspaceKey, root.executionHostId)
   useSetupChatLifecycle({ workspaceKey, root, session, stepId, shown, view })
-  useRulePlanAutoMerge(workspaceKey, view)
+  useRulePlanAutoMerge(workspaceKey, view, session.apply !== null)
   const step = session.apply === null && isSetupChatStep(stepId) ? stepId : null
   const describeFirst =
     step === 'start' &&

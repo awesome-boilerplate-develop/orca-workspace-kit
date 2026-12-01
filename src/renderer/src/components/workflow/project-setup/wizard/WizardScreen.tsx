@@ -154,11 +154,17 @@ export function WizardScreen({
     )
     return true
   }
-  const planAlert = (planStep: 'start' | 'rules', reason: PlanContinueRefusal): WizardAlert =>
+  const planAlert = (
+    planStep: 'start' | 'rules',
+    reason: PlanContinueRefusal,
+    message?: string
+  ): WizardAlert =>
     planContinueAlert(key, planStep, reason, {
       agentId: chat.view.chat?.agent ?? draft.agent.agentId,
       onContinueCurrent: () => void onContinue({ currentTable: true }),
-      onSkip: () => onSkip()
+      onSkip: () => onSkip(),
+      onRetry: () => void onContinue(),
+      ...(message ? { message } : {})
     })
   const onContinue = async (options: { currentTable?: boolean } = {}): Promise<void> => {
     if (waitForHost('continue')) {
@@ -169,7 +175,7 @@ export function WizardScreen({
       setRefusal(null)
       const taken = await takeStepPlanOnContinue(key, stepId, chat.view, options)
       if (!taken.ok) {
-        setRefusal(planAlert(stepId, taken.reason))
+        setRefusal(planAlert(stepId, taken.reason, taken.message))
         flagAttempt()
         return
       }

@@ -3,7 +3,11 @@ import { useEffect, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import type { WorkspaceSetupRuleDecision } from '../../../../../../shared/workflow/workspace-setup-draft'
+import {
+  MAX_RULE_FILE_CHARS,
+  MAX_RULE_WHEN_CHARS,
+  type WorkspaceSetupRuleDecision
+} from '../../../../../../shared/workflow/workspace-setup-draft'
 
 const HIGHLIGHT_MS = 4000
 
@@ -57,6 +61,7 @@ export function RuleFileName({
   return (
     <Input
       value={name}
+      maxLength={MAX_RULE_FILE_CHARS}
       onChange={(event) => setName(event.target.value)}
       onBlur={() => name.trim() && name.trim() !== file && onRename(name.trim())}
       onKeyDown={blurOnEnter}
@@ -87,6 +92,7 @@ export function RuleFileWhen({
       <span className="shrink-0">{t('workflow.setup.rules.whenLabel', 'When')}</span>
       <Input
         value={line}
+        maxLength={MAX_RULE_WHEN_CHARS}
         onChange={(event) => setLine(event.target.value)}
         onBlur={() => line.trim() !== when && onWhen(line.trim())}
         onKeyDown={blurOnEnter}
