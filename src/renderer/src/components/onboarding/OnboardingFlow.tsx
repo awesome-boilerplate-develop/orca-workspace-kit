@@ -9,6 +9,7 @@ import {
 } from '@/lib/keyboard/screen-submit-shortcut'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
+import { FORK_PRODUCT_IDENTITY } from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import { AgentStep } from './AgentStep'
 import { ThemeStep } from './ThemeStep'
 import { NotificationStep } from './NotificationStep'
@@ -47,7 +48,9 @@ export default function OnboardingFlow({
   const shouldShowFooterBusy = Boolean(busyLabel)
   const footerPrimaryLabel =
     busyLabel ??
-    (currentStep.id === 'notifications' && !flow.hasSelectedWorkspace
+    (currentStep.id === 'notifications' &&
+    !flow.hasSelectedWorkspace &&
+    FORK_PRODUCT_IDENTITY.seedsHomeWorkspace
       ? t('components.onboarding.flow.actions.addFirstProject', 'Add your first project')
       : t('components.onboarding.flow.actions.continue', 'Continue'))
   const languageOffer = useOnboardingLanguageOffer(onboarding.lastCompletedStep)

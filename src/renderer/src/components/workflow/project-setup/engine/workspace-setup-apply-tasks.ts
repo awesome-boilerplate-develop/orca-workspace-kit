@@ -93,7 +93,11 @@ export async function executeWorkspaceSetupTask(
     case 'git-init':
       return initRootGit(root)
     case 'create-dir':
-      await callWorkspaceSetupHostOp(root, { op: 'ensure-dir', path: op.path }, pinned)
+      await callWorkspaceSetupHostOp(
+        root,
+        { op: 'ensure-dir', path: op.path, ...(op.gitkeep ? { gitkeep: true } : {}) },
+        pinned
+      )
       return
     case 'edit-file':
       return requireWritten(

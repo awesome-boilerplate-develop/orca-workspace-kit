@@ -22,7 +22,7 @@ function applyOpSchema() {
     }),
     z.object({ type: z.literal('register-repos'), paths: z.array(path).max(256) }),
     z.object({ type: z.literal('git-init') }),
-    z.object({ type: z.literal('create-dir'), path }),
+    z.object({ type: z.literal('create-dir'), path, gitkeep: z.boolean().optional() }),
     z.object({
       type: z.literal('edit-file'),
       path,

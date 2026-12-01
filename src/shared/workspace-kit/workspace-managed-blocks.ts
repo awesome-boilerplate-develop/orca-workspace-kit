@@ -7,6 +7,10 @@ export const WORKSPACE_RULES_DIR = '.workspace/rules'
 /** The setup agent's draft files (3.12): the only thing written before Apply, removed after it or on Cancel (D5). */
 export const WORKSPACE_SETUP_DRAFT_DIR = '.workspace/setup'
 export const PERSONAL_DOCS_DIR = '.personal-docs'
+export const PERSONAL_DOCS_STORIES_DIR = '.personal-docs/stories'
+/** Folders Apply always creates; one left empty gets an empty `.gitkeep` so the root repo tracks the same layout. */
+export const WORKSPACE_SKELETON_DIRS = [WORKSPACE_RULES_DIR, PERSONAL_DOCS_STORIES_DIR] as const
+export const GITKEEP_FILE = '.gitkeep'
 export const AGENTS_MD_FILE = 'AGENTS.md'
 export const GITIGNORE_FILE = '.gitignore'
 export const LOCAL_EXCLUDE_FILE = '.git/info/exclude'

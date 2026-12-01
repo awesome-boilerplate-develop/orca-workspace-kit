@@ -10,6 +10,7 @@ import {
 import { focusActiveTerminalInput, waitForActivePanePtyId } from '../terminal/input/terminal'
 import { waitForActiveTerminalManager } from '../terminal/layout/terminal-pane-operations'
 import { getTerminalContent } from '../terminal/layout/terminal-pane-identity'
+import { FORK_PRODUCT_IDENTITY } from '../../../src/shared/app-lifecycle/identity/fork-product-identity'
 
 test.use({ dismissOnboarding: false, seedTestRepo: false })
 
@@ -28,7 +29,28 @@ async function completeOnboarding(page: Page): Promise<void> {
   await expect(page.getByRole('dialog', { name: /Add a project/i })).toHaveCount(0)
 }
 
+test('fresh profile finishes onboarding on the empty workspace screen @golden', async ({
+  orcaPage
+}) => {
+  test.skip(FORK_PRODUCT_IDENTITY.seedsHomeWorkspace, 'this build seeds a Home workspace')
+  await waitForSessionReady(orcaPage)
+  await chooseOnboardingAgentSurface(orcaPage)
+  await completeOnboarding(orcaPage)
+  await expect(orcaPage.locator('[data-workspace-empty-body="no-workspaces"]')).toBeVisible()
+  const shell = await orcaPage.evaluate(() => {
+    const state = window.__store!.getState()
+    return {
+      workspaceTabs: state.workflowWorkspaceRepoIds?.length ?? 0,
+      activeWorktreeId: state.activeWorktreeId,
+      tabs: Object.values(state.unifiedTabsByWorktree).flat().length
+    }
+  })
+  expect(shell).toEqual({ workspaceTabs: 0, activeWorktreeId: null, tabs: 0 })
+  await expect(orcaPage.locator('.xterm')).toHaveCount(0)
+})
+
 test('fresh profile opens a live Home terminal @golden', async ({ electronApp, orcaPage }) => {
+  test.skip(!FORK_PRODUCT_IDENTITY.seedsHomeWorkspace, 'this build starts without a workspace')
   await waitForSessionReady(orcaPage)
   await expect(orcaPage.locator('#root')).toBeVisible()
   await chooseOnboardingAgentSurface(orcaPage)

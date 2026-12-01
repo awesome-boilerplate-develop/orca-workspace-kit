@@ -7,6 +7,7 @@ import { useAppStore } from '@/store/index'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { launchOnboardingCompletionAgent } from './onboarding-completion-agent-launch'
 import { ONBOARDING_FINAL_STEP } from '../../../../shared/onboarding/onboarding-defaults'
+import { FORK_PRODUCT_IDENTITY } from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
@@ -20,6 +21,8 @@ import {
   type OnboardingStepSkipOptions,
   type TaskSourcesExitAction
 } from './onboarding-flow-state'
+
+const OPENS_ADD_PROJECT = FORK_PRODUCT_IDENTITY.seedsHomeWorkspace
 
 type CloseWith = (
   outcome: 'completed' | 'dismissed',
@@ -125,7 +128,7 @@ export function useOnboardingFlowActions({
       agent?: TuiAgent | null
     ): Promise<boolean> => {
       const closed = await closeWith('completed', ONBOARDING_FINAL_STEP, path)
-      if (closed && !worktreeId && path === 'add_project_modal') {
+      if (closed && !worktreeId && path === 'add_project_modal' && OPENS_ADD_PROJECT) {
         openModal('add-repo')
       } else if (closed && worktreeId) {
         await launchOnboardingCompletionAgent(worktreeId, agent, workspaceExecutionHostId)
@@ -151,7 +154,7 @@ export function useOnboardingFlowActions({
           trackCurrentStepCompleted(advancedVia)
           if (currentStep.id === 'notifications') {
             setBusyLabel(
-              worktreeId
+              worktreeId || !OPENS_ADD_PROJECT
                 ? translate('components.onboarding.flow.actions.continue', 'Continue')
                 : translate(
                     'components.onboarding.flow.actions.openingAddProject',

@@ -26,6 +26,9 @@ export type WorkspaceSetupPathState =
   /** The path or an ancestor is a link, a reserved `.git` entry or inside a child repo: never touched. */
   | 'blocked'
 
+/** A skeleton folder: `directory` holds entries, `empty-directory` none (it needs a `.gitkeep`). */
+export type WorkspaceSetupFolderState = WorkspaceSetupPathState | 'empty-directory'
+
 export type WorkspaceSetupHostFile =
   | { text: string | null; problem: null }
   /** Exists but setup must not rewrite it: a link, not a regular file, or not lossless UTF-8. */
@@ -72,6 +75,8 @@ export type WorkspaceSetupHostFacts = {
   }
   files: Record<string, WorkspaceSetupHostFile>
   paths: Record<string, WorkspaceSetupPathState>
+  /** Skeleton folders; absent from hosts that predate the skeleton. */
+  folders?: Record<string, WorkspaceSetupFolderState>
   clones: Record<string, WorkspaceSetupCloneAdmission>
   /** 3.8 inputs: root and parent Claude memory files with identity, and `claude --version` on the host. */
   claude: { files: WorkspaceSetupClaudeFileFact[]; version: string | null }
@@ -80,7 +85,13 @@ export type WorkspaceSetupHostFacts = {
 export type WorkspaceSetupCloneRequest = { path: string; url: string; branch: string | null }
 
 export type WorkspaceSetupHostOp =
-  | { op: 'inspect'; files: string[]; paths: string[]; clones: WorkspaceSetupCloneRequest[] }
+  | {
+      op: 'inspect'
+      files: string[]
+      paths: string[]
+      folders?: string[]
+      clones: WorkspaceSetupCloneRequest[]
+    }
   | { op: 'path-states'; paths: string[] }
   | {
       op: 'edit-file'
@@ -88,7 +99,8 @@ export type WorkspaceSetupHostOp =
       edit: WorkspaceFileEdit
       expect?: WorkspaceSetupWriteExpectation
     }
-  | { op: 'ensure-dir'; path: string }
+  /** `gitkeep`: a skeleton folder that is empty gets an empty `.gitkeep`, created exclusively. */
+  | { op: 'ensure-dir'; path: string; gitkeep?: boolean }
   | ({ op: 'clone-admission' } & WorkspaceSetupCloneRequest)
   | { op: 'info-exclude'; patterns: string[] }
   | { op: 'claude-import'; fileName: string; identity: string; edit: WorkspaceFileEdit }
@@ -172,6 +184,7 @@ export const WorkspaceSetupHostOpSchema = lazyZodSchema(() => {
       op: z.literal('inspect'),
       files: z.array(z.string()).max(256),
       paths: z.array(z.string()).max(256),
+      folders: z.array(z.string()).max(256).optional(),
       clones: z.array(z.object(clone)).max(256)
     }),
     z.object({ op: z.literal('path-states'), paths: z.array(z.string()).max(256) }),
@@ -181,7 +194,11 @@ export const WorkspaceSetupHostOpSchema = lazyZodSchema(() => {
       edit,
       expect: WorkspaceSetupWriteExpectationSchema.optional()
     }),
-    z.object({ op: z.literal('ensure-dir'), path: z.string() }),
+    z.object({
+      op: z.literal('ensure-dir'),
+      path: z.string(),
+      gitkeep: z.boolean().optional()
+    }),
     z.object({ op: z.literal('clone-admission'), ...clone }),
     z.object({ op: z.literal('info-exclude'), patterns: z.array(z.string()).min(1).max(32) }),
     z.object({

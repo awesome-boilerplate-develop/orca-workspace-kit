@@ -10,6 +10,7 @@ import {
   WORKSPACE_INSTRUCTIONS_PATH,
   WORKSPACE_RULES_DIR,
   WORKSPACE_SETUP_DRAFT_DIR,
+  WORKSPACE_SKELETON_DIRS,
   workspaceGitignoreBlock
 } from '../../../shared/workspace-kit/workspace-managed-blocks'
 import { workspaceRelativePathError } from '../../../shared/workspace-kit/workspace-relative-path'
@@ -23,6 +24,10 @@ function isRuleFile(path: string): boolean {
     RULE_FILE_RE.test(path) &&
     workspaceRelativePathError(path.slice(WORKSPACE_RULES_DIR.length + 1)) === null
   )
+}
+
+function isSkeletonFolder(path: string): boolean {
+  return WORKSPACE_SKELETON_DIRS.some((folder) => folder === path)
 }
 
 /** Files setup may read for Review. */
@@ -74,9 +79,13 @@ export function assertWorkspaceSetupOpAllowed(op: WorkspaceSetupHostOp): void {
     op.paths
       .filter((path) => path !== PERSONAL_DOCS_DIR && path !== WORKSPACE_SETUP_DRAFT_DIR)
       .forEach(refuse)
+    op.folders?.filter((path) => !isSkeletonFolder(path)).forEach(refuse)
   } else if (op.op === 'edit-file' && !editAllowed(op.path, op.edit)) {
     refuse(`${op.path} with that change`)
-  } else if (op.op === 'ensure-dir' && op.path !== PERSONAL_DOCS_DIR) {
+  } else if (
+    op.op === 'ensure-dir' &&
+    (op.gitkeep ? !isSkeletonFolder(op.path) : op.path !== PERSONAL_DOCS_DIR)
+  ) {
     refuse(op.path)
   } else if (
     op.op === 'claude-import' &&

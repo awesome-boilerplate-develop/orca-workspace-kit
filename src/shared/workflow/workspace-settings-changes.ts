@@ -9,6 +9,8 @@ import type {
 } from './workspace-setup-draft'
 import { workspaceConfigFromDraft } from './workspace-setup-draft'
 import type { WorkspaceSetupApplyTask } from './workspace-setup-plan-types'
+import { workspaceSkeletonTaskId } from './workspace-setup-folder-tasks'
+import { WORKSPACE_SKELETON_DIRS } from '../workspace-kit/workspace-managed-blocks'
 
 export type WorkspaceSettingsChange =
   | { kind: 'agent' }
@@ -128,16 +130,18 @@ function rowsFor(
 
 /**
  * Settings Apply writes only what the member's changes call for (3.11): every other row reads as unchanged, so a
- * role edit never repairs drift elsewhere (a removed AGENTS.md block, `.gitignore`, a missing folder).
+ * role edit never repairs drift elsewhere (a removed AGENTS.md block, `.gitignore`, `.personal-docs/`). The folder
+ * skeleton is the exception: its missing items are always created (they never overwrite anything).
  */
 export function scopeToSettingsChanges(
   tasks: WorkspaceSetupApplyTask[],
   scope: WorkspaceSetupDraft,
   draft: WorkspaceSetupDraft
 ): WorkspaceSetupApplyTask[] {
-  const allowed = new Set(
-    workspaceSettingsChanges(scope, draft).flatMap((change) => rowsFor(change, scope, draft))
-  )
+  const allowed = new Set([
+    ...WORKSPACE_SKELETON_DIRS.map(workspaceSkeletonTaskId),
+    ...workspaceSettingsChanges(scope, draft).flatMap((change) => rowsFor(change, scope, draft))
+  ])
   return tasks.map((task) => (allowed.has(task.id) ? task : { ...task, changed: false }))
 }
 

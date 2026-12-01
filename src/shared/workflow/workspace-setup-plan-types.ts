@@ -16,7 +16,8 @@ export type WorkspaceSetupApplyOp =
   | { type: 'register-repos'; paths: string[] }
   /** `repos:initGit` on the root (3.4): local, no remote, never a commit. */
   | { type: 'git-init' }
-  | { type: 'create-dir'; path: string }
+  /** `gitkeep`: a skeleton folder; an empty `.gitkeep` keeps it in the root repo while it holds nothing else. */
+  | { type: 'create-dir'; path: string; gitkeep?: boolean }
   /** `expect`: the write is fenced to that file state at the host (settings baseline of the instructions). */
   | {
       type: 'edit-file'

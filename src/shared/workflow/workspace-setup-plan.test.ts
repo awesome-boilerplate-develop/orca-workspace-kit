@@ -21,6 +21,7 @@ function facts(overrides: Partial<WorkspaceSetupHostFacts> = {}): WorkspaceSetup
       'AGENTS.md': { text: '# Team rules\n', problem: null }
     },
     paths: { '.personal-docs': 'missing', '.workspace/setup': 'missing' },
+    folders: { '.workspace/rules': 'missing', '.personal-docs/stories': 'missing' },
     clones: { api: { status: 'absent' }, 'team-docs': { status: 'absent' } },
     claude: {
       files: [
@@ -97,8 +98,10 @@ describe('buildWorkspaceSetupPlan', () => {
       ['git-init', 'run', false],
       ['gitignore', 'create', true],
       ['personal-docs', 'create', true],
+      ['gitkeep:.personal-docs/stories', 'create', true],
       ['instructions', 'create', false],
       ['rule:code.md', 'create', true],
+      ['gitkeep:.workspace/rules', 'create', true],
       ['agents-md', 'modify', false],
       ['claude-import', 'modify', true]
     ])
@@ -130,7 +133,9 @@ describe('buildWorkspaceSetupPlan', () => {
     expect(plan.tasks.map((task) => task.id)).toEqual([
       'info-exclude',
       'personal-docs',
+      'gitkeep:.personal-docs/stories',
       'instructions',
+      'gitkeep:.workspace/rules',
       'agents-md'
     ])
     expect(plan.tasks[0]).toMatchObject({

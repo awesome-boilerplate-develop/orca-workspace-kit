@@ -232,6 +232,62 @@ describe('workspace setup host ops', () => {
     expect(git(root, 'status', '--porcelain', '--untracked-files=all')).not.toContain('apps/web')
   })
 
+  it('leaves the folder skeleton with a .gitkeep only where empty, idempotently, never touching files', async () => {
+    const root = tempRoot()
+    git(root, 'init', '-q')
+    const draft = createEmptyWorkspaceSetupDraft('multi-repo', { rootHasGit: true })
+    mkdirSync(join(root, '.personal-docs'))
+    writeFileSync(join(root, '.personal-docs/notes.md'), 'mine\n')
+    const apply = async () => {
+      const plan = buildWorkspaceSetupPlan({
+        draft,
+        workspaceName: 'acme',
+        host: { supported: true },
+        facts: await runWorkspaceSetupHostOp(root, root, workspaceSetupInspectRequest(draft)),
+        kindConfirmed: true,
+        rootRegisteredAsGit: true,
+        registeredRepoPaths: new Set(),
+        existingRules: []
+      })
+      const rows = plan.tasks.filter((task) => task.id.startsWith('gitkeep:') && task.changed)
+      for (const row of rows) {
+        if (row.op.type !== 'create-dir') {
+          throw new Error(`unexpected ${row.op.type}`)
+        }
+        await runWorkspaceSetupHostOp(root, root, {
+          op: 'ensure-dir',
+          path: row.op.path,
+          gitkeep: row.op.gitkeep
+        })
+      }
+      return rows.map((row) => row.target)
+    }
+
+    expect(await apply()).toEqual(['.personal-docs/stories/.gitkeep', '.workspace/rules/.gitkeep'])
+    expect(git(root, 'status', '--porcelain', '--untracked-files=all')).toBe(
+      '?? .personal-docs/notes.md\n?? .personal-docs/stories/.gitkeep\n?? .workspace/rules/.gitkeep\n'
+    )
+    expect(readFileSync(join(root, '.workspace/rules/.gitkeep'), 'utf8')).toBe('')
+    expect(await apply()).toEqual([])
+
+    // A folder that later holds files keeps its .gitkeep; a folder with files never gets one.
+    writeFileSync(join(root, '.workspace/rules/code.md'), 'rule\n')
+    rmSync(join(root, '.personal-docs/stories/.gitkeep'))
+    writeFileSync(join(root, '.personal-docs/stories/s1.md'), 'story\n')
+    expect(await apply()).toEqual([])
+    await runWorkspaceSetupHostOp(root, root, {
+      op: 'ensure-dir',
+      path: '.personal-docs/stories',
+      gitkeep: true
+    })
+    expect(existsSync(join(root, '.workspace/rules/.gitkeep'))).toBe(true)
+    expect(existsSync(join(root, '.personal-docs/stories/.gitkeep'))).toBe(false)
+    expect(readFileSync(join(root, '.personal-docs/notes.md'), 'utf8')).toBe('mine\n')
+    await expect(
+      runWorkspaceSetupHostOp(root, root, { op: 'ensure-dir', path: 'src', gitkeep: true })
+    ).rejects.toThrow('does not touch')
+  })
+
   it('refuses to rewrite a file that is not lossless UTF-8 text', async () => {
     const root = tempRoot()
     writeFileSync(join(root, 'AGENTS.md'), '# Team\n')

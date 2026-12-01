@@ -42,7 +42,12 @@ export const FORK_PRODUCT_IDENTITY = {
   /** Claude's custom `orca` theme file and theme selection are upstream Orca's. */
   syncsClaudeTheme: false,
   /** `serve` login services and their launchd/systemd units are upstream Orca's. */
-  installsServeService: false
+  installsServeService: false,
+  /**
+   * A new profile starts with no workspace (State A), not upstream's home folder project with its terminal; finishing
+   * onboarding then leaves State A's Add workspace to the user instead of opening upstream's Add Project dialog.
+   */
+  seedsHomeWorkspace: false
 } as const
 
 /**

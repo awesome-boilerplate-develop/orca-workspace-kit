@@ -1,5 +1,5 @@
 // Host-side reads for Project Setup: lossless text, path states and Git answers, all inside the root.
-import { readFile, realpath, stat } from 'node:fs/promises'
+import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { isUtf8 } from 'node:buffer'
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import {
@@ -8,6 +8,7 @@ import {
 } from '../../git/command-runner/git-runtime-options'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import type {
+  WorkspaceSetupFolderState,
   WorkspaceSetupHostFile,
   WorkspaceSetupPathState
 } from '../../../shared/workflow/workspace-setup-host-ops'
@@ -95,4 +96,17 @@ export async function pathState(root: string, relative: string): Promise<Workspa
     }
     throw error
   }
+}
+
+/** {@link pathState} that also tells an empty folder from one holding entries. */
+export async function folderState(
+  root: string,
+  relative: string
+): Promise<WorkspaceSetupFolderState> {
+  const state = await pathState(root, relative)
+  if (state !== 'directory') {
+    return state
+  }
+  const { absolute } = await resolveContainedPath(root, relative)
+  return (await readdir(absolute)).length === 0 ? 'empty-directory' : 'directory'
 }

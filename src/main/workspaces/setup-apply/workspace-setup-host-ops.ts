@@ -7,13 +7,16 @@ import {
 import { checkClaudeAgentsImport } from '../../../shared/workspace-kit/claude-agents-import'
 import { applyWorkspaceFileEdit } from '../../../shared/workspace-kit/workspace-file-edit'
 import type { WorkspaceFileEdit } from '../../../shared/workspace-kit/workspace-file-edit'
+import { readdir } from 'node:fs/promises'
 import {
   CLAUDE_MEMORY_FILES,
+  GITKEEP_FILE,
   PERSONAL_DOCS_DIR
 } from '../../../shared/workspace-kit/workspace-managed-blocks'
 import type {
   WorkspaceSetupCloneAdmission,
   WorkspaceSetupEditResult,
+  WorkspaceSetupFolderState,
   WorkspaceSetupHostFacts,
   WorkspaceSetupHostFile,
   WorkspaceSetupHostOp,
@@ -32,6 +35,7 @@ import {
   writeManagedTextFile
 } from './workspace-setup-containment'
 import {
+  folderState,
   gitText,
   pathState,
   readLosslessText,
@@ -91,6 +95,10 @@ async function inspect(
   for (const relative of op.paths) {
     paths[relative] = await pathState(root, relative)
   }
+  const folders: Record<string, WorkspaceSetupFolderState> = {}
+  for (const relative of op.folders ?? []) {
+    folders[relative] = await folderState(root, relative)
+  }
   const clones: Record<string, WorkspaceSetupCloneAdmission> = {}
   for (const request of op.clones) {
     clones[request.path] = await admitClone(root, request, options)
@@ -102,6 +110,7 @@ async function inspect(
     exclude,
     files,
     paths,
+    folders,
     clones,
     claude: { files: claude, version }
   }
@@ -193,6 +202,22 @@ async function ensurePersonalDocs(root: string): Promise<{ created: boolean }> {
   return { created: await ensureContainedDirectory(root, PERSONAL_DOCS_DIR) }
 }
 
+/**
+ * A skeleton folder is created when missing; while it holds nothing it gets an empty `.gitkeep`, created exclusively
+ * (never overwritten). A folder that already has entries is left as it is, and a `.gitkeep` is never removed.
+ */
+async function ensureSkeletonFolder(root: string, relative: string): Promise<{ created: boolean }> {
+  const createdFolder = await ensureContainedDirectory(root, relative)
+  const folder = await resolveContainedPath(root, relative)
+  if ((await readdir(folder.absolute)).length > 0) {
+    return { created: createdFolder }
+  }
+  const keep = `${relative}/${GITKEEP_FILE}`
+  const target = await resolveContainedPath(root, keep)
+  const written = await writeManagedTextFile(target.absolute, keep, null, '')
+  return { created: createdFolder || written.status === 'written' }
+}
+
 /** Runs one setup op against a registered root on this host; `expectedRootPath` pins the root Review used. */
 export async function runWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['op']>(
   rootPath: string,
@@ -222,7 +247,7 @@ export async function runWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['op
       case 'edit-file':
         return editFile(root, request.path, request.edit, request.expect)
       case 'ensure-dir':
-        return ensurePersonalDocs(root)
+        return request.gitkeep ? ensureSkeletonFolder(root, request.path) : ensurePersonalDocs(root)
       case 'clone-admission':
         return admitClone(root, request, options)
       case 'info-exclude':

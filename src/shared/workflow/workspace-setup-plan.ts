@@ -10,9 +10,11 @@ import {
   LOCAL_EXCLUDE_PATTERNS,
   localExcludeBlock,
   PERSONAL_DOCS_DIR,
+  PERSONAL_DOCS_STORIES_DIR,
   WORKSPACE_INSTRUCTIONS_PATH,
   WORKSPACE_RULES_DIR,
   WORKSPACE_SETUP_DRAFT_DIR,
+  WORKSPACE_SKELETON_DIRS,
   workspaceGitignoreBlock
 } from '../workspace-kit/workspace-managed-blocks'
 import type { WorkspaceSetupDraft, WorkspaceSetupDraftRepo } from './workspace-setup-draft'
@@ -21,6 +23,7 @@ import { ruleFileError } from '../workspace-kit/workspace-repo-folder'
 import { activeRuleFiles, checkDraft, rulesForBody } from './workspace-setup-draft-checks'
 import type { WorkspaceSetupCloneTarget } from './workspace-setup-draft-checks'
 import { claudeImportTask, fencedTo, fileTask, ruleFileOp } from './workspace-setup-file-tasks'
+import { personalDocsTask, skeletonTask } from './workspace-setup-folder-tasks'
 import { hostProblems } from './workspace-setup-host-problems'
 import { orcaIgnoredRepoPaths } from './workspace-setup-ignore-lines'
 import { scopeToSettingsChanges } from './workspace-settings-changes'
@@ -57,6 +60,7 @@ export function workspaceSetupInspectRequest(
       AGENTS_MD_FILE
     ],
     paths: [PERSONAL_DOCS_DIR, WORKSPACE_SETUP_DRAFT_DIR],
+    folders: [...WORKSPACE_SKELETON_DIRS],
     clones
   }
 }
@@ -190,29 +194,10 @@ function singleRepoTask(input: WorkspaceSetupPlanInput): WorkspaceSetupApplyTask
   }
 }
 
-/** `.personal-docs/` already there (a plain folder, or the member's own repository) counts as done. */
-function personalDocsTask(input: WorkspaceSetupPlanInput): WorkspaceSetupApplyTask {
-  const state = input.facts.paths[PERSONAL_DOCS_DIR]
-  const present = state === 'directory' || state === 'git-repo'
-  return {
-    id: 'personal-docs',
-    kind: 'create',
-    label: `${PERSONAL_DOCS_DIR}/`,
-    target: PERSONAL_DOCS_DIR,
-    op: { type: 'create-dir', path: PERSONAL_DOCS_DIR },
-    preview: null,
-    changed: !present,
-    error:
-      present || state === 'missing'
-        ? null
-        : `${PERSONAL_DOCS_DIR} cannot be created: ${state ?? 'not inspected'}.`,
-    skippable: true
-  }
-}
-
 /**
- * 3.9 order. Multi-repo: clone repos, clone team docs, register repos, `git init` + `.gitignore`, `.personal-docs/`,
- * instructions, rules, `AGENTS.md`. Single-repo: `.git/info/exclude`, `.personal-docs/`, `.workspace/`, `AGENTS.md`.
+ * 3.9 order. Multi-repo: clone repos, clone team docs, register repos, `git init` + `.gitignore`, `.personal-docs/`
+ * (+ `stories/`), instructions, rules (+ `.gitkeep`), `AGENTS.md`. Single-repo: `.git/info/exclude`, `.personal-docs/`
+ * (+ `stories/`), `.workspace/` (+ `rules/.gitkeep`), `AGENTS.md`.
  * Both then add the 3.8 `@AGENTS.md` import when approved. Removing `.workspace/setup/` drafts is not a row: it runs
  * only once the run is known complete (D5).
  */
@@ -226,6 +211,10 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
       ? multiRepoTasks(input, repoPaths, teamClone)
       : [singleRepoTask(input)]
   tasks.push(personalDocsTask(input))
+  // The member's own `.personal-docs` repository is theirs to lay out: setup never writes inside it (D3).
+  if (facts.paths[PERSONAL_DOCS_DIR] !== 'git-repo') {
+    tasks.push(skeletonTask(input, PERSONAL_DOCS_STORIES_DIR, false))
+  }
   // An occupied team-docs destination is the Docs step's to fix (the folder field), not a row to fail at Apply.
   const teamAdmission = teamClone ? facts.clones[teamClone.path] : undefined
   if (teamClone && teamAdmission?.status === 'refused') {
@@ -282,6 +271,10 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
       tasks.push({ ...task, op: ruleFileOp(rule, absent || rule.intent === 'create') })
     }
   }
+  const writesRule = tasks.some(
+    (task) => task.op.type === 'rule-file' && task.changed && task.error === null
+  )
+  tasks.push(skeletonTask(input, WORKSPACE_RULES_DIR, writesRule))
   tasks.push(
     fileTask({
       id: 'agents-md',
