@@ -49,10 +49,21 @@ Worker Codex đối chiếu spec với hai prototype. Đã sửa: không có age
 
 **Cách làm (chốt 2026-11-30):** đi **theo từng phase**: brainstorm xong một phase → lên plan triển khai → triển khai phase đó → rồi mới brainstorm phase tiếp theo.
 
-- **Phase 1:** đã triển khai. Còn lại: bạn dùng thử, đưa hành trình chính (thêm workspace, setup, chuyển tab) vào golden journey, dọn các worktree của worker.
-- **Phase 2:** đã brainstorm trước ([spec Story và Analysis](specs/2026-11-30-story-analysis.md)); rà lại theo trải nghiệm dùng thật Phase 1 rồi lên plan.
-- **Phase 3–5:** brainstorm sau khi phase trước đã triển khai. Phase 3 mới dừng ở câu hỏi đầu (3.1 · draft plan tạo từ đâu).
-- Song song: bạn xem lại prototype (Claude Design và `.docs`), chốt các điểm còn mở ở mục review Codex trước khi tới bước triển khai tương ứng.
+### Việc tiếp theo (cập nhật 2026-12-01)
+
+Làm theo thứ tự; đánh `[x]` khi xong.
+
+- [ ] **1. Push `dev`:** chờ bạn đồng ý (đang đi trước remote 18 commit).
+- [ ] **2. Dùng thử Phase 1:** thêm workspace bằng `+` (folder trống, folder nhiều repo, repo đơn), đi hết Project Setup có chat, mở trang cấu hình, chuyển tab workspace, restart. Ghi lỗi và góp ý vào mục "Góp ý sau dùng thử" bên dưới.
+- [ ] **3. Golden journey:** đưa hành trình chính (thêm workspace → setup → chuyển tab) vào `tests/e2e/golden-journeys`.
+- [ ] **4. Dọn dẹp:** xóa các worktree và terminal của worker Phase 1 (`p1-step*`) sau khi đã merge.
+- [ ] **5. Sửa giới hạn quan trọng** nếu dùng thử cho thấy cần (xem mục Đã xong · Phase 1): Apply trên SSH, Locate cho remote và workspace có repo con, gửi tự động cho agent chạy trong terminal, lưu nháp câu trả lời Rules qua restart.
+- [ ] **6. Phase 2:** rà lại [spec Story và Analysis](specs/2026-11-30-story-analysis.md) theo góp ý dùng thử → lên plan → triển khai.
+- [ ] **7. Phase 3–5:** brainstorm từng phase sau khi phase trước đã triển khai. Phase 3 đang dừng ở câu 3.1 (draft plan tạo từ đâu).
+
+### Góp ý sau dùng thử
+
+_(chưa có)_
 
 ## Cần brainstorm tiếp
 
