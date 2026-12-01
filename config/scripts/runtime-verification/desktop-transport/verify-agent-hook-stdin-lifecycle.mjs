@@ -123,7 +123,7 @@ function assertProtocolStdout(fileName, stdout) {
 }
 
 function readGeneratedScripts(home, minMtime) {
-  const hooksDir = join(home, '.orca', 'agent-hooks')
+  const hooksDir = join(home, '.orca-workspace-kit', 'orca-wk-hooks')
   return MANAGED_SCRIPTS.map(([fileName, source]) => {
     const path = join(hooksDir, fileName)
     const stats = statSync(path)
@@ -206,7 +206,7 @@ async function verifyNoOpWrites(scripts, home, payload) {
         withoutOrcaEnvironment({
           HOME: home,
           PATH: path,
-          ORCA_AGENT_HOOK_ENDPOINT: ''
+          ORCA_WK_AGENT_HOOK_ENDPOINT: ''
         })
       )
       assertSuccessfulWrite(result, [script.fileName, ' no-op'].join(''))
@@ -240,9 +240,9 @@ async function verifyClaudeDevinSkip(scripts, home, payload) {
       withoutOrcaEnvironment({
         DEVIN_PROJECT_DIR: join(home, 'devin-project'),
         HOME: home,
-        ORCA_AGENT_HOOK_ENDPOINT: '',
-        ORCA_AGENT_HOOK_PORT: String(address.port),
-        ORCA_AGENT_HOOK_TOKEN: 'electron-verification-token',
+        ORCA_WK_AGENT_HOOK_ENDPOINT: '',
+        ORCA_WK_AGENT_HOOK_PORT: String(address.port),
+        ORCA_WK_AGENT_HOOK_TOKEN: 'electron-verification-token',
         ORCA_PANE_KEY: 'electron-verification-pane'
       })
     )
@@ -273,9 +273,9 @@ async function verifyForwarding(scripts, home, payload) {
         payload,
         withoutOrcaEnvironment({
           HOME: home,
-          ORCA_AGENT_HOOK_ENDPOINT: '',
-          ORCA_AGENT_HOOK_PORT: String(address.port),
-          ORCA_AGENT_HOOK_TOKEN: 'electron-verification-token',
+          ORCA_WK_AGENT_HOOK_ENDPOINT: '',
+          ORCA_WK_AGENT_HOOK_PORT: String(address.port),
+          ORCA_WK_AGENT_HOOK_TOKEN: 'electron-verification-token',
           ORCA_PANE_KEY: 'electron-verification-pane',
           ORCA_TAB_ID: 'electron-verification-tab',
           ORCA_WORKTREE_ID: 'electron-verification-worktree',
@@ -319,7 +319,7 @@ async function verifyInstalledLauncher(home, payload) {
   )
   if (
     !command ||
-    !command.includes('"${HOME-}/.orca/agent-hooks/claude-hook.sh"') ||
+    !command.includes('"${HOME-}/.orca-workspace-kit/orca-wk-hooks/claude-hook.sh"') ||
     !command.includes('] && [ -r ') ||
     !command.includes('else { command -p cat')
   ) {
@@ -334,8 +334,8 @@ async function verifyInstalledLauncher(home, payload) {
     )
     assertSuccessfulWrite(missingResult, 'installed missing-script launcher')
 
-    const failingPath = join(scratch, '.orca', 'agent-hooks', 'claude-hook.sh')
-    mkdirSync(join(scratch, '.orca', 'agent-hooks'), { recursive: true })
+    const failingPath = join(scratch, '.orca-workspace-kit', 'orca-wk-hooks', 'claude-hook.sh')
+    mkdirSync(join(scratch, '.orca-workspace-kit', 'orca-wk-hooks'), { recursive: true })
     writeFileSync(failingPath, '#!/bin/sh\ncat >/dev/null\nexit 7\n', 'utf8')
     chmodSync(failingPath, 0o755)
     const failingResult = await runShell(

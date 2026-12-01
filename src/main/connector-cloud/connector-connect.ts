@@ -1,3 +1,4 @@
+import { FORK_PRODUCT_IDENTITY } from '../../shared/app-lifecycle/identity/fork-product-identity'
 // "Connect in one trip" for Linear and GitHub: listen on 127.0.0.1, let the cloud send the browser
 // through sign-in (and install), then redeem the one-time result it hands back to this computer.
 import { randomBytes } from 'node:crypto'
@@ -194,7 +195,12 @@ export async function connectConnector(
       return { ok: false, error: CONNECT_ACCOUNT_CHANGED }
     }
     if (!listening && !controller.signal.aborted) {
-      // No port on this computer: the trip ends at "Open Orca", whose link comes back as a deep link.
+      // No port on this computer: the cloud's "Open Orca" fallback returns through orca://, which
+      // reaches upstream Orca rather than this product, so this trip fails instead.
+      if (!FORK_PRODUCT_IDENTITY.acceptsUpstreamSchemeCallbacks) {
+        fallbacks.delete(source)
+        return { ok: false, error: FLOW_ERRORS.unavailable }
+      }
       try {
         await start(null)
         return { ok: true, value: null }

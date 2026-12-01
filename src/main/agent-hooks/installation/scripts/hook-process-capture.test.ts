@@ -50,7 +50,7 @@ describe('Claude hook process capture cache', () => {
               PATH: '/usr/bin:/bin',
               ORCA_PANE_KEY: 'presence-test-pane',
               ORCA_AGENT_LAUNCH_TOKEN: 'launch-1',
-              ORCA_AGENT_HOOK_ENDPOINT: endpoint,
+              ORCA_WK_AGENT_HOOK_ENDPOINT: endpoint,
               ...(lcAll === undefined ? {} : { LC_ALL: lcAll })
             },
             input: payload,
@@ -127,7 +127,7 @@ describe('Claude hook process capture cache', () => {
               PATH: '/usr/bin:/bin',
               ORCA_PANE_KEY: 'presence-test-pane',
               ORCA_AGENT_LAUNCH_TOKEN: 'launch-1',
-              ORCA_AGENT_HOOK_ENDPOINT: endpoint,
+              ORCA_WK_AGENT_HOOK_ENDPOINT: endpoint,
               ORCA_HOOK_AGENT_PID: String(deadPid)
             },
             input: payload,

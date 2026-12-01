@@ -1,4 +1,6 @@
-import { dirname, join, resolve } from 'node:path'
+import { homedir } from 'node:os'
+import { resolve } from 'node:path'
+import { forkDevUserDataPath } from '../../../shared/app-lifecycle/identity/fork-profile-paths'
 import { SERVE_USER_DATA_PATH_ENV } from '../../../shared/remote-runtime/serve-supervisor/serve-user-data-path'
 import { getPlatformUserDataPath } from './metadata'
 
@@ -14,7 +16,7 @@ export function resolveLaunchUserDataPath(env: NodeJS.ProcessEnv = process.env):
   }
   if (launchesDevApp(env)) {
     return resolve(
-      env.ORCA_DEV_USER_DATA_PATH || join(dirname(getPlatformUserDataPath()), 'orca-dev')
+      env.ORCA_DEV_USER_DATA_PATH || forkDevUserDataPath(process.platform, homedir(), env)
     )
   }
   return getPlatformUserDataPath()

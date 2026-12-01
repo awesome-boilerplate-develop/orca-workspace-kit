@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { FORK_PRODUCT_IDENTITY } from '../../shared/app-lifecycle/identity/fork-product-identity'
 import { getOwnedAgentBrowserSocketDirectory } from '../browser/agent-browser/helper-process/agent-browser-process-environment'
 import type { DesktopCore } from './desktop-core'
 import type { Store } from '../persistence/loading-store/store'
@@ -291,17 +292,20 @@ export async function composeDesktopCore(
     deps.registerCleanup(startMcpAgentFileSync())
   })
   // Register launch reconciliation now; defer background probes and scratch cleanup until first paint.
-  startCodexHooks({
-    startAfter: providerMaintenanceReady,
-    pathReady: paths.isPackaged ? hydrateAgentCliShellPath() : Promise.resolve(),
-    isEnabled: () => isAgentStatusHooksEnabledForAgent(store.getSettings(), 'codex'),
-    resolveLaunchHome: () => {
-      if (!core.codexRuntimeHome) {
-        throw new Error('Codex runtime home service is not initialized')
+  // ~/.codex hooks and trust are shared with upstream Orca: this product hooks only its own managed homes.
+  if (FORK_PRODUCT_IDENTITY.writesSharedAgentConfig) {
+    startCodexHooks({
+      startAfter: providerMaintenanceReady,
+      pathReady: paths.isPackaged ? hydrateAgentCliShellPath() : Promise.resolve(),
+      isEnabled: () => isAgentStatusHooksEnabledForAgent(store.getSettings(), 'codex'),
+      resolveLaunchHome: () => {
+        if (!core.codexRuntimeHome) {
+          throw new Error('Codex runtime home service is not initialized')
+        }
+        return core.codexRuntimeHome.resolveHostCodexHomePathForLaunchReadOnly()
       }
-      return core.codexRuntimeHome.resolveHostCodexHomePathForLaunchReadOnly()
-    }
-  })
+    })
+  }
   if (shouldInstallManagedHooks(!paths.isPackaged)) {
     reconcileStartupManagedAgentHooks({
       getSettings: () => store.getSettings(),

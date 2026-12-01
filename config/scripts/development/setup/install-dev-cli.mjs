@@ -1,14 +1,17 @@
 #!/usr/bin/env node
-// Symlink orca-dev into /usr/local/bin after build:cli for global dev access.
+// Symlink the fork's dev command (never upstream's orca-dev) into /usr/local/bin after build:cli for global dev access.
 import { existsSync, lstatSync, readlinkSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
+import { FORK_PRODUCT_IDENTITY } from '../../../../src/shared/app-lifecycle/identity/fork-product-identity.ts'
 
 const scriptDir = import.meta.dirname
 const source = path.join(scriptDir, '../launch/orca-dev.mjs')
 
 const commandPath =
-  process.platform === 'darwin' || process.platform === 'linux' ? '/usr/local/bin/orca-dev' : null
+  process.platform === 'darwin' || process.platform === 'linux'
+    ? `/usr/local/bin/${FORK_PRODUCT_IDENTITY.devPathCommandName}`
+    : null
 
 if (!commandPath) {
   console.log('[orca-dev] Skipping global symlink (unsupported platform).')

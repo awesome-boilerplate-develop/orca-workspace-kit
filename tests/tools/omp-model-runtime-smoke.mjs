@@ -37,8 +37,8 @@ Object.assign(process.env, {
   ORCA_AGENT_LAUNCH_TOKEN: 'model-proof',
   ORCA_TAB_ID: 'model-proof',
   ORCA_WORKTREE_ID: 'model-proof',
-  ORCA_AGENT_HOOK_PORT: String(server.port),
-  ORCA_AGENT_HOOK_TOKEN: 'model-proof',
+  ORCA_WK_AGENT_HOOK_PORT: String(server.port),
+  ORCA_WK_AGENT_HOOK_TOKEN: 'model-proof',
   ORCA_AGENT_HOOK_ENV: 'model-proof'
 })
 delete process.env.ORCA_PI_STATUS_OWNED

@@ -13,18 +13,10 @@ import type {
 import { readHooksJson } from '../agent-hooks/installation/configuration/hooks-json-read'
 import { writeHooksJson } from '../agent-hooks/installation/configuration/hooks-json-write'
 import { writeManagedScript } from '../agent-hooks/installation/scripts/managed-hook-script-write'
-import {
-  readHooksJsonRemote,
-  writeHooksJsonRemote
-} from '../agent-hooks/installation/configuration/hooks-json-remote'
-import { writeManagedScriptRemote } from '../agent-hooks/installation/scripts/managed-script-write-remote'
 import { refreshManagedScriptIfPresent } from '../agent-hooks/installation/scripts/managed-hook-script-refresh'
 import { getManagedScript } from './hooks/hook-script'
-import {
-  removeClaudeAgentViewRemote,
-  refreshClaudeAgentView,
-  removeClaudeAgentView
-} from './agent-view/agent-view-install'
+import { refreshClaudeAgentView, removeClaudeAgentView } from './agent-view/agent-view-install'
+import { installClaudeHooksRemote } from './hooks/claude-remote-hook-install'
 import {
   getWindowsClaudeHookExecutablePath,
   getWindowsClaudeHookFileStatus,
@@ -39,13 +31,15 @@ import { installClaudeManagedStatusLine, retireClaudeManagedStatusLine } from '.
 import { refuseProfileAtDefaultHome } from './hooks/claude-profile-hook-target'
 import { publishClaudeHookPlugin, removeClaudeHookPlugin } from './hooks/claude-hook-plugin'
 import {
+  getClaudePerLaunchHookStatus,
+  hooksClaudeDefaultHomePerLaunch
+} from './hooks/claude-per-launch-hooks'
+import {
   applyManagedHooks,
   CLAUDE_HOOK_SETTINGS,
   getManagedScriptFileName,
   getConfigPath,
   getManagedScriptPath,
-  getPosixManagedScriptFileName,
-  getRemoteConfigPath,
   getStatusLineInstallMarkerPath,
   getStatusLineScriptFileName,
   getStatusLineScriptPath,
@@ -55,7 +49,7 @@ import {
   type ClaudeCompatibleHookSettings
 } from './hooks/hook-settings'
 import { claudeAcceptsExecFormHooks } from './cli-capabilities/claude-hook-event-versions'
-import { getManagedEventHook, getPosixManagedEventHook } from './hooks/claude-managed-event-hook'
+import { getManagedEventHook } from './hooks/claude-managed-event-hook'
 import {
   getClaudeManagedHookPlan,
   OPENCLAUDE_MANAGED_HOOK_PLAN,
@@ -127,6 +121,9 @@ export class ClaudeHookService {
     if (refused) {
       return refused
     }
+    if (hooksClaudeDefaultHomePerLaunch(this.options.agent, options.configDir)) {
+      return getClaudePerLaunchHookStatus(this.options.agent)
+    }
     const configPath = getConfigPath(this.options.settings, options.configDir)
     const scriptPath = getManagedScriptPath(this.options.settings)
     const config = readHooksJson(configPath)
@@ -166,7 +163,10 @@ export class ClaudeHookService {
   async refreshManagedScripts(): Promise<void> {
     if (this.options.agent === 'claude') {
       const profiles = await listClaudeProfileHomesAsync(getAppEnvironment().getPath('userData'))
-      for (const configDir of [undefined, ...profiles]) {
+      const homes = hooksClaudeDefaultHomePerLaunch(this.options.agent, undefined)
+        ? profiles
+        : [undefined, ...profiles]
+      for (const configDir of homes) {
         await refreshClaudeAgentView(getConfigPath(this.options.settings, configDir)).catch(
           (error: unknown) => {
             console.warn('[agent-hooks] Claude agent view refresh failed', error)
@@ -193,7 +193,9 @@ export class ClaudeHookService {
     }
     const configPath = getConfigPath(this.options.settings, options.configDir)
     const scriptPath = getManagedScriptPath(this.options.settings)
-    const config = readHooksJson(configPath)
+    const perLaunch = hooksClaudeDefaultHomePerLaunch(this.options.agent, options.configDir)
+    // Per launch, Orca's entries are built from an empty config: the user's file is never read or edited.
+    const config = perLaunch ? {} : readHooksJson(configPath)
     if (!config) {
       return this.unparsableSettings(configPath)
     }
@@ -224,6 +226,10 @@ export class ClaudeHookService {
         )
       )
     }
+    if (perLaunch) {
+      // Claude has one statusLine slot, in the shared settings file; this product never takes it.
+      return getClaudePerLaunchHookStatus(this.options.agent)
+    }
     // Profiles inherit statusLine from the default-home settings copy.
     if (options.configDir === undefined && plan.statusLine === 'install') {
       nextConfig = installClaudeManagedStatusLine(nextConfig, this.options.settings)
@@ -234,62 +240,20 @@ export class ClaudeHookService {
     return this.getStatus(options)
   }
 
-  async installRemote(
+  installRemote(
     sftp: SFTPWrapper,
     remoteHome: string,
     options: ClaudeHookInstallOptions = {}
   ): Promise<AgentHookInstallStatus> {
-    // Remote hook installation targets POSIX hosts regardless of the client platform.
-    const remoteConfigPath = getRemoteConfigPath(remoteHome, this.options.settings)
-    const remoteScriptFileName = getPosixManagedScriptFileName(this.options.settings)
-    const remoteScriptPath = `${remoteHome.replace(/\/$/, '')}/.orca/agent-hooks/${remoteScriptFileName}`
-    try {
-      const config = await readHooksJsonRemote(sftp, remoteConfigPath)
-      if (!config) {
-        return {
-          agent: this.options.agent,
-          state: 'error',
-          configPath: remoteConfigPath,
-          managedHooksPresent: false,
-          detail: `Could not parse remote ${this.options.displayName} settings.json`
-        }
-      }
-
-      // Settings resolve HOME at runtime; SFTP writes to the discovered remote home.
-      const nextConfig = applyManagedHooks(
-        config,
-        (eventName) => getPosixManagedEventHook(eventName, remoteScriptPath),
-        remoteScriptFileName,
-        this.managedHookPlan(options),
-        true
-      )
-
-      // Publish scripts before settings can reference them.
-      await writeManagedScriptRemote(sftp, remoteScriptPath, this.managedScript('posix'))
-      // Remote relays lack the statusline route, and remote account usage cannot be attributed locally.
-      await writeHooksJsonRemote(sftp, remoteConfigPath, nextConfig)
-      if (this.options.agent === 'claude') {
-        await removeClaudeAgentViewRemote(sftp, remoteConfigPath).catch((error: unknown) => {
-          console.warn('[agent-hooks] Remote Claude agent view migration failed', error)
-        })
-      }
-
-      return {
-        agent: this.options.agent,
-        state: 'installed',
-        configPath: remoteConfigPath,
-        managedHooksPresent: true,
-        detail: null
-      }
-    } catch (err) {
-      return {
-        agent: this.options.agent,
-        state: 'error',
-        configPath: remoteConfigPath,
-        managedHooksPresent: false,
-        detail: err instanceof Error ? err.message : String(err)
-      }
-    }
+    return installClaudeHooksRemote({
+      sftp,
+      remoteHome,
+      agent: this.options.agent,
+      displayName: this.options.displayName,
+      settings: this.options.settings,
+      plan: this.managedHookPlan(options),
+      posixScript: this.managedScript('posix')
+    })
   }
 
   remove(): AgentHookInstallStatus {

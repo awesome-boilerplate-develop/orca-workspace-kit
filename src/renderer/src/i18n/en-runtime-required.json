@@ -4102,7 +4102,8 @@
       "releaseRepoNotFound": "No releases repository found at {{repo}}.",
       "unknownReleaseChannel": "Unknown release channel \"{{channel}}\".",
       "unsignedDevChannel": "{{channel}} builds are unsigned, and this signed build only installs updates signed by Orca's publisher. Download the installer from the release page and run it once — updates work normally from there, including back to Stable.",
-      "updateServerUnreachable": "Couldn't reach the update server. Try again in a few minutes."
+      "updateServerUnreachable": "Couldn't reach the update server. Try again in a few minutes.",
+      "updatesUnavailableForBuild": "Updates are not available for this build."
     }
   },
   "workflow": {

@@ -14,7 +14,7 @@ export function buildWindowsGrokHookScript(): string {
     '@echo off',
     // Inherited delayed expansion would consume literal ! characters in Windows paths and pane identity.
     'setlocal DisableDelayedExpansion',
-    'if defined ORCA_AGENT_HOOK_ENDPOINT if exist "%ORCA_AGENT_HOOK_ENDPOINT%" call "%ORCA_AGENT_HOOK_ENDPOINT%" 2>nul',
+    'if defined ORCA_WK_AGENT_HOOK_ENDPOINT if exist "%ORCA_WK_AGENT_HOOK_ENDPOINT%" call "%ORCA_WK_AGENT_HOOK_ENDPOINT%" 2>nul',
     ...buildWindowsHookEnvironmentGuardLines(),
     'set "ORCA_GROK_HOME="',
     'if not defined GROK_HOME goto :orca_grok_home_ready',

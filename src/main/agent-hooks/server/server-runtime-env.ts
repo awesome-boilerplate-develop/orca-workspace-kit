@@ -15,8 +15,8 @@ export abstract class AgentHookServerRuntimeEnv extends AgentHookServerIngestRem
       return {}
     }
     const env: Record<string, string> = {
-      ORCA_AGENT_HOOK_PORT: String(this.port),
-      ORCA_AGENT_HOOK_TOKEN: this.token,
+      ORCA_WK_AGENT_HOOK_PORT: String(this.port),
+      ORCA_WK_AGENT_HOOK_TOKEN: this.token,
       ORCA_AGENT_HOOK_ENV: this.env,
       ORCA_AGENT_HOOK_VERSION: ORCA_HOOK_PROTOCOL_VERSION,
       ORCA_AGENT_HOOK_OPENCODE_TUI: '1',
@@ -24,7 +24,7 @@ export abstract class AgentHookServerRuntimeEnv extends AgentHookServerIngestRem
     }
     // Hooks read the endpoint on invocation; dev instances must not steal each other's hooks.
     if (this.endpointFileWritten && this.endpointFilePathCache) {
-      env.ORCA_AGENT_HOOK_ENDPOINT = this.endpointFilePathCache
+      env.ORCA_WK_AGENT_HOOK_ENDPOINT = this.endpointFilePathCache
     }
     return env
   }

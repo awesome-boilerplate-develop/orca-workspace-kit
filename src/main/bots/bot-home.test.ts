@@ -133,25 +133,28 @@ describe('bot folder names', () => {
     expect(folder).toBe('a'.repeat(39))
   })
 
-  it.each(['Orca', 'orca-dev'])('keeps the %s profile on ~/.orca/bots', (profile) => {
-    const appData = join('home', 'me', 'Library', 'Application Support')
-    const home = join('home', 'me')
-    expect(botsRootFolder({ userData: join(appData, profile), appData, home })).toBe(
-      join('home', 'me', '.orca', 'bots')
-    )
-  })
+  it.each(['Orca Workspace Kit', 'orca-dev-wk'])(
+    'keeps the %s profile on the fork home bots',
+    (profile) => {
+      const appData = join('home', 'me', 'Library', 'Application Support')
+      const home = join('home', 'me')
+      expect(botsRootFolder({ userData: join(appData, profile), appData, home })).toBe(
+        join('home', 'me', '.orca-workspace-kit', 'bots')
+      )
+    }
+  )
 
   it.each([
     ['orcad under XDG_DATA_HOME', join('home', 'me', '.local', 'share', 'Orca')],
-    ['a shared-home server', join('home', 'me', '.orca-0a1b2c3d')]
-  ])('keeps %s on ~/.orca/bots', (_label, userData) => {
+    ['a shared-home server', join('home', 'me', '.orca-wk-0a1b2c3d')]
+  ])('keeps %s on the fork home bots', (_label, userData) => {
     const paths = {
       userData,
       appData: join('home', 'me', '.config'),
       home: join('home', 'me'),
       xdgDataHome: join('home', 'me', '.local', 'share')
     }
-    expect(botsRootFolder(paths)).toBe(join('home', 'me', '.orca', 'bots'))
+    expect(botsRootFolder(paths)).toBe(join('home', 'me', '.orca-workspace-kit', 'bots'))
   })
 
   it('keeps an isolated data folder out of ~/.orca', () => {
@@ -164,7 +167,7 @@ describe('bot folder names', () => {
   })
 
   it('names only the local bots root group as the Bots group', () => {
-    const root = join('home', 'me', '.orca', 'bots')
+    const root = join('home', 'me', '.orca-workspace-kit', 'bots')
     expect(isBotsProjectGroup({ parentPath: root, connectionId: null }, root)).toBe(true)
     expect(isBotsProjectGroup({ parentPath: root, connectionId: 'ssh-1' }, root)).toBe(false)
     expect(isBotsProjectGroup({ parentPath: join('home', 'me'), connectionId: null }, root)).toBe(

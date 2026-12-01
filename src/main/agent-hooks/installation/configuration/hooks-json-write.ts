@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path'
 
 import { randomUUID } from 'node:crypto'
 import { resolveHooksJsonWritePath } from './hook-config-write-path'
+import { assertMayWriteAgentConfig } from './shared-agent-config-guard'
 import { writeRollingFileBackup } from '../../../filesystem/rolling-file-backup'
 import { assertGuardedFileCurrent } from '../../../filesystem/concurrent-file-edit-guard'
 
@@ -20,6 +21,7 @@ export function writeHooksJson(
   options?: { preserveMode?: boolean; defaultMode?: number; serialized?: string }
 ): void {
   const writePath = resolveHooksJsonWritePath(configPath)
+  assertMayWriteAgentConfig(writePath)
   const dir = dirname(writePath)
   mkdirSync(dir, { recursive: true })
 

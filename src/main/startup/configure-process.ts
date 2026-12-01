@@ -14,6 +14,11 @@ import { checkServeUserDataPath } from './serve-launch/serve-user-data-path-guar
 import { stampRuntimeSourceEnv } from '../../shared/remote-runtime/host-catalog/runtime-source-env'
 import { isLinuxWaylandSession } from '../../shared/app-lifecycle/launch/linux-wayland-session'
 import {
+  claimProcessForThisProduct,
+  describeForeignProfile,
+  productUserDataPath
+} from './profile-startup/foreign-profile-guard'
+import {
   hasMissingProfileStateDatabaseWithRetainedAuthority,
   readActiveProfileId,
   readPersistedHttp1CompatibilityMode
@@ -219,17 +224,14 @@ export function configureDevUserDataPath(isDev: boolean): void {
     return
   }
 
-  if (!isDev) {
-    return
+  const userDataPath = productUserDataPath(
+    isDev,
+    app.getPath('appData'),
+    app.commandLine.hasSwitch('user-data-dir')
+  )
+  if (userDataPath) {
+    app.setPath('userData', userDataPath)
   }
-  const overrideUserDataPath = process.env.ORCA_DEV_USER_DATA_PATH
-  if (overrideUserDataPath) {
-    // Why: run-electron-vite-dev.mjs resolves a per-worktree (or shared orca-dev) profile here; repros also pass isolated ones.
-    app.setPath('userData', overrideUserDataPath)
-    return
-  }
-  // Why: launches that bypass the dev runner still need a dev-only path, or they overwrite the packaged app's runtime pointer under userData and break the orca CLI.
-  app.setPath('userData', join(app.getPath('appData'), 'orca-dev'))
 }
 
 function areSameE2EHomePath(left: string, right: string): boolean {
@@ -250,8 +252,13 @@ export function configureOrcaUserDataPathEnv(): void {
   if (serveProfileRefusal) {
     throw new Error(serveProfileRefusal)
   }
+  const foreignProfile = describeForeignProfile(userDataPath, app.getPath('appData'))
+  if (foreignProfile) {
+    throw new Error(foreignProfile)
+  }
   // Canonicalize stale inherited profile overrides before CLI modules derive runtime-home paths.
   process.env.ORCA_USER_DATA_PATH = userDataPath
+  claimProcessForThisProduct(process.env, userDataPath)
   // An Orca launched from another Orca terminal must own its CLI children.
   stampRuntimeSourceEnv(process.env, null)
 }

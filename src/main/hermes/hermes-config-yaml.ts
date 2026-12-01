@@ -166,7 +166,7 @@ export function getConfigEnablement(config: HermesConfig): {
   }
 }
 
-/** A named profile's passthrough, refreshed only while the user keeps orca-status enabled there; null skips the profile. */
+/** A named profile's passthrough, refreshed only while the user keeps orca-wk-status enabled there; null skips the profile. */
 export function refreshProfileOrcaStatusContent(content: string | null): {
   content: string | null
 } {

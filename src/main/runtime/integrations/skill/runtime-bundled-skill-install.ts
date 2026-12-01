@@ -1,3 +1,7 @@
+import {
+  FORK_PRODUCT_IDENTITY,
+  refuseSharedAgentSkillWrites
+} from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import type {
   BundledSkillAutoUpdateRequest,
   BundledSkillInstallResult,
@@ -59,6 +63,7 @@ export async function executeLocalBundledSkills(
   host: RuntimeSkillCommandHost,
   { planDigest, request }: LocalBundledSkillExecuteRequest
 ): Promise<BundledSkillInstallResult> {
+  refuseSharedAgentSkillWrites()
   const result = await installBundledSkills(await appInput(host, request), planDigest)
   // Discovery would otherwise serve its pre-install answer from cache.
   clearSkillDiscoveryCaches()
@@ -69,6 +74,10 @@ export async function autoUpdateLocalBundledSkills(
   host: RuntimeSkillCommandHost,
   { names, recordOnly }: BundledSkillAutoUpdateRequest
 ): Promise<BundledSkillInstallResult> {
+  // Silent background path: nothing to update when the shared skill folders are upstream's.
+  if (!FORK_PRODUCT_IDENTITY.writesSharedAgentSkills) {
+    return { scope: 'global', skills: [] }
+  }
   const input = await appInput(host, {})
   const result = await autoUpdateInstalledBundledSkills({
     ...input,

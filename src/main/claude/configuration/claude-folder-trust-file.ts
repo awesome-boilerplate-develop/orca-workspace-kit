@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { assertMayWriteAgentConfig } from '../../agent-hooks/installation/configuration/shared-agent-config-guard'
 import {
   chmodSync,
   existsSync,
@@ -136,6 +137,7 @@ type ReplacementFile = { target: string; path: string }
 
 /** Prepare the replacement with target permissions before writing config data. */
 async function createReplacementFile(target: string): Promise<ReplacementFile> {
+  assertMayWriteAgentConfig(target)
   const suffix = `.orca-trust-${randomUUID()}.tmp`
   const path = `${target}${suffix}`
   const guestFile = parseWslUncPath(target)

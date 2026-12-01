@@ -20,6 +20,8 @@ export type RuntimeMetadata = {
   transports: RuntimeTransportMetadata[]
   authToken: string | null
   startedAt: number
+  /** The app that wrote it; CLIs refuse runtimes of another Orca product. Absent from upstream Orca. */
+  productId?: string
 }
 
 // Read both legacy singular transport and the newer transports array for older CLI metadata files.

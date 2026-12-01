@@ -1,3 +1,4 @@
+import { withForkProductName } from '../../../shared/app-lifecycle/identity/fork-product-identity'
 import { Notification } from 'electron'
 import { translateMain } from '../../i18n/main-i18n'
 import type { NotificationDeliveryProbeResult } from '../../../shared/notifications/notification-settings-types'
@@ -38,10 +39,14 @@ export function probeNotificationDelivery(): Promise<NotificationDeliveryProbeRe
   permissionDialogTriggeredThisSession = true
 
   const probe = new Notification({
-    title: translateMain('notifications.test.title', 'Orca notifications are on'),
-    body: translateMain(
-      'notifications.permissionProbe.body',
-      'Orca will alert you when agents finish or terminals need attention.'
+    title: withForkProductName(
+      translateMain('notifications.test.title', 'Orca notifications are on')
+    ),
+    body: withForkProductName(
+      translateMain(
+        'notifications.permissionProbe.body',
+        'Orca will alert you when agents finish or terminals need attention.'
+      )
     ),
     silent: true
   })

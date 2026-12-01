@@ -1,3 +1,4 @@
+import { forkHomeDataPath } from '../../../shared/app-lifecycle/identity/fork-profile-paths'
 import { credentialFileExists } from '../../credentials/credential-file-io'
 import { mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -6,7 +7,7 @@ import { join } from 'node:path'
 export const LEGACY_WORKSPACE_ID = 'legacy'
 
 function getOrcaDir(): string {
-  return join(homedir(), '.orca')
+  return forkHomeDataPath(homedir())
 }
 
 function getLegacyTokenPath(): string {

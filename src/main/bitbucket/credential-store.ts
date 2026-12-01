@@ -1,3 +1,4 @@
+import { forkHomeDataPath } from '../../shared/app-lifecycle/identity/fork-profile-paths'
 import { inCredentialFileOrder, credentialFileExists } from '../credentials/credential-file-io'
 import { mkdir, readFile, unlink } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -47,7 +48,7 @@ let cachedSecret: BitbucketStoredSecret | null = null
 let credentialError: string | null = null
 
 function getOrcaDir(): string {
-  return join(homedir(), '.orca')
+  return forkHomeDataPath(homedir())
 }
 
 function getMetadataPath(): string {

@@ -14,6 +14,8 @@ import {
 } from '../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { probeClaudeCliVersion } from '../../claude/cli-capabilities/claude-hook-event-versions'
 import { detectLocalManagedAgentCliPresence } from './local-agent-cli-presence'
+import { FORK_PRODUCT_IDENTITY } from '../../../shared/app-lifecycle/identity/fork-product-identity'
+import { removeForkOwnedAgentConfigEntries } from './configuration/shared-agent-config-guard'
 import {
   MANAGED_AGENT_HOOK_ASYNC_REMOVERS,
   MANAGED_AGENT_HOOK_INSTALLERS,
@@ -88,6 +90,22 @@ function skippedStatus(
   }
 }
 
+// Claude takes this product's hooks per launch (plugin dir); every other agent reads them only from
+// user-global config shared with upstream Orca, which this product never edits.
+const PER_LAUNCH_HOOK_AGENTS: ReadonlySet<AgentHookTarget> = new Set(['claude'])
+
+function needsSharedAgentConfig(agent: AgentHookTarget): boolean {
+  return !FORK_PRODUCT_IDENTITY.writesSharedAgentConfig && !PER_LAUNCH_HOOK_AGENTS.has(agent)
+}
+
+function sharedConfigSkippedStatus(agent: AgentHookTarget): AgentHookInstallStatus {
+  return skippedStatus(
+    agent,
+    'shared_agent_config',
+    `${FORK_PRODUCT_IDENTITY.productName} does not edit this agent's user-wide config, which Orca also uses; its status is unavailable here.`
+  )
+}
+
 function selectedInstallers(options: InstallOptions): readonly ManagedAgentHookInstaller[] {
   if (!options.agents) {
     return MANAGED_AGENT_HOOK_INSTALLERS
@@ -119,7 +137,7 @@ async function runInstaller(
 async function refreshExistingManagedScripts(options: InstallOptions): Promise<void> {
   const allowed = options.agents ? new Set(options.agents) : null
   for (const [agent, refresh] of MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS) {
-    if (allowed !== null && !allowed.has(agent)) {
+    if ((allowed !== null && !allowed.has(agent)) || needsSharedAgentConfig(agent)) {
       continue
     }
     try {
@@ -137,7 +155,9 @@ export async function installManagedAgentHooks(
   await refreshExistingManagedScripts(options)
   const installers = selectedInstallers(options)
   const disabled = new Set(normalizeDisabledTuiAgents(settings?.disabledTuiAgents))
-  const enabledInstallers = installers.filter(([agent]) => !disabled.has(agent))
+  const enabledInstallers = installers.filter(
+    ([agent]) => !disabled.has(agent) && !needsSharedAgentConfig(agent)
+  )
   const targets = enabledInstallers.flatMap(([agent]) => {
     const target = getManagedAgentHookTarget(agent)
     return target ? [target] : []
@@ -159,6 +179,10 @@ export async function installManagedAgentHooks(
   const results: AgentHookInstallStatus[] = []
   for (const entry of installers) {
     const [agent] = entry
+    if (needsSharedAgentConfig(agent)) {
+      results.push(sharedConfigSkippedStatus(agent))
+      continue
+    }
     if (disabled.has(agent)) {
       results.push(skippedStatus(agent, 'agent_disabled', 'Agent is disabled in Settings.'))
       continue
@@ -208,7 +232,8 @@ export async function removeManagedAgentHooks(
       continue
     }
     try {
-      results.push(await remove())
+      // Removers match only this product's entries: cleanup of an older build is the one shared edit.
+      results.push(await removeForkOwnedAgentConfigEntries(remove))
     } catch (error) {
       results.push(errorStatus(agent, error))
     }
@@ -225,7 +250,7 @@ export async function removeManagedAgentHooksAsync(
       ([agent]) => allowed === null || allowed.has(agent)
     ).map(async ([agent, remove]) => {
       try {
-        return await remove()
+        return await removeForkOwnedAgentConfigEntries(remove)
       } catch (error) {
         return errorStatus(agent, error)
       }
@@ -235,6 +260,9 @@ export async function removeManagedAgentHooksAsync(
 
 export function getManagedAgentHookStatuses(): AgentHookInstallStatus[] {
   return MANAGED_AGENT_HOOK_STATUS_READERS.map(([agent, getStatus]) => {
+    if (needsSharedAgentConfig(agent)) {
+      return sharedConfigSkippedStatus(agent)
+    }
     try {
       return getStatus()
     } catch (error) {

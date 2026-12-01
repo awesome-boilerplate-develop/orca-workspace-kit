@@ -1,4 +1,4 @@
-export const AMP_PLUGIN_FILE = 'orca-agent-status.ts'
+export const AMP_PLUGIN_FILE = 'orca-wk-agent-status.ts'
 export const AMP_PLUGIN_MARKER = 'Managed by Orca. Do not edit; changes may be overwritten.'
 
 export function getAmpPluginSource(): string {
@@ -14,7 +14,7 @@ export function getAmpPluginSource(): string {
     'let cachedEndpointValues: HookCoords | null = null',
     '',
     'function readEndpointFile(): HookCoords | null {',
-    '  const endpointPath = process.env.ORCA_AGENT_HOOK_ENDPOINT',
+    '  const endpointPath = process.env.ORCA_WK_AGENT_HOOK_ENDPOINT',
     '  if (!endpointPath) return null',
     '  try {',
     '    const stat = statSync(endpointPath)',
@@ -28,8 +28,8 @@ export function getAmpPluginSource(): string {
     '      const match = line.match(/^(?:set\\s+)?([A-Z0-9_]+)=(.*)$/)',
     '      if (!match) continue',
     '      const value = match[2].replace(/\\r$/, "")',
-    "      if (match[1] === 'ORCA_AGENT_HOOK_PORT') out.port = value",
-    "      if (match[1] === 'ORCA_AGENT_HOOK_TOKEN') out.token = value",
+    "      if (match[1] === 'ORCA_WK_AGENT_HOOK_PORT') out.port = value",
+    "      if (match[1] === 'ORCA_WK_AGENT_HOOK_TOKEN') out.token = value",
     "      if (match[1] === 'ORCA_AGENT_HOOK_ENV') out.env = value",
     "      if (match[1] === 'ORCA_AGENT_HOOK_VERSION') out.version = value",
     '    }',
@@ -51,8 +51,8 @@ export function getAmpPluginSource(): string {
     '  // Re-read endpoints per event because Amp sessions can outlive an Orca restart.',
     '  const fileEnv = readEndpointFile() ?? {}',
     '  return {',
-    '    port: fileEnv.port || process.env.ORCA_AGENT_HOOK_PORT,',
-    '    token: fileEnv.token || process.env.ORCA_AGENT_HOOK_TOKEN,',
+    '    port: fileEnv.port || process.env.ORCA_WK_AGENT_HOOK_PORT,',
+    '    token: fileEnv.token || process.env.ORCA_WK_AGENT_HOOK_TOKEN,',
     '    env: fileEnv.env || process.env.ORCA_AGENT_HOOK_ENV || "",',
     '    version: fileEnv.version || process.env.ORCA_AGENT_HOOK_VERSION || ""',
     '  }',

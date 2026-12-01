@@ -70,14 +70,27 @@ import {
 const STARTUP_ABORT_MS = 30_000
 
 export function launchOrcaApp(): void {
+  // Launch on the same profile whose metadata openOrca awaits.
+  const userDataPath = resolveLaunchUserDataPath()
+  // A packaged CLI launches its own bundle; inherited overrides could name another Orca app.
+  const ownAppBundlePath =
+    process.env.ELECTRON_RUN_AS_NODE === '1' && process.platform === 'darwin'
+      ? getMacAppBundlePath(process.execPath)
+      : null
+  if (ownAppBundlePath) {
+    // Launch the macOS bundle through Launch Services to preserve its app lifecycle.
+    spawnDetached('open', getMacOpenArgs(ownAppBundlePath, userDataPath), {
+      env: stripElectronRunAsNode(process.env)
+    })
+    return
+  }
+
   const overrideCommand = process.env.ORCA_OPEN_COMMAND
   if (typeof overrideCommand === 'string' && overrideCommand.trim().length > 0) {
     spawnDetached(overrideCommand, [], { shell: true })
     return
   }
 
-  // Launch on the same profile whose metadata openOrca awaits.
-  const userDataPath = resolveLaunchUserDataPath()
   const overrideExecutable = process.env.ORCA_APP_EXECUTABLE
   if (typeof overrideExecutable === 'string' && overrideExecutable.trim().length > 0) {
     const pinned = pinLaunchUserDataPath(
@@ -93,17 +106,6 @@ export function launchOrcaApp(): void {
   }
 
   if (process.env.ELECTRON_RUN_AS_NODE === '1') {
-    if (process.platform === 'darwin') {
-      const appBundlePath = getMacAppBundlePath(process.execPath)
-      if (appBundlePath) {
-        // Launch the macOS bundle through Launch Services to preserve its app lifecycle.
-        spawnDetached('open', getMacOpenArgs(appBundlePath, userDataPath), {
-          env: stripElectronRunAsNode(process.env)
-        })
-        return
-      }
-    }
-
     const pinned = pinLaunchUserDataPath(
       [...getExecutableAppArgs(process.execPath), BACKGROUND_OPEN_ARG],
       stripElectronRunAsNode(process.env),

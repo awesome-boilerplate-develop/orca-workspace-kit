@@ -1,3 +1,4 @@
+import { refuseSharedAgentSkillWrites } from '../../shared/app-lifecycle/identity/fork-product-identity'
 import { homedir } from 'node:os'
 import { realpath } from 'node:fs/promises'
 import type { CommandHandler } from '../dispatch/dispatch'
@@ -236,6 +237,8 @@ export function createSkillMutationHandler(verb: SkillMutationVerb): CommandHand
       return
     }
 
+    // A dry run only reads; writing the shared skill folders is upstream Orca's job.
+    refuseSharedAgentSkillWrites()
     const result = await installBundledSkills(input, plan.planDigest)
     const summary = summarizeBundledSkillOutcomes(result)
     process.exitCode = summary.exitCode

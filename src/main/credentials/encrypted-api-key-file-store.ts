@@ -1,3 +1,4 @@
+import { forkHomeDataPath } from '../../shared/app-lifecycle/identity/fork-profile-paths'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
 import { readFile, rm } from 'node:fs/promises'
 import {
@@ -42,7 +43,7 @@ export function createEncryptedApiKeyFileStore({
   }
 
   function getOrcaDir(): string {
-    return join(homedir(), '.orca')
+    return forkHomeDataPath(homedir())
   }
 
   function getApiKeyPath(): string {

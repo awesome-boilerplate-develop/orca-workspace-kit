@@ -1,3 +1,4 @@
+import { withForkProductName } from '../../shared/app-lifecycle/identity/fork-product-identity'
 import { mainI18n, translateMain } from '../i18n/main-i18n'
 import { app, BrowserWindow, nativeTheme, type WebContents } from 'electron'
 import { join } from 'node:path'
@@ -60,7 +61,7 @@ export function createOrFocusWorkspaceSpaceWindow(
     height: 820,
     minWidth: 700,
     minHeight: 520,
-    title: translateMain('native.dialog.spaceTitle', 'Orca Space Beta'),
+    title: withForkProductName(translateMain('native.dialog.spaceTitle', 'Orca Space Beta')),
     show: false,
     autoHideMenuBar: true,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff',
@@ -97,7 +98,9 @@ export function createOrFocusWorkspaceSpaceWindow(
   })
   const updateTitle = (): void => {
     if (!window.isDestroyed()) {
-      window.setTitle(translateMain('native.dialog.spaceTitle', 'Orca Space Beta'))
+      window.setTitle(
+        withForkProductName(translateMain('native.dialog.spaceTitle', 'Orca Space Beta'))
+      )
     }
   }
   mainI18n.on('languageChanged', updateTitle)

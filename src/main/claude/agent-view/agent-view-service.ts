@@ -1,4 +1,5 @@
 import { homedir } from 'node:os'
+import { isSharedAgentConfigPath } from '../../agent-hooks/installation/configuration/shared-agent-config-guard'
 import { join, resolve } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
@@ -99,7 +100,10 @@ export class ClaudeAgentViewService {
         }
       }
       for (const dir of writesConfig ? this.configs : []) {
-        await this.deps.reconcileConfig(join(dir, 'settings.json'), enabled)
+        // The user's own Claude config is shared with upstream Orca; only this product's homes take the binding.
+        if (!isSharedAgentConfigPath(join(dir, 'settings.json'))) {
+          await this.deps.reconcileConfig(join(dir, 'settings.json'), enabled)
+        }
       }
       const root = enabled ? await this.deps.ensurePlugin(this.userDataPath) : undefined
       if (generation === this.generation) {
@@ -115,7 +119,7 @@ export class ClaudeAgentViewService {
     }
     this.configs.add(dir)
     return this.enqueue(async () => {
-      if (this.writesConfig) {
+      if (this.writesConfig && !isSharedAgentConfigPath(join(dir, 'settings.json'))) {
         await this.deps.reconcileConfig(join(dir, 'settings.json'), this.enabled)
       }
     })

@@ -10,7 +10,7 @@ import {
   SHARED_TOOL_PROCESS_SESSION_ID_PATTERN
 } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 
-export const HERMES_PLUGIN_NAME = 'orca-status'
+export const HERMES_PLUGIN_NAME = 'orca-wk-status'
 export const HERMES_PLUGIN_MARKER = 'Managed by Orca. Do not edit; changes may be overwritten.'
 
 export const HERMES_EVENTS = [
@@ -32,7 +32,7 @@ export const HERMES_CLIENT_ENV_PASSTHROUGH: readonly string[] = [
   ORCA_SCRUB_SAFE_LAUNCH_ENV,
   'ORCA_TAB_ID',
   'ORCA_WORKTREE_ID',
-  'ORCA_AGENT_HOOK_ENDPOINT',
+  'ORCA_WK_AGENT_HOOK_ENDPOINT',
   'ORCA_AGENT_HOOK_ENV',
   'ORCA_AGENT_HOOK_VERSION'
 ]
@@ -97,7 +97,7 @@ EVENTS = ${JSON.stringify(HERMES_EVENTS)}
 # Why: the gateway runs every chat's tools, so its own environment names no chat. Orca writes each
 # chat's here, by Hermes session id, and Hermes asks for it at every tool spawn.
 SESSION_ENV_NAMES = ${JSON.stringify(SHARED_TOOL_PROCESS_SESSION_ENV_NAMES)}
-# <home>/plugins/orca-status/__init__.py -> <home>/<sessions dir>
+# <home>/plugins/orca-wk-status/__init__.py -> <home>/<sessions dir>
 SESSION_ENV_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "${HERMES_SESSION_ENV_DIR}")
 LOADED_MARK = os.path.join(SESSION_ENV_DIR, "${HERMES_PLUGIN_LOADED_PREFIX}%d" % os.getpid())
 SESSION_ID = re.compile(r"${HERMES_SESSION_ID_PATTERN}")
@@ -174,7 +174,7 @@ def _pane_env() -> Optional[dict[str, str]]:
 
 
 def _endpoint_env(env: dict[str, str]) -> dict[str, str]:
-    endpoint = env.get("ORCA_AGENT_HOOK_ENDPOINT", "")
+    endpoint = env.get("ORCA_WK_AGENT_HOOK_ENDPOINT", "")
     if endpoint and os.path.isfile(endpoint):
         try:
             with open(endpoint, "r", encoding="utf-8") as f:
@@ -197,8 +197,8 @@ def _post_to_orca(payload: dict[str, Any]) -> None:
     if pane_env is None:
         return
     env = _endpoint_env(pane_env)
-    port = env.get("ORCA_AGENT_HOOK_PORT", "")
-    token = env.get("ORCA_AGENT_HOOK_TOKEN", "")
+    port = env.get("ORCA_WK_AGENT_HOOK_PORT", "")
+    token = env.get("ORCA_WK_AGENT_HOOK_TOKEN", "")
     pane_key = env.get("ORCA_PANE_KEY", "")
     if not port or not token or not pane_key:
         return

@@ -1,3 +1,7 @@
+import {
+  isForkSupportedPlatform,
+  UNSUPPORTED_PLATFORM_MESSAGE
+} from '../../shared/app-lifecycle/identity/fork-product-identity'
 import { mkdir, unlink } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { CliInstallStatus } from '../../shared/cli/cli-install-types'
@@ -45,7 +49,9 @@ export class CliInstaller extends CliPathRegistration {
         state: 'unsupported',
         currentTarget: null,
         unsupportedReason: 'platform_not_supported',
-        detail: 'CLI registration is not implemented on this platform.'
+        detail: isForkSupportedPlatform(this.platform)
+          ? 'CLI registration is not implemented on this platform.'
+          : `CLI registration: ${UNSUPPORTED_PLATFORM_MESSAGE}`
       }
     }
 

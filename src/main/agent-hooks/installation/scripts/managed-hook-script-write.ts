@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto'
 import { grantDirAcl } from '../../../windows/windows-directory-acl'
 import { isPermissionError } from '../../../filesystem/permission-errors'
 import { renameOverLockedTarget } from './locked-executable-rename'
+import { assertMayWriteAgentConfig } from '../configuration/shared-agent-config-guard'
 
 // Atomic replacement protects scripts being read by in-flight hooks.
 export function writeManagedScript(
@@ -18,6 +19,7 @@ export function writeManagedScript(
   content: string | Buffer,
   options: { moveLockedTargetAside?: boolean } = {}
 ): void {
+  assertMayWriteAgentConfig(scriptPath)
   const dir = dirname(scriptPath)
   mkdirSync(dir, { recursive: true })
 

@@ -1,3 +1,7 @@
+import {
+  FORK_PRODUCT_IDENTITY,
+  withForkProductName
+} from '../../shared/app-lifecycle/identity/fork-product-identity'
 import { Menu, Tray, nativeImage, nativeTheme, type NativeImage } from 'electron'
 import menuBarIconPath from '../../../resources/tray/orca-menu-barTemplate.png?asset&asarUnpack'
 import menuBarIconRetinaPath from '../../../resources/tray/orca-menu-barTemplate@2x.png?asset&asarUnpack'
@@ -45,9 +49,10 @@ let nativeThemeUpdatedListener: (() => void) | null = null
 // Per-worktree tooltips distinguish concurrent dev instances.
 function baseTooltip(): string {
   if (!devIndicator) {
-    return 'Orca'
+    return FORK_PRODUCT_IDENTITY.productName
   }
-  return devIndicator.label ? `Orca DEV (${devIndicator.label})` : 'Orca DEV'
+  const devName = `${FORK_PRODUCT_IDENTITY.productName} DEV`
+  return devIndicator.label ? `${devName} (${devIndicator.label})` : devName
 }
 
 // Downscale the app image for Windows' 16px notification-area slot.
@@ -81,7 +86,7 @@ function applyTrayImage(): void {
         tray.setToolTip(
           devIndicator
             ? `${baseTooltip()} - ${translateMain('tray.activityWaitingSuffix', 'activity waiting')}`
-            : translateMain('tray.activityWaiting', 'Orca - activity waiting')
+            : withForkProductName(translateMain('tray.activityWaiting', 'Orca - activity waiting'))
         )
         return
       } catch (error) {
@@ -250,7 +255,7 @@ function buildTrayMenu(opts: SystemTrayOptions): Menu {
         ] satisfies Electron.MenuItemConstructorOptions[])
       : []),
     {
-      label: translateMain('tray.openOrca', 'Open Orca'),
+      label: withForkProductName(translateMain('tray.openOrca', 'Open Orca')),
       click: safeMenuAction(() => opts.onOpen())
     },
     { type: 'separator' },

@@ -1,3 +1,4 @@
+import { isUpdaterAvailable } from '../updater-availability'
 import { app } from 'electron'
 import {
   getVersionChannel,
@@ -86,13 +87,22 @@ export abstract class UpdaterBuildSelection extends UpdaterMenuChecks {
     channel: ReleaseChannel,
     options?: ReleaseBuildListOptions
   ): Promise<ReleaseBuild[]> {
+    // No feed for this build, so never query upstream's release lists.
+    if (!isUpdaterAvailable()) {
+      return []
+    }
     return this.releaseBuildCache.list(channel, options)
   }
 
   /** Pin any published channel/tag, including deliberate downgrades. */
   protected async checkForPinnedBuild(channel: ReleaseChannel, tag: string): Promise<void> {
-    if (!app.isPackaged) {
-      this.sendStatus({ state: 'not-available', userInitiated: true })
+    if (!isUpdaterAvailable()) {
+      this.sendStatus({
+        state: 'error',
+        ...updaterCodedMessage('updatesUnavailableForBuild'),
+        retryable: false,
+        userInitiated: true
+      })
       return
     }
     // Enforce platform artifact availability in main; renderer-disabled options do not protect IPC.

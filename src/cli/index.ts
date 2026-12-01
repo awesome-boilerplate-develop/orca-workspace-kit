@@ -10,6 +10,11 @@ import {
 } from './arguments/args'
 import { specPaths } from './discovery/command-spec'
 import { readOrcaCliVersion } from './cli-version'
+import { dropForeignOrcaSessionEnv } from './runtime/profile/upstream-session-env'
+import { homedir } from 'node:os'
+import { getDefaultUserDataPath } from './runtime/profile/metadata'
+import { enforceSharedAgentConfigPolicy } from '../main/agent-hooks/installation/configuration/shared-agent-config-guard'
+import { forkHomeDataPath } from '../shared/app-lifecycle/identity/fork-profile-paths'
 import { dispatch } from './dispatch/dispatch'
 import {
   resolveEnvironmentSelectorForStore,
@@ -301,6 +306,11 @@ async function runAgentTeamsTmuxShim(argv: string[]): Promise<void> {
 }
 
 if (require.main === module) {
+  dropForeignOrcaSessionEnv(process.env)
+  enforceSharedAgentConfigPolicy({
+    homeDir: homedir(),
+    ownedRoots: [getDefaultUserDataPath(), forkHomeDataPath(homedir())]
+  })
   void main(process.argv.slice(2), resolveInvocationCwd(), (commandPath) => {
     // Serve supervises a local host; claude-teams supervises its agent child and stays on the worker default.
     if (commandPath[0] !== 'serve') {

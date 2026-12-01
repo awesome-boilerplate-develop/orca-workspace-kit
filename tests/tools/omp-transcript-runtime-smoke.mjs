@@ -35,9 +35,9 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 const managers = []
 const transcripts = []
 try {
-  process.env.ORCA_AGENT_HOOK_PORT = String(server.address().port)
-  process.env.ORCA_AGENT_HOOK_TOKEN = 'test-token'
-  delete process.env.ORCA_AGENT_HOOK_ENDPOINT
+  process.env.ORCA_WK_AGENT_HOOK_PORT = String(server.address().port)
+  process.env.ORCA_WK_AGENT_HOOK_TOKEN = 'test-token'
+  delete process.env.ORCA_WK_AGENT_HOOK_ENDPOINT
   delete process.env.ORCA_PI_STATUS_OWNED
   process.title = 'omp'
   for (const kind of ['omp', 'pi']) {

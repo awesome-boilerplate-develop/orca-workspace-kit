@@ -1,3 +1,4 @@
+import { FORK_PRODUCT_IDENTITY } from '../../../shared/app-lifecycle/identity/fork-product-identity'
 import { access, mkdir, open, realpath } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import { homedir } from 'node:os'
@@ -81,26 +82,26 @@ export function installedElectronCandidates(
   environment: NodeJS.ProcessEnv
 ): string[] {
   const joinPath = platform === 'win32' ? win32.join : posix.join
+  // The fork's own installs only: upstream Orca's executable must never become this browser sidecar.
+  const product = FORK_PRODUCT_IDENTITY.productName
   if (platform === 'darwin') {
     return [
-      '/Applications/Orca.app/Contents/MacOS/Orca',
-      joinPath(homePath, 'Applications', 'Orca.app', 'Contents', 'MacOS', 'Orca')
+      `/Applications/${product}.app/Contents/MacOS/${product}`,
+      joinPath(homePath, 'Applications', `${product}.app`, 'Contents', 'MacOS', product)
     ]
   }
   if (platform === 'win32') {
     return [
       ...(environment.LOCALAPPDATA
-        ? [joinPath(environment.LOCALAPPDATA, 'Programs', 'Orca', 'Orca.exe')]
+        ? [joinPath(environment.LOCALAPPDATA, 'Programs', product, 'Orca.exe')]
         : []),
-      ...(environment.ProgramFiles ? [joinPath(environment.ProgramFiles, 'Orca', 'Orca.exe')] : [])
+      ...(environment.ProgramFiles ? [joinPath(environment.ProgramFiles, product, 'Orca.exe')] : [])
     ]
   }
   const servedAppImage = environment[ORCA_SERVE_APPIMAGE_ENV]
   return [
-    joinPath(homePath, '.local', 'bin', 'orca-ide'),
-    '/usr/local/bin/orca-ide',
-    '/usr/bin/orca-ide',
-    '/opt/Orca/orca-ide',
+    joinPath(homePath, '.local', 'bin', FORK_PRODUCT_IDENTITY.pathCommandName),
+    `/opt/${product}/orca-ide`,
     // Last: hosts where an installer copy already works keep it.
     ...(servedAppImage && posix.isAbsolute(servedAppImage) ? [servedAppImage] : [])
   ]

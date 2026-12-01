@@ -18,9 +18,9 @@ let announceAgain = false
 
   async function post($, action, data = {}, session = identity) {
     if (!session) return {}
-    let port = await $.env.get('ORCA_AGENT_HOOK_PORT')
-    let token = await $.env.get('ORCA_AGENT_HOOK_TOKEN')
-    const endpoint = await $.env.get('ORCA_AGENT_HOOK_ENDPOINT')
+    let port = await $.env.get('ORCA_WK_AGENT_HOOK_PORT')
+    let token = await $.env.get('ORCA_WK_AGENT_HOOK_TOKEN')
+    const endpoint = await $.env.get('ORCA_WK_AGENT_HOOK_ENDPOINT')
     if (endpoint) {
       try {
         const file = parseEndpoint(await $.fs.read(endpoint))
@@ -149,7 +149,7 @@ export function register(on) {
     configDir = await $.env.get('CLAUDE_CONFIG_DIR') || await $.env.get('ORCA_CLAUDE_CONFIG_DIR')
     if (!configDir) return result
     endedSessionId = undefined
-    await $.command.register({ name: 'orca-agent-view', description: 'Open the agent selected in Orca', immediate: true })
+    await $.command.register({ name: 'orca-wk-agent-view', description: 'Open the agent selected in Orca', immediate: true })
     void announce($)
     return result
   })
@@ -165,7 +165,7 @@ export function register(on) {
     })
   } catch {}
 
-  on('command.run', { command: 'orca-agent-view' }, async ($) => {
+  on('command.run', { command: 'orca-wk-agent-view' }, async ($) => {
     try {
       const session = identity
       if (!session || session.sessionId !== await $.session.id()) return {}

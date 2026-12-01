@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { FORK_PRODUCT_IDENTITY } from '../../../shared/app-lifecycle/identity/fork-product-identity'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { resolveTerminalPalette } from '../../../shared/terminal-themes/terminal-theme-selection'
 import { claudeCodeThemeFromTerminal } from './claude-code-theme'
@@ -70,6 +71,10 @@ export function startClaudeCodeThemeSync(host: {
   onAppFocused: (listener: () => void) => unknown
   userDataPath: string
 }): void {
+  // Claude's theme file and theme selection are user-global and upstream Orca's to manage.
+  if (!FORK_PRODUCT_IDENTITY.syncsClaudeTheme) {
+    return
+  }
   let lastSynced: string | null = null
   let lastForcedAt = Date.now()
   let restorePending = false

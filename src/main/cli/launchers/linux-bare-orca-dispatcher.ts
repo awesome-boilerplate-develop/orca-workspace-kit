@@ -1,3 +1,4 @@
+import { FORK_PRODUCT_IDENTITY } from '../../../shared/app-lifecycle/identity/fork-product-identity'
 import { randomUUID } from 'node:crypto'
 import { constants, existsSync } from 'node:fs'
 import { copyFile, link, lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
@@ -52,6 +53,10 @@ export async function installLinuxBareOrcaDispatcher(
   options: LinuxBareOrcaDispatcherOptions
 ): Promise<LinuxBareOrcaDispatcherResult> {
   const dispatcherPath = join(options.homePath ?? homedir(), '.local', 'bin', 'orca')
+  // The bare `orca` command belongs to upstream Orca; this product never claims it.
+  if (!FORK_PRODUCT_IDENTITY.claimsBareOrcaCommand) {
+    return { state: 'skipped-foreign', dispatcherPath, target: null }
+  }
   if (existsSync(dispatcherPath) && !(await isOwnedDispatcher(dispatcherPath))) {
     return { state: 'skipped-foreign', dispatcherPath, target: null }
   }
@@ -115,7 +120,7 @@ export function buildBareOrcaDispatcherScript(launcherPath: string): string {
 /** Removes only Orca's own dispatcher; a user's `orca` at that path is left alone. */
 export async function removeLinuxBareOrcaDispatcher(homePath = homedir()): Promise<boolean> {
   const dispatcherPath = join(homePath, '.local', 'bin', 'orca')
-  if (!(await isOwnedDispatcher(dispatcherPath))) {
+  if (!FORK_PRODUCT_IDENTITY.claimsBareOrcaCommand || !(await isOwnedDispatcher(dispatcherPath))) {
     return false
   }
   const displacedPath = join(

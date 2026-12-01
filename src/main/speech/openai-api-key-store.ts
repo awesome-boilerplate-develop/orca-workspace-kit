@@ -1,3 +1,4 @@
+import { forkHomeDataPath } from '../../shared/app-lifecycle/identity/fork-profile-paths'
 import {
   inCredentialFileOrder,
   credentialFileExists,
@@ -21,7 +22,7 @@ const OPENAI_SPEECH_TOKEN_FILE = 'openai-speech-token.enc'
 let cachedOpenAiSpeechApiKey: string | null = null
 
 function getOrcaDir(): string {
-  return join(homedir(), '.orca')
+  return forkHomeDataPath(homedir())
 }
 
 async function ensureOrcaDir(): Promise<void> {

@@ -1,4 +1,5 @@
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { FORK_PRODUCT_IDENTITY } from '../../../shared/app-lifecycle/identity/fork-product-identity'
 import { join } from 'node:path'
 import {
   existsSync,
@@ -129,6 +130,11 @@ export class OpenCodeHookService {
     const managedConfigDir = this.getSharedConfigDir()
     if (!existingConfigDir || existingConfigDir === managedConfigDir) {
       try {
+        if (!FORK_PRODUCT_IDENTITY.writesSharedAgentConfig) {
+          // ~/.config/opencode is upstream Orca's too; OPENCODE_CONFIG_DIR adds this product's own folder.
+          this.writePluginToDirectory(managedConfigDir, 'overlay')
+          return { OPENCODE_CONFIG_DIR: managedConfigDir }
+        }
         this.writePluginToConfigDir(defaultConfigDir ?? resolveOpenCodeConfigDirectory())
         return {}
       } catch {
@@ -194,7 +200,10 @@ export class OpenCodeHookService {
       ? readdirSync(overlayRoot).map((name) => join(overlayRoot, name))
       : []
     const configDir = resolveOpenCodeConfigDirectory()
-    for (const dir of [configDir, ...overlays]) {
+    const dirs = FORK_PRODUCT_IDENTITY.writesSharedAgentConfig
+      ? [configDir, ...overlays]
+      : [this.getSharedConfigDir(), ...overlays]
+    for (const dir of dirs) {
       if (!existsSync(join(dir, 'plugins', this.pluginFileName))) {
         continue
       }
@@ -317,7 +326,7 @@ export class OpenCodeHookService {
 
 export const openCodeHookService = new OpenCodeHookService()
 export const openCode2HookService = new OpenCodeHookService({
-  pluginFileName: 'orca-opencode2-status.js',
+  pluginFileName: 'orca-wk-opencode2-status.js',
   legacyHooksDir: OPENCODE2_LEGACY_HOOKS_DIR,
   overlayDir: 'opencode2-config-overlays',
   pluginSource: getOpenCode2PluginSource,

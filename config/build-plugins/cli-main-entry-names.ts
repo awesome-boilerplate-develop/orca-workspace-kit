@@ -5,6 +5,8 @@ export const CLI_MAIN_ENTRY_NAMES = [
   // The CLI-emitted environment store worker entry installs the send ledger from here.
   'worker-threads/worker-send-ledger',
   'agent-hooks/installation/managed-agent-hook-controls',
+  // The CLI arms this guard at startup; hook and skill writers in the CLI share the one instance.
+  'agent-hooks/installation/configuration/shared-agent-config-guard',
   'gitlab/projects/project-ref-parser',
   'orca-profiles/profile-index-store',
   'claude-accounts/runtime-auth/keychain',

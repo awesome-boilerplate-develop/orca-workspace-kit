@@ -12,6 +12,7 @@ import {
 } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { forkUserDataPath } from '../../../../shared/app-lifecycle/identity/fork-profile-paths'
 import {
   clearCopiedResourceMarker,
   markCopiedResource,
@@ -76,13 +77,7 @@ export function getOrcaUserDataPath(): string {
     return process.env.ORCA_USER_DATA_PATH
   }
   // Offline CLI hooks run outside Electron and must resolve the same userData path.
-  if (process.platform === 'darwin') {
-    return join(homedir(), 'Library', 'Application Support', 'orca')
-  }
-  if (process.platform === 'win32') {
-    return join(process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming'), 'orca')
-  }
-  return join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'orca')
+  return forkUserDataPath(process.platform, homedir(), process.env)
 }
 
 export function syncSystemCodexResourcesIntoManagedHome(managedHomePath?: string): void {

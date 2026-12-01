@@ -3,10 +3,13 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'n
 import net from 'node:net'
 import path from 'node:path'
 
-export const SHARED_DEV_PROFILE_DIR_NAME = 'orca-dev'
+import { FORK_PRODUCT_IDENTITY } from '../../../../src/shared/app-lifecycle/identity/fork-product-identity.ts'
+import { claimForkDevProfile, describeForeignDevProfile } from './dev-profile-ownership.mjs'
+
 // Why the "orca-dev" prefix: CLI/orchestration dev-mode checks match "orca-dev" in ORCA_USER_DATA_PATH.
 // Why short: runtime sockets live in userData and macOS caps socket paths at 104 bytes.
-export const WORKTREE_DEV_PROFILES_DIR_NAME = 'orca-dev-wt'
+export const SHARED_DEV_PROFILE_DIR_NAME = FORK_PRODUCT_IDENTITY.devUserDataDirName
+export const WORKTREE_DEV_PROFILES_DIR_NAME = FORK_PRODUCT_IDENTITY.devWorktreeProfilesDirName
 export const WORKTREE_PROFILE_MARKER_FILE = 'orca-dev-worktree.json'
 export const WORKTREE_PROFILE_NAME_PATTERN = /^[\da-f]{10}$/
 export const DEV_PROFILE_MODES = ['shared', 'worktree']
@@ -94,7 +97,13 @@ export function resolveDevProfile({
   platform = process.platform
 }) {
   if (env.ORCA_DEV_USER_DATA_PATH) {
-    return { kind: 'custom', userDataPath: path.resolve(env.ORCA_DEV_USER_DATA_PATH) }
+    const userDataPath = path.resolve(env.ORCA_DEV_USER_DATA_PATH)
+    // Reject another app's folder (upstream's profiles included) before any caller writes it.
+    const refusal = describeForeignDevProfile(userDataPath, { env, platform })
+    if (refusal) {
+      throw new Error(`ORCA_DEV_USER_DATA_PATH: ${refusal}`)
+    }
+    return { kind: 'custom', userDataPath }
   }
   const requested = mode ?? (env.ORCA_DEV_PROFILE || undefined)
   if (requested !== undefined && !DEV_PROFILE_MODES.includes(requested)) {
@@ -110,6 +119,7 @@ export function resolveDevProfile({
 }
 
 export function writeWorktreeProfileMarker(userDataPath, { repoRoot, instanceKey, gitCommonDir }) {
+  claimForkDevProfile(userDataPath)
   mkdirSync(userDataPath, { recursive: true, mode: 0o700 })
   const markerPath = path.join(userDataPath, WORKTREE_PROFILE_MARKER_FILE)
   const marker = { version: 1, repoRoot, instanceKey, gitCommonDir: gitCommonDir ?? null }

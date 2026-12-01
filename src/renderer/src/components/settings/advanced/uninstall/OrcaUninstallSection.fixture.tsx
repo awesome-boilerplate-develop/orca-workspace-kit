@@ -21,17 +21,17 @@ const AGENTS: [string, string[]][] = [
   ['antigravity', ['~/.gemini/config/hooks.json']],
   ['cursor', ['~/.cursor/hooks.json']],
   ['copilot', ['~/.copilot/hooks/orca.json']],
-  ['grok', ['~/.grok/hooks/orca-status.json']],
-  ['opencode', ['~/.config/opencode/plugins/orca-opencode-status.js']],
+  ['grok', ['~/.grok/hooks/orca-wk-status.json']],
+  ['opencode', ['~/.config/opencode/plugins/orca-wk-opencode-status.js']],
   [
     'pi',
     [
-      '~/.pi/agent/extensions/orca-status.ts',
+      '~/.pi/agent/extensions/orca-wk-status.ts',
       '~/.pi/agent/extensions/orca-titles.ts',
       '~/.pi/agent/extensions/orca-hooks.ts'
     ]
   ],
-  ['hermes', ['~/.hermes/plugins/orca-status/']],
+  ['hermes', ['~/.hermes/plugins/orca-wk-status/']],
   ['kimi', ['~/.kimi-code/config.toml']],
   ['qwen-code', ['~/.qwen/settings.json']]
 ]
@@ -76,7 +76,7 @@ function makePlan(
       detail: null
     },
     hookScripts: {
-      location: '~/.orca/agent-hooks',
+      location: '~/.orca-workspace-kit/orca-wk-hooks',
       state: state('scripts'),
       detail: state('scripts') === 'kept-shared' ? 'Still used by codex.' : null
     },

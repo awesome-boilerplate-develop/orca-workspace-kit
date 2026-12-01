@@ -1,5 +1,9 @@
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import {
+  FORK_PRODUCT_IDENTITY,
+  isForkRuntimeMetadata
+} from '../../../shared/app-lifecycle/identity/fork-product-identity'
+import { forkUserDataPath } from '../../../shared/app-lifecycle/identity/fork-profile-paths'
 import { readFileSync, statSync } from 'node:fs'
 import {
   findTransport,
@@ -13,6 +17,12 @@ export function readMetadata(userDataPath: string): RuntimeMetadata {
   const metadataPath = getRuntimeMetadataPath(userDataPath)
   try {
     const metadata = JSON.parse(readFileSync(metadataPath, 'utf8')) as RuntimeMetadata | null
+    if (metadata && !isForkRuntimeMetadata(metadata)) {
+      throw new RuntimeClientError(
+        'runtime_unavailable',
+        `The Orca runtime at ${metadataPath} belongs to another Orca app, not ${FORK_PRODUCT_IDENTITY.productName}.`
+      )
+    }
     if (!metadata || !findTransport(metadata, 'unix', 'named-pipe') || !metadata.authToken) {
       throw new RuntimeClientError(
         'runtime_unavailable',
@@ -42,7 +52,9 @@ export function tryReadMetadata(
 ): RuntimeMetadata | null {
   const metadataPath = getRuntimeMetadataPath(userDataPath)
   try {
-    return JSON.parse(readFileSync(metadataPath, 'utf8')) as RuntimeMetadata | null
+    const metadata = JSON.parse(readFileSync(metadataPath, 'utf8')) as RuntimeMetadata | null
+    // Another product's runtime is not this profile's runtime.
+    return metadata && isForkRuntimeMetadata(metadata) ? metadata : null
   } catch (error) {
     const denied =
       throwOnAccessDenied && error instanceof Error
@@ -84,19 +96,12 @@ export function getPlatformUserDataPath(
   platform: NodeJS.Platform = process.platform,
   homeDir = homedir()
 ): string {
-  if (platform === 'darwin') {
-    return join(homeDir, 'Library', 'Application Support', 'orca')
-  }
-  if (platform === 'win32') {
-    const appData = process.env.APPDATA
-    if (!appData) {
-      throw new RuntimeClientError(
-        'runtime_unavailable',
-        'APPDATA is not set, so the Orca runtime metadata path cannot be resolved.'
-      )
-    }
-    return join(appData, 'orca')
+  if (platform === 'win32' && !process.env.APPDATA) {
+    throw new RuntimeClientError(
+      'runtime_unavailable',
+      'APPDATA is not set, so the Orca runtime metadata path cannot be resolved.'
+    )
   }
   // Match Electron’s packaged userData path.
-  return join(process.env.XDG_CONFIG_HOME || join(homeDir, '.config'), 'orca')
+  return forkUserDataPath(platform, homeDir, process.env)
 }

@@ -83,8 +83,7 @@ const {
 const { assertNotDarkBuild } = require('./dark-build-switches.cjs')
 const {
   applyWindowsInstallerArchiveFilter,
-  getWindowsInstallerArtifactName,
-  getWindowsUpdateChannelPublishOptions
+  getWindowsInstallerArtifactName
 } = require('./windows-package-architecture.cjs')
 
 applyWindowsInstallerArchiveFilter()
@@ -133,15 +132,13 @@ const devChannelBuildVersion = isHourlyChannel
     : isAdhocChannel
       ? process.env.ORCA_ADHOC_BUILD_VERSION
       : undefined
-// Separate dev-channel repos: 24 hourly tags/day would evict stable/RC from the ten-entry release feed; isolate adhoc/daily from hourly subscribers too.
-const devChannelRepo = isHourlyChannel
-  ? 'orca-hourly'
-  : isDailyChannel
-    ? 'orca-daily'
-    : isAdhocChannel
-      ? 'orca-adhoc'
-      : null
-const appId = 'com.stablyai.orca'
+const {
+  FORK_PRODUCT_IDENTITY,
+  isForkSupportedPlatform,
+  UNSUPPORTED_PLATFORM_MESSAGE
+} = require('../src/shared/app-lifecycle/identity/fork-product-identity.ts')
+
+const appId = FORK_PRODUCT_IDENTITY.appId
 const featureWallResources = {
   from: 'resources/onboarding/feature-wall',
   to: 'onboarding/feature-wall'
@@ -279,14 +276,20 @@ const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   appId,
-  productName: 'Orca',
-  protocols: [{ name: 'Orca', schemes: ['orca'] }],
+  productName: FORK_PRODUCT_IDENTITY.productName,
+  protocols: [
+    { name: FORK_PRODUCT_IDENTITY.productName, schemes: [FORK_PRODUCT_IDENTITY.urlScheme] }
+  ],
   toolsets: { appimage: '1.0.3' },
-  ...(devChannelBuildVersion
-    ? { extraMetadata: { version: devChannelBuildVersion } }
-    : localBuildVersion
-      ? { extraMetadata: { version: localBuildVersion } }
-      : {}),
+  // Electron derives default userData and the Keychain name from productName; the repo package.json has none.
+  extraMetadata: {
+    productName: FORK_PRODUCT_IDENTITY.productName,
+    ...(devChannelBuildVersion
+      ? { version: devChannelBuildVersion }
+      : localBuildVersion
+        ? { version: localBuildVersion }
+        : {})
+  },
   directories: {
     buildResources: 'resources/build'
   },
@@ -602,6 +605,7 @@ module.exports = {
     })
     chmodUnixCliLaunchers(resourcesDir, context.electronPlatformName)
     if (context.electronPlatformName === 'darwin') {
+      stampMacCliLauncherExecutable(resourcesDir, context.packager.appInfo.productFilename)
       await signMacStandaloneHelper(
         join(resourcesDir, 'bin', 'journal-file-lock'),
         'journal file lock',
@@ -782,7 +786,7 @@ module.exports = {
   // silently downgrading to ad-hoc artifacts that look shippable in CI logs.
   forceCodeSigning: isMacRelease,
   dmg: {
-    artifactName: 'orca-macos-${arch}.${ext}'
+    artifactName: `${FORK_PRODUCT_IDENTITY.artifactPrefix}-macos-\${arch}.\${ext}`
   },
   linux: {
     // shared-mime-info already maps md/markdown: advertise handler only, leaving mimeapps.list defaults intact.
@@ -794,9 +798,8 @@ module.exports = {
     icon: 'resources/build/icon.icns',
     desktop: {
       entry: {
-        // Why: Electron reports WM_CLASS=orca for the visible Linux window;
-        // GNOME docks need an exact match to group it with orca-ide.desktop.
-        StartupWMClass: 'orca',
+        // Electron's WM_CLASS follows the packaged productName; docks group the window by it.
+        StartupWMClass: FORK_PRODUCT_IDENTITY.productName,
         // Why: without GenericName/Keywords, searches like "coding" or "agent" miss Orca,
         // and the bare name collides with the GNOME screen reader.
         GenericName: 'IDE',
@@ -834,11 +837,11 @@ module.exports = {
     category: 'Development;IDE'
   },
   appImage: {
-    artifactName: isLinuxArm64Release ? 'orca-linux-arm64.${ext}' : 'orca-linux.${ext}'
+    artifactName: `${FORK_PRODUCT_IDENTITY.artifactPrefix}-linux${isLinuxArm64Release ? '-arm64' : ''}.\${ext}`
   },
   deb: {
-    packageName: 'orca-ide',
-    artifactName: 'orca-ide_${version}_${arch}.${ext}',
+    packageName: FORK_PRODUCT_IDENTITY.linuxPackageName,
+    artifactName: `${FORK_PRODUCT_IDENTITY.artifactPrefix}_\${version}_\${arch}.\${ext}`,
     // Headless Chromium still needs display service; orca serve starts packaged Xvfb when available (ensure-virtual-display.ts).
     depends: [
       ...debElectronRuntimeDependencies,
@@ -857,8 +860,8 @@ module.exports = {
     fpm: appImageNodeRuntimeFpmArgs
   },
   rpm: {
-    packageName: 'orca-ide',
-    artifactName: 'orca-ide-${version}.${arch}.${ext}',
+    packageName: FORK_PRODUCT_IDENTITY.linuxPackageName,
+    artifactName: `${FORK_PRODUCT_IDENTITY.artifactPrefix}-\${version}.\${arch}.\${ext}`,
     // Why: see deb depends. RPM distros ship Xvfb as xorg-x11-server-Xvfb (there
     // is no `xvfb` package), so the name differs from the deb here.
     depends: [
@@ -875,18 +878,18 @@ module.exports = {
     // Why: only an AppImage's files can vanish under a running daemon (see appimage-node-runtime.cjs).
     fpm: appImageNodeRuntimeFpmArgs
   },
-  beforeBuild: electronBuilderNativeRebuild,
+  // This product ships macOS only for now; Windows/Linux packaging would reuse upstream-owned names.
+  beforeBuild: (context) => {
+    if (!isForkSupportedPlatform(context.platform.nodeName)) {
+      throw new Error(`${context.platform.nodeName} packaging: ${UNSUPPORTED_PLATFORM_MESSAGE}`)
+    }
+    return electronBuilderNativeRebuild(context)
+  },
   // Dual-arch builds need target node-pty rebuilds or Intel Macs get arm64 binaries and posix_spawnp failure.
   // beforeBuild performs targeted rebuild then returns false to skip optional cpu-features.
   npmRebuild: true,
-  publish: {
-    provider: 'github',
-    owner: 'stablyai',
-    repo: devChannelRepo ?? 'orca',
-    // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
-    releaseType: devChannelRepo ? 'prerelease' : 'draft',
-    ...getWindowsUpdateChannelPublishOptions()
-  }
+  // The fork ships no update feed: never publish to, or embed a feed pointing at, upstream releases.
+  publish: null
 }
 
 // Stamp the effective channel version where node-mode CLI code can read it.
@@ -911,6 +914,23 @@ function chmodUnixCliLaunchers(resourcesDir, electronPlatformName) {
     // Public shell commands need executable extraResources modes despite source/packager drift.
     chmodSync(launcherPath, 0o755)
   }
+}
+
+// The checked-in launcher names upstream's executable and a product-id placeholder; stamp this build's.
+function stampMacCliLauncherExecutable(resourcesDir, productFilename) {
+  const launcherPath = join(resourcesDir, 'bin', 'orca')
+  const stamps = [
+    ['ELECTRON="$CONTENTS/MacOS/Orca"', `ELECTRON="$CONTENTS/MacOS/${productFilename}"`],
+    ['PRODUCT_ID="__ORCA_PRODUCT_ID__"', `PRODUCT_ID="${appId}"`]
+  ]
+  let source = readFileSync(launcherPath, 'utf8')
+  for (const [placeholder, value] of stamps) {
+    if (!source.includes(placeholder)) {
+      throw new Error(`Unexpected macOS CLI launcher line in ${launcherPath}: ${placeholder}`)
+    }
+    source = source.replace(placeholder, value)
+  }
+  writeFileSync(launcherPath, source)
 }
 
 async function signMacComputerUseHelper(helperAppPath, packager) {

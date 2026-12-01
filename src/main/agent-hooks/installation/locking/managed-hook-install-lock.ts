@@ -1,3 +1,4 @@
+import { forkHomeDataPath } from '../../../../shared/app-lifecycle/identity/fork-profile-paths'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -49,7 +50,8 @@ async function acquireInstallLock(
   suppliedHostIdentity?: string,
   waitTimeoutMs = LOCK_WAIT_TIMEOUT_MS
 ): Promise<() => Promise<void>> {
-  const lockParent = join(home, '.orca')
+  // This product's hook files are its own, so it never takes upstream Orca's lock in ~/.orca.
+  const lockParent = forkHomeDataPath(home)
   const lockPath = join(lockParent, 'managed-hook-install.lock')
   await mkdir(lockParent, { recursive: true })
   const hostIdentity = suppliedHostIdentity ?? (await readManagedHookHostIdentity())

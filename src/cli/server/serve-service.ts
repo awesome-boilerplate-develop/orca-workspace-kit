@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname } from 'node:path'
 import type { CommandHandler } from '../dispatch/dispatch'
+import { FORK_PRODUCT_IDENTITY } from '../../shared/app-lifecycle/identity/fork-product-identity'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { getOptionalServePort } from '../runtime/commands/serve-port-flag'
 import { getOptionalServeBind, resolveServeBindValue } from '../runtime/commands/serve-bind-flag'
@@ -48,6 +49,16 @@ function requireManager(platform: NodeJS.Platform): void {
     throw new RuntimeClientError(
       'unsupported_platform',
       '`orca serve service` is not available on Windows yet. Run `orca serve` under a service wrapper of your own.'
+    )
+  }
+}
+
+/** Login services, and the launcher path a unit persists, are not this product's to install yet. */
+function refuseServeServiceInstall(): void {
+  if (!FORK_PRODUCT_IDENTITY.installsServeService) {
+    throw new RuntimeClientError(
+      'unsupported_platform',
+      `\`${FORK_PRODUCT_IDENTITY.pathCommandName} serve service install\` is not supported for ${FORK_PRODUCT_IDENTITY.productName} yet. Run \`${FORK_PRODUCT_IDENTITY.pathCommandName} serve\` in a terminal or under a service wrapper of your own.`
     )
   }
 }
@@ -121,6 +132,7 @@ export async function installServeService(
   },
   deps: ServeServiceDeps = defaultDeps()
 ): Promise<Record<string, unknown>> {
+  refuseServeServiceInstall()
   requireManager(deps.platform)
   const spec = serviceSpec(deps, {
     ...options,
@@ -265,6 +277,8 @@ export const SERVE_SERVICE_HANDLERS: Record<string, CommandHandler> = {
       refusePublic: flags.get('refuse-public') === true,
       dryRun: flags.has('dry-run')
     }
+    // Before any validation or re-exec: nothing, an explicit --command included, is ever persisted.
+    refuseServeServiceInstall()
     reenterPackagedElectron()
     const result = await installServeService(options)
     emit(result, json, formatServeServiceInstall)

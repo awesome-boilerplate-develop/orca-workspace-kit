@@ -17,11 +17,11 @@ export function buildPosixHookMetadataCacheLines(): string[] {
     'orca_hook_cache_file() {',
     '  orca_hook_cache_path=',
     // A stale variable must not create state for an absent Orca installation.
-    '  [ -r "${ORCA_AGENT_HOOK_ENDPOINT:-}" ] || return 1',
+    '  [ -r "${ORCA_WK_AGENT_HOOK_ENDPOINT:-}" ] || return 1',
     '  orca_hook_cache_id=$ORCA_PANE_KEY',
     // Name it like the spool file, which may sit on a Windows drive under WSL.
     '  while :; do case "$orca_hook_cache_id" in *[/:]*) orca_hook_cache_id="${orca_hook_cache_id%%[/:]*}_${orca_hook_cache_id#*[/:]}" ;; *) break ;; esac; done',
-    `  orca_hook_cache_path="\${ORCA_AGENT_HOOK_ENDPOINT%/*}/${AGENT_HOOK_METADATA_CACHE_DIR}/pane-$orca_hook_cache_id"`,
+    `  orca_hook_cache_path="\${ORCA_WK_AGENT_HOOK_ENDPOINT%/*}/${AGENT_HOOK_METADATA_CACHE_DIR}/pane-$orca_hook_cache_id"`,
     '}',
     // Older scripts read only the first line, and rewrite the file without the second.
     'orca_hook_cache_read() {',
@@ -72,7 +72,7 @@ export function buildPosixAgentHookPostCommand(
   const decision = options.decisionHeaderVar
     ? [`  ${indent}-H "X-Orca-Hook-Decision: \${${options.decisionHeaderVar}:-}" \\`]
     : []
-  const url = `"http://127.0.0.1:\${ORCA_AGENT_HOOK_PORT}/hook/${source}"`
+  const url = `"http://127.0.0.1:\${ORCA_WK_AGENT_HOOK_PORT}/hook/${source}"`
   const packMetadata = options.cachedMetadata
     ? ['  orca_hook_pack_metadata && \\']
     : [
@@ -86,7 +86,7 @@ export function buildPosixAgentHookPostCommand(
     `  ${indent}--connect-timeout "\${connect_timeout:-0.5}" --max-time "\${max_time:-1.5}" \\`,
     `  ${indent}--noproxy "127.0.0.1" \\`,
     `  ${indent}-H "Content-Type: application/json" \\`,
-    `  ${indent}-H "X-Orca-Agent-Hook-Token: \${ORCA_AGENT_HOOK_TOKEN}" \\`,
+    `  ${indent}-H "X-Orca-Agent-Hook-Token: \${ORCA_WK_AGENT_HOOK_TOKEN}" \\`,
     `  ${indent}-H "X-Orca-Agent-Hook-Meta-Encoding: base64" \\`,
     `  ${indent}-H "X-Orca-Agent-Hook-Meta: \${orca_hook_metadata}" \\`,
     `  ${indent}-H "X-Orca-Agent-Process: \${orca_agent_process:-}" \\`,
@@ -98,7 +98,7 @@ export function buildPosixAgentHookPostCommand(
     `  ${indent}--connect-timeout "\${connect_timeout:-0.5}" --max-time "\${max_time:-1.5}" \\`,
     `  ${indent}--noproxy "127.0.0.1" \\`,
     `  ${indent}-H "Content-Type: application/x-www-form-urlencoded" \\`,
-    `  ${indent}-H "X-Orca-Agent-Hook-Token: \${ORCA_AGENT_HOOK_TOKEN}" \\`,
+    `  ${indent}-H "X-Orca-Agent-Hook-Token: \${ORCA_WK_AGENT_HOOK_TOKEN}" \\`,
     ...decision,
     `  ${indent}--data-urlencode "paneKey=\${ORCA_PANE_KEY}" \\`,
     `  ${indent}--data-urlencode "tabId=\${ORCA_TAB_ID}" \\`,

@@ -1,3 +1,4 @@
+import { forkHomeDataPath } from '../../shared/app-lifecycle/identity/fork-profile-paths'
 import {
   inCredentialFileOrder,
   credentialFileExists,
@@ -21,7 +22,7 @@ type MiniMaxCookieEnvelope = {
 }
 
 function getOrcaDir(): string {
-  return join(homedir(), '.orca')
+  return forkHomeDataPath(homedir())
 }
 
 export function getMiniMaxCookiePath(): string {

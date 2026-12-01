@@ -74,7 +74,7 @@ export function addOrcaWslInteropEnv(env: Record<string, string>): void {
   // Local and daemon WSL spawns resolve the same content-addressed host wrapper tree.
   env.ORCA_SHELL_READY_ROOT = getShellReadyWrapperRoot()
   // The hook endpoint starts as a host path; guest relay discovery can replace it with an already-Linux path.
-  const endpointFlag = env.ORCA_AGENT_HOOK_ENDPOINT?.startsWith('/') ? 'u' : 'p'
+  const endpointFlag = env.ORCA_WK_AGENT_HOOK_ENDPOINT?.startsWith('/') ? 'u' : 'p'
   // Only guest overlays may cross; translating inherited Windows overlays would make OpenCode adopt host config.
   const opencodeOverlayEntries = (['OPENCODE_CONFIG_DIR', 'ORCA_OPENCODE_CONFIG_DIR'] as const)
     .filter((name) => env[name]?.startsWith('/'))
@@ -110,12 +110,12 @@ export function addOrcaWslInteropEnv(env: Record<string, string>): void {
     `${RUNTIME_SOURCE_INCARNATION_ENV}/u`,
     // Compare with the host CLI's userData path, never a translated guest path.
     `${RUNTIME_SOURCE_PROFILE_PATH_ENV}/u`,
-    'ORCA_AGENT_HOOK_PORT/u',
-    'ORCA_AGENT_HOOK_TOKEN/u',
+    'ORCA_WK_AGENT_HOOK_PORT/u',
+    'ORCA_WK_AGENT_HOOK_TOKEN/u',
     'ORCA_AGENT_HOOK_ENV/u',
     'ORCA_AGENT_HOOK_VERSION/u',
     'ORCA_AGENT_HOOK_TRANSPORT/u',
-    `ORCA_AGENT_HOOK_ENDPOINT/${endpointFlag}`,
+    `ORCA_WK_AGENT_HOOK_ENDPOINT/${endpointFlag}`,
     ...opencodeOverlayEntries,
     'ORCA_WSL_HOOK_RELAY_VERSION/u',
     'ORCA_WSL_HOOK_INSTANCE/u',

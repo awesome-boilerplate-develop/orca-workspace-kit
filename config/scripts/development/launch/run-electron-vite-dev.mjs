@@ -32,6 +32,7 @@ import {
   resolveDevProfile,
   writeWorktreeProfileMarker
 } from '../instance-isolation/dev-instance-isolation.mjs'
+import { claimForkDevProfile } from '../instance-isolation/dev-profile-ownership.mjs'
 import {
   getDefaultSeedSource,
   profileHasState,
@@ -409,6 +410,7 @@ function readGitCommonDir() {
 }
 
 async function prepareDevProfile({ kind, userDataPath }) {
+  claimForkDevProfile(userDataPath)
   if (kind === 'worktree') {
     // Why: storage reclaim uses this marker to delete the profile once its worktree is removed.
     writeWorktreeProfileMarker(userDataPath, {

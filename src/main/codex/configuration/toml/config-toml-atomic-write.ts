@@ -14,6 +14,7 @@ import { resolvesIntoWslShare } from '../../../wsl/filesystem/wsl-share-path-res
 import { renameFileWithWindowsRetry } from '../../../../shared/file-write/windows-retry-file-operations'
 import { stageRollingFileBackup } from '../../../filesystem/rolling-file-backup'
 import { assertGuardedFileCurrent } from '../../../filesystem/concurrent-file-edit-guard'
+import { assertMayWriteAgentConfig } from '../../../agent-hooks/installation/configuration/shared-agent-config-guard'
 import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
 import {
   observeFilePublication,
@@ -45,6 +46,7 @@ export function writeTomlConfigAtomically(
   options: { backup: boolean; refuseWslTarget?: boolean } = { backup: true }
 ): boolean {
   const writePath = resolveTomlWritePath(configPath)
+  assertMayWriteAgentConfig(writePath)
   // The path can become a link into a WSL guest after the caller checked it; the caller retries.
   if (options.refuseWslTarget && resolvesIntoWslShare(writePath)) {
     return false

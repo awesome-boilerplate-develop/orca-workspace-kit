@@ -1,5 +1,8 @@
+import {
+  forkAgentHookScriptDir,
+  forkHomeDataPath
+} from '../../shared/app-lifecycle/identity/fork-profile-paths'
 import { access, readdir, rm, rmdir } from 'node:fs/promises'
-import { join } from 'node:path'
 import {
   getAgentHookConfigPaths,
   type AgentHookInstallStatus
@@ -80,7 +83,7 @@ export async function buildOrcaUninstallPlan(host: OrcaUninstallHost): Promise<O
     detail: null
   }))
   const cli = await host.getCliStatus().catch(() => null)
-  const scripts = join(host.homeDir, '.orca', 'agent-hooks')
+  const scripts = forkAgentHookScriptDir(host.homeDir)
   const scriptsMissing = await access(scripts).catch(() => true)
   return {
     installKind: host.identity.installKind,
@@ -222,9 +225,9 @@ async function runHookScripts(
     return { ...entry, state: 'kept-shared', detail: `Still used by ${names}.` }
   }
   try {
-    const dir = join(host.homeDir, '.orca', 'agent-hooks')
+    const dir = forkAgentHookScriptDir(host.homeDir)
     await rm(dir, { recursive: true, force: true })
-    const orcaDir = join(host.homeDir, '.orca')
+    const orcaDir = forkHomeDataPath(host.homeDir)
     if ((await readdir(orcaDir).catch(() => ['?'])).length === 0) {
       await rmdir(orcaDir)
     }

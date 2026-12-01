@@ -6,6 +6,7 @@ import type {
   SkillInstallFilesystem
 } from '../filesystem/skill-install-filesystem'
 import { copyPath } from '../../../shared/copy-path'
+import { assertMayWriteAgentConfig } from '../../agent-hooks/installation/configuration/shared-agent-config-guard'
 
 export async function createVerifiedSkillPlacementCopy(
   canonicalPath: string,
@@ -13,6 +14,7 @@ export async function createVerifiedSkillPlacementCopy(
   filesystem: SkillInstallFilesystem,
   fileModes?: readonly SkillInstalledFileMode[]
 ): Promise<void> {
+  assertMayWriteAgentConfig(destinationPath)
   const temporary = `${destinationPath}.orca-copy-${randomUUID()}`
   try {
     await copyPath(canonicalPath, temporary, { recursive: true, verbatimSymlinks: true })
@@ -69,6 +71,7 @@ export async function createSkillPlacementCopyAtMissingDestination(
   fileModes?: readonly SkillInstalledFileMode[],
   stagingPath?: string
 ): Promise<void> {
+  assertMayWriteAgentConfig(destinationPath)
   await mkdir(dirname(destinationPath), { recursive: true })
   const copyRoot = stagingPath ?? destinationPath
   await mkdir(copyRoot, { mode: 0o700 })

@@ -53,8 +53,8 @@ export function getDshManagedHooksPath(): string {
 export function getDshRemoteManagedHooksPath(remoteHome: string): string {
   return pathPosix.join(
     remoteHome.replace(/\/$/, ''),
-    '.orca',
-    'agent-hooks',
+    '.orca-workspace-kit',
+    'orca-wk-hooks',
     DSH_MANAGED_HOOKS_FILE_NAME
   )
 }

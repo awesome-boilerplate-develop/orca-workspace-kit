@@ -5,6 +5,11 @@ import { accessSync, constants, existsSync, realpathSync, statSync } from 'node:
 import path from 'node:path'
 import { prepareDevCliTerminalWrappers } from './dev-cli-terminal-wrapper.mjs'
 import { resolveDevCliUserDataPath } from '../instance-isolation/dev-instance-isolation.mjs'
+import { claimForkDevProfile } from '../instance-isolation/dev-profile-ownership.mjs'
+import {
+  FORK_PRODUCT_IDENTITY,
+  PRODUCT_ID_ENV
+} from '../../../../src/shared/app-lifecycle/identity/fork-product-identity.ts'
 
 const scriptPath = realpathSync(import.meta.filename)
 const scriptDir = path.dirname(scriptPath)
@@ -13,6 +18,16 @@ const cliEntry =
   process.env.ORCA_DEV_CLI_ENTRY_PATH ?? path.join(repoRoot, 'out', 'cli', 'index.js')
 
 handOffToSessionCli()
+if (process.env[PRODUCT_ID_ENV] !== FORK_PRODUCT_IDENTITY.appId) {
+  // Launch overrides inherited from another Orca app's terminal would start that app.
+  for (const key of [
+    'ORCA_OPEN_COMMAND',
+    'ORCA_APP_EXECUTABLE',
+    'ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT'
+  ]) {
+    delete process.env[key]
+  }
+}
 
 if (!existsSync(cliEntry)) {
   console.error("orca-dev: CLI not built yet. Run 'pnpm run build:cli' first.")
@@ -21,8 +36,16 @@ if (!existsSync(cliEntry)) {
 
 // Why: target the profile this checkout's `pnpm dev` uses (per-worktree in linked worktrees).
 process.env.ORCA_USER_DATA_PATH = resolveDevCliUserDataPath({ repoRoot })
+// Before any write (wrappers, the CLI's own state): never another app's profile.
+try {
+  claimForkDevProfile(process.env.ORCA_USER_DATA_PATH)
+} catch (error) {
+  console.error(error.message)
+  process.exit(1)
+}
 // Why: custom dev profiles do not necessarily contain "orca-dev" in their path; carry explicit provenance into the CLI.
 process.env.ORCA_DEV_CLI_INVOCATION = '1'
+process.env[PRODUCT_ID_ENV] = FORK_PRODUCT_IDENTITY.appId
 
 const electronExecutable = getElectronExecutable()
 if (!process.env.ORCA_APP_EXECUTABLE && isRunnableFile(electronExecutable)) {
@@ -75,7 +98,9 @@ function isRunnableFile(candidate) {
 // session's directory first, and a .cmd target would need cmd.exe.
 function handOffToSessionCli() {
   const sessionCli = process.env.ORCA_CLI_COMMAND
+  // Only a session this product started may name the CLI; another app's session never drives this one.
   const handOff =
+    process.env[PRODUCT_ID_ENV] === FORK_PRODUCT_IDENTITY.appId &&
     process.platform !== 'win32' &&
     sessionCli &&
     path.isAbsolute(sessionCli) &&

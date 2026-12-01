@@ -1,3 +1,4 @@
+import { FORK_PRODUCT_IDENTITY } from '../../../shared/app-lifecycle/identity/fork-product-identity'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
@@ -71,6 +72,7 @@ test('a lost worker-start reply returns the original receipt without another sta
         pid: process.pid,
         authToken: 'fixture',
         startedAt: Date.now(),
+        productId: FORK_PRODUCT_IDENTITY.appId,
         transports: [{ kind: windows ? 'named-pipe' : 'unix', endpoint }]
       }),
       { mode: 0o600 }

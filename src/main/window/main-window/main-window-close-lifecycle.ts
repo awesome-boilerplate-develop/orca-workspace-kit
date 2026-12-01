@@ -1,3 +1,7 @@
+import {
+  FORK_PRODUCT_IDENTITY,
+  withForkProductName
+} from '../../../shared/app-lifecycle/identity/fork-product-identity'
 import { ipcMain, Menu, Notification, type BrowserWindow } from 'electron'
 import { QUIT_RENDERER_ACK_TIMEOUT_MS } from '../../../shared/app-lifecycle/shutdown/quit-teardown-deadline'
 import { translateMain } from '../../i18n/main-i18n'
@@ -117,10 +121,9 @@ export function installMainWindowCloseLifecycle(args: {
     if (nativeSettings.getUI().trayMinimizeNoticeShown !== true) {
       try {
         new Notification({
-          title: 'Orca',
-          body: translateMain(
-            'tray.minimizeNotice.body',
-            'Orca is still running in the system tray'
+          title: FORK_PRODUCT_IDENTITY.productName,
+          body: withForkProductName(
+            translateMain('tray.minimizeNotice.body', 'Orca is still running in the system tray')
           )
         }).show()
       } catch {

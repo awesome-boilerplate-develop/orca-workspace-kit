@@ -16,6 +16,8 @@ const PLUGIN_MANIFEST = {
 
 // One write at a time, and only the latest request waits: a quick on/off toggle lands in order and a burst costs one pass.
 let running = false
+// Status reads this instead of the disk: the last request wins, as the queue does.
+let published = false
 let pending: { label: string; run: () => Promise<void> } | null = null
 
 function enqueue(label: string, run: () => Promise<void>): void {
@@ -50,6 +52,7 @@ export function publishClaudeHookPlugin(
     return
   }
   const root = getClaudeHookPluginDir(getAppEnvironment().getPath('userData'))
+  published = true
   enqueue('publish', async () => {
     await writeHooksJsonAsync(join(root, '.claude-plugin', 'plugin.json'), PLUGIN_MANIFEST)
     await writeHooksJsonAsync(join(root, 'hooks', 'hooks.json'), { hooks: buildHooks() ?? {} })
@@ -59,6 +62,12 @@ export function publishClaudeHookPlugin(
 export function removeClaudeHookPlugin(agent: AgentHookInstallStatus['agent']): void {
   if (agent === 'claude') {
     const root = getClaudeHookPluginDir(getAppEnvironment().getPath('userData'))
+    published = false
     enqueue('removal', () => rm(root, { recursive: true, force: true }))
   }
+}
+
+/** Whether this run last asked for the plugin to be present. */
+export function isClaudeHookPluginPublished(): boolean {
+  return published
 }

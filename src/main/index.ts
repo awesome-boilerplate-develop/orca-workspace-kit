@@ -1,5 +1,6 @@
 import { app, clipboard, dialog, type BrowserWindow } from 'electron'
 import { isRoutedOrcaDeepLink } from './startup/open-routing/orca-deep-link-url'
+import { toUpstreamOrcaLink } from '../shared/app-lifecycle/identity/fork-product-identity'
 import { createMacAppActivationHandler } from './window/activation/macos-app-activation'
 import {
   isBackgroundLaunch,
@@ -98,7 +99,8 @@ function publishDeepLink(link: DeepLink): void {
   }
 }
 
-function requestDesktopActivation(argv: readonly string[] = []): void {
+function requestDesktopActivation(launchArgv: readonly string[] = []): void {
+  const argv = launchArgv.map(toUpstreamOrcaLink)
   state.deepLinks.capture(argv, publishDeepLink)
   state.pluginInstallLinks.capture(argv, (link) => {
     state.mainWindow?.webContents.send('ui:openPluginInstallLink', link)
@@ -182,7 +184,8 @@ if (preflightReady) {
       readWslInstallation()
     )
   }
-  app.on('open-url', (event, url) => {
+  app.on('open-url', (event, forkUrl) => {
+    const url = toUpstreamOrcaLink(forkUrl)
     if (!state.deepLinks.accepts(url) && !isRoutedOrcaDeepLink(url)) {
       return
     }
@@ -204,10 +207,11 @@ if (preflightReady) {
     platform: process.platform,
     desktopLaunch: !state.isServeMode && !isBackgroundLaunch() && !isOrcadSidecarLaunch()
   })
-  state.deepLinks.capture(process.argv)
-  state.pluginInstallLinks.capture(process.argv)
+  const launchArgv = process.argv.map(toUpstreamOrcaLink)
+  state.deepLinks.capture(launchArgv)
+  state.pluginInstallLinks.capture(launchArgv)
   // The first renderer pulls on mount; nothing listens this early.
-  state.osOpenedDocuments.capture(process.argv)
+  state.osOpenedDocuments.capture(launchArgv)
   registerMainProcessIpcHandlers()
   installMainProcessQuitHandlers()
   void app.whenReady().then(async () => {

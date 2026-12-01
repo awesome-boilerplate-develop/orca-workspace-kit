@@ -1,4 +1,5 @@
 import { filesystemErrorCode } from './bundled-skill-filesystem-error'
+import { assertMayWriteAgentConfig } from '../../agent-hooks/installation/configuration/shared-agent-config-guard'
 
 import { constants, createReadStream } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -128,6 +129,7 @@ export const nativeBundledSkillFilesystem: BundledSkillFilesystem = {
     }
   },
   writeFolder: async (path, files) => {
+    assertMayWriteAgentConfig(path)
     await mkdir(dirname(path), { recursive: true })
     // Cloud staging uses private modes; installed skills must be readable by other agents' users.
     await mkdir(path, { mode: 0o755 })
@@ -137,6 +139,7 @@ export const nativeBundledSkillFilesystem: BundledSkillFilesystem = {
     }
   },
   ensureDirectory: async (path) => {
+    assertMayWriteAgentConfig(path)
     await mkdir(path, { recursive: true, mode: 0o700 })
     if (process.platform !== 'win32') {
       await chmod(path, 0o700)
@@ -149,5 +152,8 @@ export const nativeBundledSkillFilesystem: BundledSkillFilesystem = {
     }
   },
   remove: nativeSkillInstallFilesystem.remove,
-  createLink: createNativeSkillAlias
+  createLink: async (target, linkPath) => {
+    assertMayWriteAgentConfig(linkPath)
+    await createNativeSkillAlias(target, linkPath)
+  }
 }

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { FORK_PRODUCT_IDENTITY } from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import { join } from 'node:path'
 import { SERVE_LAUNCHD_LABEL_PREFIX } from '../../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 
@@ -69,7 +70,14 @@ export function renderServeService(input: ServeServiceInput): ServeServiceSpec {
   const argv = [input.command, ...serveServiceArgs(input)]
   if (manager === 'launchd') {
     const name = suffix ? `${SERVE_LAUNCHD_LABEL_PREFIX}.${suffix}` : SERVE_LAUNCHD_LABEL_PREFIX
-    const logPath = join(input.homeDir, 'Library', 'Logs', 'Orca', `${name}.log`)
+    // ~/Library/Logs/Orca is upstream Orca's.
+    const logPath = join(
+      input.homeDir,
+      'Library',
+      'Logs',
+      FORK_PRODUCT_IDENTITY.productName,
+      `${name}.log`
+    )
     return {
       manager,
       name,
@@ -78,7 +86,8 @@ export function renderServeService(input: ServeServiceInput): ServeServiceSpec {
       content: renderLaunchAgent(name, argv, env, logPath)
     }
   }
-  const name = suffix ? `orca-serve-${suffix}.service` : 'orca-serve.service'
+  const unitBase = `${FORK_PRODUCT_IDENTITY.linuxPackageName}-serve`
+  const name = suffix ? `${unitBase}-${suffix}.service` : `${unitBase}.service`
   return {
     manager,
     name,

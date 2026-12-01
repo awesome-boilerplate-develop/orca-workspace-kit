@@ -495,6 +495,7 @@
 1 src/main/startup/linux-runtime/linux-rttime-limit.ts
 2 src/main/startup/network-compatibility/http1-compatibility-marker.ts
 5 src/main/startup/network-compatibility/http1-compatibility-profile-state.ts
+2 src/main/startup/profile-startup/foreign-profile-guard.ts # one-shot startup read: refuse another product's profile before opening it
 2 src/main/startup/profile-startup/profile-state-recovery-preflight.ts
 5 src/main/startup/windows-install-permissions/windows-install-dir-acl-poison-marker.ts
 1 src/main/startup/windows-install-permissions/windows-install-dir-acl-probe.ts

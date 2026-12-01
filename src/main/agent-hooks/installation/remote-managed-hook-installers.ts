@@ -2,6 +2,7 @@ import { codebuddyHookService } from '../../codebuddy/hook-service'
 import { qwenCodeHookService } from '../../qwen-code/hook-service'
 import { qoderCnHookService, qoderHookService } from '../../qoder/hook-service'
 import type { SFTPWrapper } from 'ssh2'
+import { FORK_PRODUCT_IDENTITY } from '../../../shared/app-lifecycle/identity/fork-product-identity'
 import type {
   AgentHookInstallStatus,
   AgentHookTarget
@@ -105,7 +106,8 @@ export async function installRemoteManagedAgentHooks(
 ): Promise<AgentHookInstallStatus[]> {
   // An empty allowlist must not create config homes for uninstalled CLIs.
   const allowedAgents = new Set(options?.agents ?? [])
-  if (allowedAgents.size === 0) {
+  // A remote home's agent configs are shared with upstream Orca's installs on that host.
+  if (allowedAgents.size === 0 || !FORK_PRODUCT_IDENTITY.writesSharedAgentConfig) {
     return []
   }
   const results: AgentHookInstallStatus[] = []

@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { createPdfjsViewerAssetsPlugin } from './config/build-plugins/pdfjs-viewer-assets'
+import { createProductNameHtmlPlugin } from './config/build-plugins/product-name-html'
 import { createViteCacheRetentionPlugin } from './config/build-plugins/vite-cache-retention'
 import {
   ignoreIneffectiveDynamicImport,
@@ -21,6 +22,7 @@ export default defineConfig({
     react(reactPluginOptions()),
     tailwindcss(),
     createPdfjsViewerAssetsPlugin(),
+    createProductNameHtmlPlugin(),
     createViteCacheRetentionPlugin()
   ],
   define: {

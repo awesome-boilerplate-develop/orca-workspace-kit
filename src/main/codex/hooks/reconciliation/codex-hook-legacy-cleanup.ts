@@ -1,3 +1,4 @@
+import { FORK_PRODUCT_IDENTITY } from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import {
   readObservedFileSync as readFileSync,
   observedExistsSync as existsSync,
@@ -40,6 +41,9 @@ export function getLegacyCodexProfileTomlPath(): string {
 }
 
 export function cleanupLegacySystemManagedHooks(): Promise<void> {
+  if (!FORK_PRODUCT_IDENTITY.cleansUpstreamLegacyHooks) {
+    return Promise.resolve()
+  }
   // Serialize with reconciliation: both write real-home hooks and trust.
   return runExclusivelyForCodexTrustConfig(
     getSystemCodexConfigTomlPath(),
@@ -168,6 +172,9 @@ function cleanupLegacyCodexProfileHooks(): void {
 }
 
 export async function cleanupLegacyManagedHookRepresentations(): Promise<boolean> {
+  if (!FORK_PRODUCT_IDENTITY.cleansUpstreamLegacyHooks) {
+    return true
+  }
   try {
     await cleanupLegacySystemManagedHooks()
     cleanupLegacyCodexProfileHooks()

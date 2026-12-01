@@ -7,10 +7,10 @@ export function buildWindowsAgentHookPostCommand(
 ): string {
   // Avoid PowerShell startup; qualify curl to prevent repo-local payload interception.
   return [
-    `"%SystemRoot%\\System32\\curl.exe" -sS -X POST "http://127.0.0.1:%ORCA_AGENT_HOOK_PORT%/hook/${source}" ^`,
+    `"%SystemRoot%\\System32\\curl.exe" -sS -X POST "http://127.0.0.1:%ORCA_WK_AGENT_HOOK_PORT%/hook/${source}" ^`,
     '  --connect-timeout 0.5 --max-time 1.5 ^',
     '  -H "Content-Type: application/x-www-form-urlencoded" ^',
-    '  -H "X-Orca-Agent-Hook-Token: %ORCA_AGENT_HOOK_TOKEN%" ^',
+    '  -H "X-Orca-Agent-Hook-Token: %ORCA_WK_AGENT_HOOK_TOKEN%" ^',
     '  --data-urlencode "paneKey=%ORCA_PANE_KEY%" ^',
     '  --data-urlencode "tabId=%ORCA_TAB_ID%" ^',
     '  --data-urlencode "launchToken=%ORCA_AGENT_LAUNCH_TOKEN%" ^',
@@ -26,10 +26,10 @@ export function buildWindowsAgentHookPostCommand(
 export function buildWindowsAgentHookCurlPostCommand(source: AgentHookSource): string {
   return [
     '"%SystemRoot%\\System32\\curl.exe" -sS -X POST',
-    `"http://127.0.0.1:%ORCA_AGENT_HOOK_PORT%/hook/${source}"`,
+    `"http://127.0.0.1:%ORCA_WK_AGENT_HOOK_PORT%/hook/${source}"`,
     '--connect-timeout 0.5 --max-time 1.5',
     '-H "Content-Type: application/x-www-form-urlencoded"',
-    '-H "X-Orca-Agent-Hook-Token: %ORCA_AGENT_HOOK_TOKEN%"',
+    '-H "X-Orca-Agent-Hook-Token: %ORCA_WK_AGENT_HOOK_TOKEN%"',
     '--data-urlencode "paneKey=%ORCA_PANE_KEY%"',
     '--data-urlencode "tabId=%ORCA_TAB_ID%"',
     '--data-urlencode "launchToken=%ORCA_AGENT_LAUNCH_TOKEN%"',

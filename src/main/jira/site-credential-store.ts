@@ -1,3 +1,4 @@
+import { forkHomeDataPath } from '../../shared/app-lifecycle/identity/fork-profile-paths'
 import { inCredentialFileOrder, credentialFileExists } from '../credentials/credential-file-io'
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -29,7 +30,7 @@ export async function getCredentialError(siteId: string): Promise<string | undef
 }
 
 function getOrcaDir(): string {
-  return join(homedir(), '.orca')
+  return forkHomeDataPath(homedir())
 }
 
 function getSiteFilePath(): string {

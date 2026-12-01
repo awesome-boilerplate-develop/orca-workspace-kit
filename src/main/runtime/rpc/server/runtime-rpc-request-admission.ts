@@ -1,3 +1,4 @@
+import { FORK_PRODUCT_IDENTITY } from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 import type { RuntimeMetadata } from '../../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
 import { writeRuntimeMetadata } from './runtime-metadata'
 import type { RpcMessageContext } from '../transport'
@@ -170,7 +171,8 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcBinaryRouting {
       pid: this.pid,
       transports: this.transports,
       authToken: this.authToken,
-      startedAt: this.runtime.getStartedAt()
+      startedAt: this.runtime.getStartedAt(),
+      productId: FORK_PRODUCT_IDENTITY.appId
     }
     writeRuntimeMetadata(this.userDataPath, metadata)
   }

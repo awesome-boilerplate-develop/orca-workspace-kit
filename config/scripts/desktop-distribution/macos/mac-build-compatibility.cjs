@@ -1,6 +1,9 @@
 const { writeFileSync } = require('node:fs')
 const { join } = require('node:path')
 const compatibilityContract = require('../../../../src/shared/remote-runtime/orcad-distribution/local-build-compatibility-contract.json')
+const {
+  FORK_PRODUCT_IDENTITY
+} = require('../../../../src/shared/app-lifecycle/identity/fork-product-identity.ts')
 
 const MAC_BUILD_COMPATIBILITY_FILENAME = 'orca-local-build.json'
 
@@ -10,6 +13,7 @@ function createMacBuildCompatibility({ version, commit, architecture }) {
   }
   return {
     ...compatibilityContract,
+    appId: FORK_PRODUCT_IDENTITY.appId,
     buildId: `${version}-${commit}-${architecture}`,
     version,
     commit,

@@ -166,9 +166,12 @@ function removeInheritedDevAgentHookEndpoint(
   env: Record<string, string>,
   explicitEnv: Record<string, string> | undefined
 ): void {
-  if (explicitEnv?.ORCA_AGENT_HOOK_ENV === 'development' && !explicitEnv.ORCA_AGENT_HOOK_ENDPOINT) {
+  if (
+    explicitEnv?.ORCA_AGENT_HOOK_ENV === 'development' &&
+    !explicitEnv.ORCA_WK_AGENT_HOOK_ENDPOINT
+  ) {
     // Preserve explicit endpoints used by hooks that scrub token-like environment variables.
-    delete env.ORCA_AGENT_HOOK_ENDPOINT
+    delete env.ORCA_WK_AGENT_HOOK_ENDPOINT
   }
 }
 

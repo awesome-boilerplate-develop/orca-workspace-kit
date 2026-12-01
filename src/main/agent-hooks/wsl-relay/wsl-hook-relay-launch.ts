@@ -224,15 +224,15 @@ export function buildWslRelaySpawnEnv(
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     WSL_UTF8: '1',
-    ORCA_AGENT_HOOK_PORT: coords.ORCA_AGENT_HOOK_PORT,
-    ORCA_AGENT_HOOK_TOKEN: coords.ORCA_AGENT_HOOK_TOKEN,
+    ORCA_WK_AGENT_HOOK_PORT: coords.ORCA_WK_AGENT_HOOK_PORT,
+    ORCA_WK_AGENT_HOOK_TOKEN: coords.ORCA_WK_AGENT_HOOK_TOKEN,
     ORCA_AGENT_HOOK_ENV: coords.ORCA_AGENT_HOOK_ENV,
     ORCA_AGENT_HOOK_VERSION: coords.ORCA_AGENT_HOOK_VERSION,
     [WSL_HOOK_RELAY_VERSION_ENV]: bundleVersion,
     [WSL_HOOK_RELAY_INSTANCE_ENV]: instanceKey
   }
   // The guest derives its endpoint path; do not translate the Windows endpoint through WSLENV.
-  delete env.ORCA_AGENT_HOOK_ENDPOINT
+  delete env.ORCA_WK_AGENT_HOOK_ENDPOINT
   addOrcaWslInteropEnv(env as Record<string, string>)
   return env
 }

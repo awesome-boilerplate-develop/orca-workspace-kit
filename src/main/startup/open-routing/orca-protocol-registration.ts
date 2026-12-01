@@ -1,4 +1,5 @@
 import type { App } from 'electron'
+import { FORK_PRODUCT_IDENTITY } from '../../../shared/app-lifecycle/identity/fork-product-identity'
 
 /**
  * Registers `orca://` with Windows, which NSIS installs leave unregistered; macOS reads it from
@@ -12,13 +13,15 @@ export function registerOrcaProtocolClient(
   if (options.platform !== 'win32' || !app.isPackaged || !options.desktopLaunch) {
     return false
   }
-  if (app.isDefaultProtocolClient('orca')) {
+  // The fork owns its own scheme; upstream Orca keeps `orca://`.
+  const scheme = FORK_PRODUCT_IDENTITY.urlScheme
+  if (app.isDefaultProtocolClient(scheme)) {
     return false
   }
   try {
-    return app.setAsDefaultProtocolClient('orca')
+    return app.setAsDefaultProtocolClient(scheme)
   } catch (error) {
-    console.warn('[protocol] Failed to register orca:// links:', error)
+    console.warn(`[protocol] Failed to register ${scheme}:// links:`, error)
     return false
   }
 }

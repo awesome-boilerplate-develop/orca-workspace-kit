@@ -1,6 +1,8 @@
 // Return real Node-host paths or throw: plausible catch-all directories can be forked as executables.
 import { realpathSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
+import { FORK_PRODUCT_IDENTITY } from '../../../shared/app-lifecycle/identity/fork-product-identity'
+import { forkHomeDataPath } from '../../../shared/app-lifecycle/identity/fork-profile-paths'
 import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import type { AppPathName } from '../../../shared/app-lifecycle/app-environment'
@@ -17,7 +19,7 @@ export function resolveUserDataPath(): string {
     return explicit
   }
   const xdg = env('XDG_DATA_HOME')
-  return xdg ? join(xdg, 'Orca') : join(homedir(), '.orca')
+  return xdg ? join(xdg, FORK_PRODUCT_IDENTITY.productName) : forkHomeDataPath(homedir())
 }
 
 function resolveAppDataPath(): string {

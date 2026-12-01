@@ -57,8 +57,8 @@ describe.skipIf(process.platform !== 'win32')('Codex hook delivery through Power
           Object.entries(process.env).filter(([key]) => !key.startsWith('ORCA_'))
         ),
         ORCA_BACKGROUND_LAUNCH: '1',
-        ORCA_AGENT_HOOK_PORT: String(address.port),
-        ORCA_AGENT_HOOK_TOKEN: 'unicode-test-token',
+        ORCA_WK_AGENT_HOOK_PORT: String(address.port),
+        ORCA_WK_AGENT_HOOK_TOKEN: 'unicode-test-token',
         ORCA_PANE_KEY: 'unicode-tab:unicode-leaf',
         ORCA_WORKTREE_ID: 'C:\\folder workspace\\测试 & repo'
       }

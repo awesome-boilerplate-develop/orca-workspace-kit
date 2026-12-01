@@ -1,5 +1,6 @@
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { claimForkDevProfile } from '../instance-isolation/dev-profile-ownership.mjs'
 
 function escapeWindowsBatchValue(value) {
   // Why: cmd.exe expands %NAME% even inside quotes, so literal path percent signs must be doubled.
@@ -12,6 +13,8 @@ export function prepareDevCliTerminalWrappers({
   electronExecutable,
   platform = process.platform
 }) {
+  // Before any write: wrappers land in the profile's cli/bin.
+  claimForkDevProfile(userDataPath, { platform })
   const binDir = path.join(repoRoot, 'out', 'bin')
   const userDataBinDir = path.join(userDataPath, 'cli', 'bin')
   const cliPath = path.join(repoRoot, 'out', 'cli', 'index.js')
