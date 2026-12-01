@@ -228,9 +228,13 @@ export function loadWorkspace(
       ...pickStoredFields(recent, ['recentTabIds'])
     }
   }
+  // An owned tab stays in no group: placing it would put Project Setup's agent in a strip.
+  const ownedIds = new Set(tabs.flatMap((tab) => (tab.ownedBy ? [tab.id] : [])))
   const groups = resolveGroupOrder({
     storedGroups,
-    candidates,
+    candidates: ownedIds.size
+      ? candidates.filter((candidate) => !ownedIds.has(candidate.id))
+      : candidates,
     workspaceKey: key,
     mintId: args.context.mintId
   })

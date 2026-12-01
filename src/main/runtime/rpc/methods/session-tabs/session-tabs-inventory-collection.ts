@@ -55,7 +55,8 @@ function projectInventory(
         snapshot,
         context.clientKind,
         context.clientCapabilities,
-        context.runtime
+        context.runtime,
+        context.pairedDeviceId
       )
     ),
     ...(inventory.authoritative && clientUnderstandsAuthoritativeInventory(context)

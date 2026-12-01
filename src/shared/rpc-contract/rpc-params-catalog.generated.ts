@@ -849,6 +849,7 @@ import {
 } from './projects/repo-params'
 import { ReferenceFind, ReferenceList } from './references/reference-params'
 import { BrowserTarget, ExpectUrlBrowserTarget } from './rpc-param-primitives'
+import { DeclareOwnedSessionTabs } from './session-tabs/owned-session-tabs-params'
 import {
   SessionTabsSubscribeAllParams,
   SessionTabsUnsubscribeAllParams
@@ -2188,6 +2189,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'session.tabs.close': CloseTab,
   'session.tabs.closeLifecycle': CloseLifecycleTab,
   'session.tabs.createTerminal': CreateTerminalTab,
+  'session.tabs.declareOwned': DeclareOwnedSessionTabs,
   'session.tabs.list': WorktreeTabSelector,
   'session.tabs.listAll': null,
   'session.tabs.move': MoveTab,

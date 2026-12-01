@@ -26,7 +26,8 @@ export const SESSION_TAB_CLOSE_METHODS = [
           raw,
           context.clientKind,
           context.clientCapabilities,
-          context.runtime
+          context.runtime,
+          context.pairedDeviceId
         )
         assertProjectedSessionTabVisible(visible, params.tabId)
         assertAgentSessionTabDestructiveMutationSupported(
@@ -108,7 +109,8 @@ export const SESSION_TAB_CLOSE_METHODS = [
           raw,
           context.clientKind,
           context.clientCapabilities,
-          context.runtime
+          context.runtime,
+          context.pairedDeviceId
         )
         assertProjectedSessionTabVisible(visible, params.tabId)
         assertAgentSessionTabDestructiveMutationSupported(

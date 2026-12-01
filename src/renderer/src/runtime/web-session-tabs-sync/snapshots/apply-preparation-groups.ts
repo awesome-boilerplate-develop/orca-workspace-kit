@@ -16,6 +16,7 @@ import { sanitizeRecentTabIds, pushRecentTabId } from './state-equality-core'
 import { pruneTabGroupLayout } from '../placement/tab-group-layout-tree'
 import type { WebSessionTabsSyncState } from '../state'
 import { isSplitLandingGroup } from '../../../store/slices/tabs/split-landing-groups'
+import { isOwnedTab } from '../../../../../shared/workspace-layout/tab-groups/tab-owner'
 
 export function prepareWebSessionTabsSnapshotGroups(
   base: ReturnType<typeof prepareWebSessionTabsSnapshotUnified>
@@ -123,7 +124,7 @@ export function prepareWebSessionTabsSnapshotGroups(
       }
     }
     const adoptedTabs = mirroredUnifiedTabs
-      .filter((tab) => !knownGroupTabIds.has(tab.id))
+      .filter((tab) => !knownGroupTabIds.has(tab.id) && !isOwnedTab(tab))
       .map((tab) => {
         const afterTabId = hostPredecessor.get(tab.id)
         return {
@@ -194,7 +195,7 @@ export function prepareWebSessionTabsSnapshotGroups(
     const targetOrder = [
       ...target.tabOrder.filter((tabId) => validUnifiedTabIds.has(tabId)),
       ...mirroredUnifiedTabs
-        .filter((tab) => !clientGroupIdByLocalTabId.has(tab.id))
+        .filter((tab) => !clientGroupIdByLocalTabId.has(tab.id) && !isOwnedTab(tab))
         .map((tab) => tab.id)
     ]
     const targetActiveTabId =
@@ -228,10 +229,11 @@ export function prepareWebSessionTabsSnapshotGroups(
 
   const nextTabBarOrder = (() => {
     const current = state.tabBarOrderByWorktree[worktreeId] ?? []
-    const validTabBarIds = new Set([
-      ...retainedUnifiedTabs.map((tab) => tab.id),
-      ...mirroredUnifiedTabs.map((tab) => tab.id)
-    ])
+    const validTabBarIds = new Set(
+      [...retainedUnifiedTabs, ...mirroredUnifiedTabs]
+        .filter((tab) => !isOwnedTab(tab))
+        .map((tab) => tab.id)
+    )
     const hostTabBarOrder =
       snapshot.tabGroups?.flatMap((group) =>
         group.tabOrder

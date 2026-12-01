@@ -8,6 +8,7 @@ import { defineStreamingMethod, type RpcContext } from '../../../core'
 import { requireStructuredHost as requireHost } from '../creation/structured-agent-session-gate'
 import { structuredAgentSessionStatusSubscriptionId } from './structured-agent-session-subscription-id'
 import { clientReadsStructuredSessionAgent } from '../structured-agent-session-policy'
+import { ownedSessionHiddenFrom } from '../../../../session-tabs/owned/owned-session-tab-registry'
 
 /** Ties a stream to both ends that can close it — the runtime's subscription registry and the
  *  transport abort — so either one runs `onClose` exactly once. */
@@ -60,6 +61,13 @@ export const STRUCTURED_AGENT_SESSION_STATUS_METHODS = [
       if (stream.isClosed()) {
         return
       }
+      // An owned chat (Project Setup's agent) never reaches a paired device: no row, name or id.
+      const owned = (sessionId: string, workspaceId?: string): boolean =>
+        ownedSessionHiddenFrom(
+          ctx,
+          sessionId,
+          workspaceId ?? host.deps.store.getConversation(sessionId)?.location.workspaceId
+        )
       dispose = host.subscribeStatus({
         id: subscriptionId,
         emit: (event) => {
@@ -70,7 +78,11 @@ export const STRUCTURED_AGENT_SESSION_STATUS_METHODS = [
                 ? {
                     conversationNames: event.conversationNames.filter((note) => {
                       const record = host.deps.store.getConversation(note.sessionId)
-                      return record && clientReadsStructuredSessionAgent(ctx, record.provider)
+                      return (
+                        record &&
+                        clientReadsStructuredSessionAgent(ctx, record.provider) &&
+                        !owned(note.sessionId, record.location.workspaceId)
+                      )
                     })
                   }
                 : {}),
@@ -78,17 +90,24 @@ export const STRUCTURED_AGENT_SESSION_STATUS_METHODS = [
                 ? {
                     namingActiveSessionIds: event.namingActiveSessionIds.filter((sessionId) => {
                       const record = host.deps.store.getConversation(sessionId)
-                      return record && clientReadsStructuredSessionAgent(ctx, record.provider)
+                      return (
+                        record &&
+                        clientReadsStructuredSessionAgent(ctx, record.provider) &&
+                        !owned(sessionId, record.location.workspaceId)
+                      )
                     })
                   }
                 : {}),
-              sessions: event.sessions.filter((session) =>
-                clientReadsStructuredSessionAgent(ctx, session.agent)
+              sessions: event.sessions.filter(
+                (session) =>
+                  clientReadsStructuredSessionAgent(ctx, session.agent) &&
+                  !owned(session.sessionId, session.workspaceId)
               )
             })
           } else if (
             event.type !== 'status' ||
-            clientReadsStructuredSessionAgent(ctx, event.session.agent)
+            (clientReadsStructuredSessionAgent(ctx, event.session.agent) &&
+              !owned(event.session.sessionId, event.session.workspaceId))
           ) {
             emit(event)
           }

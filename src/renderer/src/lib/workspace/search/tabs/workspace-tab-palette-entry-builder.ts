@@ -38,6 +38,7 @@ import {
 } from './workspace-tab-palette-build-scope'
 import type { TerminalTab } from '../../../../../../shared/workspace-layout/terminal-tab-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
+import { isOwnedTab } from '../../../../../../shared/workspace-layout/tab-groups/tab-owner'
 
 /** One workspace's entries in tab order; `seenTabIdentities` drops a tab an earlier entry already listed. */
 export function buildWorktreeTabEntries(
@@ -105,6 +106,8 @@ export function buildWorktreeTabEntries(
   for (const rawTab of unifiedTabs) {
     if (
       duplicateTabIds.has(rawTab.id) ||
+      // Owned tabs (Project Setup's agent) are reached through their owner, never the palette.
+      isOwnedTab(rawTab) ||
       !isWorkspaceTabContentType(rawTab.contentType) ||
       !isUnifiedTabOwnedByWorktree(rawTab, worktree, ambiguousWorktreeIds)
     ) {

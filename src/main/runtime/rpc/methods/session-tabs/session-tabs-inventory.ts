@@ -59,7 +59,8 @@ export async function subscribeSessionTabsInventory(
       snapshot,
       context.clientKind,
       context.capabilitySource?.current ?? context.clientCapabilities,
-      context.runtime
+      context.runtime,
+      context.pairedDeviceId
     ) as SessionTabsChange
   const withoutNavigationIntent = (snapshot: SessionTabsChange): SessionTabsChange => {
     if (snapshot.navigationIntent === undefined) {

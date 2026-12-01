@@ -31996,7 +31996,12 @@
     "tab": {
       "noWorkspace": "This tab belongs to a workspace Orca no longer lists.",
       "hostTooOld": "Orca on this workspace’s host cannot show workflow screens. Update Orca there, or check the connection.",
-      "hostUnavailable": "Orca could not reach this workspace’s host to open the workflow screen."
+      "hostUnavailable": "Orca could not reach this workspace’s host to open the workflow screen.",
+      "sessionShownElsewhere": "This conversation is open in another place.",
+      "sessionGone": "This conversation has ended.",
+      "sessionStopNoHost": "No host serves this chat.",
+      "sessionStopUnsupported": "The host cannot close this chat.",
+      "sessionStopUnconfirmed": "Orca could not confirm the agent stopped."
     },
     "workspaceTabs": {
       "label": "Workspaces",

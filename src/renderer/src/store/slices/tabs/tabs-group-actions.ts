@@ -15,6 +15,7 @@ import { insertTabIdIntoOrder } from '../../../../../shared/workspace-layout/tab
 import { resolveUnifiedTabCreatePlacement } from './tabs-create-placement'
 import { ownsGlobalSelection } from '../../workspaces/selection/global-selection-owner'
 import { replaceRecordEntries } from '../../record-transitions/keyed-record-transitions'
+import { isOwnedTabGroupId } from '../../../../../shared/workspace-layout/tab-groups/tab-owner'
 
 type SplitGroupState = Pick<
   TabsSlice,
@@ -146,6 +147,10 @@ export function createTabsGroupActions(
 
     focusGroup: (worktreeId, groupId) =>
       set((state) => {
+        // An owned tab's group id names its surface anchor, not a group to focus.
+        if (isOwnedTabGroupId(groupId)) {
+          return state
+        }
         const groupAlreadyFocused = state.activeGroupIdByWorktree[worktreeId] === groupId
         const nextActiveGroupIdByWorktree = groupAlreadyFocused
           ? state.activeGroupIdByWorktree

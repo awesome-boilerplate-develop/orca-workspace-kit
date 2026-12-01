@@ -17,6 +17,8 @@ import {
   splitServerPane,
   type SplitInMainRequest
 } from './terminal-pane-split-in-main'
+import { useAppStore } from '@/store'
+import { findOwnedTerminalTab } from '@/lib/workspace/tabs/owned/owned-tab-index'
 
 type SplitArgs = {
   worktreeId: string
@@ -32,6 +34,10 @@ type SplitArgs = {
 }
 
 export function splitTerminalPaneWithInheritedCwd(args: SplitArgs): void {
+  // An owned terminal (Project Setup's agent) keeps its one pane: header, menu and shortcuts all land here.
+  if (findOwnedTerminalTab(useAppStore.getState(), args.tabId)) {
+    return
+  }
   const sourcePane = { worktreeId: args.worktreeId, tabId: args.tabId, leafId: args.pane.leafId }
   // Why the host's binding: a pane whose attach is still in flight has no transport id yet.
   const ptyId =

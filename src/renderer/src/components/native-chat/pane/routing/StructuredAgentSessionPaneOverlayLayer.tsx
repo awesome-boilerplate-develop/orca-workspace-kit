@@ -17,6 +17,11 @@ import { isStructuredTab } from '../../../../../../shared/agent-session/view/str
 import { NativeChatViewTabContext } from '../ownership/native-chat-view-memory'
 import { chatViewRetention, useRetainedChatViewKey } from './native-chat-view-retention'
 import { forgetChatLayer, reportChatLayerTabs } from './native-chat-closed-tab-release'
+import { isOwnedTab } from '../../../../../../shared/workspace-layout/tab-groups/tab-owner'
+import {
+  useAttachedOwnedTabIds,
+  useFocusedOwnedTabIds
+} from '@/lib/workspace/tabs/owned/owned-tab-surface-attachments'
 
 const NativeChatView = lazy(() => import('../../NativeChatView'))
 const BotGroupChat = lazy(() =>
@@ -41,6 +46,7 @@ const StructuredAgentSessionOverlaySlot = memo(function StructuredAgentSessionOv
   onFocusOwningGroup
 }: {
   tab: StructuredAgentSessionTab
+  /** For an owned tab, its surface's anchor: no group, header or split actions. */
   groupId: string | undefined
   isActive: boolean
   isFocusedGroup: boolean
@@ -57,6 +63,7 @@ const StructuredAgentSessionOverlaySlot = memo(function StructuredAgentSessionOv
     [tab.id, tab.worktreeId, owner, tab.entityId]
   )
   const backdropActive = useWindowBackdropActive()
+  const owned = isOwnedTab(tab)
   if (!target) {
     return null
   }
@@ -65,9 +72,9 @@ const StructuredAgentSessionOverlaySlot = memo(function StructuredAgentSessionOv
       groupId={groupId}
       isVisible={isActive}
       // Why not over a backdrop: dimming the translucent chat also dims its text.
-      dimmed={hasSplitGroups && !isFocusedGroup && !backdropActive}
+      dimmed={!owned && hasSplitGroups && !isFocusedGroup && !backdropActive}
       data-structured-agent-session-overlay-tab-id={tab.id}
-      onFocusOwningGroup={onFocusOwningGroup}
+      onFocusOwningGroup={owned ? undefined : onFocusOwningGroup}
     >
       <NativeChatViewTabContext value={viewTab}>
         <NativeChatPaneLifetime key={`${owner}:${tab.entityId}`} isVisible={effectsConnected}>
@@ -79,7 +86,7 @@ const StructuredAgentSessionOverlaySlot = memo(function StructuredAgentSessionOv
                     <NativeChatView
                       mode="structured"
                       tabId={tab.id}
-                      groupId={groupId}
+                      groupId={owned ? undefined : groupId}
                       sessionId={tab.entityId}
                       agent={tab.agentSessionAgent}
                       isVisible={isActive}
@@ -154,6 +161,8 @@ const StructuredAgentSessionPaneOverlayLayer = memo(
         )
       }))
     )
+    const attachedOwnedTabIds = useAttachedOwnedTabIds()
+    const focusedOwnedTabIds = useFocusedOwnedTabIds()
     const focusGroup = useAppStore((state) => state.focusGroup)
     const focusOwningGroup = useCallback(
       (groupId: string) => focusGroup(worktreeId, groupId),
@@ -171,8 +180,12 @@ const StructuredAgentSessionPaneOverlayLayer = memo(
       () => unifiedTabs.filter((tab) => tab.contentType === 'room'),
       [unifiedTabs]
     )
-    const isActive = (tab: Tab) =>
-      Boolean(isWorktreeActive && groupActiveTabById.get(tab.groupId) === tab.id)
+    // An owned chat shows only in its owner's surface, never through group selection.
+    const isShown = (tab: Tab) =>
+      isOwnedTab(tab)
+        ? attachedOwnedTabIds.has(tab.id)
+        : groupActiveTabById.get(tab.groupId) === tab.id
+    const isActive = (tab: Tab) => Boolean(isWorktreeActive && isShown(tab))
     const layerId = useId()
     const tabIndexById = useMemo(
       () => new Map(structuredTabs.map((tab, index) => [tab.id, index] as const)),
@@ -181,8 +194,14 @@ const StructuredAgentSessionPaneOverlayLayer = memo(
     // Why: walk groups and the few retained chats, not every tab: an eviction re-renders background layers.
     const shownKey =
       isWorktreeActive || preparingHandoff
-        ? groups
-            .map((group) => group.activeTabId)
+        ? [
+            ...groups.map((group) => group.activeTabId),
+            ...structuredTabs
+              .filter(
+                (tab) => isOwnedTab(tab) && isWorktreeActive && attachedOwnedTabIds.has(tab.id)
+              )
+              .map((tab) => tab.id)
+          ]
             .filter((id): id is string => id !== null && tabIndexById.has(id))
             .join('\n')
         : ''
@@ -213,13 +232,20 @@ const StructuredAgentSessionPaneOverlayLayer = memo(
             key={tab.id}
             tab={tab}
             groupId={tab.groupId}
-            isActive={Boolean(isWorktreeActive && groupActiveTabById.get(tab.groupId) === tab.id)}
-            preparingHandoff={preparingHandoff && groupActiveTabById.get(tab.groupId) === tab.id}
-            isFocusedGroup={Boolean(
-              isWorktreeActive &&
-              groupActiveTabById.get(tab.groupId) === tab.id &&
-              tab.groupId === activeGroupId
-            )}
+            isActive={isActive(tab)}
+            preparingHandoff={
+              preparingHandoff && !isOwnedTab(tab) && groupActiveTabById.get(tab.groupId) === tab.id
+            }
+            isFocusedGroup={
+              isOwnedTab(tab)
+                ? // Only when the user acts in it or its owner asks: never steal the page's caret.
+                  isActive(tab) && focusedOwnedTabIds.has(tab.id)
+                : Boolean(
+                    isWorktreeActive &&
+                    groupActiveTabById.get(tab.groupId) === tab.id &&
+                    tab.groupId === activeGroupId
+                  )
+            }
             hasSplitGroups={groups.length > 1}
             onFocusOwningGroup={focusOwningGroup}
           />

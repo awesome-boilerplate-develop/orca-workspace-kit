@@ -15,6 +15,7 @@ import {
   captureStructuredSessionSurface,
   retireCapturedStructuredSessionSurface
 } from '../../../../agent-session/lifecycle/structured-agent-session-close'
+import { ownedSessionHiddenFrom } from '../../../../session-tabs/owned/owned-session-tab-registry'
 
 export const STRUCTURED_AGENT_SESSION_CLOSE_METHOD = defineMethod({
   // Close only provider/in-memory state, preserving record/journal for future attachment.
@@ -23,6 +24,13 @@ export const STRUCTURED_AGENT_SESSION_CLOSE_METHOD = defineMethod({
   params: OptionsParams,
   handler: async (params, ctx) => {
     requireStructuredCapability(ctx)
+    // An owned chat (Project Setup's agent) is stopped by its owner, never by a paired device.
+    const workspaceId = getStructuredAgentSessionHost()?.deps.store.getConversation(
+      params.sessionId
+    )?.location.workspaceId
+    if (ownedSessionHiddenFrom(ctx, params.sessionId, workspaceId)) {
+      throw new Error('session_not_found')
+    }
     // A bot's thread or run keeps working when its tab closes; it waits in the bot's Activity.
     const keepRunning = runsForBot(ctx.runtime.bots, params.sessionId)
     // Record close before requiring host so even failed closes fence racing creates.

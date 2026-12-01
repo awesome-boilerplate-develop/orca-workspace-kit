@@ -45,6 +45,11 @@ export function activateStructuredAgentSessionTab(args: {
   if (!tab) {
     return false
   }
+  // An owned chat opens its owner (activateTab reveals it); no tab type, focus or host selection follows.
+  if (tab.ownedBy) {
+    state.activateTab(tab.id, { worktreeId: args.worktreeId })
+    return true
+  }
   state.focusGroup(args.worktreeId, tab.groupId)
   state.activateTab(tab.id, { worktreeId: args.worktreeId })
   state.setActiveTabType('agent-session', args.worktreeId)

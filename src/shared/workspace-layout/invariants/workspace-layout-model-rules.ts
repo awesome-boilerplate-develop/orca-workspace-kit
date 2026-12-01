@@ -70,7 +70,8 @@ function checkWorkspace(
   }
   for (const tab of workspace.tabs) {
     const owners = groupsByTab.get(tab.id) ?? []
-    if (owners.length === 0) {
+    // An owned tab (Project Setup's agent) is in no group by design.
+    if (owners.length === 0 && !tab.ownedBy) {
       breach('tab_without_group', [tab.id], `tab ${tab.id} (${tab.kind}) is in no group`)
     } else if (owners.length > 1) {
       breach(

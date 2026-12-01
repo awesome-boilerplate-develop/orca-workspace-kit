@@ -16,7 +16,8 @@ export const BROWSER_PAGE_INITIALIZATION_ACTION_METHODS = [
         }),
         clientKind,
         clientCapabilities,
-        runtime
+        runtime,
+        pairedDeviceId
       )
       runtime.observeClientHostedPageSnapshots?.([snapshot], pairedDeviceId)
       return snapshot

@@ -86,7 +86,16 @@ export const tabSchema = lazyZodSchema(() =>
     isPreview: z.boolean().optional(),
     isPinned: z.boolean().optional(),
     // Preserve chat mode on restore; unknown future values degrade to terminal and missing legacy values remain absent.
-    viewMode: z.enum(['terminal', 'chat']).catch('terminal').optional()
+    viewMode: z.enum(['terminal', 'chat']).catch('terminal').optional(),
+    // An unknown owner degrades to an ordinary tab rather than dropping the session.
+    ownedBy: z
+      .object({
+        kind: z.literal('workflow-setup'),
+        workspaceKey: z.string().min(1),
+        executionHostId: executionHostIdSchema.optional()
+      })
+      .optional()
+      .catch(undefined)
   })
 )
 

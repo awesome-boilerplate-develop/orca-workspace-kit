@@ -3,6 +3,7 @@ import { getTerminalTabOwnerWorktreeId } from '../ownership/terminal-tab-owner-i
 import type { TerminalSlice, TerminalStoreGet, TerminalStoreSet } from '../terminal-state'
 import { ownsGlobalSelection } from '../../workspaces/selection/global-selection-owner'
 import { replaceTabBuckets } from '../../record-transitions/keyed-record-transitions'
+import { findOwnedTerminalTab } from '@/lib/workspace/tabs/owned/owned-tab-index'
 
 export function createTerminalTabNavigationActions(
   set: TerminalStoreSet,
@@ -54,6 +55,12 @@ export function createTerminalTabNavigationActions(
       })
     },
     setActiveTab: (tabId) => {
+      // An owned terminal (Project Setup's agent) is never the selected terminal; its owner opens.
+      const owned = findOwnedTerminalTab(get(), tabId)
+      if (owned) {
+        get().activateTab(owned.id)
+        return
+      }
       let tabOwnerWorktreeId: string | null = null
       set((s) => {
         tabOwnerWorktreeId = resolveActiveTabOwnerWorktreeId(

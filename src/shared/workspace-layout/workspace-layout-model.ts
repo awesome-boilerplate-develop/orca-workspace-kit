@@ -12,6 +12,7 @@ import type { TerminalGrid, TerminalPaneLayoutNode, TerminalTab } from './termin
 import type { PersistedOpenFile } from '../workspace-session/workspace-session-state-types'
 import type { BrowserWorkspace } from '../browser/workspaces/browser-workspace-types'
 import type { LayoutEditorView } from './editor-tabs/layout-editor-view'
+import type { TabOwner } from './tab-groups/tab-owner'
 
 export type LayoutTerminalPanes = {
   root: TerminalPaneLayoutNode | null
@@ -32,6 +33,8 @@ type LayoutTabFields = {
   viewMode?: 'terminal' | 'chat'
   isPreview?: boolean
   agentSessionAgent?: AgentType
+  /** Owned by a feature surface: listed in no group, so never drawn or published as a tab. */
+  ownedBy?: TabOwner
 }
 
 export type LayoutTerminalCreation = Pick<
@@ -143,4 +146,11 @@ export function paneKeyOf(terminalTabId: string, leafId: string): string {
 export function tabsInOrder(workspace: WorkspaceLayout): LayoutTab[] {
   const byId = new Map(workspace.tabs.map((tab) => [tab.id, tab]))
   return workspace.groups.flatMap((group) => group.tabOrder.flatMap((id) => byId.get(id) ?? []))
+}
+
+/** Grouped tabs in order, then owned tabs (in no group): every tab whose panes hold live bindings. */
+export function tabsWithOwnedInOrder(workspace: WorkspaceLayout): LayoutTab[] {
+  const grouped = tabsInOrder(workspace)
+  const owned = workspace.tabs.filter((tab) => tab.ownedBy && !grouped.includes(tab))
+  return owned.length > 0 ? [...grouped, ...owned] : grouped
 }

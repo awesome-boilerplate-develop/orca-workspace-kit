@@ -20,6 +20,7 @@ import {
 } from '../../../../../shared/rpc-contract/terminal/terminal-unary-params'
 import { TerminalSplit } from '../../../../../shared/rpc-contract/terminal/terminal-split-params'
 import { TerminalResizeForClient } from '../../../../../shared/rpc-contract/terminal/terminal-stream-params'
+import { refuseOwnedTerminalForPairedDevice } from './terminal-owned-admission'
 
 export const TERMINAL_LIFECYCLE_METHODS = [
   defineMethod({
@@ -251,12 +252,10 @@ export const TERMINAL_LIFECYCLE_METHODS = [
     permission: 'workspace',
     params: TerminalHandle,
     handler: async (params, context) => ({
-      close: await withTerminalCloseAttribution(
-        'terminal.close',
-        context,
-        'terminal',
-        params.terminal,
-        () => context.runtime.closeTerminal(params.terminal)
+      close: await refuseOwnedTerminalForPairedDevice(context, params.terminal).then(() =>
+        withTerminalCloseAttribution('terminal.close', context, 'terminal', params.terminal, () =>
+          context.runtime.closeTerminal(params.terminal)
+        )
       )
     })
   }),
@@ -265,12 +264,14 @@ export const TERMINAL_LIFECYCLE_METHODS = [
     permission: 'workspace',
     params: TerminalHandle,
     handler: async (params, context) => ({
-      close: await withTerminalCloseAttribution(
-        'terminal.closeTab',
-        context,
-        'terminal-tab',
-        params.terminal,
-        () => context.runtime.closeTerminalTab(params.terminal)
+      close: await refuseOwnedTerminalForPairedDevice(context, params.terminal).then(() =>
+        withTerminalCloseAttribution(
+          'terminal.closeTab',
+          context,
+          'terminal-tab',
+          params.terminal,
+          () => context.runtime.closeTerminalTab(params.terminal)
+        )
       )
     })
   }),

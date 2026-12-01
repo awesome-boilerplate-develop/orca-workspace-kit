@@ -164,7 +164,9 @@ export function buildMirroredAgentTabs(
         createdAt: existing?.createdAt ?? now + sortOffset + index,
         // Focus visits are client-owned; host snapshots carry none, so rebuilding must not drop them.
         ...(existing?.lastFocusedAt !== undefined ? { lastFocusedAt: existing.lastFocusedAt } : {}),
-        isPinned: tab.isPinned !== undefined ? tab.isPinned : existing?.isPinned === true
+        isPinned: tab.isPinned !== undefined ? tab.isPinned : existing?.isPinned === true,
+        // Ownership is client-owned: the host never hears of it, so a republish must keep the tab hidden.
+        ...(existing?.ownedBy ? { ownedBy: existing.ownedBy } : {})
       }
     }
   })

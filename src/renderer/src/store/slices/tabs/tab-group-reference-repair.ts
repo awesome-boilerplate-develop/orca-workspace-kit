@@ -4,6 +4,7 @@ import type {
   TabGroupLayoutNode
 } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
+import { isOwnedTab } from '../../../../../shared/workspace-layout/tab-groups/tab-owner'
 
 function collectLayoutGroupIds(node: TabGroupLayoutNode, groupIds: Set<string>): void {
   if (node.type === 'leaf') {
@@ -73,7 +74,10 @@ export function adoptGrouplessTabs(
         owningGroupIdByTabId.set(tabId, owningGroupIdByTabId.get(tabId) ?? group.id)
       }
     }
-    const orphanIds = tabs.filter((tab) => !owningGroupIdByTabId.has(tab.id)).map((tab) => tab.id)
+    // A feature-owned tab (ownedBy, not group ownership) is in no group by design; its owner shows it.
+    const orphanIds = tabs
+      .filter((tab) => !owningGroupIdByTabId.has(tab.id) && !isOwnedTab(tab))
+      .map((tab) => tab.id)
     const host: TabGroup = groups[0] ?? {
       id: createBrowserUuid(),
       worktreeId,

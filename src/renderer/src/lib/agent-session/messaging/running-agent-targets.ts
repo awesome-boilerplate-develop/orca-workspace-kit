@@ -18,6 +18,7 @@ import {
   ptyHostGuardsSendApprovals,
   selectSendApprovalGuardEnvironmentIds
 } from '@/runtime/hosts/capabilities/send-approval-guard-hosts'
+import { isOwnedTab } from '../../../../../shared/workspace-layout/tab-groups/tab-owner'
 
 export type RunningAgentTargetState = Pick<
   AppState,
@@ -101,7 +102,15 @@ function deriveTerminalAgentSendTargets(
     return []
   }
 
-  const tabsById = new Map(tabs.map((tab) => [tab.id, tab]))
+  // Owned terminals (Project Setup's agent) take messages from their owner only.
+  const ownedTerminalIds = new Set(
+    (state.unifiedTabsByWorktree[worktreeId] ?? []).flatMap((tab) =>
+      tab.contentType === 'terminal' && isOwnedTab(tab) ? [tab.entityId] : []
+    )
+  )
+  const tabsById = new Map(
+    tabs.filter((tab) => !ownedTerminalIds.has(tab.id)).map((tab) => [tab.id, tab])
+  )
   const targets: TerminalAgentSendTarget[] = []
 
   for (const [paneKey, entry] of Array.from(state.agentStatusByPaneKey.entries())) {
@@ -160,7 +169,7 @@ function deriveStructuredAgentSendTargets(
 ): StructuredAgentSendTarget[] {
   const targets: StructuredAgentSendTarget[] = []
   for (const tab of state.unifiedTabsByWorktree[worktreeId] ?? []) {
-    if (!isStructuredTab(tab) || !tab.agentSessionAgent) {
+    if (!isStructuredTab(tab) || !tab.agentSessionAgent || isOwnedTab(tab)) {
       continue
     }
     const paneKey = chatPaneKey(tab.entityId)

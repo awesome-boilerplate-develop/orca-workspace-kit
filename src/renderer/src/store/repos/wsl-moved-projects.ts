@@ -169,7 +169,8 @@ export function selectWslMovedChatWorkspaces(
   }
   const byProject = new Map<WslMovedProject, { key: string; chats: Tab[] }[]>()
   for (const [key, tabs] of Object.entries(state.unifiedTabsByWorktree)) {
-    const chats = tabs.filter(isWslMovedChatTab)
+    // Owned chats (Project Setup's agent) are reached through their owner, not this list.
+    const chats = tabs.filter((tab) => isWslMovedChatTab(tab) && !tab.ownedBy)
     const project = chats.length > 0 ? findWslMovedProjectForWorkspace(state, key) : null
     if (project) {
       byProject.set(project, [...(byProject.get(project) ?? []), { key, chats }])

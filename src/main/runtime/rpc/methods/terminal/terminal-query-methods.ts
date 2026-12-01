@@ -20,25 +20,37 @@ import {
   TerminalResolvePane,
   TerminalSetPaneTitle
 } from '../../../../../shared/rpc-contract/terminal/terminal-unary-params'
+import { ownedTerminalHiddenFrom } from '../../../session-tabs/owned/owned-session-tab-registry'
 
 export const TERMINAL_QUERY_METHODS = [
   defineMethod({
     name: 'terminal.list',
     permission: 'workspace',
     params: TerminalListParams,
-    handler: async (params, { runtime }) => {
+    handler: async (params, context) => {
+      const { runtime } = context
       // Switch point: main places the swept workspace's live terminals itself, so this listing
       // names their panes and the window's sweep only reads it.
       if (ORCA_LAYOUT_OWNER_IS_MAIN && params.placeUnshownLiveTerminals && params.worktree) {
         await runtime.placeUnshownLiveTerminalsOf(params.worktree)
       }
       const includePreview = params.includePreview !== false
-      const result = await runtime.listTerminals(params.worktree, params.limit, {
+      const listed = await runtime.listTerminals(params.worktree, params.limit, {
         handles: params.handles,
         requireFreshPtyLiveness: params.requireFreshPtyLiveness,
         includeVisualLayouts: params.includeVisualLayouts,
         alternateScreenGridPreviews: includePreview
       })
+      // A paired device never lists an owned terminal (Project Setup's agent): no handle, no preview.
+      const result =
+        context.pairedDeviceId === undefined
+          ? listed
+          : {
+              ...listed,
+              terminals: listed.terminals.filter(
+                (terminal) => !ownedTerminalHiddenFrom(context, terminal)
+              )
+            }
       if (includePreview && !params.includeAttention) {
         return result
       }

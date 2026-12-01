@@ -142,8 +142,11 @@ export function useTerminalBulkCloseActions(
         ids = order.slice(0, index)
       }
       const tabs = state.unifiedTabsByWorktree[activeWorktreeId] ?? []
-      const pinnedIds = new Set(tabs.flatMap((tab) => (tab.isPinned ? [tab.id, tab.entityId] : [])))
-      return ids.filter((id) => !pinnedIds.has(id))
+      // Owned tabs (Project Setup's agent) are closed by their owner only.
+      const keptIds = new Set(
+        tabs.flatMap((tab) => (tab.isPinned || tab.ownedBy ? [tab.id, tab.entityId] : []))
+      )
+      return ids.filter((id) => !keptIds.has(id))
     },
     [activeWorktreeId]
   )

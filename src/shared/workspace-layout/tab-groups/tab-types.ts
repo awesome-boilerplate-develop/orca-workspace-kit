@@ -1,6 +1,7 @@
 import type { AiVaultSessionTitle } from '../../ai-vault/contracts/ai-vault-session-title'
 import type { AgentType } from '../../agent-status/contracts/agent-status-types'
 import type { ExecutionHostId } from '../../execution-host/execution-host'
+import type { TabOwner } from './tab-owner'
 
 export type TabGroupSplitDirection = 'horizontal' | 'vertical'
 
@@ -91,6 +92,8 @@ export type Tab = {
   viewMode?: 'terminal' | 'chat'
   /** Timestamp when the tab was last focused / activated by the user. */
   lastFocusedAt?: number
+  /** Owned by a feature surface: in no group, never in a tab strip (see tab-owner.ts). */
+  ownedBy?: TabOwner
 }
 
 export type TabGroup = {

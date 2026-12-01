@@ -4,6 +4,8 @@ import { useAppStore } from '../../../store/index'
 import { selectActiveTabForWorktree } from '../../../store/slices/tabs/active-tab-selection'
 import TabBar from '../../tab-bar/TabBar'
 import type { TerminalController } from './use-terminal-controller'
+import { useShallow } from 'zustand/react/shallow'
+import { withoutOwnedTerminalRows } from '@/lib/workspace/tabs/owned/owned-tab-index'
 
 const EMPTY_TERMINAL_TABS: TerminalTab[] = []
 
@@ -11,7 +13,12 @@ const EMPTY_TERMINAL_TABS: TerminalTab[] = []
 function LiveTerminalTabBar(
   props: Omit<React.ComponentProps<typeof TabBar>, 'tabs'>
 ): React.JSX.Element {
-  const tabs = useAppStore((state) => state.tabsByWorktree[props.worktreeId] ?? EMPTY_TERMINAL_TABS)
+  // Owned terminals (Project Setup's agent) live in their owner's surface, not this bar.
+  const tabs = useAppStore(
+    useShallow((state) =>
+      withoutOwnedTerminalRows(state, state.tabsByWorktree[props.worktreeId] ?? EMPTY_TERMINAL_TABS)
+    )
+  )
   return <TabBar {...props} tabs={tabs} />
 }
 

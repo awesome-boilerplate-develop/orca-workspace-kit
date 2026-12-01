@@ -6,6 +6,7 @@ import {
 import { workspaceEditorFiles } from '@/store/slices/editor/tabs/workspace-editor-files'
 import type { AppState } from '../../../../store/types'
 import { reconcileTabOrder } from './reconcile-tab-order'
+import { isOwnedTab } from '../../../../../../shared/workspace-layout/tab-groups/tab-owner'
 
 export type VisibleTabRef = {
   type: 'terminal' | 'editor' | 'agent-session' | 'browser' | 'simulator'
@@ -200,6 +201,12 @@ export function getActiveTabNavOrder(
     )
   }
 
+  // Owned tabs (Project Setup's agent) sit in no group; tab switching must not land on them.
+  const ownedIds = new Set(
+    (state.unifiedTabsByWorktree[worktreeId] ?? [])
+      .filter(isOwnedTab)
+      .flatMap((tab) => [tab.id, tab.entityId])
+  )
   const visibleIds = reconcileTabOrder(
     state.tabBarOrderByWorktree[worktreeId],
     terminalIds,
@@ -207,7 +214,7 @@ export function getActiveTabNavOrder(
     browserIds,
     simulatorIds,
     agentSessionIds
-  )
+  ).filter((id) => !ownedIds.has(id))
   const terminalIdSet = new Set(terminalIds)
   const editorIdSet = new Set(editorIds)
   const browserIdSet = new Set(browserIds)

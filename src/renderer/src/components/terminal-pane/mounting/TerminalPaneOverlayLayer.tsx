@@ -16,11 +16,18 @@ import { TerminalOverlaySlot } from './TerminalOverlaySlot'
 import { captureWorkspaceEmptiedReaction } from '../../../lib/workspace/tabs/close/workspace-emptied-reaction'
 import { TerminalRestoringPlaceholder } from './TerminalRestoringPlaceholder'
 import { useTerminalTabColdParking } from '../parking/lifecycle/use-terminal-tab-cold-parking'
+import { isOwnedTab } from '../../../../../shared/workspace-layout/tab-groups/tab-owner'
+import {
+  useAttachedOwnedTabIds,
+  useFocusedOwnedTabIds
+} from '@/lib/workspace/tabs/owned/owned-tab-surface-attachments'
 
 type TerminalOverlayAssignment = {
   unifiedTabId: string
   groupId: string
   isActiveInGroup: boolean
+  /** Shown by its owner's surface (anchored there), never by a group. */
+  owned?: true
 }
 
 const EMPTY_TERMINAL_TABS: readonly TerminalTab[] = []
@@ -67,6 +74,8 @@ const TerminalPaneOverlayLayer = memo(function TerminalPaneOverlayLayer({
     }))
   )
   const focusGroup = useAppStore((state) => state.focusGroup)
+  const attachedOwnedTabIds = useAttachedOwnedTabIds()
+  const focusedOwnedTabIds = useFocusedOwnedTabIds()
   const consumeSuppressedPtyExit = useAppStore((state) => state.consumeSuppressedPtyExit)
 
   useNativeChatToggleShortcut(worktreeId, isWorktreeActive && ownsNativeChatToggleShortcut)
@@ -96,14 +105,18 @@ const TerminalPaneOverlayLayer = memo(function TerminalPaneOverlayLayer({
       if (tab.contentType !== 'terminal') {
         continue
       }
+      const owned = isOwnedTab(tab)
       entries.set(tab.entityId, {
         unifiedTabId: tab.id,
         groupId: tab.groupId,
-        isActiveInGroup: groupActiveTabById[tab.groupId] === tab.id
+        isActiveInGroup: owned
+          ? attachedOwnedTabIds.has(tab.id)
+          : groupActiveTabById[tab.groupId] === tab.id,
+        ...(owned ? { owned: true as const } : {})
       })
     }
     return entries
-  }, [groupActiveTabById, unifiedTabs])
+  }, [attachedOwnedTabIds, groupActiveTabById, unifiedTabs])
 
   const activeTerminalTabId = useMemo(() => {
     if (!activeGroupId) {
@@ -152,11 +165,20 @@ const TerminalPaneOverlayLayer = memo(function TerminalPaneOverlayLayer({
             </RetainedPaneHost>
           ) : null
         }
-        const isActive = Boolean(isVisible && assignment?.groupId === activeGroupId)
-        const activityTerminalPortal = findActivityTerminalPortal(activityTerminalPortals, {
-          worktreeId,
-          tabId: terminalTab.id
-        })
+        // An owned terminal is active only while the user acts in it or its owner asks.
+        const isActive = Boolean(
+          isVisible &&
+          (assignment?.owned
+            ? focusedOwnedTabIds.has(assignment.unifiedTabId)
+            : assignment?.groupId === activeGroupId)
+        )
+        // Its pane stays in the owner's surface: Activity never borrows it.
+        const activityTerminalPortal = assignment?.owned
+          ? null
+          : findActivityTerminalPortal(activityTerminalPortals, {
+              worktreeId,
+              tabId: terminalTab.id
+            })
         if (parkedTerminalTabIds.has(terminalTab.id)) {
           return null
         }
@@ -174,7 +196,10 @@ const TerminalPaneOverlayLayer = memo(function TerminalPaneOverlayLayer({
             isActive={isActive}
             hiddenPrewarm={assignment?.isActiveInGroup === true ? hiddenTerminalPrewarm : null}
             // Why not over a backdrop: group dimming also fades terminal and chat text.
-            dimmed={groups.length > 1 && isVisible && !isActive && !backdropActive}
+            dimmed={
+              !assignment?.owned && groups.length > 1 && isVisible && !isActive && !backdropActive
+            }
+            owned={assignment?.owned === true}
             activityTerminalPortal={activityTerminalPortal}
             onFocusOwningGroup={focusOwningGroup}
             consumeSuppressedPtyExit={consumeSuppressedPtyExit}

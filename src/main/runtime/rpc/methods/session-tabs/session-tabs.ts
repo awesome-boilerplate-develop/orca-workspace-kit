@@ -15,6 +15,7 @@ import { SESSION_TAB_MARKDOWN_METHODS } from './session-tab-markdown-methods'
 import { SESSION_TAB_MUTATION_METHODS } from './session-tab-mutation-methods'
 import { SESSION_TAB_SHELL_CHOICE_METHODS } from './session-tab-shell-choice-methods'
 import { SESSION_TAB_CREATE_TERMINAL_METHOD } from './session-tab-create-terminal-method'
+import { SESSION_TAB_DECLARE_OWNED_METHOD } from './session-tab-owned-declare-method'
 import { createSessionTabsStreamDelta } from './session-tabs-sender-delta'
 import {
   projectSessionTabUnreadForClient,
@@ -46,7 +47,8 @@ export const SESSION_TAB_METHODS = [
           }),
           clientKind,
           clientCapabilities,
-          runtime
+          runtime,
+          pairedDeviceId
         ),
         clientKind
       )
@@ -67,6 +69,7 @@ export const SESSION_TAB_METHODS = [
   ...SESSION_TAB_CLOSE_METHODS,
   ...SESSION_TAB_SHELL_CHOICE_METHODS,
   SESSION_TAB_CREATE_TERMINAL_METHOD,
+  SESSION_TAB_DECLARE_OWNED_METHOD,
   defineStreamingMethod({
     name: 'session.tabs.subscribe',
     permission: 'workspace',
@@ -144,7 +147,7 @@ export const SESSION_TAB_METHODS = [
       ) =>
         projectSessionTabUnreadForClient(
           runtime,
-          projectSessionTabsForClient(snapshot, clientKind, capabilities, runtime),
+          projectSessionTabsForClient(snapshot, clientKind, capabilities, runtime, pairedDeviceId),
           clientKind
         )
       let sentUnreadMarks = ''

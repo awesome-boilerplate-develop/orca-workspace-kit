@@ -175,9 +175,13 @@ export async function selectWorkflowItem(
       }
       return
     }
-    // Project Docs reveals at the root, so its tab sits there too and the view does not jump.
+    // Project Docs reveals at the root, and Project Setup's chat runs there (Step 6B), so both open at the root.
     if (
-      !openWorkflowTab(root, workflowMenuItemLabels(translate)[itemId], itemId === 'project-docs')
+      !openWorkflowTab(
+        root,
+        workflowMenuItemLabels(translate)[itemId],
+        itemId === 'project-docs' || itemId === 'project-setup'
+      )
     ) {
       return
     }

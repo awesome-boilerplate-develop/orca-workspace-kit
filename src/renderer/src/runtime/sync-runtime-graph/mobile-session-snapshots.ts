@@ -43,6 +43,7 @@ import type { AppState } from '@/store/types'
 import type { RuntimeMobileSessionTabsSnapshot } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RuntimeMobileSessionSnapshotTab } from '../../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
 import type { MobileSessionPublicationInputs } from './types'
+import { isOwnedTab } from '../../../../shared/workspace-layout/tab-groups/tab-owner'
 
 export function buildMobileSessionTabSnapshots(
   state: AppState,
@@ -125,9 +126,16 @@ export function buildMobileSessionTabSnapshots(
       const file = openFilesForWorktree?.get(fileId)
       return file ? isMobilePublishableOpenFile(file) : false
     })
+    // Owned terminals (Project Setup's agent) stay on this desktop's owner surface.
+    const ownedTerminalIds = new Set(
+      inputs.unifiedTabs.flatMap((tab) =>
+        tab.contentType === 'terminal' && isOwnedTab(tab) ? [tab.entityId] : []
+      )
+    )
     const terminalIds = [...terminalTabById.values()]
       .filter(
         (terminal) =>
+          !ownedTerminalIds.has(terminal.id) &&
           !isWebOnlyMirroredTerminalTab(terminal, inputs.terminalLayoutByTabId.get(terminal.id))
       )
       .map((terminal) => terminal.id)
@@ -147,6 +155,7 @@ export function buildMobileSessionTabSnapshots(
         const terminal = terminalTabById.get(item.id)
         if (
           !terminal ||
+          ownedTerminalIds.has(terminal.id) ||
           isWebOnlyMirroredTerminalTab(terminal, inputs.terminalLayoutByTabId.get(terminal.id))
         ) {
           continue

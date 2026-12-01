@@ -28,6 +28,8 @@ import {
 import { selectActiveWorkflowWorkspaceKey } from './active-workflow-workspace'
 import { workflowMenuGroupLabels, workflowMenuItemLabels } from './workflow-menu-labels'
 import { selectWorkflowItem } from '../tab/workflow-tab-open'
+// Registers where a setup session's "go to" lands before any setup screen opens.
+import '../project-setup/setup-session/workspace-setup-session'
 
 const ITEM_ICONS: Record<WorkflowMenuItemId, LucideIcon> = {
   overview: LayoutDashboard,

@@ -8,7 +8,7 @@ import { collectLayoutLeafIdsInOrder } from '../../../../shared/workspace-layout
 import type { LoadedWorkspaceLayoutRead } from '../../../../shared/workspace-layout/persistence/workspace-layout-load-types'
 import {
   paneKeyOf,
-  tabsInOrder,
+  tabsWithOwnedInOrder,
   type LayoutTerminalTab
 } from '../../../../shared/workspace-layout/workspace-layout-model'
 import type { PaneTerminalFact } from '../../../../shared/workspace-layout/commands/workspace-layout-pane-status'
@@ -182,7 +182,8 @@ export function projectRuntimeSurfaces(
   for (const { layout, desktopView, facts } of partitions) {
     for (const [key, workspace] of Object.entries(layout.workspaces)) {
       const selection = resolveWorkspaceSelection(desktopView, key, workspace)
-      for (const tab of tabsInOrder(workspace)) {
+      // Owned terminals (in no group) are live panes too; paired clients are kept from them at RPC admission.
+      for (const tab of tabsWithOwnedInOrder(workspace)) {
         if (tab.kind !== 'terminal') {
           continue
         }

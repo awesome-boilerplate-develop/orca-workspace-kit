@@ -17,7 +17,11 @@ export function closeMobileSessionTabInStore(
 ): boolean {
   const workspaceTabs = store.unifiedTabsByWorktree[worktreeId] ?? []
   if (
-    workspaceTabs.some((tab) => (tab.id === tabId || tab.entityId === tabId) && isBotChatTab(tab))
+    // Bot chats and owned tabs (Project Setup's agent) are closed by their owner only.
+    workspaceTabs.some(
+      (tab) =>
+        (tab.id === tabId || tab.entityId === tabId) && (isBotChatTab(tab) || Boolean(tab.ownedBy))
+    )
   ) {
     return false
   }

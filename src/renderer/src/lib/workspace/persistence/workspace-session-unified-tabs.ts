@@ -13,6 +13,7 @@ import type {
 } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { WorkspaceSessionState } from '../../../../../shared/workspace-session/workspace-session-state-types'
 import type { WorkspaceSessionSnapshot } from './workspace-session'
+import { isOwnedTab } from '../../../../../shared/workspace-layout/tab-groups/tab-owner'
 
 type PersistedUnifiedTabSessionData = Pick<
   WorkspaceSessionState,
@@ -76,8 +77,9 @@ function buildPersistedGroupsForWorktree(
 type WorktreeTabSession = {
   tabs: Tab[]
   groups: TabGroup[]
-  layout: TabGroupLayoutNode
-  activeGroupId: string
+  /** Absent only when the workspace holds owned tabs alone. */
+  layout?: TabGroupLayoutNode
+  activeGroupId?: string
 }
 
 type CachedWorktreeTabSession = {
@@ -110,11 +112,13 @@ function buildWorktreeTabSession(
     return null
   }
   const groups = buildPersistedGroupsForWorktree(tabs, sourceGroups, worktreeId)
+  // Owned tabs live in no group, so they persist even when the workspace shows none.
+  const ownedTabs = tabs.filter(isOwnedTab)
   if (groups.length === 0) {
-    return null
+    return ownedTabs.length > 0 ? { tabs: ownedTabs, groups: [] } : null
   }
   const groupIds = new Set(groups.map((group) => group.id))
-  const keptTabs = tabs.filter((tab) => groupIds.has(tab.groupId))
+  const keptTabs = tabs.filter((tab) => groupIds.has(tab.groupId) || isOwnedTab(tab))
   if (keptTabs.length === 0 && !hasSlots) {
     return null
   }
@@ -200,8 +204,10 @@ export function buildUnifiedTabSessionData(
     }
     unifiedTabs[worktreeId] = session.tabs
     tabGroups[worktreeId] = session.groups
-    activeGroupIdByWorktree[worktreeId] = session.activeGroupId
-    tabGroupLayouts[worktreeId] = session.layout
+    if (session.layout && session.activeGroupId) {
+      activeGroupIdByWorktree[worktreeId] = session.activeGroupId
+      tabGroupLayouts[worktreeId] = session.layout
+    }
   }
 
   return {

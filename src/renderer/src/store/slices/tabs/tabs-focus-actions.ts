@@ -11,6 +11,7 @@ import {
   replaceRecordEntries,
   replaceTabBuckets
 } from '../../record-transitions/keyed-record-transitions'
+import { revealOwnedTab } from '@/lib/workspace/tabs/owned/owned-tab-reveal'
 
 /** Activation ends a preview unless it preserves it; main's frame ends one main owns. */
 function withPreviewOnActivation(tab: Tab, preservePreview: boolean, endsHere: boolean): Tab {
@@ -93,6 +94,11 @@ export function createTabsFocusActions(
       ),
 
     activateTab: (tabId, opts) => {
+      const owned = findTabAndWorktree(get().unifiedTabsByWorktree, tabId)?.tab
+      if (owned?.ownedBy) {
+        revealOwnedTab({ ...owned, ownedBy: owned.ownedBy })
+        return
+      }
       const promoted: Tab[] = []
       set((state) => {
         const scopedWorktreeId = opts?.worktreeId

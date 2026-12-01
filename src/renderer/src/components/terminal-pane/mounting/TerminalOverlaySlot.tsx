@@ -23,6 +23,8 @@ type TerminalOverlaySlotProps = {
   hiddenPrewarm?: HiddenTerminalPrewarm | null
   /** Visible on the unfocused side of a split. */
   dimmed?: boolean
+  /** Shown by its owner's surface: no split or close affordance of its own. */
+  owned?: boolean
   activityTerminalPortal: ActivityTerminalPortalTarget | null
   onFocusOwningGroup: ((groupId: string) => void) | undefined
   consumeSuppressedPtyExit: (ptyId: string) => boolean
@@ -42,6 +44,7 @@ export const TerminalOverlaySlot = memo(function TerminalOverlaySlot({
   isActive,
   hiddenPrewarm = null,
   dimmed = false,
+  owned = false,
   activityTerminalPortal,
   onFocusOwningGroup,
   consumeSuppressedPtyExit,
@@ -68,6 +71,7 @@ export const TerminalOverlaySlot = memo(function TerminalOverlaySlot({
       isWorktreeActive={isWorktreeActive || activityTerminalPortal !== null}
       isolatedPaneKey={activityTerminalPortal?.paneKey ?? null}
       measureWhileHidden={prewarm !== null}
+      {...(owned ? { showSplitButton: false } : {})}
       warmRendererWhileHidden={prewarm === 'warm'}
       onPtyExit={(ptyId, exitCode) => {
         if (consumeSuppressedPtyExit(ptyId)) {
@@ -89,6 +93,10 @@ export const TerminalOverlaySlot = memo(function TerminalOverlaySlot({
         })
       }}
       onCloseTab={(reason) => {
+        // An owned terminal is closed by its owner (dispose), never from its own pane.
+        if (owned) {
+          return
+        }
         // Use the guarded close path so pinned terminals still require confirmation.
         closeTerminalTab(terminalTabId, { reason, onClosed: captureEmptiedReaction() })
       }}

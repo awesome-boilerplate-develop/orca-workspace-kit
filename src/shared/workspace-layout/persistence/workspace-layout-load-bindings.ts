@@ -18,7 +18,7 @@ import { updateLegacyPersistence } from './workspace-layout-legacy-persistence'
 import type { WorkspaceLayoutLoadContext } from './workspace-layout-load-types'
 import {
   paneKeyOf,
-  tabsInOrder,
+  tabsWithOwnedInOrder,
   type LayoutLeaf,
   type LayoutTerminalPanes,
   type WorkspaceLayoutModel,
@@ -28,7 +28,10 @@ import { retireExitedSurface } from '../commands/workspace-layout-removal'
 
 function terminalTabsInOrder(model: WorkspaceLayoutModel) {
   return Object.values(model.workspaces).flatMap((workspace) =>
-    tabsInOrder(workspace).flatMap((tab) => (tab.kind === 'terminal' ? [{ workspace, tab }] : []))
+    // Owned terminals sit in no group; their panes still hold live PTYs and scrollback.
+    tabsWithOwnedInOrder(workspace).flatMap((tab) =>
+      tab.kind === 'terminal' ? [{ workspace, tab }] : []
+    )
   )
 }
 

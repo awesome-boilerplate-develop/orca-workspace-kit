@@ -22,6 +22,7 @@ import type { LoadedWorkspaceLayout } from './workspace-layout-load-types'
 import { collectLayoutLeafIdsInOrder } from '../terminal-topology/terminal-pane-tree'
 import { paneKeyOf, tabsInOrder, type WorkspaceLayout } from '../workspace-layout-model'
 import { saveTabBarEntry, saveTerminalLayout, saveTerminalRow } from './workspace-layout-save-tabs'
+import { ownedTabGroupId } from '../tab-groups/tab-owner'
 
 type WorkspaceMaps = {
   tabsByWorktree: Record<string, TerminalTab[]>
@@ -67,6 +68,8 @@ function saveWorkspace(
     }
     if (place) {
       entries.push(saveTabBarEntry(tab, { groupId: place.groupId, sortOrder: place.index }, scope))
+    } else if (tab.ownedBy) {
+      entries.push(saveTabBarEntry(tab, { groupId: ownedTabGroupId(tab.id), sortOrder: 0 }, scope))
     }
   }
   if (rows.length > 0 || loaded.layout.legacy.terminalRowOwners[key]) {
@@ -89,8 +92,11 @@ function saveWorkspace(
           : {})
       }
     })
-  if (groups.length > 0) {
+  // Owned tabs alone persist too, though the workspace then shows no group.
+  if (groups.length > 0 || entries.length > 0) {
     session.unifiedTabs[key] = entries
+  }
+  if (groups.length > 0) {
     session.tabGroups[key] = groups
     // Persist only nonempty groups and tree nodes naming them, matching existing writers.
     const persistedIds = new Set(groups.map((group) => group.id))
