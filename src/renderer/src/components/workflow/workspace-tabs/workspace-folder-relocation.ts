@@ -142,7 +142,10 @@ export async function locateWorkspaceFolder(repoId: string): Promise<boolean> {
   useAppStore.getState().clearOrcaHookTrustForRepo(repoId)
   await useAppStore.getState().fetchRepos({ runtimeEnvironmentId: null })
   await refreshRepoPathStatus(result.repo)
-  await waitForRootRow(repoId, getRepoMainWorktreeId(result.repo))
-  await activateWorkspaceTab(repoId)
+  const rootId = getRepoMainWorktreeId(result.repo)
+  await waitForRootRow(repoId, rootId)
+  // A root with no tabs opens on its workflow screen rather than a seeded Terminal 1.
+  const empty = !(useAppStore.getState().unifiedTabsByWorktree[rootId]?.length ?? 0)
+  await activateWorkspaceTab(repoId, empty ? { workflowItem: 'overview' } : {})
   return true
 }

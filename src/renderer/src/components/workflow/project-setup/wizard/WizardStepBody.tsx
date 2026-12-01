@@ -1,10 +1,13 @@
 import type React from 'react'
+import { MessageSquare } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
+import { Button } from '@/components/ui/button'
 import type { WorkspaceSetupKind } from '../../../../../../shared/workflow/workspace-setup-draft'
 import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
-import type {
-  WorkspaceSetupSession,
-  WorkspaceSetupStepId
+import {
+  WORKSPACE_SETUP_STEPS,
+  type WorkspaceSetupSession,
+  type WorkspaceSetupStepId
 } from '../../../../../../shared/workflow/workspace-setup-session'
 import { AgentInstructionsSection } from '../sections/AgentInstructionsSection'
 import { AgentSection } from '../sections/AgentSection'
@@ -89,15 +92,36 @@ export function WizardStepBody({
     case 'start':
       return (
         <StartStep
+          workspaceKey={workspaceKey}
           session={session}
+          chatView={chatView}
+          agentLabel={agentLabel}
           onRescan={onRescan}
           onChooseKind={onChooseKind}
           onAcceptNote={acceptNote}
+          onGoTo={onGoTo}
         />
       )
     case 'repositories':
       return (
         <div className="flex flex-col gap-4">
+          {session.chat === null && WORKSPACE_SETUP_STEPS[draft.kind].includes('start') ? (
+            <p className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+              {t('workflow.setup.repos.describeShortcut', 'Rather describe the workspace?')}
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                onClick={() => onGoTo('start')}
+                data-setup-describe-shortcut
+              >
+                <MessageSquare aria-hidden />
+                {t('workflow.setup.chat.describeWith', 'Describe with {{agent}}', {
+                  agent: agentLabel
+                })}
+              </Button>
+            </p>
+          ) : null}
           <SetupPlanNotes notes={notes} onAccept={acceptNote} />
           <RepositoriesSection
             value={{ repos: draft.repos, pendingCloneUrls: draft.pendingCloneUrls }}

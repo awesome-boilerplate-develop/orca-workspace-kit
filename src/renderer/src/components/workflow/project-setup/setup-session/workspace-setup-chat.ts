@@ -15,10 +15,9 @@ import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import {
   buildRulePlanPrompt,
-  buildSetupChatAnswersMessage,
-  buildSetupChatFixMessage,
   buildSetupChatHandoverPrompt,
-  buildSetupPlanPrompt
+  buildSetupPlanPrompt,
+  type SetupChatDraftKind
 } from '../../../../../../shared/workspace-kit/setup-chat-prompts'
 import { WORKSPACE_SETUP_DRAFT_DIR } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import type {
@@ -26,17 +25,21 @@ import type {
   WorkspaceSetupSession
 } from '../../../../../../shared/workflow/workspace-setup-session'
 import type { WorkspaceSetupChatRefusal } from '@/store/slices/ui/ui-slice-workspace-setup-actions'
-import { readWorkspaceHostPlatform } from '../sections/use-workspace-host-platform'
 import { snapshotSetupDraftBaseline } from './workspace-setup-draft-observe'
 import { watchWorkspaceSetupAgentTurns } from './workspace-setup-draft-reader'
 import { disposeWorkspaceSetupChat, launchWorkspaceSetupSession } from './workspace-setup-session'
 import { runSetupChatExclusive } from './workspace-setup-chat-lock'
+import { setupChatMessageText } from './workspace-setup-chat-message-text'
+import { patchWorkspaceSetupSession } from './workspace-setup-session-patch'
+import {
+  workspaceSetupPlanStillCurrent,
+  type WorkspaceSetupReviewExpected
+} from './workspace-setup-chat-review'
 import {
   chosenAgent,
   clearRefusal,
   contextFor,
   hasLiveSession,
-  liveDraft,
   ownerOf,
   refuse,
   rulesPromptInput,
@@ -108,8 +111,10 @@ async function launchAndRecord(
     return refuse(workspaceKey, { action, reason: 'cancelled' })
   }
   const store = useAppStore.getState()
+  const pending = contextFor(workspaceKey)?.session.pendingDescription
   store.updateWorkspaceSetupChat(workspaceKey, (session) => {
     const previous = session.chat
+    const description = pending ?? previous?.description
     const chat: WorkspaceSetupChat = {
       agent,
       surface: launch.surface,
@@ -119,7 +124,8 @@ async function launchAndRecord(
       rulesStarted: rulesStarted || (previous?.rulesStarted ?? false),
       baseline: previous?.baseline ?? baseline,
       setupPlanNotes: previous?.setupPlanNotes ?? [],
-      reviewed: previous?.reviewed ?? { setupPlan: null, rulePlan: null }
+      reviewed: previous?.reviewed ?? { setupPlan: null, rulePlan: null },
+      ...(description ? { description } : {})
     }
     return { chat, draftFiles: session.draftFiles }
   })
@@ -133,6 +139,10 @@ async function launchAndRecord(
   if (verdict.state === 'failed') {
     return refuse(workspaceKey, launchFailure(action, verdict.status.failureReason))
   }
+  // The agent has the description now (its prompt, or the prompt shown to paste): the attempt is done.
+  patchWorkspaceSetupSession(workspaceKey, setupId, (session) =>
+    session.pendingDescription ? { pendingDescription: null } : null
+  )
   if (launch.surface === 'terminal') {
     // Phase 1: Orca never types into a terminal agent during setup (no paste, no Enter); the member pastes it.
     return refuse(workspaceKey, {
@@ -211,36 +221,15 @@ async function startUnlocked(
   )
 }
 
-async function messageText(
-  workspaceKey: string,
-  context: SetupChatContext,
-  message: WorkspaceSetupChatMessage
-): Promise<string | WorkspaceSetupChatRefusal> {
-  switch (message.kind) {
-    case 'member':
-      return message.text
-    case 'answers':
-      return buildSetupChatAnswersMessage(message.answers, message.newRules, message.batchId)
-    case 'organize-rules':
-      return buildRulePlanPrompt(await rulesPromptInput(context, message.chatRules ?? []))
-    case 'fix': {
-      const read = liveDraft(workspaceKey, message.draft)
-      if (read?.status !== 'invalid' || read.issues.length === 0) {
-        return { action: 'send', reason: 'nothing-to-fix' }
-      }
-      return buildSetupChatFixMessage(message.draft, read.issues, {
-        platform: readWorkspaceHostPlatform(context.root),
-        roles: context.session.draft.roles
-      })
-    }
-  }
-}
-
 /** Sends one message into the session (the chat's own send, or the agent's terminal input). */
 export async function sendWorkspaceSetupChat(
   workspaceKey: string,
   message: WorkspaceSetupChatMessage,
-  options: { manualFor?: WorkspaceSetupChatRefusal['manualFor'] } = {}
+  options: {
+    manualFor?: WorkspaceSetupChatRefusal['manualFor']
+    /** Answers: the plan revision their questions came from; a rewritten one sends nothing (`plan-changed`). */
+    expectedPlan?: { kind: SetupChatDraftKind } & WorkspaceSetupReviewExpected
+  } = {}
 ): Promise<WorkspaceSetupChatResult> {
   const context = contextFor(workspaceKey)
   if (!context) {
@@ -255,12 +244,17 @@ export async function sendWorkspaceSetupChat(
         })
       : refuse(workspaceKey, { action: 'send', reason: 'no-session' })
   }
-  const text = await messageText(workspaceKey, context, message)
+  const text = await setupChatMessageText(workspaceKey, context, message)
   if (typeof text !== 'string') {
     return refuse(workspaceKey, text)
   }
   if (text.trim() === '') {
     return refuse(workspaceKey, { action: 'send', reason: 'empty-message' })
+  }
+  const expected = options.expectedPlan
+  if (expected && !(await workspaceSetupPlanStillCurrent(workspaceKey, expected.kind, expected))) {
+    // Not stored as the chat's refusal: the questions' own place says the plan changed.
+    return { ok: false, refusal: { action: 'send', reason: 'plan-changed' } }
   }
   const owner = ownerOf(workspaceKey, context.root)
   const markRulesStarted = (): void => {

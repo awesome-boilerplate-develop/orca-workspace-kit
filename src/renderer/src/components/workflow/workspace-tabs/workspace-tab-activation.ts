@@ -17,6 +17,8 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../../../shared/execution-host/execution-host'
+import type { WorkflowMenuItemId } from '../menu/workflow-menu-catalog'
+import { seedWhenWorkflowSurfaceMissing, selectWorkflowItem } from '../tab/workflow-tab-open'
 
 /** Most recently visited worktree across the workspace's own repos; null when none was visited. */
 function lastVisitedWorktree(worktrees: readonly Worktree[]): Worktree | null {
@@ -35,8 +37,28 @@ function lastVisitedWorktree(worktrees: readonly Worktree[]): Worktree | null {
 
 let latestIntent = 0
 
-/** Switch to a workspace tab (spec 4): its last-visited worktree, else its root. Orca restores tabs and layout. */
-export async function activateWorkspaceTab(repoId: string): Promise<void> {
+/** Where the user is now; the check turns false once they navigate anywhere else. */
+export function captureWorkspaceNavigation(): () => boolean {
+  const { activeWorktreeId, activeWorkspaceExecutionHostId } = useAppStore.getState()
+  return () => {
+    const now = useAppStore.getState()
+    return (
+      now.activeWorktreeId === activeWorktreeId &&
+      now.activeWorkspaceExecutionHostId === activeWorkspaceExecutionHostId
+    )
+  }
+}
+
+/**
+ * Switch to a workspace tab (spec 4): its last-visited worktree, else its root. Orca restores tabs and layout.
+ * `workflowItem` opens that workflow screen with it; a checkout with no tabs then shows only it (no Terminal 1), or
+ * Orca's ordinary first tab if the screen could not open. `isCurrent`: the caller's own intent, from before its
+ * earlier awaits. Resolves whether the workspace was activated.
+ */
+export async function activateWorkspaceTab(
+  repoId: string,
+  options: { workflowItem?: WorkflowMenuItemId; isCurrent?: () => boolean } = {}
+): Promise<boolean> {
   // A later tab click, any other navigation (Search, history, CLI) or closing this tab meanwhile wins: a slow
   // probe or listing must not pull the user back.
   const intent = ++latestIntent
@@ -49,6 +71,7 @@ export async function activateWorkspaceTab(repoId: string): Promise<void> {
     const now = useAppStore.getState()
     return (
       intent === latestIntent &&
+      (options.isCurrent?.() ?? true) &&
       now.activeWorktreeId === startedAt.worktreeId &&
       now.activeWorkspaceExecutionHostId === startedAt.hostId &&
       (now.workflowWorkspaceRepoIds ?? []).includes(repoId)
@@ -56,29 +79,29 @@ export async function activateWorkspaceTab(repoId: string): Promise<void> {
   }
   const repo = findWorkspaceTabRepo(state.repos, repoId)
   if (!repo) {
-    return
+    return false
   }
   // A local stat is instant, so opening a tab checks its folder now; remote hosts use the last answer.
   if (getRepoExecutionHostId(repo) === LOCAL_EXECUTION_HOST_ID) {
     await refreshRepoPathStatus(repo)
     if (!stillWanted()) {
-      return
+      return false
     }
     state = useAppStore.getState()
   }
   if (isRepoFolderMissing(state, repo)) {
     state.setActiveWorktree(null)
     state.setMissingWorkspaceTabRepoId(repoId)
-    return
+    return false
   }
   const root = selectWorkflowWorkspaceRoot(state, repoId)
   if (!root) {
-    return
+    return false
   }
   if (!(selectWorktreesByRepo(state)[repoId]?.length ?? 0)) {
     await state.fetchWorktrees(repoId, { executionHostId: root.executionHostId })
     if (!stillWanted()) {
-      return
+      return false
     }
     state = useAppStore.getState()
   }
@@ -88,15 +111,30 @@ export async function activateWorkspaceTab(repoId: string): Promise<void> {
     )
   )
   const visited = lastVisitedWorktree(worktrees)
-  const outcome = activateAndRevealWorktreeWithOutcome(visited?.id ?? root.rootWorktreeId, {
-    executionHostId: root.executionHostId
-  })
-  // A removed or unlisted worktree falls back to the root, without an error (spec 4).
-  if ('refused' in outcome && visited && visited.id !== root.rootWorktreeId) {
-    activateAndRevealWorktreeWithOutcome(root.rootWorktreeId, {
-      executionHostId: root.executionHostId
-    })
+  const activation = {
+    executionHostId: root.executionHostId,
+    ...(options.workflowItem ? { providesInitialSurface: true } : {})
   }
+  if (!stillWanted()) {
+    return false
+  }
+  let target = visited?.id ?? root.rootWorktreeId
+  let outcome = activateAndRevealWorktreeWithOutcome(target, activation)
+  // A removed or unlisted worktree falls back to the root, without an error (spec 4).
+  if ('refused' in outcome && target !== root.rootWorktreeId) {
+    target = root.rootWorktreeId
+    outcome = activateAndRevealWorktreeWithOutcome(target, activation)
+  }
+  if ('refused' in outcome) {
+    return false
+  }
+  if (
+    options.workflowItem &&
+    !(await selectWorkflowItem(repoId, options.workflowItem, root.executionHostId))
+  ) {
+    seedWhenWorkflowSurfaceMissing(target, root.executionHostId)
+  }
+  return true
 }
 
 /** The loaded neighbour to open after closing `repoId`: the tab to its right, else to its left. */

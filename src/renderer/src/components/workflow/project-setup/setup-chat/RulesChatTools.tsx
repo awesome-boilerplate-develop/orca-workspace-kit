@@ -82,6 +82,7 @@ export function RulesChatTools({
           key={current.signature}
           workspaceKey={workspaceKey}
           draftKey={`${session.setupId}:${current.pin.launchId}:${current.signature}`}
+          expected={{ launchId: current.pin.launchId, signature: current.signature }}
           questions={questions}
           agentLabel={agentLabel}
         />

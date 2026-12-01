@@ -7,7 +7,6 @@ import type {
 } from '../../../../../../shared/workflow/workspace-setup-session'
 import {
   changeWorkspaceSetupChatAgent,
-  startWorkspaceSetupChat,
   workspaceSetupChatAvailability
 } from '../setup-session/workspace-setup-chat'
 import {
@@ -23,6 +22,7 @@ import {
 import { useWorkspaceSetupSessionTabId } from '../setup-session/workspace-setup-session'
 import { useWorkspaceSetupDraftWatch } from '../setup-session/use-workspace-setup-draft-watch'
 import type { WorkspaceSetupRoot } from '../engine/workspace-setup-root'
+import { scannedRepos } from '../wizard/StartStep'
 
 export function isSetupChatStep(stepId: WorkspaceSetupStepId): stepId is 'start' | 'rules' {
   return stepId === 'start' || stepId === 'rules'
@@ -56,8 +56,8 @@ function queuedRulesAutoSend(
 }
 
 /**
- * Mounted by the wizard while it is shown. Start's first visit starts the chat with the chosen agent (never before
- * the member reaches Start). An agent changed on Choose AI relaunches the running chat. On Rules, queued rules go to a
+ * Mounted by the wizard while it is shown. The chat starts only on the member's Describe with … on Start (3.2) or an
+ * action on Rules; nothing here starts it. An agent changed on Choose AI relaunches the running chat. On Rules, queued rules go to a
  * native chat once per batch (see queuedRulesAutoSend). Plans never merge here: only the member's Review does.
  */
 function useSetupChatLifecycle({
@@ -76,20 +76,8 @@ function useSetupChatLifecycle({
   view: WorkspaceSetupChatView
 }): void {
   const active = shown && session.apply === null && isSetupChatStep(stepId)
-  const started = useRef<string | null>(null)
   const changed = useRef<string | null>(null)
-  const { setupId, chat } = session
-
-  useEffect(() => {
-    if (!active || stepId !== 'start' || chat !== null || started.current === setupId) {
-      return
-    }
-    if (workspaceSetupChatAvailability(workspaceKey) !== null) {
-      return
-    }
-    started.current = setupId
-    void startWorkspaceSetupChat(workspaceKey)
-  }, [active, chat, setupId, stepId, workspaceKey])
+  const { chat } = session
 
   const chosen = session.draft.agent.agentId
   const relaunch =
@@ -125,6 +113,8 @@ export type WizardSetupChat = {
   tabId: string | null
   /** The step that shows the chat (Start, Rules); null on other steps and while applying. */
   step: 'start' | 'rules' | null
+  /** An empty folder has nothing to continue with: Describe with … is Start's way forward until a chat exists. */
+  describeFirst: boolean
 }
 
 /** The wizard's setup chat: draft watch, view and pane, and what it does on its own (useSetupChatLifecycle). */
@@ -140,5 +130,12 @@ export function useWizardSetupChat(
   const view = useWorkspaceSetupChat(workspaceKey, root, session)
   const tabId = useWorkspaceSetupSessionTabId(workspaceKey, root.executionHostId)
   useSetupChatLifecycle({ workspaceKey, root, session, stepId, shown, view })
-  return { view, tabId, step: session.apply === null && isSetupChatStep(stepId) ? stepId : null }
+  const step = session.apply === null && isSetupChatStep(stepId) ? stepId : null
+  const describeFirst =
+    step === 'start' &&
+    session.chat === null &&
+    scannedRepos(session).length === 0 &&
+    view.refusal === null &&
+    workspaceSetupChatAvailability(workspaceKey) === null
+  return { view, tabId, step, describeFirst }
 }

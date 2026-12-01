@@ -5,7 +5,13 @@ import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import type { WorkspaceSetupApplyRunState } from '../../../../../../shared/workflow/workspace-setup-session'
 
-export type WizardPrimaryAction = { label: string; run: () => void; busy?: boolean } | null
+export type WizardPrimaryAction = {
+  label: string
+  run: () => void
+  busy?: boolean
+  /** Another action on the step is the way forward (Start's Describe with … in an empty folder): drawn as outline. */
+  quiet?: boolean
+} | null
 
 /**
  * Back / Skip step / the primary button, or during Apply: Run in background (focused when the run starts, so Esc and
@@ -64,6 +70,7 @@ export function WizardFooter({
           <Button
             ref={primaryRef}
             type="button"
+            variant={primary.quiet ? 'outline' : 'default'}
             data-setup-primary
             aria-busy={primary.busy || undefined}
             onClick={() => {

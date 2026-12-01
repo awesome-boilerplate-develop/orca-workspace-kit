@@ -48,6 +48,7 @@ import { SetupChatPanel } from '../setup-chat/SetupChatPanel'
 import { useWizardSetupChat } from '../setup-chat/use-setup-chat-lifecycle'
 import {
   stepWaitsForHostFacts,
+  wizardStepAlert,
   workspaceSetupProblems,
   workspaceSetupStepBlocker
 } from './wizard-step-gate'
@@ -269,6 +270,7 @@ export function WizardScreen({
     run,
     stepId,
     busy: applyStarting || queued !== null,
+    quiet: chat.describeFirst,
     onContinue,
     onApply: () => void onApply(),
     onDone: () => finishRun(false),
@@ -280,7 +282,7 @@ export function WizardScreen({
     shown,
     focusKey: `${stepId}:${runState}`,
     primaryRef,
-    hasPrimary: primary !== null,
+    hasPrimary: primary !== null && !chat.describeFirst,
     composerTabId: chat.step === 'start' ? chat.tabId : null
   })
   const onKeyDown = wizardKeyDownHandler({ onEscape: leave, primary })
@@ -294,17 +296,14 @@ export function WizardScreen({
     showErrors
   }
   const hostProblem = problems.find((problem) => problem.field === 'host')?.message ?? null
-  const alert = !showErrors
-    ? null
-    : blocker
-      ? {
-          text: blocker,
-          details:
-            stepId === 'review-apply' && plan.status === 'current'
-              ? problems.map((problem) => problem.message)
-              : []
-        }
-      : refusal
+  const alert = showErrors
+    ? wizardStepAlert(stepId, blocker, {
+        problems,
+        planCurrent: plan.status === 'current',
+        refusal,
+        onOpenRepositories: () => goTo('repositories')
+      })
+    : null
 
   return (
     <div

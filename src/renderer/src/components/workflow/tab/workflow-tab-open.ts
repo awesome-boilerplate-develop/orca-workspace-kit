@@ -62,7 +62,34 @@ function workflowFileHost(fileId: string, worktreeId: string): ExecutionHostId |
   return workflowTabExecutionHostId(tab ?? { entityId: fileId })
 }
 
-/** Opens or focuses the workspace's single workflow tab; false when activation was refused. */
+/** Whether the checkout shows the workflow file as a tab now. */
+function workflowTabPlaced(worktreeId: string, fileId: string): boolean {
+  const state = useAppStore.getState()
+  return (
+    state.openFiles.some((file) => file.id === fileId) &&
+    (state.unifiedTabsByWorktree[worktreeId] ?? []).some((tab) => tab.entityId === fileId)
+  )
+}
+
+/**
+ * An activation that counted on the workflow tab as its surface, when that tab did not open: a checkout still shown
+ * with no tabs gets Orca's ordinary seeding instead of staying empty.
+ */
+export function seedWhenWorkflowSurfaceMissing(
+  worktreeId: string,
+  executionHostId: ExecutionHostId | undefined
+): void {
+  const state = useAppStore.getState()
+  if (
+    state.activeWorktreeId !== worktreeId ||
+    (state.unifiedTabsByWorktree[worktreeId]?.length ?? 0) > 0
+  ) {
+    return
+  }
+  activateAndRevealWorkspaceWithOutcome(worktreeId, executionHostId ? { executionHostId } : {})
+}
+
+/** Opens or focuses the workspace's single workflow tab; false when activation was refused or the tab is not shown. */
 function openWorkflowTab(root: WorkflowWorkspaceRoot, label: string, atRoot: boolean): boolean {
   const worktreeId = hostWorktreeId(root, atRoot)
   const placed =
@@ -70,8 +97,10 @@ function openWorkflowTab(root: WorkflowWorkspaceRoot, label: string, atRoot: boo
       ? isRootActive(root)
       : useAppStore.getState().activeWorktreeId === worktreeId
   if (!placed) {
+    // The workflow tab is the checkout's surface: an empty one gets no Terminal 1 seeded beside it.
     const outcome = activateAndRevealWorkspaceWithOutcome(worktreeId, {
-      executionHostId: root.executionHostId
+      executionHostId: root.executionHostId,
+      providesInitialSurface: true
     })
     if ('refused' in outcome) {
       return false
@@ -98,21 +127,27 @@ function openWorkflowTab(root: WorkflowWorkspaceRoot, label: string, atRoot: boo
   if (useAppStore.getState().openFiles.some((file) => file.id === id)) {
     syncWorkflowTabLabel(id, label)
     openWorkspaceEditorItem(useAppStore.getState(), id, worktreeId, label, 'workflow')
+  } else {
+    useAppStore.getState().openFile(
+      {
+        filePath: id,
+        relativePath: label,
+        worktreeId,
+        language: 'plaintext',
+        mode: 'workflow',
+        // Stamps the tab with the root's host; the id itself names none.
+        ...rootOwnerStamp(root)
+      },
+      { reopenId: id, preview: false }
+    )
+  }
+  if (workflowTabPlaced(worktreeId, id)) {
     return true
   }
-  useAppStore.getState().openFile(
-    {
-      filePath: id,
-      relativePath: label,
-      worktreeId,
-      language: 'plaintext',
-      mode: 'workflow',
-      // Stamps the tab with the root's host; the id itself names none.
-      ...rootOwnerStamp(root)
-    },
-    { reopenId: id, preview: false }
-  )
-  return true
+  if (!placed) {
+    seedWhenWorkflowSurfaceMissing(worktreeId, root.executionHostId)
+  }
+  return false
 }
 
 let latestRequest = 0
@@ -143,24 +178,24 @@ function notifyHostUnavailable(retry: () => void): void {
 
 /**
  * A menu choice: show it in the workspace's workflow tab, then remember it; Project Docs also reveals the folder.
- * `executionHostId` pins the host of a screen already showing one. Never rejects.
+ * `executionHostId` pins the host of a screen already showing one. Resolves whether the tab is shown; never rejects.
  */
 export async function selectWorkflowItem(
   workspaceKey: string,
   itemId: WorkflowMenuItemId,
   executionHostId?: ExecutionHostId
-): Promise<void> {
+): Promise<boolean> {
   const retry = () => void selectWorkflowItem(workspaceKey, itemId, executionHostId)
   try {
     const isCurrent = captureIntent()
     const root = selectWorkflowWorkspaceRoot(useAppStore.getState(), workspaceKey, executionHostId)
     if (!root) {
-      return
+      return false
     }
     const support = await probeWorkflowTabSupport(root)
     // The user moved on while the host answered: this click no longer decides anything.
     if (!isCurrent()) {
-      return
+      return false
     }
     if (support !== 'supported') {
       if (support === 'unavailable') {
@@ -173,7 +208,7 @@ export async function selectWorkflowItem(
           )
         )
       }
-      return
+      return false
     }
     // Project Docs reveals at the root, and Project Setup's chat runs there (Step 6B), so both open at the root.
     if (
@@ -183,13 +218,15 @@ export async function selectWorkflowItem(
         itemId === 'project-docs' || itemId === 'project-setup'
       )
     ) {
-      return
+      return false
     }
     useAppStore.getState().setWorkflowMenuSelection(workspaceKey, itemId)
     if (itemId === 'project-docs') {
       await revealPersonalDocsWhenPresent(root, captureIntent())
     }
+    return true
   } catch {
     notifyHostUnavailable(retry)
+    return false
   }
 }

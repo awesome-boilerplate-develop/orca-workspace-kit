@@ -10,7 +10,6 @@ import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import type { SetupChatDraftKind } from '../../../../../../shared/workspace-kit/setup-chat-prompts'
 import type {
   WorkspaceSetupSession,
   WorkspaceSetupStepId
@@ -23,29 +22,26 @@ import {
 } from '../setup-session/workspace-setup-chat'
 import { clearRefusal } from '../setup-session/workspace-setup-chat-context'
 import {
-  reviewWorkspaceRulePlan,
-  reviewWorkspaceSetupPlan
-} from '../setup-session/workspace-setup-chat-review'
-import {
   confirmQueuedRulesDelivered,
   resetQueuedRulesAfterDismiss,
   sendQueuedSetupChatRules
 } from '../setup-session/workspace-setup-chat-queued-rules'
-import { confirmRuleAnswersPasted } from '../setup-session/workspace-setup-chat-answers'
+import { confirmSetupAnswersPasted } from '../setup-session/workspace-setup-chat-answers'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
 import { openAgentSignIn, SIGN_IN_AWARE_AGENTS } from '../sections/workspace-setup-agent-sign-in'
 import { setupChatPhaseText, setupChatRefusalCopy } from './setup-chat-status'
-import { SetupChatDraftState } from './SetupChatDraftState'
 import type { WizardSetupChat } from './use-setup-chat-lifecycle'
 import { SetupChatRefusal } from './SetupChatRefusal'
-import { usePlanAnnouncement } from './use-plan-announcement'
+import { SetupChatDescribe } from './SetupChatDescribe'
+import { SetupPlanState } from './SetupPlanState'
+import { scannedRepos } from '../wizard/StartStep'
 
 /** Claude Code and Codex run in Orca's native chat; any other agent runs its terminal UI, not verified here yet. */
 function untested(surface: 'chat' | 'terminal' | null, agent: TuiAgent | null): boolean {
   return surface ? surface === 'terminal' : agent !== null && !SIGN_IN_AWARE_AGENTS.has(agent)
 }
 
-type Busy = 'review' | 'fix' | 'retry' | null
+type Busy = 'retry' | 'start' | null
 
 /**
  * The setup chat inside Project Setup (3.2 Start, 3.5 Rules, 3.12): the hidden session's own chat or terminal pane,
@@ -103,7 +99,6 @@ function ChatPanel({
 }): React.JSX.Element {
   const t = useTranslate()
   const [busy, setBusy] = useState<Busy>(null)
-  const [reviewError, setReviewError] = useState<string | null>(null)
   const chosen = session.draft.agent.agentId
   const chosenAgent = chosen && isTuiAgent(chosen) ? chosen : null
   const recorded = view.chat?.agent ?? null
@@ -111,51 +106,11 @@ function ChatPanel({
   const agentLabel = agent ? getAgentLabel(agent) : t('workflow.setup.start.theAi', 'the setup AI')
   const unavailable = workspaceSetupChatAvailability(workspaceKey)
   const refusal = unavailable ?? view.refusal
-  const draftKind: SetupChatDraftKind = stepId === 'start' ? 'setup-plan' : 'rule-plan'
-  const read = view.drafts[draftKind]
-  const currentRead = read && view.chat && read.pin.launchId === view.chat.launchId ? read : null
 
   const run = (kind: Exclude<Busy, null>, action: () => Promise<unknown>): void => {
     setBusy(kind)
-    setReviewError(null)
     void action().finally(() => setBusy(null))
   }
-  // Review takes exactly the revision on screen: another launch or a rewritten file is `superseded` (6C).
-  const review = (): void =>
-    run('review', async () => {
-      if (!currentRead?.signature) {
-        return
-      }
-      const expected = { launchId: currentRead.pin.launchId, signature: currentRead.signature }
-      const result =
-        stepId === 'start'
-          ? await reviewWorkspaceSetupPlan(workspaceKey, expected)
-          : await reviewWorkspaceRulePlan(workspaceKey, expected)
-      if (result.ok) {
-        if (stepId === 'start') {
-          onGoTo('repositories')
-        }
-        return
-      }
-      setReviewError(
-        result.reason === 'superseded'
-          ? t(
-              'workflow.setup.chat.reviewSuperseded',
-              'The plan changed while Orca read it. Review it again.'
-            )
-          : result.reason === 'invalid'
-            ? t(
-                'workflow.setup.chat.reviewInvalid',
-                'The plan has problems now. Ask {{agent}} to fix them.',
-                {
-                  agent: agentLabel
-                }
-              )
-            : t('workflow.setup.chat.reviewMissing', 'There is no plan to review yet.')
-      )
-    })
-  const fix = (): void =>
-    run('fix', () => sendWorkspaceSetupChat(workspaceKey, { kind: 'fix', draft: draftKind }))
   const manualFor = refusal?.manualFor ?? null
   const retry = (): void =>
     run('retry', () => {
@@ -173,6 +128,8 @@ function ChatPanel({
       }
       return startWorkspaceSetupChat(workspaceKey)
     })
+  // Start's chat begins only on Describe with … (3.2); the text stays in the session until a launch takes it.
+  const describe = (): void => run('start', () => startWorkspaceSetupChat(workspaceKey))
   const dismiss = (): void => {
     clearRefusal(workspaceKey)
     resetQueuedRulesAfterDismiss(workspaceKey)
@@ -181,7 +138,7 @@ function ChatPanel({
     if (manualFor?.kind === 'queue') {
       confirmQueuedRulesDelivered(workspaceKey, manualFor.batchKey)
     } else if (manualFor?.kind === 'answers') {
-      confirmRuleAnswersPasted(workspaceKey, manualFor.key)
+      confirmSetupAnswersPasted(workspaceKey, manualFor.key)
     }
     clearRefusal(workspaceKey)
   }
@@ -194,7 +151,8 @@ function ChatPanel({
   }
 
   const phaseText = refusal ? null : setupChatPhaseText(t, view, agentLabel)
-  const pendingStart = !refusal && !view.chat && stepId === 'start'
+  const idle = !view.chat && stepId === 'start' && unavailable === null
+  const pendingStart = !refusal && !view.chat && busy === 'start'
   const working =
     pendingStart ||
     view.phase === 'working' ||
@@ -208,15 +166,6 @@ function ChatPanel({
       )
     : null
   const showSurface = tabId !== null && refusal?.reason !== 'unsupported-host'
-  const planReady = stepId === 'start' ? view.setupPlanReady : view.rulePlanReady
-  const announcement = usePlanAnnouncement(
-    planReady && currentRead
-      ? `${stepId}:${currentRead.pin.launchId}:${currentRead.signature}`
-      : null,
-    stepId === 'start'
-      ? t('workflow.setup.chat.planReadyAnnounce', 'Setup plan ready. Review plan.')
-      : t('workflow.setup.chat.rulePlanReadyAnnounce', 'Rule plan ready. Review rule plan.')
-  )
 
   return (
     <section
@@ -224,12 +173,19 @@ function ChatPanel({
       data-setup-chat={stepId}
       className={cn(
         'flex min-h-0 shrink-0 flex-col border-t border-border bg-chat-pane @6xl:w-[44%] @6xl:border-t-0 @6xl:border-l',
-        // Rules keeps more room for its table and questions than Start's short scan result.
-        showSurface && stepId === 'start' ? 'h-[55%] min-h-72 @6xl:h-auto' : '',
+        // Start's plan and questions sit in the step above; Rules keeps more room for its table.
+        showSurface && stepId === 'start' ? 'h-[48%] min-h-72 @6xl:h-auto' : '',
         showSurface && stepId === 'rules' ? 'h-[42%] min-h-64 @6xl:h-auto' : ''
       )}
     >
-      <div className="flex flex-col gap-2 px-8 py-3 @6xl:px-4">
+      {/* Shrinks and scrolls before the surface does: the pane overlays only the surface's own rectangle. */}
+      <div
+        className={cn(
+          'flex flex-col gap-2 px-8 py-3 @6xl:px-4',
+          showSurface ? 'min-h-0 shrink overflow-y-auto scrollbar-sleek' : ''
+        )}
+        data-setup-chat-header
+      >
         <div className="flex flex-wrap items-center gap-2">
           <MessageSquare className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <span className="min-w-0 text-sm">
@@ -282,6 +238,16 @@ function ChatPanel({
             ) : null}
           </p>
         ) : null}
+        {idle ? (
+          <SetupChatDescribe
+            workspaceKey={workspaceKey}
+            value={session.pendingDescription ?? ''}
+            agentLabel={agentLabel}
+            primary={scannedRepos(session).length === 0}
+            busy={busy === 'start'}
+            onDescribe={describe}
+          />
+        ) : null}
         {!view.chat && stepId === 'rules' && !refusal ? (
           <p className="text-xs text-muted-foreground">
             {t(
@@ -291,32 +257,19 @@ function ChatPanel({
             )}
           </p>
         ) : null}
-        <SetupChatDraftState
-          stepId={stepId}
-          read={currentRead}
-          ready={planReady}
-          reviewed={
-            stepId === 'start'
-              ? view.chat?.reviewed.setupPlan === currentRead?.signature
-              : view.chat?.reviewed.rulePlan === currentRead?.signature
-          }
-          agentLabel={agentLabel}
-          busy={busy}
-          onReview={review}
-          onFix={fix}
-        />
-        {reviewError ? (
-          <p role="alert" className="text-xs text-destructive">
-            {reviewError}
-          </p>
+        {stepId === 'rules' ? (
+          <SetupPlanState
+            workspaceKey={workspaceKey}
+            stepId="rules"
+            session={session}
+            view={view}
+            agentLabel={agentLabel}
+            onGoTo={onGoTo}
+          />
         ) : null}
-        {/* Stable region: each new plan revision is announced once (3.10). */}
-        <div className="sr-only" aria-live="polite" data-setup-chat-announce>
-          {announcement}
-        </div>
       </div>
       {showSurface && tabId ? (
-        <div className="min-h-0 flex-1 border-t border-border">
+        <div className="min-h-48 flex-1 border-t border-border">
           <OwnedTabSurface tabId={tabId} />
         </div>
       ) : null}

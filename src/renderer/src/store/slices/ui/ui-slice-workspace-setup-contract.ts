@@ -37,6 +37,8 @@ export type WorkspaceSetupChatRefusal = {
     | 'unconfirmed'
     /** A terminal agent: Orca never types into it during setup, so `undelivered` is shown for the member to paste. */
     | 'manual-delivery'
+    /** Answers were for a plan revision the agent has since rewritten (or another launch's): nothing was sent. */
+    | 'plan-changed'
   message?: string
   undelivered?: string
   /** What the pasted text completes: the settings page's queued batch, or a rule plan's answers. */

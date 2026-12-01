@@ -126,6 +126,16 @@ export function setupChatRefusalCopy(
           { agent }
         )
       }
+    case 'plan-changed':
+      return {
+        ...base,
+        dismiss: true,
+        text: t(
+          'workflow.setup.chat.planChanged',
+          'The plan changed before your answers were sent. Review the new questions.'
+        ),
+        hint: t('workflow.setup.chat.planChangedHint', 'Nothing was sent to {{agent}}.', { agent })
+      }
     case 'send-refused':
     case 'empty-message':
     case 'nothing-to-fix':

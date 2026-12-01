@@ -15,6 +15,8 @@ export function wizardPrimaryAction(
     run: WorkspaceSetupApplyRun | null
     stepId: WorkspaceSetupStepId
     busy: boolean
+    /** Start's Describe with … is the way forward: Continue stays, drawn as outline. */
+    quiet?: boolean
     onContinue: () => void
     onApply: () => void
     onDone: () => void
@@ -25,7 +27,12 @@ export function wizardPrimaryAction(
   if (!run) {
     return args.stepId === 'review-apply'
       ? { label: t('workflow.setup.applyButton', 'Apply'), run: args.onApply, busy: args.busy }
-      : { label: t('workflow.setup.continue', 'Continue'), run: args.onContinue, busy: args.busy }
+      : {
+          label: t('workflow.setup.continue', 'Continue'),
+          run: args.onContinue,
+          busy: args.busy,
+          ...(args.quiet ? { quiet: true } : {})
+        }
   }
   if (run.state === 'done') {
     return { label: t('workflow.setup.done', 'Done'), run: args.onDone }

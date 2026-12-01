@@ -11,6 +11,7 @@ import type {
   RulePlanPromptInput,
   SetupChatAnswer,
   SetupChatDraftKind,
+  SetupPlanAnswer,
   SetupPlanPromptInput
 } from '../../../../../../shared/workspace-kit/setup-chat-prompts'
 import { AGENTS_MD_FILE } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
@@ -46,6 +47,8 @@ export type WorkspaceSetupChatMessage =
   | { kind: 'member'; text: string }
   /** Send answers (3.5): the Rules step's choices in one message, plus any rules typed alongside. */
   | { kind: 'answers'; answers: SetupChatAnswer[]; newRules?: string[]; batchId?: string }
+  /** Send answers (3.2): the setup plan's open questions with the member's answers. */
+  | { kind: 'plan-answers'; answers: SetupPlanAnswer[] }
   /** Organize with … (3.5): the rules prompt; starts the session when none runs. */
   | { kind: 'organize-rules'; chatRules?: string[] }
   /** Ask … to fix (3.12): the problems Orca found in that draft. */
@@ -112,7 +115,9 @@ export function setupPromptInput({ session, root }: SetupChatContext): SetupPlan
         .filter((repo) => repo.onDisk === true && repo.path !== WORKSPACE_ROOT_REPO_PATH)
         .map((repo) => ({ path: repo.path, branch: repo.branch, remoteUrl: repo.remoteUrl })),
       complete: session.detection.status === 'conclusive'
-    }
+    },
+    // Describe with … text still waiting for a launch is the newest; a launched agent's stays for handovers.
+    description: session.pendingDescription ?? session.chat?.description ?? null
   }
 }
 

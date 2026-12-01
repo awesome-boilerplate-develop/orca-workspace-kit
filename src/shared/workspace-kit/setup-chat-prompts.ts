@@ -35,6 +35,8 @@ export type SetupChatPromptHost = {
 export type SetupPlanPromptInput = SetupChatPromptHost & {
   kind: 'multi-repo' | 'single-repo'
   scan: { repos: readonly SetupChatScanRepo[]; complete: boolean }
+  /** What the member typed on Start to begin the chat, if anything. */
+  description?: string | null
 }
 
 export type RulePlanPromptInput = SetupChatPromptHost & {
@@ -118,6 +120,13 @@ export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
     '',
     ...scanLines(input.scan),
     '',
+    ...(input.description?.trim()
+      ? [
+          'Plan from what the member wrote when starting this chat:',
+          untrustedContent("the member's description of the workspace", input.description.trim()),
+          ''
+        ]
+      : []),
     `Roles (the schema's \`roles\` enum is the exact list): ${JSON.stringify(input.roles.map((role) => inlineUntrusted(role, 64)))}.`,
     '',
     'How to work:',
@@ -266,6 +275,20 @@ export type SetupChatAnswer = {
   optionId: string | null
   optionLabel?: string
   other?: string
+}
+
+export type SetupPlanAnswer = { question: string; answer: string }
+
+/** Send answers (3.2): the setup plan's open questions with the member's answers, in one message. */
+export function buildSetupPlanAnswersMessage(answers: readonly SetupPlanAnswer[]): string {
+  return [
+    // Exact text both ways: JSON in a fence keeps brackets, quotes and newlines as the member wrote them.
+    untrustedContent(
+      'the member’s answers to the setup-plan open questions (JSON)',
+      JSON.stringify(answers, null, 2)
+    ),
+    `Update ${SETUP_CHAT_DRAFT_PATHS['setup-plan']} with these answers, drop the questions they settle from \`openQuestions\`, run the check again, and end your turn.`
+  ].join('\n')
 }
 
 /** Send answers (3.5): every answer in one message, so the agent rewrites the rule plan once. */

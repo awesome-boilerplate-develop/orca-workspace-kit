@@ -3,6 +3,16 @@ import { useAppStore } from '@/store'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { selectWorkspaceSetupSession } from '../engine/workspace-setup-root'
 
+/** Describe with … text as the member types it (3.2): kept until a launched agent has it. */
+export function editPendingDescription(workspaceKey: string, text: string): void {
+  const session = selectWorkspaceSetupSession(workspaceKey)
+  if (session) {
+    patchWorkspaceSetupSession(workspaceKey, session.setupId, (current) =>
+      (current.pendingDescription ?? '') === text ? null : { pendingDescription: text || null }
+    )
+  }
+}
+
 /**
  * Applies `update` to the current session of `setupId` only (a cancelled or replaced setup is left alone). `update`
  * returns null to change nothing. Returns whether the change landed.

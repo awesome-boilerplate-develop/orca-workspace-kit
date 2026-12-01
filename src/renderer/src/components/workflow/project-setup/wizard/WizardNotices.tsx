@@ -4,6 +4,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import { WarningText } from '../../workspace-kit/WorkspaceKitStatus'
+import type { WizardAlert } from './wizard-step-gate'
 
 /**
  * The top of a step: a host that cannot apply (SSH), a failed host read with Retry, and the D19 alert. The alert is
@@ -19,7 +20,7 @@ export function WizardNotices({
   hostProblem: string | null
   readError: string | null
   onRetryRead: () => void
-  alert: { text: string; details: readonly string[] } | null
+  alert: WizardAlert | null
   attempt: number
 }): React.JSX.Element {
   const t = useTranslate()
@@ -57,7 +58,20 @@ export function WizardNotices({
           data-setup-alert
           className="scroll-mt-4 rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm"
         >
-          <p>{alert.text}</p>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {alert.text}
+            {alert.action ? (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={alert.action.run}
+                data-setup-alert-action
+              >
+                {alert.action.label}
+              </Button>
+            ) : null}
+          </p>
           {alert.details.length > 0 ? (
             <ul className="mt-1.5 list-disc pl-5 text-xs">
               {alert.details.map((message) => (

@@ -15,7 +15,7 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   toRuntimeExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
-import { activateWorkspaceTab } from './workspace-tab-activation'
+import { activateWorkspaceTab, captureWorkspaceNavigation } from './workspace-tab-activation'
 import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { selectWorkflowItem } from '../tab/workflow-tab-open'
 import { resolveWorkspaceSetupRoot } from '../project-setup/engine/workspace-setup-root'
@@ -145,16 +145,41 @@ export async function addWorkspaceFromFolder(pick: WorkspaceFolderPick): Promise
     }
   }
   useAppStore.getState().addWorkflowWorkspaceTab(repo.id)
-  await activateWorkspaceTab(repo.id)
-  await openGuidedSetupWhenNotSetUp(repo.id)
+  // The add only shows the workspace while the user stays where they were: a slow host read never pulls them back.
+  const isCurrent = captureWorkspaceNavigation()
+  // Project Setup is the new workspace's first surface, so activation seeds no Terminal 1 beside it.
+  const guided = await prepareGuidedSetup(repo.id)
+  if (guided && isCurrent()) {
+    openGuidedSetup(repo.id)
+  }
+  const activated = await activateWorkspaceTab(repo.id, {
+    ...(guided ? { workflowItem: 'project-setup' } : {}),
+    isCurrent
+  })
+  // A root Orca could only resolve once activated (worktrees listed by it) is checked now, on the same terms.
+  if (activated && guided === null) {
+    const stillThere = captureWorkspaceNavigation()
+    if ((await prepareGuidedSetup(repo.id)) && stillThere()) {
+      openGuidedSetup(repo.id)
+      await selectWorkflowItem(repo.id, 'project-setup')
+    }
+  }
   return repo
 }
 
-/** D5/D15: detect the type and keep an empty draft (nothing written), then open Project Setup's guided mode. */
-async function openGuidedSetupWhenNotSetUp(workspaceKey: string): Promise<void> {
+/** The tab reads "Setting up" at once; the wizard keeps it while it is on screen. */
+function openGuidedSetup(workspaceKey: string): void {
+  useAppStore.getState().setWorkspaceSetupWizardActive(workspaceKey, true)
+}
+
+/**
+ * D5/D15: when the workspace is not set up, detect the type and keep an empty draft (nothing written) for Project
+ * Setup's guided mode. Null when the root cannot be resolved yet.
+ */
+async function prepareGuidedSetup(workspaceKey: string): Promise<boolean | null> {
   const root = resolveWorkspaceSetupRoot(workspaceKey)
   if (!root) {
-    return
+    return null
   }
   const setUp = await workspaceSetupPathExists(root, WORKSPACE_INSTRUCTIONS_PATH).catch(() => null)
   if (setUp !== false) {
@@ -162,15 +187,11 @@ async function openGuidedSetupWhenNotSetUp(workspaceKey: string): Promise<void> 
     if (setUp) {
       useAppStore.getState().setWorkspaceInstructionsPresence(workspaceKey, true)
     }
-    return
+    return false
   }
   useAppStore.getState().setWorkspaceInstructionsPresence(workspaceKey, false)
   const session = await ensureGuidedWorkspaceSetup(workspaceKey)
-  if (session) {
-    // The tab reads "Setting up" at once; the wizard keeps it while it is on screen.
-    useAppStore.getState().setWorkspaceSetupWizardActive(workspaceKey, true)
-    await selectWorkflowItem(workspaceKey, 'project-setup')
-  }
+  return session !== null
 }
 
 /** Local + flow: the OS folder dialog, then {@link addWorkspaceFromFolder}. */

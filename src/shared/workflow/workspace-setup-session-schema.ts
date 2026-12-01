@@ -278,16 +278,6 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
       .nullable()
       .optional()
       .catch(null),
-    ruleAnswers: z
-      .object({
-        key: z.string().max(512),
-        choices: z.record(z.string().max(64), z.string().max(64)),
-        others: z.record(z.string().max(64), z.string().max(400)),
-        state: z.enum(['draft', 'sending', 'sent', 'unconfirmed', 'manual'])
-      })
-      .nullable()
-      .optional()
-      .catch(null),
     updatedAt: z.number()
   })
 })

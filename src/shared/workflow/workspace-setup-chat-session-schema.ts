@@ -1,6 +1,7 @@
 // The setup chat's part of a saved setup session (Step 6C): the agent's claimed drafts and its chat record.
 import { z } from 'zod'
 import { SETUP_DRAFT_FILE_NAMES } from './workspace-setup-chat-drafts'
+import { MAX_SETUP_CHAT_MESSAGE_CHARS } from './workspace-setup-session'
 
 type RepoContract = { roles: z.ZodType; clone: z.ZodType; path: z.ZodType }
 
@@ -71,10 +72,36 @@ export function setupChatSessionFields(teamDocs: z.ZodType, repoContract: RepoCo
         reviewed: z.object({
           setupPlan: z.string().max(256).nullable(),
           rulePlan: z.string().max(256).nullable()
-        })
+        }),
+        description: z.string().max(MAX_SETUP_CHAT_MESSAGE_CHARS).optional()
       })
       .nullable()
       .catch(null)
-      .default(null)
+      .default(null),
+    ruleAnswers: chatAnswersSchema(),
+    setupAnswers: chatAnswersSchema(),
+    pendingDescription: z
+      .string()
+      .max(MAX_SETUP_CHAT_MESSAGE_CHARS)
+      .nullable()
+      .optional()
+      .catch(null)
   }
+}
+
+/** A plan's answers and their send state; a malformed record is dropped, never the session. */
+function chatAnswersSchema() {
+  const ids = z.array(z.string().max(64)).max(64).optional()
+  return z
+    .object({
+      key: z.string().max(512),
+      choices: z.record(z.string().max(64), z.string().max(64)),
+      others: z.record(z.string().max(64), z.string().max(400)),
+      state: z.enum(['draft', 'sending', 'sent', 'unconfirmed', 'manual']),
+      delivered: ids,
+      batch: ids
+    })
+    .nullable()
+    .optional()
+    .catch(null)
 }

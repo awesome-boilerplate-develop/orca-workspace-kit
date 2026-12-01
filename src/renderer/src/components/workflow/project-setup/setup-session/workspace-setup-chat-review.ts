@@ -91,6 +91,19 @@ function stillPinned(workspaceKey: string, pin: SetupChatReadPin): boolean {
 }
 
 /**
+ * Whether the plan on disk is still exactly `expected` for the session's current launch: the same fresh read and pin
+ * checks as Review, so answers go out only for the questions the member saw.
+ */
+export async function workspaceSetupPlanStillCurrent(
+  workspaceKey: string,
+  kind: 'setup-plan' | 'rule-plan',
+  expected: WorkspaceSetupReviewExpected
+): Promise<boolean> {
+  const fresh = await freshPlan(workspaceKey, kind, expected)
+  return fresh.ok && stillPinned(workspaceKey, fresh.pin)
+}
+
+/**
  * Review plan → (3.2): merges the agent's valid setup plan into the draft as a system change (6A merge: never over
  * a member's setting) and keeps the merge notes for the Start, Repositories and Docs steps. Only on this action.
  */

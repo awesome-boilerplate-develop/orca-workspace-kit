@@ -10,7 +10,7 @@ import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-ch
 const MAX_ISSUES_SHOWN = 3
 
 /**
- * The step's draft as Orca last read it for this launch: Plan ready · Review plan → (Start), Rule plan ready ·
+ * The step's draft as Orca last read it for this launch: Plan ready · N questions open · Review plan → (Start), Rule plan ready ·
  * Review rule plan (Rules), or its problems with Ask … to fix.
  */
 export function SetupChatDraftState({
@@ -20,6 +20,8 @@ export function SetupChatDraftState({
   reviewed,
   agentLabel,
   busy,
+  openQuestions = 0,
+  reviewErrorId,
   onReview,
   onFix
 }: {
@@ -29,6 +31,10 @@ export function SetupChatDraftState({
   reviewed: boolean
   agentLabel: string
   busy: 'review' | 'fix' | 'retry' | null
+  /** The setup plan's questions not answered yet: the answers come first, Review plan stays available. */
+  openQuestions?: number
+  /** Review's last refusal, which its button points at (3.10). */
+  reviewErrorId?: string
   onReview: () => void
   onFix: () => void
 }): React.JSX.Element | null {
@@ -73,11 +79,21 @@ export function SetupChatDraftState({
   const plan = read.plan
   if (plan.kind === 'rule-plan') {
     // The table changes only on the member's Review (6C): a rewrite never lands while the member edits it.
-    const summary = t(
-      'workflow.setup.chat.rulePlanCounts',
-      '{{items}} rules · {{questions}} open questions',
-      { items: plan.items.length, questions: plan.questions?.length ?? 0 }
-    )
+    const questionCount = plan.questions?.length ?? 0
+    const summary = [
+      t('workflow.setup.chat.ruleCount', '{{count}} rules', {
+        count: plan.items.length,
+        defaultValue_one: '{{count}} rule'
+      }),
+      ...(questionCount > 0
+        ? [
+            t('workflow.setup.chat.ruleQuestionCount', '{{count}} open questions', {
+              count: questionCount,
+              defaultValue_one: '{{count}} open question'
+            })
+          ]
+        : [])
+    ].join(' · ')
     return (
       <div
         className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2"
@@ -96,6 +112,7 @@ export function SetupChatDraftState({
             variant="outline"
             disabled={busy !== null}
             onClick={onReview}
+            aria-describedby={reviewErrorId}
             data-setup-review-rules
           >
             {busy === 'review' ? (
@@ -110,18 +127,29 @@ export function SetupChatDraftState({
     )
   }
   const repos = plan.repos
-  const summary = t(
-    'workflow.setup.chat.planSummary',
-    '{{count}} repositories · {{clones}} to clone',
-    {
+  const clones = repos.filter((repo) => repo.source === 'clone').length
+  const summary = [
+    t('workflow.setup.chat.planRepos', '{{count}} repositories', {
       count: repos.length,
-      clones: repos.filter((repo) => repo.source === 'clone').length
-    }
-  )
+      defaultValue_one: '{{count}} repository'
+    }),
+    ...(clones > 0
+      ? [t('workflow.setup.chat.planClones', '{{count}} to clone', { count: clones })]
+      : []),
+    ...(openQuestions > 0
+      ? [
+          t('workflow.setup.chat.planQuestionsOpen', '{{count}} questions open', {
+            count: openQuestions,
+            defaultValue_one: '{{count}} question open'
+          })
+        ]
+      : [])
+  ].join(' · ')
   return (
     <div
       className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2"
       data-setup-chat-plan={ready ? 'ready' : reviewed ? 'reviewed' : 'valid'}
+      data-setup-questions-open={openQuestions}
     >
       <Badge variant={ready ? 'secondary' : 'outline'}>
         {ready
@@ -129,7 +157,15 @@ export function SetupChatDraftState({
           : t('workflow.setup.chat.planReviewed', 'Plan reviewed')}
       </Badge>
       <span className="min-w-0 flex-1 text-sm">{summary}</span>
-      <Button type="button" size="sm" variant="outline" disabled={busy !== null} onClick={onReview}>
+      <Button
+        type="button"
+        size="sm"
+        variant={openQuestions > 0 ? 'ghost' : 'outline'}
+        disabled={busy !== null}
+        onClick={onReview}
+        aria-describedby={reviewErrorId}
+        data-setup-review-plan
+      >
         {busy === 'review' ? <Loader2 className="animate-spin" aria-hidden /> : null}
         {ready
           ? t('workflow.setup.chat.reviewPlan', 'Review plan')

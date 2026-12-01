@@ -120,6 +120,52 @@ function hostFactsBlocker(plan: StepGateInput['plan']): string | null {
   return null
 }
 
+/** An empty folder with nothing planned yet: Start says how to get a first repository (D19). */
+function startNeedsRepository(problems: readonly WorkspaceSetupPlanProblem[]): boolean {
+  return problems.some((problem) => problem.field === 'repos')
+}
+
+export type WizardAlert = {
+  text: string
+  details: readonly string[]
+  /** A way forward named in the text, as a button next to it. */
+  action?: { label: string; run: () => void }
+}
+
+/** The D19 alert at the top of a step after a refused Continue or Apply: the blocker, else Apply's refusal. */
+export function wizardStepAlert(
+  stepId: WorkspaceSetupStepId,
+  blocker: string | null,
+  {
+    problems,
+    planCurrent,
+    refusal,
+    onOpenRepositories
+  }: {
+    problems: readonly WorkspaceSetupPlanProblem[]
+    planCurrent: boolean
+    refusal: WizardAlert | null
+    onOpenRepositories: () => void
+  }
+): WizardAlert | null {
+  if (!blocker) {
+    return refusal
+  }
+  const details =
+    stepId === 'review-apply' && planCurrent ? problems.map((problem) => problem.message) : []
+  const action =
+    stepId === 'start' && startNeedsRepository(problems)
+      ? {
+          label: translate(
+            'workflow.setup.gate.openRepositories',
+            'Add clone URLs on Repositories'
+          ),
+          run: onOpenRepositories
+        }
+      : null
+  return { text: blocker, details, ...(action ? { action } : {}) }
+}
+
 export function workspaceSetupStepBlocker(
   stepId: WorkspaceSetupStepId,
   { session, problems, plan, agents }: StepGateInput
@@ -139,10 +185,16 @@ export function workspaceSetupStepBlocker(
     }
   }
   if (stepId === 'start') {
-    return session.detection.status === 'inconclusive'
+    if (session.detection.status === 'inconclusive') {
+      return translate(
+        'workflow.setup.gate.kind',
+        'Orca could not finish scanning this folder, so the workspace type is not known. Rescan, or choose the type below.'
+      )
+    }
+    return startNeedsRepository(problems)
       ? translate(
-          'workflow.setup.gate.kind',
-          'Orca could not finish scanning this folder, so the workspace type is not known. Rescan, or choose the type below.'
+          'workflow.setup.gate.startNoRepos',
+          'At least one repository is needed. Describe the workspace with the setup chat, or add clone URLs on Repositories.'
         )
       : null
   }

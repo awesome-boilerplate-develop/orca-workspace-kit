@@ -4108,11 +4108,25 @@
   },
   "workflow": {
     "setup": {
+      "chat": {
+        "planQuestionsOpen_one": "{{count}} question open",
+        "planQuestionsOpen_other": "{{count}} questions open",
+        "planRepos_one": "{{count}} repository",
+        "planRepos_other": "{{count}} repositories",
+        "ruleCount_one": "{{count}} rule",
+        "ruleCount_other": "{{count}} rules",
+        "ruleQuestionCount_one": "{{count}} open question",
+        "ruleQuestionCount_other": "{{count}} open questions"
+      },
       "settings": {
         "discarded_one": "Discarded {{count}} change",
         "discarded_other": "Discarded {{count}} changes",
         "unsaved_one": "{{count}} unsaved change",
         "unsaved_other": "{{count}} unsaved changes"
+      },
+      "start": {
+        "foundRepos_one": "Found {{count}} Git repository under the root.",
+        "foundRepos_other": "Found {{count}} Git repositories under the root."
       }
     },
     "workspaceRepos": {

@@ -111,6 +111,8 @@ export type WorkspaceSetupChat = {
   setupPlanNotes: SetupPlanMergeNote[]
   /** Signatures of the plans the member last reviewed, so a rewritten plan reads as new. */
   reviewed: { setupPlan: string | null; rulePlan: string | null }
+  /** What the member typed on Start before the chat began (3.2); every later prompt for this setup repeats it. */
+  description?: string
 }
 
 export type WorkspaceSetupSession = {
@@ -151,7 +153,11 @@ export type WorkspaceSetupSession = {
    */
   pendingChatSend?: WorkspaceSetupQueuedSend | null
   /** The member's answers to the current rule plan's questions and their send state (D17: kept across restart). */
-  ruleAnswers?: WorkspaceSetupRuleAnswers | null
+  ruleAnswers?: WorkspaceSetupChatAnswers | null
+  /** The member's answers to the current setup plan's open questions (3.2), kept the same way. */
+  setupAnswers?: WorkspaceSetupChatAnswers | null
+  /** Describe with … text not yet given to a launched agent (3.2): kept for Retry, sign-in and Change AI. */
+  pendingDescription?: string | null
   /** Null until the member starts the setup chat. */
   chat: WorkspaceSetupChat | null
   updatedAt: number
@@ -169,13 +175,17 @@ export type WorkspaceSetupQueuedSend = {
   state: 'sending' | 'unconfirmed' | 'failed' | 'manual'
 }
 
-export type WorkspaceSetupRuleAnswers = {
-  /** `setupId:launchId:signature` of the rule plan the questions came from. */
+export type WorkspaceSetupChatAnswers = {
+  /** The plan the questions came from: `setupId:launchId:signature` (rule plan), `setup-plan:` + that (setup plan). */
   key: string
   choices: Record<string, string>
   others: Record<string, string>
   /** `sending` with no send in flight (after a restart) reads as unconfirmed. `manual`: shown for pasting. */
   state: 'draft' | 'sending' | 'sent' | 'unconfirmed' | 'manual'
+  /** Batched plans (setup plan): question ids the agent received; the rest stay open and editable. */
+  delivered?: string[]
+  /** The question ids of the last batch, which `state` describes. */
+  batch?: string[]
 }
 
 export type WorkspaceSettingsBaseline = {

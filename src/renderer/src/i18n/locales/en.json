@@ -31843,7 +31843,8 @@
         "cancelEdit": "Cancel",
         "saveEdit": "Save",
         "editNamed": "Edit {{repo}}",
-        "edit": "Edit"
+        "edit": "Edit",
+        "describeShortcut": "Rather describe the workspace?"
       },
       "rescan": "Rescan",
       "repo": {
@@ -31962,14 +31963,15 @@
       "start": {
         "scan": "Scan",
         "scanning": "Scanning…",
-        "found": "Found {{count}} Git repositories under the root.",
         "inconclusive": "The scan could not decide the workspace type.",
         "kindLabel": "Workspace type",
         "multi": "Multi-repo: a folder of repositories",
         "single": "Single repo: this folder is the repository",
         "theAi": "the setup AI",
-        "leadFoundChat": "Orca scanned the folder first. Continue with what was found, or ask the setup chat to add more; nothing is cloned or written until you apply.",
-        "leadEmptyChat": "Orca scanned the folder first and found no repositories. Describe the workspace in the setup chat (links, branches, what each repository is for), or add clone URLs on the next step; nothing is cloned or written until you apply."
+        "foundRepos_one": "Found {{count}} Git repository under the root.",
+        "foundRepos_other": "Found {{count}} Git repositories under the root.",
+        "leadFoundOptIn": "Orca scanned the folder first. Continue with what was found, or describe more to the setup chat; nothing is cloned or written until you apply.",
+        "leadEmptyOptIn": "Orca scanned the folder first and found no repositories. Describe the workspace to the setup chat (links, branches, what each repository is for), or add clone URLs on the next step; nothing is cloned or written until you apply."
       },
       "applyButton": "Apply",
       "continue": "Continue",
@@ -31998,7 +32000,9 @@
         "allSignedOut": "Every detected agent is signed out. Sign in to one, then Continue.",
         "checking": "Orca is still checking this folder on its host. Wait a moment, then Continue.",
         "readFailed": "Orca could not read this workspace: {{error}} Retry, then Continue.",
-        "agentGone": "No coding agent is available on this host now. Change AI: install or enable one, then Check again."
+        "agentGone": "No coding agent is available on this host now. Change AI: install or enable one, then Check again.",
+        "startNoRepos": "At least one repository is needed. Describe the workspace with the setup chat, or add clone URLs on Repositories.",
+        "openRepositories": "Add clone URLs on Repositories"
       },
       "discardRerunTitle": "Discard these changes?",
       "discardRerunDescription": "The answers you changed are discarded. The saved settings stay as they are.",
@@ -32073,7 +32077,6 @@
         "rulePlanProblems": "The rule plan has problems",
         "planTooLarge": "The plan file is too large for Orca to read.",
         "planUnreadable": "Orca could not read the plan file: {{error}}",
-        "planSummary": "{{count}} repositories · {{clones}} to clone",
         "planReady": "Plan ready",
         "planReviewed": "Plan reviewed",
         "reviewPlan": "Review plan",
@@ -32112,7 +32115,6 @@
         "needsInput": "{{agent}} is waiting for your answer in the chat.",
         "waiting": "Waiting for you.",
         "terminalAgent": "{{agent}} runs in its terminal below. Orca reads the plan file each time it changes.",
-        "rulePlanCounts": "{{items}} rules · {{questions}} open questions",
         "rulePlanReady": "Rule plan ready",
         "rulePlanInTable": "In the table",
         "reviewRulePlan": "Review rule plan",
@@ -32121,7 +32123,29 @@
         "pasted": "I’ve pasted it",
         "restartAgent": "Restart {{agent}}",
         "manualDelivery": "Orca does not type into {{agent}}’s terminal during setup. Paste this message into {{agent}} yourself.",
-        "manualDeliveryHint": "Copy the message, paste it into {{agent}} in the terminal below and press Enter there, then choose I’ve pasted it. If {{agent}} stopped, restart it first."
+        "manualDeliveryHint": "Copy the message, paste it into {{agent}} in the terminal below and press Enter there, then choose I’ve pasted it. If {{agent}} stopped, restart it first.",
+        "planRepos_one": "{{count}} repository",
+        "planRepos_other": "{{count}} repositories",
+        "planClones": "{{count}} to clone",
+        "planQuestionsOpen_one": "{{count}} question open",
+        "planQuestionsOpen_other": "{{count}} questions open",
+        "ruleCount_one": "{{count}} rule",
+        "ruleCount_other": "{{count}} rules",
+        "ruleQuestionCount_one": "{{count}} open question",
+        "ruleQuestionCount_other": "{{count}} open questions",
+        "answerFirst": "Type at least one answer first.",
+        "answerPlaceholder": "Your answer",
+        "answersSentPlan": "Sent. {{agent}} updates the plan; review it when it is ready.",
+        "describeOverLimit": "Keep it under {{max}} characters.",
+        "describeLead": "Tell {{agent}} which repositories to clone, their roles, and where team docs live — or continue and fill the table yourself.",
+        "describePlaceholder": "e.g. Clone github.com/acme/api (backend) and github.com/acme/web (frontend); team docs are in api/docs",
+        "describeWith": "Describe with {{agent}}",
+        "describeHint": "Starts {{agent}} at the workspace root. Nothing is cloned or written until you apply.",
+        "planChanged": "The plan changed before your answers were sent. Review the new questions.",
+        "planChangedHint": "Nothing was sent to {{agent}}.",
+        "planChangedAnswers": "The plan changed before your answers were sent — review the new questions.",
+        "answerDelivered": "Sent",
+        "answersSentSome": "Sent. {{agent}} updates the plan; the questions left can go out too."
       },
       "notes": {
         "roles": "roles {{roles}}",
