@@ -1,6 +1,5 @@
 import type React from 'react'
 import { useId } from 'react'
-import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -10,28 +9,15 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
-import { getUsageProviderAccountsSectionId } from '@/components/status-bar/usage/usage-provider-settings-target'
-import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { getRepoRoutingConnectionId } from '../../../../../../shared/execution-host/execution-host'
 import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
 import type { WorkspaceSetupSectionProps } from './setup-section-props'
 import { fieldProblem } from './setup-section-props'
 import { AgentInstallGuide } from './AgentInstallGuide'
 import { AgentSelectField } from './AgentSelectField'
+import { openAgentSignIn } from './workspace-setup-agent-sign-in'
 import { AgentStatus, useDefaultAgentSwitchText } from './AgentStatusText'
 import type { WorkspaceSetupAgents } from './use-workspace-setup-agents'
-
-/** Orca's own sign-in flow for this agent, on the workspace's host (Settings › AI Provider Accounts there). */
-function openAgentSignIn(agent: 'claude' | 'codex', host: RuntimeClientTarget | null): void {
-  const { openSettingsTarget, openSettingsPage } = useAppStore.getState()
-  openSettingsTarget({
-    pane: 'accounts',
-    repoId: null,
-    sectionId: getUsageProviderAccountsSectionId(agent) ?? undefined,
-    ...(host?.kind === 'environment' ? { hostScope: host, intent: 'native-accounts' as const } : {})
-  })
-  openSettingsPage()
-}
 
 /** The default-agent switch (3.1, repeated on Review & Apply). */
 export function WorkspaceDefaultAgentSwitch({

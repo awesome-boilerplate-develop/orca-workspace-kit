@@ -1,33 +1,34 @@
 import type React from 'react'
 import { useState } from 'react'
-import { Loader2, MessageSquare, RefreshCw } from 'lucide-react'
+import { Loader2, RefreshCw } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
-import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import type { WorkspaceSetupKind } from '../../../../../../shared/workflow/workspace-setup-draft'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
+import { SetupPlanNotes } from '../setup-chat/SetupPlanNotes'
 
 /**
- * 3.2 Start (multi-repo), Phase 1: the scan result with Rescan, and the explicit type choice when the scan could not
- * decide (D15). The setup chat takes the reserved area in Step 6.
+ * 3.2 Start (multi-repo): the scan result with Rescan, the explicit type choice when the scan could not decide (D15),
+ * and what the last Review plan kept back. The setup chat itself sits beside the step (SetupChatPanel).
  */
 export function StartStep({
   session,
   onRescan,
-  onChooseKind
+  onChooseKind,
+  onAcceptNote
 }: {
   session: WorkspaceSetupSession
   onRescan: () => Promise<string | null>
   onChooseKind: (kind: WorkspaceSetupKind) => void
+  onAcceptNote: (index: number) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [rescanning, setRescanning] = useState(false)
-  const repos = session.draft.repos.filter((repo) => !repo.clone)
+  // Only folders the scan found: a chat row for a folder not on disk is not a scan result.
+  const repos = session.draft.repos.filter((repo) => repo.onDisk === true && !repo.clone)
   const inconclusive = session.detection.status === 'inconclusive'
-  const agentId = session.draft.agent.agentId
   const rescan = (): Promise<void> => {
     setRescanning(true)
     return onRescan()
@@ -39,12 +40,12 @@ export function StartStep({
       <p className="text-sm text-muted-foreground">
         {repos.length > 0
           ? t(
-              'workflow.setup.start.leadFound',
-              'Orca scanned the folder first. Continue with what was found; nothing is cloned or written until you apply.'
+              'workflow.setup.start.leadFoundChat',
+              'Orca scanned the folder first. Continue with what was found, or ask the setup chat to add more; nothing is cloned or written until you apply.'
             )
           : t(
-              'workflow.setup.start.leadEmpty',
-              'Orca scanned the folder first and found no repositories. Add them by clone URL on the next step; nothing is cloned or written until you apply.'
+              'workflow.setup.start.leadEmptyChat',
+              'Orca scanned the folder first and found no repositories. Describe the workspace in the setup chat (links, branches, what each repository is for), or add clone URLs on the next step; nothing is cloned or written until you apply.'
             )}
       </p>
       <div
@@ -125,22 +126,7 @@ export function StartStep({
           </div>
         ) : null}
       </div>
-      <div
-        className="flex items-center gap-2 rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
-        data-setup-chat-placeholder
-      >
-        <MessageSquare className="size-4 shrink-0" aria-hidden />
-        {t(
-          'workflow.setup.start.chatLater',
-          'Chatting with {{agent}} to describe the workspace arrives in a later build.',
-          {
-            agent:
-              agentId && isTuiAgent(agentId)
-                ? getAgentLabel(agentId)
-                : t('workflow.setup.start.theAi', 'the setup AI')
-          }
-        )}
-      </div>
+      <SetupPlanNotes notes={session.chat?.setupPlanNotes ?? []} onAccept={onAcceptNote} />
     </div>
   )
 }

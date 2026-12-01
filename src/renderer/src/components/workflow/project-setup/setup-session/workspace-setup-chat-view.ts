@@ -26,6 +26,8 @@ export type WorkspaceSetupChatView = {
   /** A valid setup plan the member has not reviewed yet: Plan ready · Review plan →. */
   setupPlanReady: boolean
   rulePlanReady: boolean
+  /** The table's origin badges, from the rule plan the member last reviewed. */
+  reviewedRuleOrigins: WorkspaceSetupChatLive['reviewedRuleOrigins'] | null
 }
 
 /** A valid plan read for this launch whose content the member has not reviewed. */
@@ -89,6 +91,10 @@ export function useWorkspaceSetupChat(
     setupPlanReady:
       chat !== null && unreviewed(live.drafts['setup-plan'], chat, chat.reviewed.setupPlan),
     rulePlanReady:
-      chat !== null && unreviewed(live.drafts['rule-plan'], chat, chat.reviewed.rulePlan)
+      chat !== null && unreviewed(live.drafts['rule-plan'], chat, chat.reviewed.rulePlan),
+    reviewedRuleOrigins:
+      live.reviewedRuleOrigins && live.reviewedRuleOrigins.signature === chat?.reviewed.rulePlan
+        ? live.reviewedRuleOrigins
+        : null
   }
 }

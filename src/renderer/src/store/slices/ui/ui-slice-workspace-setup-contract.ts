@@ -35,7 +35,12 @@ export type WorkspaceSetupChatRefusal = {
     | 'empty-message'
     | 'send-refused'
     | 'unconfirmed'
+    /** A terminal agent: Orca never types into it during setup, so `undelivered` is shown for the member to paste. */
+    | 'manual-delivery'
   message?: string
+  undelivered?: string
+  /** What the pasted text completes: the settings page's queued batch, or a rule plan's answers. */
+  manualFor?: { kind: 'queue'; batchKey: string } | { kind: 'answers'; key: string }
 }
 
 /** Transient view of a workspace's setup chat: Orca's last read of each draft and the last refusal. */
@@ -45,6 +50,8 @@ export type WorkspaceSetupChatLive = {
     'rule-plan'?: SetupChatDraftRead<RulePlan>
   }
   refusal: WorkspaceSetupChatRefusal | null
+  /** Where each decision of the last reviewed rule plan came from (the Rules table's badges). */
+  reviewedRuleOrigins?: { signature: string; byId: Record<string, RulePlanItemOrigin> } | null
 }
 
 export type WorkspaceSetupSliceActions = {
@@ -116,3 +123,5 @@ export type WorkspaceSetupSliceActions = {
   ) => void
   setWorkspaceInstructionsPresence: (workspaceKey: string, present: boolean | null) => void
 }
+
+export type RulePlanItemOrigin = RulePlan['items'][number]['origin']

@@ -32,7 +32,7 @@ export type OwnedAgentSessionLaunchArgs = {
   agent: TuiAgent
   /** Defaults to native chat for Claude Code and Codex where the host serves chats, else a terminal TUI. */
   surface?: OwnedAgentSessionSurface
-  /** First message, submitted once the agent is ready. */
+  /** First message of a chat, submitted once the agent is ready. A terminal never gets it typed: the owner shows it. */
   prompt?: string
   /** Leave out D9's instructions line (the owner's prompt is about writing those instructions). */
   withoutWorkspaceInstructionsLine?: true
@@ -83,15 +83,32 @@ function serialized<T>(owner: TabOwner, run: () => Promise<T>): Promise<T> {
   return next
 }
 
-function defaultSurface(args: OwnedAgentSessionLaunchArgs): OwnedAgentSessionSurface {
+/** The surface a launch of `agent` gets here: native chat or the agent's terminal UI. */
+export function ownedAgentSessionDefaultSurface(
+  agent: TuiAgent,
+  worktreeId: string
+): OwnedAgentSessionSurface {
   const state = useAppStore.getState()
   // A host no runtime serves (an SSH target) has no native chat, and a user who turned this
   // agent's chat off gets its terminal: both run the agent's TUI.
-  return SETUP_CHAT_AGENTS.has(args.agent) &&
-    state.settings?.nativeChatProviders?.[args.agent] !== false &&
-    resolveStructuredAgentSessionOwner(state, args.worktreeId)
+  return SETUP_CHAT_AGENTS.has(agent) &&
+    state.settings?.nativeChatProviders?.[agent] !== false &&
+    resolveStructuredAgentSessionOwner(state, worktreeId)
     ? 'chat'
     : 'terminal'
+}
+
+function defaultSurface(args: OwnedAgentSessionLaunchArgs): OwnedAgentSessionSurface {
+  return ownedAgentSessionDefaultSurface(args.agent, args.worktreeId)
+}
+
+/** The surface of the owner's live session (it follows a chat-to-terminal fallback), or null. */
+export function ownedAgentSessionSurface(
+  state: Parameters<typeof ownedTabsFor>[0],
+  owner: TabOwner
+): OwnedAgentSessionSurface | null {
+  const tab = ownedTabsFor(state, owner).at(-1)
+  return tab ? (tab.contentType === 'terminal' ? 'terminal' : 'chat') : null
 }
 
 function launchedTabId(outcome: AgentTabLaunchOutcome): string | null {
@@ -113,7 +130,11 @@ function launchHidden(
       ? { workspaceExecutionHostId: args.workspaceExecutionHostId }
       : {}),
     requestedSurface: surface,
-    ...(args.prompt?.trim() ? { prompt: args.prompt, promptDelivery: 'submit-after-ready' } : {}),
+    // Never typed into an owned terminal: submit-after-ready can reach the shell an exited agent leaves behind, so
+    // the owner hands the prompt to the member instead (Project Setup's manual path).
+    ...(surface === 'chat' && args.prompt?.trim()
+      ? { prompt: args.prompt, promptDelivery: 'submit-after-ready' }
+      : {}),
     ...(args.withoutWorkspaceInstructionsLine ? { withoutWorkspaceInstructionsLine: true } : {}),
     activate: false,
     launchSource: 'unknown'

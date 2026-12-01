@@ -7,7 +7,10 @@ import {
   waitForOwnedAgentStart
 } from '@/lib/agent-session/owned/owned-agent-session-messaging'
 import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
-import type { OwnedAgentSessionLaunch } from '@/lib/agent-session/owned/owned-agent-session'
+import {
+  ownedAgentSessionSurface,
+  type OwnedAgentSessionLaunch
+} from '@/lib/agent-session/owned/owned-agent-session'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import {
@@ -77,7 +80,8 @@ async function launchAndRecord(
   agent: TuiAgent,
   prompt: string,
   action: WorkspaceSetupChatRefusal['action'],
-  rulesStarted: boolean
+  rulesStarted: boolean,
+  manualFor?: WorkspaceSetupChatRefusal['manualFor']
 ): Promise<WorkspaceSetupChatResult> {
   const { setupId } = context.session
   // The two artifacts before the agent ever runs: never the agent's (kept on Cancel); unreadable ones claim nothing.
@@ -129,6 +133,15 @@ async function launchAndRecord(
   if (verdict.state === 'failed') {
     return refuse(workspaceKey, launchFailure(action, verdict.status.failureReason))
   }
+  if (launch.surface === 'terminal') {
+    // Phase 1: Orca never types into a terminal agent during setup (no paste, no Enter); the member pastes it.
+    return refuse(workspaceKey, {
+      action,
+      reason: 'manual-delivery',
+      undelivered: prompt,
+      ...(manualFor ? { manualFor } : {})
+    })
+  }
   clearRefusal(workspaceKey)
   // `starting`: published, but the agent has not proven its start yet; a later refusal shows through the status.
   return { ok: true, state: verdict.state }
@@ -145,21 +158,28 @@ function ownedDraftPaths(session: WorkspaceSetupSession): string[] {
  */
 export function startWorkspaceSetupChat(
   workspaceKey: string,
-  options: { rules?: { chatRules: string[] } } = {}
+  options: StartOptions = {}
 ): Promise<WorkspaceSetupChatResult> {
   return runSetupChatExclusive(workspaceKey, () => startUnlocked(workspaceKey, options))
 }
 
+type StartOptions = {
+  rules?: { chatRules: string[] }
+  /** Launch again even though a session is recorded live (Restart after a terminal agent exited to its shell). */
+  restart?: boolean
+  manualFor?: WorkspaceSetupChatRefusal['manualFor']
+}
+
 async function startUnlocked(
   workspaceKey: string,
-  options: { rules?: { chatRules: string[] } }
+  options: StartOptions
 ): Promise<WorkspaceSetupChatResult> {
   const unavailable = workspaceSetupChatAvailability(workspaceKey)
   const context = contextFor(workspaceKey)
   if (unavailable || !context) {
     return refuse(workspaceKey, unavailable ?? { action: 'start', reason: 'no-root' })
   }
-  if (hasLiveSession(workspaceKey, context.root)) {
+  if (!options.restart && hasLiveSession(workspaceKey, context.root)) {
     return { ok: true }
   }
   const agent = chosenAgent(context.session)
@@ -180,7 +200,15 @@ async function startUnlocked(
     : rules
       ? buildRulePlanPrompt(rules)
       : buildSetupPlanPrompt(setupPromptInput(context))
-  return launchAndRecord(workspaceKey, context, agent, prompt, 'start', rules !== null)
+  return launchAndRecord(
+    workspaceKey,
+    context,
+    agent,
+    prompt,
+    'start',
+    rules !== null,
+    options.manualFor
+  )
 }
 
 async function messageText(
@@ -192,7 +220,7 @@ async function messageText(
     case 'member':
       return message.text
     case 'answers':
-      return buildSetupChatAnswersMessage(message.answers, message.newRules)
+      return buildSetupChatAnswersMessage(message.answers, message.newRules, message.batchId)
     case 'organize-rules':
       return buildRulePlanPrompt(await rulesPromptInput(context, message.chatRules ?? []))
     case 'fix': {
@@ -211,7 +239,8 @@ async function messageText(
 /** Sends one message into the session (the chat's own send, or the agent's terminal input). */
 export async function sendWorkspaceSetupChat(
   workspaceKey: string,
-  message: WorkspaceSetupChatMessage
+  message: WorkspaceSetupChatMessage,
+  options: { manualFor?: WorkspaceSetupChatRefusal['manualFor'] } = {}
 ): Promise<WorkspaceSetupChatResult> {
   const context = contextFor(workspaceKey)
   if (!context) {
@@ -220,7 +249,10 @@ export async function sendWorkspaceSetupChat(
   if (!hasLiveSession(workspaceKey, context.root)) {
     // Organize is allowed to start the session with the rules prompt; other messages need one running.
     return message.kind === 'organize-rules'
-      ? startWorkspaceSetupChat(workspaceKey, { rules: { chatRules: message.chatRules ?? [] } })
+      ? startWorkspaceSetupChat(workspaceKey, {
+          rules: { chatRules: message.chatRules ?? [] },
+          ...(options.manualFor ? { manualFor: options.manualFor } : {})
+        })
       : refuse(workspaceKey, { action: 'send', reason: 'no-session' })
   }
   const text = await messageText(workspaceKey, context, message)
@@ -230,18 +262,33 @@ export async function sendWorkspaceSetupChat(
   if (text.trim() === '') {
     return refuse(workspaceKey, { action: 'send', reason: 'empty-message' })
   }
-  const sent = await sendToOwnedAgentSession(ownerOf(workspaceKey, context.root), text)
+  const owner = ownerOf(workspaceKey, context.root)
+  const markRulesStarted = (): void => {
+    if (message.kind === 'organize-rules') {
+      useAppStore.getState().updateWorkspaceSetupChat(workspaceKey, (session) => ({
+        chat: session.chat ? { ...session.chat, rulesStarted: true } : null,
+        draftFiles: session.draftFiles
+      }))
+    }
+  }
+  if (ownedAgentSessionSurface(useAppStore.getState(), owner) === 'terminal') {
+    markRulesStarted()
+    // Phase 1: setup never types into a terminal agent; the member pastes the message (Copy message).
+    return refuse(workspaceKey, {
+      action: 'send',
+      reason: 'manual-delivery',
+      undelivered: text,
+      ...(options.manualFor ? { manualFor: options.manualFor } : {})
+    })
+  }
+  // Native chat only: the structured send keeps the host's guards (approval menus, sendable status).
+  const sent = await sendToOwnedAgentSession(owner, text)
   if (sent.status !== 'sent' && sent.status !== 'unconfirmed') {
     return refuse(workspaceKey, { action: 'send', reason: 'send-refused', message: sent.status })
   }
-  if (message.kind === 'organize-rules') {
-    useAppStore.getState().updateWorkspaceSetupChat(workspaceKey, (session) => ({
-      chat: session.chat ? { ...session.chat, rulesStarted: true } : null,
-      draftFiles: session.draftFiles
-    }))
-  }
+  markRulesStarted()
   clearRefusal(workspaceKey)
-  return { ok: true }
+  return { ok: true, delivery: sent.status === 'sent' ? 'sent' : 'unconfirmed' }
 }
 
 /**

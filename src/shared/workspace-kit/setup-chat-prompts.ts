@@ -271,7 +271,9 @@ export type SetupChatAnswer = {
 /** Send answers (3.5): every answer in one message, so the agent rewrites the rule plan once. */
 export function buildSetupChatAnswersMessage(
   answers: readonly SetupChatAnswer[],
-  newRules: readonly string[] = []
+  newRules: readonly string[] = [],
+  /** Queued rules sent again after an unconfirmed send: the agent must not add them twice. */
+  batchId?: string
 ): string {
   const lines = answers.map((answer) => {
     const choice = answer.optionId
@@ -284,6 +286,11 @@ export function buildSetupChatAnswersMessage(
     ...(lines.length > 0 ? ['Answers to the rule-plan questions:', ...lines] : []),
     ...(newRules.length > 0
       ? ['New rules from the member:', ...newRules.map((rule) => `- ${inlineUntrusted(rule, 400)}`)]
+      : []),
+    ...(batchId && newRules.length > 0
+      ? [
+          `These rules are batch ${batchId}; it may arrive more than once. If the rule plan already holds them, keep it as it is.`
+        ]
       : []),
     `Update ${SETUP_CHAT_DRAFT_PATHS['rule-plan']}, run the check again, and end your turn.`
   ].join('\n')

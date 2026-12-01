@@ -1,9 +1,7 @@
 import type React from 'react'
 import { useEffect, useState } from 'react'
-import { Sparkles } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import {
   Select,
   SelectContent,
@@ -54,15 +52,23 @@ function useExistingRules(context: WorkspaceSetupSectionContext): WorkspaceRuleS
   return rules
 }
 
+/** Where a rule-plan item came from, by decision id (the agent's latest valid rule plan). */
+export type RuleOrigins = ReadonlyMap<string, 'agents-md' | 'chat' | 'suggested'>
+
 /**
- * 3.5 Rules, Phase 1: the decision table only. Organize with AI and the question round arrive with the setup chat
- * (Step 6); until then the table holds what an earlier plan decided, and the files agents read are listed.
+ * 3.5 Rules: the decision table, editable per row, and the files agents read. The wizard puts the setup chat's
+ * Organize, questions and add-rule (`chatTools`) above the table, which takes a rule plan only on Review rule plan.
  */
 export function RulesSection({
   value,
   onEdit,
-  context
-}: WorkspaceSetupSectionProps<WorkspaceSetupDraft['rules']>): React.JSX.Element {
+  context,
+  chatTools,
+  origins
+}: WorkspaceSetupSectionProps<WorkspaceSetupDraft['rules']> & {
+  chatTools?: React.ReactNode
+  origins?: RuleOrigins
+}): React.JSX.Element {
   const t = useTranslate()
   const existing = useExistingRules(context)
   const single = context.draft.kind === 'single-repo'
@@ -91,15 +97,7 @@ export function RulesSection({
           </Badge>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-border px-4 py-3">
-        <Button type="button" size="sm" variant="outline" disabled>
-          <Sparkles aria-hidden />
-          {t('workflow.setup.rules.organize', 'Organize with AI')}
-        </Button>
-        <span className="text-xs text-muted-foreground">
-          {t('workflow.setup.rules.organizeLater', 'Arrives with the setup chat in a later build.')}
-        </span>
-      </div>
+      {chatTools}
       {value.decisions.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-setup-rules-empty>
           {t('workflow.setup.rules.noDecisions', 'No rules to sort yet.')}
@@ -107,8 +105,17 @@ export function RulesSection({
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {value.decisions.map((decision) => (
-            <li key={decision.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+            <li
+              key={decision.id}
+              data-setup-rule={decision.id}
+              className="flex flex-wrap items-center gap-3 px-4 py-2.5"
+            >
               <span className="min-w-0 flex-1 text-sm">{decision.title}</span>
+              {origins?.get(decision.id) === 'chat' ? (
+                <Badge variant="secondary">{t('workflow.setup.repos.fromChat', 'From chat')}</Badge>
+              ) : origins?.get(decision.id) === 'suggested' ? (
+                <Badge variant="outline">{t('workflow.setup.rules.suggested', 'Suggested')}</Badge>
+              ) : null}
               <Select
                 value={decision.action}
                 onValueChange={(next) => {

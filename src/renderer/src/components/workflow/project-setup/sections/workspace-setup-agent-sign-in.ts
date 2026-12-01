@@ -1,5 +1,7 @@
 // 3.1 sign-in, from the account roster Orca already keeps per host (Settings › AI Provider Accounts).
 import { useCallback, useEffect, useState } from 'react'
+import { useAppStore } from '@/store'
+import { getUsageProviderAccountsSectionId } from '@/components/status-bar/usage/usage-provider-settings-target'
 import type {
   ClaudeRateLimitAccountsState,
   CodexRateLimitAccountsState
@@ -159,4 +161,16 @@ export function useWorkspaceAccountsSnapshot(
     })
   }, [recheck, refresh])
   return { snapshot, settled, refresh }
+}
+
+/** Orca's own sign-in flow for this agent, on the workspace's host (Settings › AI Provider Accounts there). */
+export function openAgentSignIn(agent: 'claude' | 'codex', host: RuntimeClientTarget | null): void {
+  const { openSettingsTarget, openSettingsPage } = useAppStore.getState()
+  openSettingsTarget({
+    pane: 'accounts',
+    repoId: null,
+    sectionId: getUsageProviderAccountsSectionId(agent) ?? undefined,
+    ...(host?.kind === 'environment' ? { hostScope: host, intent: 'native-accounts' as const } : {})
+  })
+  openSettingsPage()
 }

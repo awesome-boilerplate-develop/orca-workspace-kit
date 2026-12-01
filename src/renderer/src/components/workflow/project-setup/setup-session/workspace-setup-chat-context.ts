@@ -37,14 +37,15 @@ import { workspaceSetupSessionOwner } from './workspace-setup-session'
  * chat but the agent has not answered yet (a later refusal shows as the chat view's refusal).
  */
 export type WorkspaceSetupChatResult =
-  | { ok: true; state?: 'started' | 'starting' }
+  /** `delivery` (sends): `unconfirmed` when the host could not confirm the agent received the text. */
+  | { ok: true; state?: 'started' | 'starting'; delivery?: 'sent' | 'unconfirmed' }
   | { ok: false; refusal: WorkspaceSetupChatRefusal }
 
 /** What the member (or a step) sends into the session. */
 export type WorkspaceSetupChatMessage =
   | { kind: 'member'; text: string }
   /** Send answers (3.5): the Rules step's choices in one message, plus any rules typed alongside. */
-  | { kind: 'answers'; answers: SetupChatAnswer[]; newRules?: string[] }
+  | { kind: 'answers'; answers: SetupChatAnswer[]; newRules?: string[]; batchId?: string }
   /** Organize with … (3.5): the rules prompt; starts the session when none runs. */
   | { kind: 'organize-rules'; chatRules?: string[] }
   /** Ask … to fix (3.12): the problems Orca found in that draft. */

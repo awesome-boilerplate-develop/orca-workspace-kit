@@ -33,11 +33,22 @@ function RepoStatusBadge({
   if (!repo.included) {
     return <Badge variant="outline">{t('workflow.setup.repos.leftOut', 'Left out')}</Badge>
   }
+  const fromChat =
+    repo.source === 'chat' ? (
+      <Badge variant="secondary" data-setup-from-chat>
+        {t('workflow.setup.repos.fromChat', 'From chat')}
+      </Badge>
+    ) : null
   if (repo.clone) {
-    return <Badge variant="secondary">{t('workflow.setup.repos.willClone', 'Will clone')}</Badge>
+    return (
+      <>
+        {fromChat}
+        <Badge variant="secondary">{t('workflow.setup.repos.willClone', 'Will clone')}</Badge>
+      </>
+    )
   }
-  if (repo.source === 'chat') {
-    return <Badge variant="secondary">{t('workflow.setup.repos.fromChat', 'From chat')}</Badge>
+  if (fromChat) {
+    return fromChat
   }
   return hint && repo.roles.includes(hint.role) ? (
     <Badge variant="outline">{t('workflow.setup.repos.ruleMatch', 'Rule match')}</Badge>

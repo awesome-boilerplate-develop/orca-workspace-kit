@@ -9,13 +9,17 @@ import { MAX_SETUP_CHAT_MESSAGE_CHARS } from '../../../../../../shared/workflow/
 
 /**
  * 3.5 "add a rule": the member's words go to the setup chat, which places the rule (AGENTS.md, the instructions or
- * a rule file); nothing here writes a file. `onSubmit` opens Rules with the text queued for the chat.
+ * a rule file); nothing here writes a file. On the settings page `onSubmit` opens Rules with the text queued for the
+ * chat; on the Rules step it sends the text into the running chat.
  */
 export function AddRuleField({
   agentLabel,
+  hint,
   onSubmit
 }: {
   agentLabel: string
+  /** What submitting does; defaults to the settings page's hand-over to Rules. */
+  hint?: string
   /** Resolves true once the text was handed over; the field keeps it otherwise. */
   onSubmit: (text: string) => Promise<boolean>
 }): React.JSX.Element {
@@ -71,10 +75,11 @@ export function AddRuleField({
           {t('workflow.setup.addRule.submit', 'Add with {{agent}}', { agent: agentLabel })}
         </Button>
         <span className="text-xs text-muted-foreground">
-          {t(
-            'workflow.setup.addRule.hint',
-            'Opens the Rules step with your words queued for the setup chat, which decides where the rule goes.'
-          )}
+          {hint ??
+            t(
+              'workflow.setup.addRule.hint',
+              'Opens the Rules step with your words queued for the setup chat, which decides where the rule goes.'
+            )}
         </span>
       </div>
     </div>

@@ -22,6 +22,9 @@ import { runSetupChatExclusive } from './workspace-setup-chat-lock'
 /** `superseded`: the setup, its agent launch or a newer read changed while Review read the file; retry. */
 export type WorkspaceSetupReviewRefusal = 'no-session' | 'no-plan' | 'invalid' | 'superseded'
 
+/** The revision the member saw when pressing Review: another one (rewritten, or another launch) is `superseded`. */
+export type WorkspaceSetupReviewExpected = { launchId: string; signature: string }
+
 export type WorkspaceSetupPlanReview =
   | { ok: true; notes: SetupPlanMergeNote[] }
   | { ok: false; reason: WorkspaceSetupReviewRefusal }
@@ -48,7 +51,8 @@ type FreshPlan<P> =
  */
 async function freshPlan<K extends 'setup-plan' | 'rule-plan'>(
   workspaceKey: string,
-  kind: K
+  kind: K,
+  expected: WorkspaceSetupReviewExpected | undefined
 ): Promise<FreshPlan<K extends 'setup-plan' ? SetupPlan : RulePlan>> {
   if (!selectWorkspaceSetupSession(workspaceKey)?.chat) {
     return { ok: false, reason: 'no-session' }
@@ -68,6 +72,12 @@ async function freshPlan<K extends 'setup-plan' | 'rule-plan'>(
   if (plan === 'no-plan' || plan === 'invalid' || !read) {
     return { ok: false, reason: plan === 'invalid' ? 'invalid' : 'no-plan' }
   }
+  if (
+    expected &&
+    (result.pin.launchId !== expected.launchId || read.signature !== expected.signature)
+  ) {
+    return { ok: false, reason: 'superseded' }
+  }
   return { ok: true, plan, read, pin: result.pin }
 }
 
@@ -84,13 +94,19 @@ function stillPinned(workspaceKey: string, pin: SetupChatReadPin): boolean {
  * Review plan → (3.2): merges the agent's valid setup plan into the draft as a system change (6A merge: never over
  * a member's setting) and keeps the merge notes for the Start, Repositories and Docs steps. Only on this action.
  */
-export function reviewWorkspaceSetupPlan(workspaceKey: string): Promise<WorkspaceSetupPlanReview> {
+export function reviewWorkspaceSetupPlan(
+  workspaceKey: string,
+  expected?: WorkspaceSetupReviewExpected
+): Promise<WorkspaceSetupPlanReview> {
   // Queued behind a Start or Change AI in flight: the merge reads the launch that replaced the old one.
-  return runSetupChatExclusive(workspaceKey, () => reviewSetupPlanUnlocked(workspaceKey))
+  return runSetupChatExclusive(workspaceKey, () => reviewSetupPlanUnlocked(workspaceKey, expected))
 }
 
-async function reviewSetupPlanUnlocked(workspaceKey: string): Promise<WorkspaceSetupPlanReview> {
-  const fresh = await freshPlan(workspaceKey, 'setup-plan')
+async function reviewSetupPlanUnlocked(
+  workspaceKey: string,
+  expected: WorkspaceSetupReviewExpected | undefined
+): Promise<WorkspaceSetupPlanReview> {
+  const fresh = await freshPlan(workspaceKey, 'setup-plan', expected)
   if (!fresh.ok) {
     return fresh
   }
@@ -122,12 +138,18 @@ export type WorkspaceRulePlanReview =
   | { ok: false; reason: WorkspaceSetupReviewRefusal }
 
 /** The Rules table follows the agent's valid rule plan (6A merge keeps the member's decisions); on the member's action. */
-export function reviewWorkspaceRulePlan(workspaceKey: string): Promise<WorkspaceRulePlanReview> {
-  return runSetupChatExclusive(workspaceKey, () => reviewRulePlanUnlocked(workspaceKey))
+export function reviewWorkspaceRulePlan(
+  workspaceKey: string,
+  expected?: WorkspaceSetupReviewExpected
+): Promise<WorkspaceRulePlanReview> {
+  return runSetupChatExclusive(workspaceKey, () => reviewRulePlanUnlocked(workspaceKey, expected))
 }
 
-async function reviewRulePlanUnlocked(workspaceKey: string): Promise<WorkspaceRulePlanReview> {
-  const fresh = await freshPlan(workspaceKey, 'rule-plan')
+async function reviewRulePlanUnlocked(
+  workspaceKey: string,
+  expected: WorkspaceSetupReviewExpected | undefined
+): Promise<WorkspaceRulePlanReview> {
+  const fresh = await freshPlan(workspaceKey, 'rule-plan', expected)
   if (!fresh.ok) {
     return fresh
   }
@@ -138,6 +160,14 @@ async function reviewRulePlanUnlocked(workspaceKey: string): Promise<WorkspaceRu
   store.updateWorkspaceSetupDraft(workspaceKey, (draft) =>
     mergeRulePlanIntoDraft(draft, fresh.plan)
   )
+  const signature = fresh.read.signature ?? ''
+  store.setWorkspaceSetupChatLive(workspaceKey, (live) => ({
+    ...live,
+    reviewedRuleOrigins: {
+      signature,
+      byId: Object.fromEntries(fresh.plan.items.map((item) => [item.id, item.origin]))
+    }
+  }))
   store.updateWorkspaceSetupChat(workspaceKey, (session) => ({
     chat: session.chat
       ? { ...session.chat, reviewed: { ...session.chat.reviewed, rulePlan: fresh.read.signature } }

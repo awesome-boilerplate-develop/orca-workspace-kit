@@ -145,9 +145,37 @@ export type WorkspaceSetupSession = {
   handover?: { draft: WorkspaceSetupDraft } | null
   /** Text the member typed for the setup chat (the settings page's add-rule field); Step 6 sends it. */
   pendingChatMessages?: string[]
+  /**
+   * The queued batch Orca claimed for sending. Persisted, so after a restart an attempt whose outcome is unknown is
+   * never repeated on its own: it waits for the member's Send queued rules or I've pasted it.
+   */
+  pendingChatSend?: WorkspaceSetupQueuedSend | null
+  /** The member's answers to the current rule plan's questions and their send state (D17: kept across restart). */
+  ruleAnswers?: WorkspaceSetupRuleAnswers | null
   /** Null until the member starts the setup chat. */
   chat: WorkspaceSetupChat | null
   updatedAt: number
+}
+
+export type WorkspaceSetupQueuedSend = {
+  /** `setupId` plus the batch's exact messages; another queue is another batch. */
+  batchKey: string
+  /** Named in a repeat, so the agent does not add the same rules twice. */
+  batchId: string
+  /**
+   * `sending`: claimed (after a restart: outcome unknown). `unconfirmed`: the host could not confirm receipt.
+   * `failed`: refused. `manual`: shown to the member to paste into a terminal agent.
+   */
+  state: 'sending' | 'unconfirmed' | 'failed' | 'manual'
+}
+
+export type WorkspaceSetupRuleAnswers = {
+  /** `setupId:launchId:signature` of the rule plan the questions came from. */
+  key: string
+  choices: Record<string, string>
+  others: Record<string, string>
+  /** `sending` with no send in flight (after a restart) reads as unconfirmed. `manual`: shown for pasting. */
+  state: 'draft' | 'sending' | 'sent' | 'unconfirmed' | 'manual'
 }
 
 export type WorkspaceSettingsBaseline = {
