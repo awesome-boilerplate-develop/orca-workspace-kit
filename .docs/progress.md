@@ -61,6 +61,8 @@ Làm theo thứ tự; đánh `[x]` khi xong.
 - [ ] **6. Phase 2:** rà lại [spec Story và Analysis](specs/2026-11-30-story-analysis.md) theo góp ý dùng thử → lên plan → triển khai.
 - [ ] **7. Phase 3–5:** brainstorm từng phase sau khi phase trước đã triển khai. Phase 3 đang dừng ở câu 3.1 (draft plan tạo từ đâu).
 
+- [ ] **Làm sau · Link về Orca gốc:** menu Help (GitHub, Discord, X, Docs, Changelog), Send Feedback, link `github.com/stablyai/orca` trên thẻ chia sẻ usage. Chưa có website/social của Aurox nên tạm giữ; xử lý khi Aurox có kênh riêng.
+
 ### Góp ý sau dùng thử
 
 _(chưa có)_
