@@ -1,264 +1,158 @@
 import type React from 'react'
+import { useMemo, useRef } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { SettingsGroup } from '@/components/settings/section-layout/SettingsGroup'
-import { SettingsRow } from '@/components/settings/form-controls/SettingsFormControls'
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { useAppStateViewActive } from '@/store/retained-views/app-state-view'
 import type { WorkspaceInstructionsConfig } from '../../../../../shared/workspace-kit/workspace-instructions-config'
-import { WORKSPACE_ROOT_REPO_PATH } from '../../../../../shared/workspace-kit/workspace-instructions-config'
 import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../shared/workspace-kit/workspace-managed-blocks'
+import type { WorkspaceSettingsBaseline } from '../../../../../shared/workflow/workspace-setup-session'
 import { WorkflowPage } from '../tab/WorkflowPage'
 import type { WorkflowWorkspaceView } from '../tab/workflow-workspace-view'
-import { repoIsPresent, teamDocsSummary } from '../workspace-kit/workspace-kit-summary'
-import {
-  PERSONAL_DOCS_DIR,
-  RULES_DIR,
-  type WorkspaceRuleSummary
-} from '../workspace-kit/workspace-kit-snapshot'
-import { revealPersonalDocs } from '../workspace-kit/workspace-root-actions'
-import {
-  RetryButton,
-  useDefaultAgentSummary,
-  usePersonalDocsBlockedReason,
-  WarningText
-} from '../workspace-kit/WorkspaceKitStatus'
-import { ProjectSetupGitGroup } from './ProjectSetupGitGroup'
-import { WorkspaceRootFileButton } from './WorkspaceRootFileButton'
+import { resolveWorkspaceSetupRoot, type WorkspaceSetupRoot } from './engine/workspace-setup-root'
+import { SettingsApplyBar } from './settings/SettingsApplyBar'
+import { SettingsBody } from './settings/SettingsBody'
+import { useSettingsModel } from './settings/use-settings-model'
+import { useWorkspaceSettingsSeed } from './settings/use-workspace-settings-seed'
+import { useShownOnScreen } from './wizard/use-shown-on-screen'
 
-const AGENTS_FILE = 'AGENTS.md'
-
-function RepositoriesGroup({
+function SettingsPage({
   view,
-  config
+  root,
+  seed,
+  shown,
+  seedReading,
+  onSeedRead,
+  onOpenGuidedSetup
 }: {
   view: WorkflowWorkspaceView
-  config: WorkspaceInstructionsConfig
+  root: WorkspaceSetupRoot
+  seed: WorkspaceSettingsBaseline
+  shown: boolean
+  seedReading: boolean
+  onSeedRead: (seed: WorkspaceSettingsBaseline) => void
+  onOpenGuidedSetup: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const single = config.kind === 'single-repo'
-  const presence = view.snapshot?.repoPresence ?? {}
-  return (
-    <SettingsGroup
-      title={
-        single
-          ? t('workflow.setup.repository', 'Repository')
-          : t('workflow.workspace.repositories', 'Repositories')
-      }
-      description={t('workflow.setup.rolesHint', 'Roles tell agents what each repository is for.')}
-    >
-      {config.repos.length === 0 ? (
-        <SettingsRow
-          label={t('workflow.workspace.noRepos', 'No repositories listed yet.')}
-          control={null}
-        />
-      ) : (
-        config.repos.map((repo) => (
-          <SettingsRow
-            key={repo.path}
-            label={
-              <span className="font-mono text-xs">
-                {repo.path === WORKSPACE_ROOT_REPO_PATH
-                  ? t('workflow.workspace.rootRepo', 'This repository')
-                  : repo.path}
-              </span>
-            }
-            labelAccessory={
-              repoIsPresent(repo.path, presence) ? null : (
-                <Badge variant="warning">{t('workflow.workspace.notCloned', 'not cloned')}</Badge>
-              )
-            }
-            control={
-              <span className="flex flex-wrap justify-end gap-1">
-                {repo.roles.length === 0 ? (
-                  <span className="text-sm">{t('workflow.workspace.noRole', 'No role')}</span>
-                ) : (
-                  repo.roles.map((role) => (
-                    <Badge key={role} variant="outline">
-                      {role}
-                    </Badge>
-                  ))
-                )}
-              </span>
-            }
-          />
-        ))
-      )}
-    </SettingsGroup>
-  )
-}
-
-function RuleDescription({ rule }: { rule: WorkspaceRuleSummary }): React.JSX.Element {
-  const t = useTranslate()
-  switch (rule.problem) {
-    case null:
-      return <span>{rule.when}</span>
-    case 'no-when':
-      return <span>{t('workflow.setup.ruleNoWhen', 'No "when" line in this rule file.')}</span>
-    case 'binary':
-      return (
-        <WarningText inline>
-          {t('workflow.setup.ruleBinary', 'Not a text file, so agents cannot read it as a rule.')}
-        </WarningText>
-      )
-    case 'vanished':
-      return (
-        <WarningText inline>
-          {t('workflow.setup.ruleVanished', 'This file is gone. Retry to read the rules again.')}
-        </WarningText>
-      )
-    case 'unreadable':
-      return (
-        <WarningText inline>
-          {t('workflow.setup.ruleUnreadable', "Couldn't read this file from the host.")}
-        </WarningText>
-      )
-  }
-}
-
-function RulesGroup({ view }: { view: WorkflowWorkspaceView }): React.JSX.Element {
-  const t = useTranslate()
-  const rules = view.snapshot?.rules
-  return (
-    <SettingsGroup title={t('workflow.workspace.rules', 'Rules')}>
-      {rules?.status === 'unavailable' ? (
-        <SettingsRow
-          label={t('workflow.setup.rulesUnavailable', "Couldn't read the rules")}
-          description={<WarningText inline>{rules.message}</WarningText>}
-          control={<RetryButton view={view} />}
-        />
-      ) : (rules?.rules.length ?? 0) === 0 ? (
-        <SettingsRow
-          label={t('workflow.setup.noRules', 'No topic rules')}
-          description={t(
-            'workflow.setup.noRulesHint',
-            'Rules live in .workspace/rules/ and tell agents what to do in a given situation.'
-          )}
-          control={null}
-        />
-      ) : (
-        rules?.rules.map((rule) => (
-          <SettingsRow
-            key={rule.file}
-            label={<span className="font-mono text-xs">{`${RULES_DIR}/${rule.file}`}</span>}
-            description={<RuleDescription rule={rule} />}
-            control={
-              rule.problem === 'unreadable' || rule.problem === 'vanished' ? (
-                <RetryButton view={view} />
-              ) : (
-                <WorkspaceRootFileButton
-                  view={view}
-                  relativePath={`${RULES_DIR}/${rule.file}`}
-                  label={rule.file}
-                />
-              )
-            }
-          />
-        ))
-      )}
-    </SettingsGroup>
-  )
-}
-
-/** Project Setup after setup (add-workspace spec 3.11), read-only here; editing and Apply changes come with the wizard. */
-export function ProjectSetupSettingsPage({
-  view,
-  config,
-  onRunGuidedSetup
-}: {
-  view: WorkflowWorkspaceView
-  config: WorkspaceInstructionsConfig
-  onRunGuidedSetup: () => void
-}): React.JSX.Element {
-  const t = useTranslate()
-  const agent = useDefaultAgentSummary(view, config.defaultAgent)
-  const docsBlocked = usePersonalDocsBlockedReason(view)
-  const team = teamDocsSummary(config)
+  const model = useSettingsModel({ view, root, seed, shown, onSeedRead, onOpenGuidedSetup })
   return (
     <WorkflowPage
       testId="project-setup-settings"
+      density="settings"
       title={t('workflow.menu.projectSetup', 'Project Setup')}
       subtitle={t(
-        'workflow.setup.settingsSubtitle',
-        '{{name}} is set up. These values come from {{file}}.',
-        { name: view.root.name, file: WORKSPACE_INSTRUCTIONS_PATH }
+        'workflow.setup.settings.subtitle',
+        '{{name}} is set up. Change any setting here; nothing is written until you apply.',
+        { name: view.root.name }
       )}
       action={
-        <Button type="button" size="sm" variant="outline" onClick={onRunGuidedSetup}>
-          {t('workflow.setup.runAgain', 'Run guided setup again')}
-        </Button>
+        model.run ? null : (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            data-settings-run-guided
+            onClick={() => void model.openWizard('choose-ai')}
+          >
+            {t('workflow.setup.runAgain', 'Run guided setup again')}
+          </Button>
+        )
+      }
+      footer={
+        <SettingsApplyBar
+          state={model.bar}
+          onDiscard={model.onDiscard}
+          onApply={model.onApply}
+          onBackToEditing={model.onBackToEditing}
+        />
       }
     >
-      <div className="flex flex-col gap-6 pb-4">
-        <SettingsGroup title={t('workflow.setup.agent', 'Agent')}>
-          <SettingsRow
-            label={t('workflow.workspace.defaultAgent', 'Default agent')}
-            description={t(
-              'workflow.setup.defaultAgentHint',
-              'The agent Orca opens at the workspace root.'
-            )}
-            control={<span className="text-sm">{agent}</span>}
-          />
-        </SettingsGroup>
-        <RepositoriesGroup view={view} config={config} />
-        <ProjectSetupGitGroup view={view} config={config} />
-        <RulesGroup view={view} />
-        <SettingsGroup title={t('workflow.setup.docs', 'Docs')}>
-          <SettingsRow
-            label={t('workflow.setup.personalDocs', 'Personal docs')}
-            description={docsBlocked ?? `${PERSONAL_DOCS_DIR}/`}
-            control={
-              view.snapshot?.personalDocs === 'unavailable' ? (
-                <RetryButton view={view} />
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={docsBlocked !== null}
-                  onClick={() => revealPersonalDocs(view.root)}
-                >
-                  {t('workflow.setup.openInExplorer', 'Open in Explorer')}
-                </Button>
-              )
-            }
-          />
-          <SettingsRow
-            label={t('workflow.workspace.teamDocs', 'Team docs')}
-            description={
-              team
-                ? t('workflow.setup.teamDocsUsed', 'Read only · {{location}}', { location: team })
-                : t('workflow.setup.teamDocsSkipped', 'Skipped. Agents use personal docs only.')
-            }
-            control={null}
-          />
-        </SettingsGroup>
-        <SettingsGroup title={t('workflow.setup.agentInstructions', 'Agent Instructions')}>
-          <SettingsRow
-            label={<span className="font-mono text-xs">{AGENTS_FILE}</span>}
-            description={t(
-              'workflow.setup.agentsMdHint',
-              'Setup puts a one-line Orca block at the top that points agents to the workspace instructions.'
-            )}
-            control={
-              <WorkspaceRootFileButton view={view} relativePath={AGENTS_FILE} label={AGENTS_FILE} />
-            }
-          />
-          <SettingsRow
-            label={<span className="font-mono text-xs">{WORKSPACE_INSTRUCTIONS_PATH}</span>}
-            description={t(
-              'workflow.setup.instructionsHint',
-              'Settings in the front matter, generated guidance for agents below it.'
-            )}
-            control={
-              <WorkspaceRootFileButton
-                view={view}
-                relativePath={WORKSPACE_INSTRUCTIONS_PATH}
-                label={WORKSPACE_INSTRUCTIONS_PATH}
-              />
-            }
-          />
-        </SettingsGroup>
-      </div>
+      <SettingsBody
+        view={view}
+        root={root}
+        seed={seed}
+        model={model}
+        shown={shown}
+        // With no edits yet, the forms wait while the file is re-read: they never start from an older version.
+        holdForms={seedReading && model.session === null}
+      />
     </WorkflowPage>
+  )
+}
+
+/**
+ * Project Setup after setup (add-workspace spec 3.11): every config as an inline form, reusing the wizard's editors.
+ * Edits write nothing: they live in a `settings` session until Apply changes, which writes only what changed and
+ * regenerates `.workspace/instructions.md`. Leaving the page keeps them (paused, like the wizard); Discard drops them
+ * without asking and offers Undo.
+ */
+export function ProjectSetupSettingsPage({
+  view,
+  config,
+  onOpenGuidedSetup
+}: {
+  view: WorkflowWorkspaceView
+  /** The parsed file; a new read (snapshot reload) re-reads the seed. */
+  config: WorkspaceInstructionsConfig
+  onOpenGuidedSetup: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const key = view.root.key
+  const viewRoot = view.root
+  // Re-resolved when the store's root record for this key changes.
+  const root = useMemo(() => (viewRoot ? resolveWorkspaceSetupRoot(key) : null), [key, viewRoot])
+  const containerRef = useRef<HTMLDivElement>(null)
+  const laidOut = useShownOnScreen(containerRef)
+  const viewActive = useAppStateViewActive()
+  const shown = laidOut && viewActive
+  // Coming back to the page re-reads the file, so an edit made meanwhile in an editor tab is noticed.
+  const seedState = useWorkspaceSettingsSeed(root, shown ? config : null)
+  const { seed } = seedState
+  return (
+    <div ref={containerRef} className="h-full min-h-0">
+      {root && seed ? (
+        <SettingsPage
+          view={view}
+          root={root}
+          seed={seed}
+          shown={shown}
+          seedReading={seedState.reading}
+          onSeedRead={seedState.replace}
+          onOpenGuidedSetup={onOpenGuidedSetup}
+        />
+      ) : (
+        <WorkflowPage
+          testId="project-setup-settings"
+          density="settings"
+          title={t('workflow.menu.projectSetup', 'Project Setup')}
+          subtitle={view.root.name}
+        >
+          {root && seedState.error ? (
+            <div className="flex flex-wrap items-center gap-2" role="alert">
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  'workflow.setup.settings.readFailed',
+                  'Orca could not read {{file}}: {{error}}',
+                  {
+                    file: WORKSPACE_INSTRUCTIONS_PATH,
+                    error: seedState.error
+                  }
+                )}
+              </p>
+              <Button type="button" size="sm" variant="outline" onClick={seedState.reload}>
+                {t('workflow.workspace.retry', 'Retry')}
+              </Button>
+            </div>
+          ) : (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+              {root ? <LoadingSpinner className="size-4" /> : null}
+              {root
+                ? t('workflow.setup.settings.loading', 'Reading the workspace settings…')
+                : t('workflow.setup.apply.noRoot', 'Orca cannot reach this workspace’s folder.')}
+            </p>
+          )}
+        </WorkflowPage>
+      )}
+    </div>
   )
 }

@@ -4,6 +4,7 @@ import { translate } from '@/i18n/i18n'
 import { readWorkspaceInstructions } from '../../../../../../shared/workspace-kit/workspace-instructions'
 import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import type { WorkspaceSetupApplyRun } from '../../../../../../shared/workflow/workspace-setup-session'
+import { isDeepEqual } from '../../../../../../shared/workflow/canonical-deep-equal'
 import { selectWorkflowItem } from '../../tab/workflow-tab-open'
 import { readWorkspaceRootText } from '../../workspace-kit/workspace-kit-snapshot'
 import { removeSessionSetupDrafts } from './workspace-setup-drafts-cleanup'
@@ -126,26 +127,12 @@ export async function finish(workspaceKey: string, run: WorkspaceSetupApplyRun):
   updateRun(workspaceKey, run.runId, (current) => ({ ...current, state: 'done', attention: null }))
   const session = store().workspaceSetupByWorkspace[workspaceKey]
   if (session?.apply?.runId === run.runId && background()) {
-    toast.success(translate('workflow.setup.apply.doneToast', 'Workspace set up'), {
-      description: root?.name
-    })
+    toast.success(
+      session.mode === 'settings'
+        ? translate('workflow.setup.settings.appliedToast', 'Settings applied')
+        : translate('workflow.setup.apply.doneToast', 'Workspace set up'),
+      { description: root?.name }
+    )
     store().transitionWorkspaceSetupSession(workspaceKey, session, null)
   }
-}
-export function isDeepEqual(left: unknown, right: unknown): boolean {
-  return JSON.stringify(canonical(left)) === JSON.stringify(canonical(right))
-}
-export function canonical(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(canonical)
-  }
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter(([, entry]) => entry !== undefined)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, entry]) => [key, canonical(entry)])
-    )
-  }
-  return value
 }

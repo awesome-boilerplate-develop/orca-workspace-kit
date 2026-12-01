@@ -6,6 +6,7 @@ import { basename, dirname, joinPath } from '@/lib/path'
 import { readRuntimeDirectory } from '@/runtime/files/reads/runtime-directory-read'
 import { runtimePathsExist } from '@/runtime/files/metadata/runtime-path-existence-batch'
 import type { WorkspaceSetupDraftRepo } from '../../../../../../shared/workflow/workspace-setup-draft'
+import { workspaceRoleCatalog } from '../../../../../../shared/workflow/workspace-setup-draft'
 import { WORKSPACE_ROOT_REPO_PATH } from '../../../../../../shared/workspace-kit/workspace-instructions-config'
 import type { WorkspaceSetupRoot } from '../engine/workspace-setup-root'
 import type { WorkspaceSetupSectionProps } from './setup-section-props'
@@ -81,7 +82,7 @@ export function RepositorySection({
           <RepoRoleChips
             repoLabel={context.root.name}
             roles={repo.roles}
-            catalog={context.draft.roles}
+            catalog={workspaceRoleCatalog(context.draft)}
             onChange={(roles) => onEdit({ kind: 'repo', path: repo.path, patch: { roles } })}
           />
         ) : null}

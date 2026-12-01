@@ -3,7 +3,10 @@ import type { WorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
 import type { WorkspaceRuleLink } from '../workspace-kit/workspace-instructions-body'
 import type { WorkspaceInstructionsConfig } from '../workspace-kit/workspace-instructions-config'
 import type { WorkspaceSetupDraft } from './workspace-setup-draft'
-import type { WorkspaceSetupHostFacts } from './workspace-setup-host-ops'
+import type {
+  WorkspaceSetupHostFacts,
+  WorkspaceSetupWriteExpectation
+} from './workspace-setup-host-ops'
 import type { WorkspaceSetupApplyTaskKind } from './workspace-setup-session'
 
 export type WorkspaceSetupApplyOp =
@@ -14,13 +17,26 @@ export type WorkspaceSetupApplyOp =
   /** `repos:initGit` on the root (3.4): local, no remote, never a commit. */
   | { type: 'git-init' }
   | { type: 'create-dir'; path: string }
-  | { type: 'edit-file'; path: string; edit: WorkspaceFileEdit }
+  /** `expect`: the write is fenced to that file state at the host (settings baseline of the instructions). */
+  | {
+      type: 'edit-file'
+      path: string
+      edit: WorkspaceFileEdit
+      expect?: WorkspaceSetupWriteExpectation
+    }
   /** 3.4b: Orca's block in the root repo's own `.git/info/exclude` (layout proven on the host). */
   | { type: 'info-exclude'; patterns: string[] }
   /** 3.8: the Claude file Review showed (`identity`), re-checked after AGENTS.md is written. */
   | { type: 'claude-agents-import'; fileName: string; identity: string; edit: WorkspaceFileEdit }
   /** A `.workspace/rules/` file; the text comes from the draft at Apply and must match `contentSignature`. */
-  | { type: 'rule-file'; file: string; when: string; contentSignature: string }
+  /** `createOnly`: the file was absent at Review; Apply creates it exclusively and never overwrites one found there. */
+  | {
+      type: 'rule-file'
+      file: string
+      when: string
+      contentSignature: string
+      createOnly?: boolean
+    }
 
 export type WorkspaceSetupApplyTask = {
   /** Stable across rebuilds of the same draft, so a resumed run matches its persisted rows. */
@@ -69,4 +85,11 @@ export type WorkspaceSetupPlanInput = {
   registeredRepoPaths: ReadonlySet<string>
   /** Rule files already in `.workspace/rules/`; the instructions body lists them with the draft's. */
   existingRules: readonly WorkspaceRuleLink[]
+  /** Signature of the `.workspace/instructions.md` text the edits started from: its write is fenced to it. */
+  instructionsBaseline?: string | null
+  /**
+   * Settings page (3.11): the saved settings the edits started from. Only rows the member's changes call for may
+   * write; drift elsewhere (a removed AGENTS.md block, a missing folder) is left to the guided setup.
+   */
+  settingsScope?: WorkspaceSetupDraft | null
 }

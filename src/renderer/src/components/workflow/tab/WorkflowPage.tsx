@@ -2,13 +2,18 @@ import type React from 'react'
 import { cn } from '@/lib/class-names'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
-/** Scrolling column every workflow screen sits in: a page heading, a subtitle, then the screen. */
+/**
+ * Scrolling column every workflow screen sits in: a page heading, a subtitle, then the screen. A `footer` stays fixed
+ * under the scrolling part (the settings page's Apply changes bar).
+ */
 export function WorkflowPage({
   title,
   subtitle,
   subtitleIsPath,
   action,
   children,
+  footer,
+  density = 'workflow',
   testId
 }: {
   title: React.ReactNode
@@ -16,32 +21,51 @@ export function WorkflowPage({
   subtitleIsPath?: boolean
   action?: React.ReactNode
   children?: React.ReactNode
+  footer?: React.ReactNode
+  /** `settings`: the Settings column (720px) and its row density, for pages made of settings groups. */
+  density?: 'workflow' | 'settings'
   testId: string
 }): React.JSX.Element {
-  return (
+  const content = (
+    <div
+      className={cn(
+        'mx-auto flex w-full flex-col gap-5 px-8 py-6',
+        density === 'settings' ? 'settings-view-shell max-w-[720px]' : 'max-w-5xl'
+      )}
+    >
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h1 className="truncate text-xl font-semibold leading-tight">{title}</h1>
+          {subtitle ? (
+            <p
+              className={cn(
+                'select-text break-all text-xs text-muted-foreground',
+                subtitleIsPath && 'font-mono'
+              )}
+            >
+              {subtitle}
+            </p>
+          ) : null}
+        </div>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </header>
+      {children}
+    </div>
+  )
+  return footer ? (
+    <div
+      data-workflow-page={testId}
+      className="@container flex h-full min-h-0 flex-col bg-background"
+    >
+      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">{content}</div>
+      {footer}
+    </div>
+  ) : (
     <div
       data-workflow-page={testId}
       className="@container h-full min-h-0 overflow-y-auto bg-background scrollbar-sleek"
     >
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-8 py-6">
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <h1 className="truncate text-xl font-semibold leading-tight">{title}</h1>
-            {subtitle ? (
-              <p
-                className={cn(
-                  'select-text break-all text-xs text-muted-foreground',
-                  subtitleIsPath && 'font-mono'
-                )}
-              >
-                {subtitle}
-              </p>
-            ) : null}
-          </div>
-          {action ? <div className="shrink-0">{action}</div> : null}
-        </header>
-        {children}
-      </div>
+      {content}
     </div>
   )
 }

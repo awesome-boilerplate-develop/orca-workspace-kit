@@ -4106,6 +4106,14 @@
     }
   },
   "workflow": {
+    "setup": {
+      "settings": {
+        "discarded_one": "Discarded {{count}} change",
+        "discarded_other": "Discarded {{count}} changes",
+        "unsaved_one": "{{count}} unsaved change",
+        "unsaved_other": "{{count}} unsaved changes"
+      }
+    },
     "workspaceRepos": {
       "pullRequestCount_one": "{{count}} pull request",
       "pullRequestCount_other": "{{count}} pull requests",

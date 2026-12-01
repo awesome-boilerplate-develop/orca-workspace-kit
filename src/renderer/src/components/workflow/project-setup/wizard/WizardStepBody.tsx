@@ -86,6 +86,29 @@ export function WizardStepBody({
               )}
             </p>
           ) : null}
+          {(session.pendingChatMessages ?? []).length > 0 ? (
+            <div className="flex flex-col gap-1.5" data-setup-pending-chat>
+              <h3 className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
+                {t('workflow.setup.rules.pendingChat', 'Waiting for the setup chat')}
+              </h3>
+              <ul className="flex flex-col gap-1 text-sm">
+                {session.pendingChatMessages?.map((message) => (
+                  <li
+                    key={message}
+                    className="rounded-md bg-muted/40 px-3 py-2 whitespace-pre-wrap"
+                  >
+                    {message}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'workflow.setup.rules.pendingChatHint',
+                  'The setup chat places these rules once it is available here. Nothing is written until Apply.'
+                )}
+              </p>
+            </div>
+          ) : null}
           <RulesSection value={draft.rules} onEdit={onEdit} context={context} />
         </div>
       )

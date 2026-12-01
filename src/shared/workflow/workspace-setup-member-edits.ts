@@ -111,7 +111,14 @@ export function applyMemberDraftEdit(
     case 'team-docs':
       return { ...draft, docs: chooseTeamDocs(draft.docs, edit.team, edit.teamSource) }
     case 'agent':
-      return { ...draft, agent: edit.agent }
+      // Picking another AI records it; the switch alone leaves a file without `setupAgent` as it is.
+      return {
+        ...draft,
+        agent:
+          edit.agent.agentId === draft.agent.agentId
+            ? edit.agent
+            : { ...edit.agent, recordSetupAgent: true }
+      }
     case 'claude-import':
       return {
         ...draft,

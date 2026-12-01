@@ -6,11 +6,12 @@ import {
   setWorkspaceSetupApplyBackground
 } from '../engine/workspace-setup-apply-runner'
 import { cancelWorkspaceSetup, workspaceSetupRerunChanged } from '../engine/workspace-setup-start'
+import { returnToWorkspaceSettings } from '../engine/workspace-settings-session'
 
 /** The ways out of the wizard: Done or Close after Apply, Run in background, Finish later / Esc, rerun Close. */
 export function wizardExits(args: {
   view: WorkflowWorkspaceView
-  session: Pick<WorkspaceSetupSession, 'apply' | 'draft'>
+  session: Pick<WorkspaceSetupSession, 'apply' | 'draft' | 'handover'>
   rerun: boolean
   onFinished: () => void
   /** A changed rerun asks before discarding. */
@@ -30,7 +31,10 @@ export function wizardExits(args: {
   }
   return {
     finishRun: (close) => {
-      if (close) {
+      if (close && session.handover) {
+        // A rerun the settings page handed over gives its edits back there, never drops them.
+        void returnToWorkspaceSettings(key)
+      } else if (close) {
         closeWorkspaceSetupApply(key)
       } else {
         dismissWorkspaceSetupApply(key)

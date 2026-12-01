@@ -24,6 +24,7 @@ import {
 import { classifyIgnoredRepos } from '../../../shared/workflow/workspace-setup-ignore-lines'
 import type { WorkspaceSetupDraft } from '../../../shared/workflow/workspace-setup-draft'
 import { agentsMdBlock } from '../../../shared/workspace-kit/workspace-managed-blocks'
+import { getDiskBaselineSignature } from '../../../shared/file-write/disk-baseline-signature'
 import { runWorkspaceSetupHostOp } from './workspace-setup-host-ops'
 
 const roots: string[] = []
@@ -232,5 +233,41 @@ describe('workspace setup host ops', () => {
         edit: AGENTS_BLOCK
       })
     ).rejects.toThrow('not UTF-8')
+  })
+
+  it('never overwrites a file it may only create, nor one changed since the settings were read', async () => {
+    const root = tempRoot()
+    mkdirSync(join(root, '.workspace', 'rules'), { recursive: true })
+    writeFileSync(join(root, '.workspace', 'rules', 'a.md'), '---\nwhen: Theirs\n---\n\ntheirs\n')
+    await expect(
+      runWorkspaceSetupHostOp(root, root, {
+        op: 'edit-file',
+        path: '.workspace/rules/a.md',
+        edit: RULE_EDIT,
+        expect: { kind: 'absent' }
+      })
+    ).resolves.toEqual({ status: 'conflict', reason: 'exists' })
+    expect(readFileSync(join(root, '.workspace', 'rules', 'a.md'), 'utf8')).toContain('theirs')
+    // A write that already landed (interrupted before the row was marked done) is complete, not a conflict.
+    writeFileSync(join(root, '.workspace', 'rules', 'b.md'), '---\nwhen: When coding\n---\n\nx\n')
+    await expect(
+      runWorkspaceSetupHostOp(root, root, {
+        op: 'edit-file',
+        path: '.workspace/rules/b.md',
+        edit: RULE_EDIT,
+        expect: { kind: 'absent' }
+      })
+    ).resolves.toEqual({ status: 'unchanged' })
+
+    writeFileSync(join(root, 'AGENTS.md'), '# Team, edited elsewhere\n')
+    await expect(
+      runWorkspaceSetupHostOp(root, root, {
+        op: 'edit-file',
+        path: 'AGENTS.md',
+        edit: AGENTS_BLOCK,
+        expect: { kind: 'signature', signature: getDiskBaselineSignature('# Team\n') }
+      })
+    ).resolves.toEqual({ status: 'conflict', reason: 'baseline' })
+    expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toBe('# Team, edited elsewhere\n')
   })
 })

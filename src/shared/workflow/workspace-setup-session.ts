@@ -67,6 +67,8 @@ export type WorkspaceSetupApplyTaskState = {
   op: WorkspaceSetupApplyOp
   skippable: boolean
   status: WorkspaceSetupApplyTaskStatus
+  /** False when the disk already matched at Apply (the row started done); the settings page lists only changed rows. */
+  changed?: boolean
   /** Last failure, kept on the row (3.9); `interrupted` when Orca quit mid-task. */
   error: string | null
 }
@@ -106,8 +108,29 @@ export type WorkspaceSetupSession = {
   detection: { status: 'conclusive' | 'inconclusive'; message: string | null }
   /** Draft files under `.workspace/setup/` this session owns beyond the fixed ones (Step 6 records them). */
   draftFiles: string[]
+  /**
+   * Settings mode (3.11): the draft the edits started from and the signature of the `.workspace/instructions.md` text
+   * it was read from. Apply refuses when the file changed since, so an external edit is never silently overwritten.
+   */
+  settingsBaseline?: WorkspaceSettingsBaseline | null
+  /**
+   * A guided rerun opened from the settings page with unsaved edits: the settings draft at hand-over. Closing the
+   * wizard gives the session back to the settings page with exactly that draft; one owner at a time.
+   */
+  handover?: { draft: WorkspaceSetupDraft } | null
+  /** Text the member typed for the setup chat (the settings page's add-rule field); Step 6 sends it. */
+  pendingChatMessages?: string[]
   updatedAt: number
 }
+
+export type WorkspaceSettingsBaseline = {
+  instructionsSignature: string
+  draft: WorkspaceSetupDraft
+}
+
+/** The longest text queued for the setup chat; the saved session refuses longer ones. */
+export const MAX_SETUP_CHAT_MESSAGE_CHARS = 4000
+export const MAX_PENDING_CHAT_MESSAGES = 16
 
 export type WorkspaceSetupSessions = Record<string, WorkspaceSetupSession>
 

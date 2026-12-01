@@ -11,6 +11,7 @@ import type {
   WorkspaceSetupDraft,
   WorkspaceSetupDraftRepo
 } from '../../../../../../shared/workflow/workspace-setup-draft'
+import { workspaceRoleCatalog } from '../../../../../../shared/workflow/workspace-setup-draft'
 import type { WorkspaceSetupSectionProps } from './setup-section-props'
 import { SECTION_PROBLEM_FIELDS, sectionProblems } from './setup-section-props'
 import { RepoRoleChips } from './RepoRoleChips'
@@ -245,7 +246,7 @@ export function RepositoriesSection({
               key={repo.path}
               repo={repo}
               hint={hints[repo.path]}
-              catalog={context.draft.roles}
+              catalog={workspaceRoleCatalog(context.draft)}
               problems={rowProblems(repo.path)}
               admission={
                 context.plan?.tasks.find((task) => task.id === `clone:${repo.path}`)?.error ?? null

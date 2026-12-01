@@ -4,7 +4,13 @@ import { claudeCheckInput } from './workspace-setup-host-ops'
 import type { WorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
 import { applyWorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
 import { claudeAgentsImportBlock } from '../workspace-kit/workspace-managed-blocks'
-import type { WorkspaceSetupApplyTask, WorkspaceSetupPlanInput } from './workspace-setup-plan-types'
+import type {
+  WorkspaceSetupApplyOp,
+  WorkspaceSetupApplyTask,
+  WorkspaceSetupPlanInput
+} from './workspace-setup-plan-types'
+import type { WorkspaceSetupRuleFile } from './workspace-setup-draft'
+import { getDiskBaselineSignature } from '../file-write/disk-baseline-signature'
 
 type FileTaskArgs = {
   id: string
@@ -99,4 +105,27 @@ export function claudeImportTask(input: WorkspaceSetupPlanInput): WorkspaceSetup
     changed: needed && result.ok && result.changed,
     error: result.ok ? null : `${target.fileName}: ${result.error}`
   }
+}
+
+export function ruleFileOp(
+  rule: WorkspaceSetupRuleFile,
+  createOnly: boolean
+): WorkspaceSetupApplyOp {
+  return {
+    type: 'rule-file',
+    file: rule.file,
+    when: rule.when,
+    contentSignature: getDiskBaselineSignature(rule.content),
+    ...(createOnly ? { createOnly } : {})
+  }
+}
+
+/** The instructions write, fenced at the host to the text the settings were read from (settings page, reruns). */
+export function fencedTo(
+  task: WorkspaceSetupApplyTask,
+  signature: string | null
+): WorkspaceSetupApplyTask {
+  return signature && task.op.type === 'edit-file'
+    ? { ...task, op: { ...task.op, expect: { kind: 'signature', signature } } }
+    : task
 }

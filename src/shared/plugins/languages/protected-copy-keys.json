@@ -1809,6 +1809,7 @@
     "workflow.setup.cancelDescription",
     "workflow.setup.cancelTitle",
     "workflow.setup.discard",
+    "workflow.setup.discardHandoverDescription",
     "workflow.setup.discardRerunDescription",
     "workflow.setup.discardRerunTitle",
     "workflow.setup.keepGoing",

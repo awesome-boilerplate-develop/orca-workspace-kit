@@ -10,6 +10,7 @@ import {
   validateWorkspaceInstructionsConfig,
   WORKSPACE_INSTRUCTIONS_KEY_ORDER
 } from './workspace-instructions-config'
+import { isDeepEqual } from '../workflow/canonical-deep-equal'
 
 export type WorkspaceInstructionsError =
   | 'missing-frontmatter'
@@ -107,7 +108,7 @@ export function writeWorkspaceInstructions(
   }
   const eol = detectLineEnding(existing)
   let yaml = split.yaml
-  if (!isSameValue(parsed.config, config)) {
+  if (!isDeepEqual(parsed.config, config)) {
     try {
       patchValue(parsed.doc, [], parsed.config, config)
       yaml = parsed.doc.toString(YAML_TO_STRING)
@@ -116,7 +117,7 @@ export function writeWorkspaceInstructions(
     }
     // Anchors can carry an edit to other keys; refuse rather than write a different config.
     const written = parseFrontmatter(yaml)
-    if (!written.ok || !isSameValue(written.config, config)) {
+    if (!written.ok || !isDeepEqual(written.config, config)) {
       return {
         ok: false,
         error: 'invalid-yaml',
@@ -160,7 +161,7 @@ function createFrontmatterYaml(config: WorkspaceInstructionsConfig): string {
 type YamlPath = (string | number)[]
 
 function patchValue(doc: Document, path: YamlPath, before: unknown, after: unknown): void {
-  if (isSameValue(before, after)) {
+  if (isDeepEqual(before, after)) {
     return
   }
   if (after === undefined) {
@@ -267,7 +268,7 @@ function patchKeyedSequence(
       return
     }
     // Editing through an alias would also edit its anchor; the caller reports invalid-yaml.
-    if (aliased.has(keyOf(entry) ?? '') && !isSameValue(old, entry)) {
+    if (aliased.has(keyOf(entry) ?? '') && !isDeepEqual(old, entry)) {
       throw new Error('YAML alias entries cannot be edited in place')
     }
     patchValue(doc, [...path, index], old, entry)
@@ -290,15 +291,4 @@ function flowScalarSequences(node: Node | null): void {
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
-function isSameValue(left: unknown, right: unknown): boolean {
-  if (Array.isArray(left) && Array.isArray(right)) {
-    return left.length === right.length && left.every((item, i) => isSameValue(item, right[i]))
-  }
-  if (isPlainObject(left) && isPlainObject(right)) {
-    const keys = new Set([...Object.keys(left), ...Object.keys(right)])
-    return [...keys].every((key) => isSameValue(left[key], right[key]))
-  }
-  return left === right
 }

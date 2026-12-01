@@ -32,9 +32,12 @@ export function loadWorkspaceSetupHostFacts(
 }
 
 /** Everything {@link buildWorkspaceSetupPlan} needs; an SSH host gets an up-front problem and no host call. */
+export type WorkspaceSetupPlanSession = Pick<WorkspaceSetupSession, 'draft' | 'detection'> &
+  Partial<Pick<WorkspaceSetupSession, 'mode' | 'settingsBaseline'>>
+
 export async function readWorkspaceSetupPlanInput(
   root: WorkspaceSetupRoot,
-  session: Pick<WorkspaceSetupSession, 'draft' | 'detection'>
+  session: WorkspaceSetupPlanSession
 ): Promise<WorkspaceSetupPlanInput> {
   let host = workspaceSetupHostSupport(root)
   let facts = unknownFacts(root)
@@ -57,6 +60,9 @@ export async function readWorkspaceSetupPlanInput(
     kindConfirmed: session.detection.status === 'conclusive',
     rootRegisteredAsGit: isGitRepoKind(root.repo),
     registeredRepoPaths: registeredChildRepoPaths(root),
+    // The instructions write is fenced to the text the edits started from (settings, or a rerun seeded from it).
+    instructionsBaseline: session.settingsBaseline?.instructionsSignature ?? null,
+    settingsScope: session.mode === 'settings' ? (session.settingsBaseline?.draft ?? null) : null,
     existingRules:
       rules?.status === 'ready'
         ? rules.rules.flatMap((rule) => (rule.when ? [{ file: rule.file, when: rule.when }] : []))
@@ -86,7 +92,7 @@ function unknownFacts(root: WorkspaceSetupRoot): WorkspaceSetupHostFacts {
 /** The plan Review & Apply shows (5B) and the settings page diffs (5C: keep tasks with `changed`). */
 export async function loadWorkspaceSetupPlan(
   root: WorkspaceSetupRoot,
-  session: Pick<WorkspaceSetupSession, 'draft' | 'detection'>
+  session: WorkspaceSetupPlanSession
 ): Promise<WorkspaceSetupPlan> {
   return buildWorkspaceSetupPlan(await readWorkspaceSetupPlanInput(root, session))
 }

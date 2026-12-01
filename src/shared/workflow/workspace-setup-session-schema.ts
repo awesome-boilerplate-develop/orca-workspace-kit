@@ -1,8 +1,12 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { WorkspaceSetupSession, WorkspaceSetupSessions } from './workspace-setup-session'
+import { MAX_PENDING_CHAT_MESSAGES, MAX_SETUP_CHAT_MESSAGE_CHARS } from './workspace-setup-session'
 import { sanitizeWorkspaceSetupDraft } from './workspace-setup-draft'
-import { WorkspaceFileEditSchema } from './workspace-setup-host-ops'
+import {
+  WorkspaceFileEditSchema,
+  WorkspaceSetupWriteExpectationSchema
+} from './workspace-setup-host-ops'
 import { withDerivedMemberEdits } from './workspace-setup-member-edits'
 
 function applyOpSchema() {
@@ -17,7 +21,12 @@ function applyOpSchema() {
     z.object({ type: z.literal('register-repos'), paths: z.array(path).max(256) }),
     z.object({ type: z.literal('git-init') }),
     z.object({ type: z.literal('create-dir'), path }),
-    z.object({ type: z.literal('edit-file'), path, edit: WorkspaceFileEditSchema }),
+    z.object({
+      type: z.literal('edit-file'),
+      path,
+      edit: WorkspaceFileEditSchema,
+      expect: WorkspaceSetupWriteExpectationSchema.optional()
+    }),
     z.object({ type: z.literal('info-exclude'), patterns: z.array(z.string().max(1024)).max(32) }),
     z.object({
       type: z.literal('claude-agents-import'),
@@ -29,7 +38,8 @@ function applyOpSchema() {
       type: z.literal('rule-file'),
       file: z.string().max(255),
       when: z.string().max(2000),
-      contentSignature: z.string().max(256)
+      contentSignature: z.string().max(256),
+      createOnly: z.boolean().optional()
     })
   ])
 }
@@ -100,101 +110,108 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
   ])
 
   const docTarget = z.union([z.object({ path: z.string() }), z.object({ url: z.string() })])
+  const draftSchema = z.object({
+    schemaVersion: z.literal(1),
+    kind: z.enum(['multi-repo', 'single-repo']),
+    agent: z.object({
+      agentId: z.string().nullable(),
+      useAsWorkspaceDefault: z.boolean(),
+      otherDefaultAgent: z.string().optional(),
+      recordSetupAgent: z.boolean().optional()
+    }),
+    roles: z.array(z.string()),
+    repos: z.array(
+      z.object({
+        path: z.string(),
+        roles: z.array(z.string()),
+        source: z.enum(['scan', 'chat', 'manual']),
+        clone: z.object({ url: z.string(), branch: z.string().nullable() }).nullable(),
+        branch: z.string().nullable(),
+        remoteUrl: z.string().nullable(),
+        ignoredByRoot: z.boolean().nullable(),
+        included: z.boolean(),
+        memberEdits: z.array(z.enum(['included', 'roles', 'path', 'clone'])).optional(),
+        onDisk: z.boolean().optional(),
+        fromConfig: z.boolean().optional()
+      })
+    ),
+    pendingCloneUrls: z
+      .string()
+      .max(64 * 1024)
+      .default(''),
+    workspaceGit: z.object({
+      rootHasGit: z.boolean().nullable(),
+      hasRemote: z.boolean().nullable()
+    }),
+    rules: z.object({
+      skipped: z.boolean(),
+      decisions: z.array(
+        z.object({
+          id: z.string(),
+          title: z.string(),
+          action: z.enum(['keep', 'move-to-rules', 'doc-link', 'merge-skill']),
+          ruleFile: z.string().nullable(),
+          when: z.string().max(2000).optional(),
+          memberEdits: z.array(z.enum(['action', 'ruleFile', 'when'])).optional(),
+          sourceLine: z.number().int().positive().optional()
+        })
+      ),
+      files: z
+        .array(
+          z.object({
+            file: z.string().max(255),
+            when: z.string().max(2000),
+            content: z.string().max(256 * 1024),
+            intent: z.enum(['create', 'update']).optional()
+          })
+        )
+        .max(64)
+    }),
+    docs: z.object({
+      team: relativeOrExternalTeamDocs.nullable(),
+      teamSource: z.enum(['workspace-repo', 'clone-url', 'local-folder']).nullable(),
+      teamChosenByMember: z.boolean().optional(),
+      teamFromConfig: z.boolean().optional(),
+      links: z.array(
+        z.union([
+          z.object({ line: z.string(), target: docTarget.nullable() }),
+          z.object({ target: docTarget, description: z.string() })
+        ])
+      )
+    }),
+    agentInstructions: z.object({
+      claudeCheck: z
+        .union([
+          z.object({ status: z.literal('none') }),
+          z.object({ status: z.literal('imports-agents-md') }),
+          z.object({
+            status: z.literal('needs-import'),
+            target: z.enum(['CLAUDE.md', 'CLAUDE.local.md'])
+          }),
+          z.object({ status: z.literal('parent-only') })
+        ])
+        .nullable(),
+      addAgentsImport: z.boolean(),
+      importChosenByMember: z.boolean().optional(),
+      claudeVersion: z.string().nullable()
+    }),
+    workSource: z
+      .object({
+        provider: z.string(),
+        hosting: z.string().optional(),
+        url: z.string().optional(),
+        project: z.string().optional(),
+        team: z.string().optional(),
+        board: z.string().optional(),
+        access: z.literal('read-only')
+      })
+      .nullable()
+  })
   return z.object({
     schemaVersion: z.literal(1),
     rootPath: z.string().min(1),
     mode: z.enum(['guided', 'settings']),
-    draft: z.object({
-      schemaVersion: z.literal(1),
-      kind: z.enum(['multi-repo', 'single-repo']),
-      agent: z.object({ agentId: z.string().nullable(), useAsWorkspaceDefault: z.boolean() }),
-      roles: z.array(z.string()),
-      repos: z.array(
-        z.object({
-          path: z.string(),
-          roles: z.array(z.string()),
-          source: z.enum(['scan', 'chat', 'manual']),
-          clone: z.object({ url: z.string(), branch: z.string().nullable() }).nullable(),
-          branch: z.string().nullable(),
-          remoteUrl: z.string().nullable(),
-          ignoredByRoot: z.boolean().nullable(),
-          included: z.boolean(),
-          memberEdits: z.array(z.enum(['included', 'roles', 'path', 'clone'])).optional(),
-          onDisk: z.boolean().optional(),
-          fromConfig: z.boolean().optional()
-        })
-      ),
-      pendingCloneUrls: z
-        .string()
-        .max(64 * 1024)
-        .default(''),
-      workspaceGit: z.object({
-        rootHasGit: z.boolean().nullable(),
-        hasRemote: z.boolean().nullable()
-      }),
-      rules: z.object({
-        skipped: z.boolean(),
-        decisions: z.array(
-          z.object({
-            id: z.string(),
-            title: z.string(),
-            action: z.enum(['keep', 'move-to-rules', 'doc-link', 'merge-skill']),
-            ruleFile: z.string().nullable(),
-            when: z.string().max(2000).optional(),
-            memberEdits: z.array(z.enum(['action', 'ruleFile', 'when'])).optional(),
-            sourceLine: z.number().int().positive().optional()
-          })
-        ),
-        files: z
-          .array(
-            z.object({
-              file: z.string().max(255),
-              when: z.string().max(2000),
-              content: z.string().max(256 * 1024)
-            })
-          )
-          .max(64)
-      }),
-      docs: z.object({
-        team: relativeOrExternalTeamDocs.nullable(),
-        teamSource: z.enum(['workspace-repo', 'clone-url', 'local-folder']).nullable(),
-        teamChosenByMember: z.boolean().optional(),
-        teamFromConfig: z.boolean().optional(),
-        links: z.array(
-          z.union([
-            z.object({ line: z.string(), target: docTarget.nullable() }),
-            z.object({ target: docTarget, description: z.string() })
-          ])
-        )
-      }),
-      agentInstructions: z.object({
-        claudeCheck: z
-          .union([
-            z.object({ status: z.literal('none') }),
-            z.object({ status: z.literal('imports-agents-md') }),
-            z.object({
-              status: z.literal('needs-import'),
-              target: z.enum(['CLAUDE.md', 'CLAUDE.local.md'])
-            }),
-            z.object({ status: z.literal('parent-only') })
-          ])
-          .nullable(),
-        addAgentsImport: z.boolean(),
-        importChosenByMember: z.boolean().optional(),
-        claudeVersion: z.string().nullable()
-      }),
-      workSource: z
-        .object({
-          provider: z.string(),
-          hosting: z.string().optional(),
-          url: z.string().optional(),
-          project: z.string().optional(),
-          team: z.string().optional(),
-          board: z.string().optional(),
-          access: z.literal('read-only')
-        })
-        .nullable()
-    }),
+    draft: draftSchema,
     wizard: z.object({
       stepId: stepIdSchema,
       reachedStepIds: z.array(stepIdSchema),
@@ -218,6 +235,7 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
             op: applyOpSchema(),
             skippable: z.boolean(),
             status: z.enum(['pending', 'running', 'done', 'failed', 'skipped']),
+            changed: z.boolean().optional(),
             error: z.string().nullable()
           })
         )
@@ -235,6 +253,15 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
       .array(z.string().regex(/^[A-Za-z0-9_-][A-Za-z0-9._-]*\.json$/))
       .max(32)
       .default([]),
+    settingsBaseline: z
+      .object({ instructionsSignature: z.string().max(256), draft: draftSchema })
+      .nullable()
+      .optional(),
+    handover: z.object({ draft: draftSchema }).nullable().optional(),
+    pendingChatMessages: z
+      .array(z.string().max(MAX_SETUP_CHAT_MESSAGE_CHARS))
+      .max(MAX_PENDING_CHAT_MESSAGES)
+      .optional(),
     updatedAt: z.number()
   })
 })

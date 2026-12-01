@@ -102,12 +102,13 @@ describe('buildWorkspaceSetupPlan', () => {
       ['agents-md', 'modify', false],
       ['claude-import', 'modify', true]
     ])
-    // Rule rows keep only a signature of the rule text, not the text itself.
+    // Rule rows keep only a signature of the rule text; a file absent at Review is created, never overwritten.
     expect(plan.tasks.find((task) => task.id === 'rule:code.md')?.op).toEqual({
       type: 'rule-file',
       file: 'code.md',
       when: 'When writing code',
-      contentSignature: expect.any(String)
+      contentSignature: expect.any(String),
+      createOnly: true
     })
     expect(plan.tasks.find((task) => task.id === 'claude-import')?.op).toMatchObject({
       fileName: 'CLAUDE.md',
@@ -331,5 +332,49 @@ describe('buildWorkspaceSetupPlan', () => {
       })
     )
     expect(plan.problems).toEqual([])
+  })
+
+  it('keeps .gitignore and registration out of a role-only settings edit, and the block order on a new repo', () => {
+    const saved = (roles: string[]): WorkspaceSetupDraft => ({
+      ...createEmptyWorkspaceSetupDraft('multi-repo', { rootHasGit: true }),
+      repos: ['api', 'web'].map((path) => ({
+        ...scannedWorkspaceRepo(path),
+        roles: path === 'api' ? roles : ['implementation'],
+        ignoredByRoot: null,
+        fromConfig: true
+      }))
+    })
+    const gitignore =
+      '# orca-workspace:begin — managed by Orca\n/web/\n/api/\n# orca-workspace:end\n'
+    const settingsFacts = facts({
+      git: { state: 'root', parentRoot: null, branch: 'main', remoteUrl: null, message: null },
+      files: {
+        ...facts().files,
+        '.gitignore': { text: gitignore, problem: null }
+      },
+      paths: { '.personal-docs': 'directory', '.workspace/setup': 'missing' },
+      clones: {}
+    })
+    const settingsInput = (draft: WorkspaceSetupDraft): WorkspaceSetupPlanInput =>
+      input(draft, {
+        facts: settingsFacts,
+        rootRegisteredAsGit: true,
+        registeredRepoPaths: new Set(['web']),
+        settingsScope: saved(['implementation'])
+      })
+    const changed = (plan: ReturnType<typeof buildWorkspaceSetupPlan>, id: string) =>
+      plan.tasks.find((task) => task.id === id)?.changed
+
+    const roleOnly = buildWorkspaceSetupPlan(settingsInput(saved(['reference'])))
+    expect(changed(roleOnly, 'gitignore')).toBe(false)
+    expect(changed(roleOnly, 'register-repos')).toBe(false)
+    expect(changed(roleOnly, 'instructions')).toBe(true)
+
+    const added = saved(['implementation'])
+    added.repos.push({ ...scannedWorkspaceRepo('docs'), ignoredByRoot: false })
+    const withRepo = buildWorkspaceSetupPlan(settingsInput(added))
+    expect(withRepo.tasks.find((task) => task.id === 'gitignore')?.preview).toContain(
+      '/web/\n/api/\n/docs/'
+    )
   })
 })

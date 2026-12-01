@@ -1,10 +1,10 @@
 import type React from 'react'
 import { useId } from 'react'
-import { Loader2 } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
@@ -13,13 +13,13 @@ import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { getUsageProviderAccountsSectionId } from '@/components/status-bar/usage/usage-provider-settings-target'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { getRepoRoutingConnectionId } from '../../../../../../shared/execution-host/execution-host'
-import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
 import type { WorkspaceSetupSectionProps } from './setup-section-props'
 import { fieldProblem } from './setup-section-props'
 import { AgentInstallGuide } from './AgentInstallGuide'
-import type { WorkspaceSetupAgent, WorkspaceSetupAgents } from './use-workspace-setup-agents'
-import { SIGN_IN_AWARE_AGENTS } from './workspace-setup-agent-sign-in'
+import { AgentSelectField } from './AgentSelectField'
+import { AgentStatus, useDefaultAgentSwitchText } from './AgentStatusText'
+import type { WorkspaceSetupAgents } from './use-workspace-setup-agents'
 
 /** Orca's own sign-in flow for this agent, on the workspace's host (Settings › AI Provider Accounts there). */
 function openAgentSignIn(agent: 'claude' | 'codex', host: RuntimeClientTarget | null): void {
@@ -33,33 +33,6 @@ function openAgentSignIn(agent: 'claude' | 'codex', host: RuntimeClientTarget | 
   openSettingsPage()
 }
 
-function AgentStatus({ agent }: { agent: WorkspaceSetupAgent }): React.JSX.Element {
-  const t = useTranslate()
-  if (!SIGN_IN_AWARE_AGENTS.has(agent.id)) {
-    return (
-      <span className="text-xs text-muted-foreground">
-        {t('workflow.setup.ai.detectedUntested', 'detected · untested')}
-      </span>
-    )
-  }
-  switch (agent.signIn) {
-    case 'signed-in':
-      return (
-        <span className="text-xs text-muted-foreground">
-          {t('workflow.setup.ai.signedIn', 'signed in')}
-        </span>
-      )
-    case 'signed-out':
-      return <Badge variant="warning">{t('workflow.setup.ai.signedOut', 'Signed out')}</Badge>
-    case 'unknown':
-      return (
-        <span className="text-xs text-muted-foreground">
-          {t('workflow.setup.ai.signInUnknown', 'detected · couldn’t check sign-in')}
-        </span>
-      )
-  }
-}
-
 /** The default-agent switch (3.1, repeated on Review & Apply). */
 export function WorkspaceDefaultAgentSwitch({
   value,
@@ -68,10 +41,9 @@ export function WorkspaceDefaultAgentSwitch({
   WorkspaceSetupSectionProps<WorkspaceSetupDraft['agent']>,
   'value' | 'onEdit'
 >): React.JSX.Element | null {
-  const t = useTranslate()
   const id = useId()
-  const agentId = value.agentId
-  if (!agentId) {
+  const text = useDefaultAgentSwitchText(value)
+  if (!text) {
     return null
   }
   return (
@@ -85,23 +57,9 @@ export function WorkspaceDefaultAgentSwitch({
       />
       <div className="flex flex-col gap-0.5">
         <Label htmlFor={id} variant="dialog">
-          {t(
-            'workflow.setup.ai.useAsDefault',
-            'Also use {{agent}} as this workspace’s default agent',
-            { agent: isTuiAgent(agentId) ? getAgentLabel(agentId) : agentId }
-          )}
+          {text.label}
         </Label>
-        <p className="text-xs text-muted-foreground">
-          {value.useAsWorkspaceDefault
-            ? t(
-                'workflow.setup.ai.defaultOn',
-                'New agents opened from this workspace start with it.'
-              )
-            : t(
-                'workflow.setup.ai.defaultOff',
-                'Off: this workspace keeps Orca’s default agent (defaultAgent: inherit).'
-              )}
-        </p>
+        <p className="text-xs text-muted-foreground">{text.description}</p>
       </div>
     </div>
   )
@@ -117,10 +75,13 @@ export function AgentSection({
   onEdit,
   context,
   agents: model,
-  onOpenTerminal
+  onOpenTerminal,
+  layout = 'cards'
 }: WorkspaceSetupSectionProps<WorkspaceSetupDraft['agent']> & {
   agents: WorkspaceSetupAgents
   onOpenTerminal: () => void
+  /** `select`: one field instead of the card list (settings page). */
+  layout?: 'cards' | 'select'
 }): React.JSX.Element {
   const t = useTranslate()
   const { agents, orcaDefault, checking, refresh, hostPlatform, accountsHost, agentSettingsHost } =
@@ -129,7 +90,7 @@ export function AgentSection({
   if (agents === null) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-        <Loader2 className="size-4 animate-spin" aria-hidden />
+        <LoadingSpinner className="size-4" />
         {t('workflow.setup.ai.detecting', 'Looking for coding agents on this host…')}
       </p>
     )
@@ -150,6 +111,25 @@ export function AgentSection({
     )
   }
   const error = fieldProblem(context, 'agent')
+  // Orca observes accounts here and on paired servers; elsewhere (SSH, WSL) sign in on the host.
+  const signIn = (agentId: string): void =>
+    accountsHost
+      ? openAgentSignIn(agentId === 'claude' ? 'claude' : 'codex', accountsHost)
+      : onOpenTerminal()
+  if (layout === 'select') {
+    return (
+      <AgentSelectField
+        value={value}
+        onEdit={onEdit}
+        agents={agents}
+        orcaDefault={orcaDefault}
+        error={error}
+        checking={checking}
+        onCheckAgain={refresh}
+        onSignIn={signIn}
+      />
+    )
+  }
   return (
     <div className="flex flex-col gap-4">
       <RadioGroup
@@ -199,12 +179,7 @@ export function AgentSection({
                   aria-label={t('workflow.setup.ai.signInNamed', 'Sign in to {{agent}}…', {
                     agent: getAgentLabel(agent.id)
                   })}
-                  onClick={() =>
-                    // Orca observes accounts here and on paired servers; elsewhere (SSH, WSL) sign in on the host.
-                    accountsHost
-                      ? openAgentSignIn(agent.id === 'claude' ? 'claude' : 'codex', accountsHost)
-                      : onOpenTerminal()
-                  }
+                  onClick={() => signIn(agent.id)}
                 >
                   {t('workflow.setup.ai.signIn', 'Sign in…')}
                 </Button>
@@ -220,7 +195,7 @@ export function AgentSection({
       ) : null}
       <div className="flex items-center gap-2">
         <Button type="button" size="sm" variant="outline" disabled={checking} onClick={refresh}>
-          {checking ? <Loader2 className="animate-spin" aria-hidden /> : null}
+          {checking ? <LoadingSpinner /> : null}
           {t('workflow.setup.ai.checkAgain', 'Check again')}
         </Button>
         <span className="text-xs text-muted-foreground">

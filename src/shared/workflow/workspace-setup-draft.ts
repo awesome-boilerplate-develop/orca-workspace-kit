@@ -62,8 +62,16 @@ export type WorkspaceSetupRuleDecision = {
 
 export type WorkspaceSetupRuleField = 'action' | 'ruleFile' | 'when'
 
-/** A `.workspace/rules/<file>` Apply creates or updates. */
-export type WorkspaceSetupRuleFile = { file: string; when: string; content: string }
+/**
+ * A `.workspace/rules/<file>` Apply creates or updates. `intent: 'create'` (a new rule): a file already there is a
+ * collision to resolve, never a target; absent intent updates a file there and creates a missing one.
+ */
+export type WorkspaceSetupRuleFile = {
+  file: string
+  when: string
+  content: string
+  intent?: 'create' | 'update'
+}
 
 /** 3.6 team docs source; the stored shape is the config's `docs.team` (with `url` when cloned). */
 export type WorkspaceSetupTeamDocsSource = 'workspace-repo' | 'clone-url' | 'local-folder'
@@ -71,8 +79,17 @@ export type WorkspaceSetupTeamDocsSource = 'workspace-repo' | 'clone-url' | 'loc
 export type WorkspaceSetupDraft = {
   schemaVersion: 1
   kind: WorkspaceSetupKind
-  /** 3.1 Choose AI. `useAsWorkspaceDefault` off writes `defaultAgent: inherit`. */
-  agent: { agentId: string | null; useAsWorkspaceDefault: boolean }
+  /**
+   * 3.1 Choose AI. `useAsWorkspaceDefault` off writes `defaultAgent: inherit`, or `otherDefaultAgent` when the saved
+   * file named a default agent other than the setup AI. `recordSetupAgent: false`: the saved file has no
+   * `setupAgent` line, and none is added until the member picks an AI (no silent rewrite, 3.11).
+   */
+  agent: {
+    agentId: string | null
+    useAsWorkspaceDefault: boolean
+    otherDefaultAgent?: string
+    recordSetupAgent?: boolean
+  }
   /** Role catalog offered on the Repositories step. */
   roles: string[]
   repos: WorkspaceSetupDraftRepo[]
@@ -162,12 +179,9 @@ export function draftFromWorkspaceConfig(
   const draft = createEmptyWorkspaceSetupDraft(config.kind)
   return {
     ...draft,
-    agent: {
-      agentId:
-        config.setupAgent ?? (config.defaultAgent === 'inherit' ? null : config.defaultAgent),
-      useAsWorkspaceDefault: config.defaultAgent !== 'inherit'
-    },
-    roles: config.roles.length > 0 ? [...config.roles] : draft.roles,
+    agent: savedAgent(config),
+    // Kept as saved, an empty catalog too; editors offer the default roles when it is empty.
+    roles: [...config.roles],
     // The saved config stands against a chat plan, which may only suggest changes (merge notes).
     repos: config.repos.map((repo) => ({
       ...scannedWorkspaceRepo(repo.path),
@@ -184,6 +198,24 @@ export function draftFromWorkspaceConfig(
     },
     workSource: config.workSource
   }
+}
+
+/** The saved agent lines as the draft holds them, so writing the draft back reproduces them exactly. */
+function savedAgent(config: WorkspaceInstructionsConfig): WorkspaceSetupDraft['agent'] {
+  const { defaultAgent, setupAgent } = config
+  const agentId = setupAgent ?? (defaultAgent === 'inherit' ? null : defaultAgent)
+  const otherDefault = defaultAgent !== 'inherit' && defaultAgent !== agentId
+  return {
+    agentId,
+    useAsWorkspaceDefault: defaultAgent !== 'inherit' && defaultAgent === agentId,
+    ...(otherDefault ? { otherDefaultAgent: defaultAgent } : {}),
+    ...(setupAgent === undefined ? { recordSetupAgent: false } : {})
+  }
+}
+
+/** The roles the editors offer: the workspace's catalog, or the default one when it has none. */
+export function workspaceRoleCatalog(draft: WorkspaceSetupDraft): readonly string[] {
+  return draft.roles.length > 0 ? draft.roles : DEFAULT_WORKSPACE_ROLES
 }
 
 function teamDocsSource(team: WorkspaceTeamDocs | null): WorkspaceSetupTeamDocsSource | null {
@@ -203,14 +235,14 @@ export function includedDraftRepos(draft: WorkspaceSetupDraft): WorkspaceSetupDr
 
 /** The `.workspace/instructions.md` frontmatter this draft writes. */
 export function workspaceConfigFromDraft(draft: WorkspaceSetupDraft): WorkspaceInstructionsConfig {
-  const agentId = draft.agent.agentId
+  const { agentId, useAsWorkspaceDefault, otherDefaultAgent, recordSetupAgent } = draft.agent
   return {
     schemaVersion: 1,
     kind: draft.kind,
     docs: { team: draft.docs.team },
     workSource: draft.workSource,
-    defaultAgent: draft.agent.useAsWorkspaceDefault && agentId ? agentId : 'inherit',
-    ...(agentId ? { setupAgent: agentId } : {}),
+    defaultAgent: useAsWorkspaceDefault && agentId ? agentId : (otherDefaultAgent ?? 'inherit'),
+    ...(agentId && recordSetupAgent !== false ? { setupAgent: agentId } : {}),
     roles: [...draft.roles],
     repos: includedDraftRepos(draft).map((repo) => ({ path: repo.path, roles: [...repo.roles] }))
   }

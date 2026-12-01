@@ -20,8 +20,10 @@ import type {
   WorkspaceSetupHostFile,
   WorkspaceSetupHostOp,
   WorkspaceSetupHostOpResult,
-  WorkspaceSetupPathState
+  WorkspaceSetupPathState,
+  WorkspaceSetupWriteExpectation
 } from '../../../shared/workflow/workspace-setup-host-ops'
+import { getDiskBaselineSignature } from '../../../shared/file-write/disk-baseline-signature'
 import { claudeCheckInput } from '../../../shared/workflow/workspace-setup-host-ops'
 import { sanitizeSetupUrl } from '../../../shared/workflow/workspace-setup-url'
 import {
@@ -110,7 +112,8 @@ async function inspect(
 async function editFile(
   root: string,
   relative: string,
-  edit: WorkspaceFileEdit
+  edit: WorkspaceFileEdit,
+  expect: WorkspaceSetupWriteExpectation | undefined
 ): Promise<WorkspaceSetupEditResult> {
   const target = await resolveContainedPath(root, relative)
   if (target.existing && !target.existing.isFile()) {
@@ -118,13 +121,25 @@ async function editFile(
   }
   const existing = target.existing ? await readLosslessText(target.absolute) : null
   const result = applyWorkspaceFileEdit(existing, edit)
+  // The file already holds exactly what this op writes (say, a run interrupted after its write landed): done, and
+  // nothing is overwritten, so no expectation needs to hold.
+  if (result.ok && !result.changed) {
+    return { status: 'unchanged' }
+  }
+  // Checked against the same read the compare-and-write below starts from.
+  if (expect?.kind === 'absent' && existing !== null) {
+    return { status: 'conflict', reason: 'exists' }
+  }
+  if (
+    expect?.kind === 'signature' &&
+    (existing === null || getDiskBaselineSignature(existing) !== expect.signature)
+  ) {
+    return { status: 'conflict', reason: 'baseline' }
+  }
   if (!result.ok) {
     throw new WorkspaceSetupRefusal(
       `${relative}: ${result.error}${result.detail ? ` (${result.detail})` : ''}`
     )
-  }
-  if (!result.changed) {
-    return { status: 'unchanged' }
   }
   const parent = relative.includes('/') ? relative.slice(0, relative.lastIndexOf('/')) : null
   if (parent) {
@@ -132,7 +147,11 @@ async function editFile(
   }
   // Re-walk after creating folders: nothing may have been swapped for a link meanwhile.
   const again = await resolveContainedPath(root, relative)
-  return writeManagedTextFile(again.absolute, relative, existing, result.text)
+  const written = await writeManagedTextFile(again.absolute, relative, existing, result.text)
+  // Exclusive create lost a race: the file appeared after the read, still never overwritten.
+  return expect?.kind === 'absent' && written.status === 'conflict'
+    ? { status: 'conflict', reason: 'exists' }
+    : written
 }
 
 /**
@@ -160,7 +179,7 @@ async function claudeImport(
   if (approved.resolvesToAgentsMd) {
     return { status: 'not-needed' }
   }
-  return editFile(root, op.fileName, op.edit)
+  return editFile(root, op.fileName, op.edit, undefined)
 }
 
 /**
@@ -241,7 +260,7 @@ export async function runWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['op
         return states
       }
       case 'edit-file':
-        return editFile(root, request.path, request.edit)
+        return editFile(root, request.path, request.edit, request.expect)
       case 'ensure-dir':
         return ensurePersonalDocs(root)
       case 'clone-admission':

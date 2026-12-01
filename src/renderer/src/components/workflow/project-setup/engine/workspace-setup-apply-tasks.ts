@@ -33,6 +33,24 @@ function requireWritten(target: string, result: WorkspaceSetupEditResult): void 
   if (result.status !== 'conflict') {
     return
   }
+  if (result.reason === 'baseline') {
+    throw new Error(
+      translate(
+        'workflow.setup.apply.baselineChanged',
+        '{{file}} changed on disk since these settings were read. Go back to editing and Reload, then apply again.',
+        { file: target }
+      )
+    )
+  }
+  if (result.reason === 'exists') {
+    throw new Error(
+      translate(
+        'workflow.setup.apply.fileExists',
+        '{{file}} now exists; setup creates it only when it is absent and never overwrites it. Rename or remove it, then Retry.',
+        { file: target }
+      )
+    )
+  }
   throw new Error(
     result.reason === 'not-utf8'
       ? translate(
@@ -82,7 +100,7 @@ export async function executeWorkspaceSetupTask(
         op.path,
         await callWorkspaceSetupHostOp(
           root,
-          { op: 'edit-file', path: op.path, edit: op.edit },
+          { op: 'edit-file', path: op.path, edit: op.edit, expect: op.expect },
           pinned
         )
       )
@@ -136,7 +154,8 @@ async function writeRuleFile(
       {
         op: 'edit-file',
         path,
-        edit: { type: 'rule-file', rule: { when: rule.when, content: rule.content } }
+        edit: { type: 'rule-file', rule: { when: rule.when, content: rule.content } },
+        ...(op.createOnly ? { expect: { kind: 'absent' as const } } : {})
       },
       pinned
     )

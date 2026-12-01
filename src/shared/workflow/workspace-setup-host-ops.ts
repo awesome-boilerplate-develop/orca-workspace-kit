@@ -76,7 +76,12 @@ export type WorkspaceSetupCloneRequest = { path: string; url: string; branch: st
 export type WorkspaceSetupHostOp =
   | { op: 'inspect'; files: string[]; paths: string[]; clones: WorkspaceSetupCloneRequest[] }
   | { op: 'path-states'; paths: string[] }
-  | { op: 'edit-file'; path: string; edit: WorkspaceFileEdit }
+  | {
+      op: 'edit-file'
+      path: string
+      edit: WorkspaceFileEdit
+      expect?: WorkspaceSetupWriteExpectation
+    }
   | { op: 'ensure-dir'; path: string }
   | ({ op: 'clone-admission' } & WorkspaceSetupCloneRequest)
   | { op: 'info-exclude'; patterns: string[] }
@@ -84,10 +89,21 @@ export type WorkspaceSetupHostOp =
   /** Deletes only the named session-owned drafts, then `.workspace/setup/` itself if it is left empty. */
   | { op: 'remove-setup-drafts'; files: string[] }
 
-/** `conflict`: the file changed between read and write (compare-and-write), or is no longer lossless text. */
+/**
+ * What the file must be when the host reads it to write: `absent` for a file Apply creates and never overwrites
+ * (a new rule), `signature` for text edits started from (the settings baseline of `.workspace/instructions.md`).
+ */
+export type WorkspaceSetupWriteExpectation =
+  | { kind: 'absent' }
+  | { kind: 'signature'; signature: string }
+
+/**
+ * `conflict`: the file changed between read and write (compare-and-write), or is no longer lossless text; `exists`
+ * and `baseline`: the file is not what the op expected (an existing file, or text changed since editing started).
+ */
 export type WorkspaceSetupEditResult =
   | { status: 'written' | 'unchanged' | 'not-needed' }
-  | { status: 'conflict'; reason: 'changed' | 'missing' | 'not-utf8' }
+  | { status: 'conflict'; reason: 'changed' | 'missing' | 'not-utf8' | 'exists' | 'baseline' }
 
 export type WorkspaceSetupHostOpResult = {
   inspect: WorkspaceSetupHostFacts
@@ -131,6 +147,13 @@ export const WorkspaceFileEditSchema = lazyZodSchema(() =>
   ])
 )
 
+export const WorkspaceSetupWriteExpectationSchema = lazyZodSchema(() =>
+  z.union([
+    z.object({ kind: z.literal('absent') }),
+    z.object({ kind: z.literal('signature'), signature: z.string().max(256) })
+  ])
+)
+
 /** Shape check at the host boundary; the host allowlist and writers then check paths, edit shapes and contents. */
 export const WorkspaceSetupHostOpSchema = lazyZodSchema(() => {
   const edit = WorkspaceFileEditSchema
@@ -143,7 +166,12 @@ export const WorkspaceSetupHostOpSchema = lazyZodSchema(() => {
       clones: z.array(z.object(clone)).max(256)
     }),
     z.object({ op: z.literal('path-states'), paths: z.array(z.string()).max(256) }),
-    z.object({ op: z.literal('edit-file'), path: z.string(), edit }),
+    z.object({
+      op: z.literal('edit-file'),
+      path: z.string(),
+      edit,
+      expect: WorkspaceSetupWriteExpectationSchema.optional()
+    }),
     z.object({ op: z.literal('ensure-dir'), path: z.string() }),
     z.object({ op: z.literal('clone-admission'), ...clone }),
     z.object({ op: z.literal('info-exclude'), patterns: z.array(z.string()).min(1).max(32) }),

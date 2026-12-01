@@ -11,6 +11,7 @@ import type {
   WorkspaceSetupApplyTaskState
 } from '../../../../../../shared/workflow/workspace-setup-session'
 import { readWorkspaceSetupPlanInput } from './workspace-setup-plan-inputs'
+import { settingsBaselineHolds } from './workspace-settings-seed'
 import { executeWorkspaceSetupTask } from './workspace-setup-apply-tasks'
 import { finish, stopForAttention } from './workspace-setup-apply-finish'
 import {
@@ -28,8 +29,11 @@ import { resolveWorkspaceSetupRoot } from './workspace-setup-root'
 export type WorkspaceSetupApplyStart =
   | { ok: true }
   | { ok: false; problems: WorkspaceSetupPlanProblem[] }
-  /** `stale`: the plan built now differs from the one the member reviewed; show the new one first. */
-  | { ok: false; message: string; stale?: true }
+  /**
+   * `stale`: the plan built now differs from the one the member reviewed; show the new one first. `externalChange`:
+   * settings mode, `.workspace/instructions.md` changed on disk since the edits started; reload before applying.
+   */
+  | { ok: false; message: string; stale?: true; externalChange?: true }
 
 /** Claimed synchronously, before any await, so two Applies (or Retry during Apply) can never run side by side. */
 const claims = new Map<string, string>()
@@ -69,7 +73,29 @@ export async function startWorkspaceSetupApply(
         )
       }
     }
-    const plan = buildWorkspaceSetupPlan(await readWorkspaceSetupPlanInput(root, session))
+    const input = await readWorkspaceSetupPlanInput(root, session)
+    const plan = buildWorkspaceSetupPlan(input)
+    // A host Apply cannot run on (SSH) has no facts to compare; its own problem is the answer below.
+    if (
+      input.host.supported &&
+      session.settingsBaseline &&
+      !settingsBaselineHolds(session.settingsBaseline, input.facts)
+    ) {
+      return {
+        ok: false,
+        externalChange: true,
+        message:
+          session.mode === 'settings'
+            ? translate(
+                'workflow.setup.settings.externalChange',
+                '.workspace/instructions.md changed on disk since you started editing. Reload to keep your changes on top of it.'
+              )
+            : translate(
+                'workflow.setup.apply.rerunBaselineChanged',
+                '.workspace/instructions.md changed on disk since this setup started. Close it and run guided setup again to start from the new file.'
+              )
+      }
+    }
     if (plan.problems.length > 0) {
       return { ok: false, problems: plan.problems }
     }
@@ -107,6 +133,7 @@ export async function startWorkspaceSetupApply(
         op: task.op,
         skippable: task.skippable,
         status: task.changed ? 'pending' : 'done',
+        changed: task.changed,
         error: null
       }))
     }

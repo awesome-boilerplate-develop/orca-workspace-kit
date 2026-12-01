@@ -15,18 +15,17 @@ import {
   WORKSPACE_SETUP_DRAFT_DIR,
   workspaceGitignoreBlock
 } from '../workspace-kit/workspace-managed-blocks'
-import type { WorkspaceSetupDraft, WorkspaceSetupRuleFile } from './workspace-setup-draft'
-import { getDiskBaselineSignature } from '../file-write/disk-baseline-signature'
+import type { WorkspaceSetupDraft, WorkspaceSetupDraftRepo } from './workspace-setup-draft'
 import { includedDraftRepos, workspaceConfigFromDraft } from './workspace-setup-draft'
 import { ruleFileError } from '../workspace-kit/workspace-repo-folder'
 import { activeRuleFiles, checkDraft, rulesForBody } from './workspace-setup-draft-checks'
 import type { WorkspaceSetupCloneTarget } from './workspace-setup-draft-checks'
-import { claudeImportTask, fileTask } from './workspace-setup-file-tasks'
+import { claudeImportTask, fencedTo, fileTask, ruleFileOp } from './workspace-setup-file-tasks'
 import { hostProblems } from './workspace-setup-host-problems'
 import { orcaIgnoredRepoPaths } from './workspace-setup-ignore-lines'
+import { scopeToSettingsChanges } from './workspace-settings-changes'
 import type { WorkspaceSetupHostOp } from './workspace-setup-host-ops'
 import type {
-  WorkspaceSetupApplyOp,
   WorkspaceSetupApplyTask,
   WorkspaceSetupPlan,
   WorkspaceSetupPlanInput
@@ -139,14 +138,23 @@ function multiRepoTasks(
       skippable: false
     })
   }
-  // A repo the member's own rules ignore needs no line; one only Orca's block ignores keeps its line.
+  // A repo the member's own rules ignore needs no line; one only Orca's block ignores keeps its line. A saved
+  // repo never classified here (settings page) keeps whatever Orca's block says about it.
   const orcaListed = orcaIgnoredRepoPaths(facts.files[GITIGNORE_FILE]?.text ?? null)
+  const needsLine = (repo: WorkspaceSetupDraftRepo): boolean =>
+    orcaListed.has(repo.path) ||
+    repo.ignoredByRoot === false ||
+    (repo.ignoredByRoot === null && repo.fromConfig !== true)
+  // Lines already in Orca's block keep their order; new ones follow in draft order (a membership change moves nothing).
+  const listedOrder = [...orcaListed]
+  const rank = (path: string): number => {
+    const at = listedOrder.indexOf(path)
+    return at === -1 ? listedOrder.length : at
+  }
   const ignored = includedDraftRepos(draft)
-    .filter(
-      (repo) =>
-        repoPaths.includes(repo.path) && (repo.ignoredByRoot !== true || orcaListed.has(repo.path))
-    )
+    .filter((repo) => repoPaths.includes(repo.path) && needsLine(repo))
     .map((repo) => repo.path)
+    .sort((left, right) => rank(left) - rank(right))
   tasks.push(
     fileTask({
       id: 'gitignore',
@@ -202,15 +210,6 @@ function personalDocsTask(input: WorkspaceSetupPlanInput): WorkspaceSetupApplyTa
   }
 }
 
-function ruleFileOp(rule: WorkspaceSetupRuleFile): WorkspaceSetupApplyOp {
-  return {
-    type: 'rule-file',
-    file: rule.file,
-    when: rule.when,
-    contentSignature: getDiskBaselineSignature(rule.content)
-  }
-}
-
 /**
  * 3.9 order. Multi-repo: clone repos, clone team docs, register repos, `git init` + `.gitignore`, `.personal-docs/`,
  * instructions, rules, `AGENTS.md`. Single-repo: `.git/info/exclude`, `.personal-docs/`, `.workspace/`, `AGENTS.md`.
@@ -258,7 +257,7 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
     facts,
     skippable: false
   })
-  tasks.push(instructions)
+  tasks.push(fencedTo(instructions, input.instructionsBaseline ?? null))
   for (const rule of activeRuleFiles(draft)) {
     if (!ruleFileError(rule.file)) {
       const path = `${WORKSPACE_RULES_DIR}/${rule.file}`
@@ -271,7 +270,16 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
         facts,
         skippable: true
       })
-      tasks.push({ ...task, op: ruleFileOp(rule) })
+      // A new rule, or one absent at Review, is only ever created: a file there is a collision, not a target.
+      const file = facts.files[path]
+      const absent = file?.text === null && file.problem === null
+      if (rule.intent === 'create' && file?.text != null) {
+        problems.push({
+          field: `rules.${rule.file}`,
+          message: `${rule.file} already exists in ${WORKSPACE_RULES_DIR}/; choose another name for the new rule.`
+        })
+      }
+      tasks.push({ ...task, op: ruleFileOp(rule, absent || rule.intent === 'create') })
     }
   }
   tasks.push(
@@ -289,7 +297,7 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
     tasks.push(claude)
   }
   return {
-    tasks,
+    tasks: input.settingsScope ? scopeToSettingsChanges(tasks, input.settingsScope, draft) : tasks,
     config,
     instructionsPreview:
       problems.length === 0 && generatedLines !== null ? instructions.preview : null,

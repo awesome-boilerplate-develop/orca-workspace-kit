@@ -6,21 +6,17 @@ import type {
 } from '../../../../../../shared/workflow/workspace-setup-draft'
 import {
   createEmptyWorkspaceSetupDraft,
-  draftFromWorkspaceConfig,
   mergeScannedRepos,
   sanitizeWorkspaceSetupDraft,
   switchDraftKind
 } from '../../../../../../shared/workflow/workspace-setup-draft'
-import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
-import { readWorkspaceInstructions } from '../../../../../../shared/workspace-kit/workspace-instructions'
-import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
-import { readWorkspaceRootText } from '../../workspace-kit/workspace-kit-snapshot'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { createWorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { normalizeRuntimePathForComparison } from '../../../../../../shared/file-access/cross-platform-path'
 import { isWorkspaceSetupApplyRunning } from './workspace-setup-apply-runner'
 import { removeSessionSetupDrafts } from './workspace-setup-drafts-cleanup'
-import { isDeepEqual } from './workspace-setup-apply-finish'
+import { readWorkspaceSettingsSeed } from './workspace-settings-seed'
+import { isDeepEqual } from '../../../../../../shared/workflow/canonical-deep-equal'
 import {
   detectWorkspaceType,
   scanWorkspaceRepos,
@@ -67,7 +63,8 @@ export async function ensureGuidedWorkspaceSetup(
 ): Promise<WorkspaceSetupSession | null> {
   const existing = selectWorkspaceSetupSession(workspaceKey)
   if (existing) {
-    return existing
+    // The settings page owns a settings session; only its explicit hand-over gives it to the wizard.
+    return existing.mode === 'guided' ? existing : null
   }
   const root = resolveWorkspaceSetupRoot(workspaceKey)
   if (!root) {
@@ -95,8 +92,15 @@ export function workspaceSetupRerunChanged(
   workspaceKey: string,
   draft: WorkspaceSetupDraft
 ): boolean {
-  const baseline = rerunBaselines.get(workspaceKey)
+  const session = selectWorkspaceSetupSession(workspaceKey)
+  const baseline =
+    rerunBaselines.get(workspaceKey) ?? session?.handover?.draft ?? session?.settingsBaseline?.draft
   return !baseline || !isDeepEqual(answersOf(baseline), answersOf(draft))
+}
+
+/** The answers a rerun opened from the settings page compares with on Close (the settings draft handed over). */
+export function rememberRerunBaseline(workspaceKey: string, draft: WorkspaceSetupDraft): void {
+  rerunBaselines.set(workspaceKey, draft)
 }
 
 /**
@@ -110,28 +114,25 @@ export async function ensureGuidedSetupRerun(
   const existing = selectWorkspaceSetupSession(workspaceKey)
   const root = resolveWorkspaceSetupRoot(workspaceKey)
   if (existing || !root) {
-    return existing
+    return existing?.mode === 'guided' ? existing : null
   }
-  const read = await readWorkspaceRootText(root.files, root.rootPath, WORKSPACE_INSTRUCTIONS_PATH)
-  const parsed = read.kind === 'text' ? readWorkspaceInstructions(read.text) : null
-  if (!parsed?.ok) {
+  const seed = await readWorkspaceSettingsSeed(root)
+  if (!seed) {
     return ensureGuidedWorkspaceSetup(workspaceKey)
   }
-  let draft = draftFromWorkspaceConfig(parsed.config, { docLinks: parsed.docLinks, rules: [] })
-  draft = {
-    ...draft,
-    workspaceGit: { ...draft.workspaceGit, rootHasGit: isGitRepoKind(root.repo) }
-  }
+  let draft = seed.draft
   if (draft.kind === 'multi-repo') {
     const scan = await scanWorkspaceRepos(root)
     draft = scan.ok ? mergeScannedRepos(draft, scan.repos) : draft
   }
   // Sanitized like every stored draft, so an untouched rerun compares equal.
   draft = sanitizeWorkspaceSetupDraft(draft)
-  if (selectWorkspaceSetupSession(workspaceKey)) {
-    return selectWorkspaceSetupSession(workspaceKey)
+  const raced = selectWorkspaceSetupSession(workspaceKey)
+  if (raced) {
+    return raced.mode === 'guided' ? raced : null
   }
-  const session = createWorkspaceSetupSession(root.rootPath, draft)
+  // The rerun keeps the file it started from: its instructions write is fenced to that text.
+  const session = { ...createWorkspaceSetupSession(root.rootPath, draft), settingsBaseline: seed }
   rerunBaselines.set(workspaceKey, draft)
   useAppStore.getState().putWorkspaceSetupSession(workspaceKey, session)
   return session
@@ -232,7 +233,14 @@ export async function cancelWorkspaceSetup(
       'Orca could not reach this workspace’s folder, so any setup drafts there were left as they are.'
     )
   }
-  if (useAppStore.getState().transitionWorkspaceSetupSession(workspaceKey, session, null)) {
+  // A rerun the settings page handed over goes back to it with the settings edits it had, never dropped.
+  const handedBack = session.handover
+    ? {
+        ...createWorkspaceSetupSession(session.rootPath, session.handover.draft, 'settings'),
+        settingsBaseline: session.settingsBaseline ?? null
+      }
+    : null
+  if (useAppStore.getState().transitionWorkspaceSetupSession(workspaceKey, session, handedBack)) {
     useAppStore.getState().setWorkspaceSetupWizardActive(workspaceKey, false)
     rerunBaselines.delete(workspaceKey)
   }

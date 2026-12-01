@@ -1,0 +1,171 @@
+import type React from 'react'
+import { useTranslate } from '@/i18n/use-translate'
+import { Button } from '@/components/ui/button'
+import { SettingsGroup } from '@/components/settings/section-layout/SettingsGroup'
+import { SettingsRow } from '@/components/settings/form-controls/SettingsFormControls'
+import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
+import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
+import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
+import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
+import { PERSONAL_DOCS_DIR } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
+import type { WorkflowWorkspaceView } from '../../tab/workflow-workspace-view'
+import { revealPersonalDocs } from '../../workspace-kit/workspace-root-actions'
+import { RetryButton, usePersonalDocsBlockedReason } from '../../workspace-kit/WorkspaceKitStatus'
+import { AgentInstructionsSection } from '../sections/AgentInstructionsSection'
+import { AgentSection } from '../sections/AgentSection'
+import { DocsSection } from '../sections/DocsSection'
+import { RepositoriesSection } from '../sections/RepositoriesSection'
+import { RepositorySection } from '../sections/RepositorySection'
+import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
+import type { WorkspaceSetupAgents } from '../sections/use-workspace-setup-agents'
+import { SettingsEditorBlock } from './SettingsEditorBlock'
+import { SettingsGitGroup } from './SettingsGitGroup'
+import { SettingsRulesGroup } from './SettingsRulesGroup'
+
+function PersonalDocsRow({ view }: { view: WorkflowWorkspaceView }): React.JSX.Element {
+  const t = useTranslate()
+  const blocked = usePersonalDocsBlockedReason(view)
+  return (
+    <SettingsRow
+      label={t('workflow.setup.docsStep.personal', 'Personal docs')}
+      description={
+        blocked ?? (
+          <>
+            <span className="font-mono">{PERSONAL_DOCS_DIR}/</span>{' '}
+            {t(
+              'workflow.setup.docsStep.personalLead',
+              'Stories, analysis, plans, NOW.md and evidence. Kept on this machine, out of the team’s Git.'
+            )}
+          </>
+        )
+      }
+      control={
+        view.snapshot?.personalDocs === 'unavailable' ? (
+          <RetryButton view={view} />
+        ) : (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={blocked !== null}
+            onClick={() => revealPersonalDocs(view.root)}
+          >
+            {t('workflow.setup.openInExplorer', 'Open in Explorer')}
+          </Button>
+        )
+      }
+    />
+  )
+}
+
+/** One block per config (3.11), each the wizard's own editor over the settings draft. Work Source waits for Phase 5. */
+export function SettingsGroups({
+  view,
+  context,
+  agents,
+  onEdit,
+  onRescan,
+  onOpenTerminal,
+  openWizard,
+  agentInstructions,
+  onAgentInstructionsEdit
+}: {
+  view: WorkflowWorkspaceView
+  context: WorkspaceSetupSectionContext
+  agents: WorkspaceSetupAgents
+  onEdit: (edit: WorkspaceSetupMemberEdit) => void
+  onRescan: () => Promise<string | null>
+  onOpenTerminal: () => void
+  openWizard: (stepId: 'rules', chatMessage?: string) => Promise<boolean>
+  /** Shown with the host's Claude check even though the page records none until the member chooses. */
+  agentInstructions: WorkspaceSetupDraft['agentInstructions']
+  onAgentInstructionsEdit: (edit: WorkspaceSetupMemberEdit) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const { draft } = context
+  const single = draft.kind === 'single-repo'
+  const setupAgent = draft.agent.agentId
+  const agentLabel =
+    setupAgent && isTuiAgent(setupAgent)
+      ? getAgentLabel(setupAgent)
+      : t('workflow.setup.settings.ai', 'AI')
+  return (
+    <>
+      <SettingsGroup
+        title={t('workflow.setup.agent', 'Agent')}
+        description={t(
+          'workflow.setup.settings.agentHint',
+          'The Setup AI runs setup chats and rule questions. The switch also makes it this workspace’s default agent.'
+        )}
+      >
+        <AgentSection
+          value={draft.agent}
+          onEdit={onEdit}
+          context={context}
+          agents={agents}
+          onOpenTerminal={onOpenTerminal}
+          layout="select"
+        />
+      </SettingsGroup>
+      <SettingsEditorBlock
+        block="repositories"
+        title={
+          single
+            ? t('workflow.setup.repository', 'Repository')
+            : t('workflow.workspace.repositories', 'Repositories')
+        }
+      >
+        {single ? (
+          <RepositorySection value={draft.repos} onEdit={onEdit} context={context} />
+        ) : (
+          <RepositoriesSection
+            value={{ repos: draft.repos, pendingCloneUrls: draft.pendingCloneUrls }}
+            onEdit={onEdit}
+            context={context}
+            onRescan={onRescan}
+          />
+        )}
+      </SettingsEditorBlock>
+      <SettingsGitGroup
+        value={draft.workspaceGit}
+        onEdit={onEdit}
+        context={context}
+        onOpenTerminal={onOpenTerminal}
+      />
+      <SettingsRulesGroup
+        view={view}
+        value={draft.rules}
+        context={context}
+        agentLabel={agentLabel}
+        onOrganize={single ? null : () => void openWizard('rules')}
+        onAddRule={(text) => openWizard('rules', text)}
+      />
+      <SettingsGroup title={t('workflow.setup.docs', 'Docs')}>
+        <PersonalDocsRow view={view} />
+        {/* A row of the group holding the team docs editor (several fields). */}
+        <div data-settings-row="" className="py-3" data-settings-block="docs">
+          <DocsSection
+            value={draft.docs}
+            onEdit={onEdit}
+            context={context}
+            showPersonalDocs={false}
+          />
+        </div>
+      </SettingsGroup>
+      <SettingsEditorBlock
+        block="agent-instructions"
+        title={t('workflow.setup.agentInstructions', 'Agent Instructions')}
+        description={t(
+          'workflow.setup.settings.instructionsHint',
+          '.workspace/instructions.md is regenerated from the settings above when you apply.'
+        )}
+      >
+        <AgentInstructionsSection
+          value={agentInstructions}
+          onEdit={onAgentInstructionsEdit}
+          context={context}
+        />
+      </SettingsEditorBlock>
+    </>
+  )
+}

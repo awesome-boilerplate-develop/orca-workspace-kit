@@ -13,8 +13,9 @@ import { WizardScreen } from './WizardScreen'
 
 function useLiveSession(workspaceKey: string, rootPath: string): WorkspaceSetupSession | null {
   const session = useAppStore((s) => s.workspaceSetupByWorkspace[workspaceKey] ?? null)
-  // A session saved for another folder (relocated root) does not describe this one.
-  return session &&
+  // A session saved for another folder (relocated root) does not describe this one; a settings session belongs to
+  // the settings page until it hands it over.
+  return session?.mode === 'guided' &&
     normalizeRuntimePathForComparison(session.rootPath) ===
       normalizeRuntimePathForComparison(rootPath)
     ? session

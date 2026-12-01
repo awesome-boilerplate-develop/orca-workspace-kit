@@ -2,6 +2,7 @@ import type React from 'react'
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import {
@@ -38,6 +39,9 @@ export function CancelSetupDialog({
 }): React.JSX.Element {
   const t = useTranslate()
   const [cancelling, setCancelling] = useState(false)
+  const handedOver = useAppStore((s) =>
+    Boolean(s.workspaceSetupByWorkspace[workspaceKey]?.handover)
+  )
   return (
     <Dialog
       open={open}
@@ -55,15 +59,20 @@ export function CancelSetupDialog({
               : t('workflow.setup.cancelTitle', 'Cancel setup?')}
           </DialogTitle>
           <DialogDescription>
-            {rerun
+            {rerun && handedOver
               ? t(
-                  'workflow.setup.discardRerunDescription',
-                  'The answers you changed are discarded. The saved settings stay as they are.'
+                  'workflow.setup.discardHandoverDescription',
+                  'The answers you changed here are discarded. The unsaved changes from the settings page come back there.'
                 )
-              : t(
-                  'workflow.setup.cancelDescription',
-                  'Your answers are discarded. Nothing was written to the folder, so there is nothing to undo.'
-                )}
+              : rerun
+                ? t(
+                    'workflow.setup.discardRerunDescription',
+                    'The answers you changed are discarded. The saved settings stay as they are.'
+                  )
+                : t(
+                    'workflow.setup.cancelDescription',
+                    'Your answers are discarded. Nothing was written to the folder, so there is nothing to undo.'
+                  )}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

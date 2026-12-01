@@ -7,13 +7,18 @@ import type { WorkspaceSetupPlan } from '../../../../../../shared/workflow/works
 import { buildWorkspaceSetupPlan } from '../../../../../../shared/workflow/workspace-setup-plan'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { checkClaudeAgentsImport } from '../../../../../../shared/workspace-kit/claude-agents-import'
-import { readWorkspaceSetupPlanInput } from './workspace-setup-plan-inputs'
+import {
+  readWorkspaceSetupPlanInput,
+  type WorkspaceSetupPlanSession
+} from './workspace-setup-plan-inputs'
 import { resolveWorkspaceSetupRoot, type WorkspaceSetupRoot } from './workspace-setup-root'
 
 type PlanRead = {
   /** The draft, detection and root this plan was built from. */
   draft: WorkspaceSetupDraft
   detection: WorkspaceSetupSession['detection']
+  /** The settings baseline it was fenced and scoped to (null for a fresh guided setup). */
+  baseline: WorkspaceSetupSession['settingsBaseline'] | null
   rootIdentity: string
   /** A Retry or a stale-plan refusal asks for a new read: the old one no longer counts as current. */
   generation: number
@@ -32,6 +37,8 @@ export type WorkspaceSetupPlanState = {
    */
   status: 'current' | 'pending' | 'error'
   error: string | null
+  /** The draft `plan` was built for: a plan for an older draft is a preview of answers no longer on screen. */
+  forDraft: WorkspaceSetupDraft | null
   reload: () => void
 }
 
@@ -46,13 +53,15 @@ const PLAN_DEBOUNCE_MS = 300
 export function useWorkspaceSetupPlan(
   workspaceKey: string,
   root: WorkspaceSetupRoot | null,
-  session: Pick<WorkspaceSetupSession, 'draft' | 'detection'> | null,
+  session: WorkspaceSetupPlanSession | null,
   options: { enabled: boolean; recordClaudeFacts: boolean }
 ): WorkspaceSetupPlanState {
   const [read, setRead] = useState<PlanRead | null>(null)
   const [generation, setGeneration] = useState(0)
   const draft = session?.draft ?? null
   const detection = session?.detection ?? null
+  const mode = session?.mode
+  const baseline = session?.settingsBaseline ?? null
   // The root object is rebuilt on every store read; its host, key and path identify it.
   const rootIdentity = root ? `${root.executionHostId}\0${root.key}\0${root.rootPath}` : null
   const { enabled, recordClaudeFacts: record } = options
@@ -66,6 +75,7 @@ export function useWorkspaceSetupPlan(
       const built = (input: Partial<PlanRead>): PlanRead => ({
         draft,
         detection,
+        baseline,
         rootIdentity,
         generation,
         plan: null,
@@ -73,7 +83,12 @@ export function useWorkspaceSetupPlan(
         error: null,
         ...input
       })
-      void readWorkspaceSetupPlanInput(target, { draft, detection })
+      void readWorkspaceSetupPlanInput(target, {
+        draft,
+        detection,
+        mode,
+        settingsBaseline: baseline
+      })
         .then((input) => {
           if (!live) {
             return
@@ -99,12 +114,13 @@ export function useWorkspaceSetupPlan(
       live = false
       clearTimeout(timer)
     }
-  }, [enabled, rootIdentity, draft, detection, generation, workspaceKey, record])
+  }, [enabled, rootIdentity, draft, detection, mode, baseline, generation, workspaceKey, record])
   const reload = useCallback(() => setGeneration((value) => value + 1), [])
   const forCurrent =
     read !== null &&
     read.draft === draft &&
     read.detection === detection &&
+    read.baseline === baseline &&
     read.rootIdentity === rootIdentity &&
     read.generation === generation
   // A failed read keeps the last good plan for previews, never for gating.
@@ -114,6 +130,7 @@ export function useWorkspaceSetupPlan(
     facts: lastGood?.facts ?? null,
     status: forCurrent ? (read.error ? 'error' : 'current') : 'pending',
     error: forCurrent ? read.error : null,
+    forDraft: lastGood?.draft ?? null,
     reload
   }
 }

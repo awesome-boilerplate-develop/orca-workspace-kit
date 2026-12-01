@@ -18,8 +18,12 @@ type Docs = WorkspaceSetupDraft['docs']
 export function DocsSection({
   value,
   onEdit,
-  context
-}: WorkspaceSetupSectionProps<Docs>): React.JSX.Element {
+  context,
+  showPersonalDocs = true
+}: WorkspaceSetupSectionProps<Docs> & {
+  /** False on the settings page, which shows personal docs as its own row (Open in Explorer). */
+  showPersonalDocs?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const single = context.draft.kind === 'single-repo'
   const errors = teamDocsFieldErrors(context)
@@ -53,21 +57,23 @@ export function DocsSection({
   ]
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1 rounded-lg border border-border px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium">
-            {t('workflow.setup.docsStep.personal', 'Personal docs')}
-          </span>
-          <Badge variant="outline">{t('workflow.setup.docsStep.alwaysOn', 'Always on')}</Badge>
-          <span className="font-mono text-xs text-muted-foreground">{PERSONAL_DOCS_DIR}/</span>
+      {showPersonalDocs ? (
+        <div className="flex flex-col gap-1 rounded-lg border border-border px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium">
+              {t('workflow.setup.docsStep.personal', 'Personal docs')}
+            </span>
+            <Badge variant="outline">{t('workflow.setup.docsStep.alwaysOn', 'Always on')}</Badge>
+            <span className="font-mono text-xs text-muted-foreground">{PERSONAL_DOCS_DIR}/</span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'workflow.setup.docsStep.personalLead',
+              'Stories, analysis, plans, NOW.md and evidence. Kept on this machine, out of the team’s Git.'
+            )}
+          </p>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'workflow.setup.docsStep.personalLead',
-            'Stories, analysis, plans, NOW.md and evidence. Kept on this machine, out of the team’s Git.'
-          )}
-        </p>
-      </div>
+      ) : null}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm font-medium">
