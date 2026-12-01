@@ -22,7 +22,14 @@ import { includedDraftRepos, workspaceConfigFromDraft } from './workspace-setup-
 import { ruleFileError } from '../workspace-kit/workspace-repo-folder'
 import { activeRuleFiles, checkDraft, rulesForBody } from './workspace-setup-draft-checks'
 import type { WorkspaceSetupCloneTarget } from './workspace-setup-draft-checks'
-import { claudeImportTask, fencedTo, fileTask, ruleFileOp } from './workspace-setup-file-tasks'
+import {
+  claudeImportTask,
+  fencedTo,
+  fileTask,
+  ruleFileEditRule,
+  ruleFileOp
+} from './workspace-setup-file-tasks'
+import { ruleTableOutputs } from './workspace-setup-rule-outputs'
 import { personalDocsTask, skeletonTask } from './workspace-setup-folder-tasks'
 import { hostProblems } from './workspace-setup-host-problems'
 import { orcaIgnoredRepoPaths } from './workspace-setup-ignore-lines'
@@ -224,13 +231,15 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
     })
   }
 
+  const table = ruleTableOutputs(draft)
   let generatedLines: string[] | null = null
   try {
     generatedLines = renderWorkspaceInstructionsBody({
       workspaceName: input.workspaceName,
       config,
       rules: rulesForBody(draft, input.existingRules),
-      docLinks: draft.docs.links
+      docLinks: [...draft.docs.links, ...table.docLinks],
+      alwaysLines: [...(draft.rules.alwaysLines ?? []), ...table.alwaysLines]
     })
   } catch (error) {
     problems.push({
@@ -255,7 +264,7 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
         id: `rule:${rule.file}`,
         label: path,
         path,
-        edit: { type: 'rule-file', rule: { when: rule.when, content: rule.content } },
+        edit: { type: 'rule-file', rule: ruleFileEditRule(rule) },
         facts,
         skippable: true
       })

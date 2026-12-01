@@ -9,11 +9,13 @@ import { sendWorkspaceSetupChat } from '../setup-session/workspace-setup-chat'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
 import { RulesQuestions } from './RulesQuestions'
 import { sendMemberRules } from '../setup-session/workspace-setup-chat-queued-rules'
+import { requestRuleSuggestions } from '../setup-session/workspace-setup-chat-review'
+import { SetupChatDraftState } from './SetupChatDraftState'
 
 /**
- * The Rules step's chat actions (3.5): Organize with … sends the rules prompt to the setup session (starting it when
- * none runs), the latest rule plan's questions with Send answers (answerable before the plan is reviewed), and the
- * member's own rule in words.
+ * The Rules step's chat actions under the table (3.5): Suggest rules / Organize AGENTS.md with … sends the rules
+ * prompt (starting the chat when none runs; Suggest ticks the suggestions it brings), the member's own rule in words,
+ * a rule plan's problems with Ask … to fix, and the latest plan's questions with Send answers (never required).
  */
 export function RulesChatTools({
   workspaceKey,
@@ -31,7 +33,9 @@ export function RulesChatTools({
 }): React.JSX.Element {
   const t = useTranslate()
   const [organizing, setOrganizing] = useState(false)
+  const [fixing, setFixing] = useState(false)
   const read = view.drafts['rule-plan']
+  const launchRead = read && view.chat && read.pin.launchId === view.chat.launchId ? read : null
   const current =
     read?.status === 'valid' && read.plan && view.chat && read.pin.launchId === view.chat.launchId
       ? read
@@ -39,8 +43,18 @@ export function RulesChatTools({
   const questions = current?.plan?.questions ?? []
   const runOrganize = (): void => {
     setOrganizing(true)
-    void sendWorkspaceSetupChat(workspaceKey, { kind: 'organize-rules' }).finally(() =>
-      setOrganizing(false)
+    void sendWorkspaceSetupChat(workspaceKey, { kind: 'organize-rules' })
+      .then((result) => {
+        if (result.ok && !organize) {
+          requestRuleSuggestions(workspaceKey)
+        }
+      })
+      .finally(() => setOrganizing(false))
+  }
+  const fix = (): void => {
+    setFixing(true)
+    void sendWorkspaceSetupChat(workspaceKey, { kind: 'fix', draft: 'rule-plan' }).finally(() =>
+      setFixing(false)
     )
   }
   return (
@@ -56,10 +70,10 @@ export function RulesChatTools({
         >
           {organizing ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
           {organize
-            ? t('workflow.setup.rules.organizeWith', 'Organize with {{agent}}', {
+            ? t('workflow.setup.rules.organizeAgentsMdWith', 'Organize AGENTS.md with {{agent}}', {
                 agent: agentLabel
               })
-            : t('workflow.setup.rules.suggestWith', 'Suggest starter rules with {{agent}}', {
+            : t('workflow.setup.rules.suggestRulesWith', 'Suggest rules with {{agent}}', {
                 agent: agentLabel
               })}
         </Button>
@@ -71,12 +85,38 @@ export function RulesChatTools({
                 { agent: agentLabel }
               )
             : t(
-                'workflow.setup.rules.suggestHint',
-                '{{agent}} reads the repositories and the setup plan and asks a few questions about starter rules.',
+                'workflow.setup.rules.suggestTickedHint',
+                '{{agent}} reads the repositories and suggests starter rules; they arrive ticked.',
                 { agent: agentLabel }
               )}
         </span>
       </div>
+      <AddRuleField
+        agentLabel={agentLabel}
+        hint={t(
+          'workflow.setup.rules.addRuleTableHint',
+          'Sent to {{agent}}, which places the rule in the table. Nothing is written until Apply.',
+          { agent: agentLabel }
+        )}
+        onSubmit={(text) =>
+          // A terminal agent's rule is handed to the member to paste (the chat panel shows it): the field clears.
+          sendMemberRules(workspaceKey, [text]).then(
+            (result) => result.ok || result.refusal.reason === 'manual-delivery'
+          )
+        }
+      />
+      {launchRead && launchRead.status !== 'valid' ? (
+        <SetupChatDraftState
+          stepId="rules"
+          read={launchRead}
+          ready={false}
+          reviewed={false}
+          agentLabel={agentLabel}
+          busy={fixing ? 'fix' : null}
+          onReview={() => undefined}
+          onFix={fix}
+        />
+      ) : null}
       {current && questions.length > 0 && current.signature ? (
         <RulesQuestions
           key={current.signature}
@@ -87,20 +127,6 @@ export function RulesChatTools({
           agentLabel={agentLabel}
         />
       ) : null}
-      <AddRuleField
-        agentLabel={agentLabel}
-        hint={t(
-          'workflow.setup.rules.addRuleHint',
-          'Sent to {{agent}} in the setup chat, which decides where the rule goes. Nothing is written until Apply.',
-          { agent: agentLabel }
-        )}
-        onSubmit={(text) =>
-          // A terminal agent's rule is handed to the member to paste (the chat panel shows it): the field clears.
-          sendMemberRules(workspaceKey, [text]).then(
-            (result) => result.ok || result.refusal.reason === 'manual-delivery'
-          )
-        }
-      />
     </div>
   )
 }

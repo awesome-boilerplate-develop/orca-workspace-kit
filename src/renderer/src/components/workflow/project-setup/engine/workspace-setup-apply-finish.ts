@@ -104,7 +104,9 @@ export async function finish(workspaceKey: string, run: WorkspaceSetupApplyRun):
         return null
       }
       try {
-        const left = setupDraftsLeftMessage(await removeSessionSetupDrafts(root, session))
+        const left = setupDraftsLeftMessage(
+          await removeSessionSetupDrafts(root, session, { afterApply: true })
+        )
         if (left && still()) {
           toast.info(left)
         }

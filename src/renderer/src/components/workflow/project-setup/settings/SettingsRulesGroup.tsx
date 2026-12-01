@@ -13,6 +13,8 @@ import { WorkspaceRootFileButton } from '../WorkspaceRootFileButton'
 import { AddRuleField } from '../sections/AddRuleField'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
 import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
+import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
+import { RulesTable } from '../sections/RulesTable'
 
 function RuleDescription({ rule }: { rule: WorkspaceRuleSummary }): React.JSX.Element {
   const t = useTranslate()
@@ -52,6 +54,7 @@ export function SettingsRulesGroup({
   value,
   context,
   agentLabel,
+  onEdit,
   onOrganize,
   onAddRule
 }: {
@@ -59,6 +62,7 @@ export function SettingsRulesGroup({
   value: WorkspaceSetupDraft['rules']
   context: WorkspaceSetupSectionContext
   agentLabel: string
+  onEdit: (edit: WorkspaceSetupMemberEdit) => void
   onOrganize: (() => void) | null
   onAddRule: (text: string) => Promise<boolean>
 }): React.JSX.Element {
@@ -129,6 +133,18 @@ export function SettingsRulesGroup({
       ))}
       {existing.length === 0 && added.length === 0 && read?.status !== 'unavailable' ? (
         <SettingsRow label={t('workflow.setup.noRules', 'No topic rules')} control={null} />
+      ) : null}
+      {value.decisions.some((row) => !row.removed) ? (
+        // The wizard's table, for rules a guided run placed and Apply has yet to write.
+        <div data-settings-row="" className="py-3" data-settings-block="rules-table">
+          <RulesTable
+            rules={value}
+            kind={context.draft.kind}
+            agentLabel={agentLabel}
+            onEdit={onEdit}
+            existingRuleFiles={existing.map((rule) => ({ file: rule.file, when: rule.when }))}
+          />
+        </div>
       ) : null}
       {/* A row of the group (rules between rows, the settings row padding) holding a multi-line field. */}
       <div data-settings-row="" className="py-3">

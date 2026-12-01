@@ -26,7 +26,11 @@ export async function readWorkspaceSettingsSeed(
   if (!parsed.ok) {
     return null
   }
-  const draft = draftFromWorkspaceConfig(parsed.config, { docLinks: parsed.docLinks, rules: [] })
+  const draft = draftFromWorkspaceConfig(parsed.config, {
+    docLinks: parsed.docLinks,
+    rules: [],
+    alwaysLines: parsed.alwaysLines
+  })
   return {
     instructionsSignature: getDiskBaselineSignature(read.text),
     // Sanitized like every stored draft, so untouched settings compare equal to it.

@@ -22,6 +22,8 @@ export type WorkspaceSetupMemberEdit =
   | { kind: 'add-repo'; row: Omit<WorkspaceSetupDraftRepo, 'source' | 'memberEdits'> }
   | { kind: 'remove-repo'; path: string }
   | { kind: 'rule'; id: string; patch: RulePatch }
+  /** A Rules table file group: renames the file or changes its `when`, for every row in it. */
+  | { kind: 'rule-file-group'; file: string; patch: Pick<RulePatch, 'ruleFile' | 'when'> }
   | { kind: 'rules-skipped'; skipped: boolean }
   | {
       kind: 'team-docs'
@@ -103,6 +105,20 @@ export function applyMemberDraftEdit(
           ...draft.rules,
           decisions: draft.rules.decisions.map((row) =>
             row.id === edit.id ? editRuleDecision(row, edit.patch) : row
+          )
+        }
+      }
+    case 'rule-file-group':
+      return {
+        ...draft,
+        rules: {
+          ...draft.rules,
+          decisions: draft.rules.decisions.map((row) =>
+            row.action === 'move-to-rules' &&
+            row.ruleFile !== null &&
+            foldWorkspacePath(row.ruleFile) === foldWorkspacePath(edit.file)
+              ? editRuleDecision(row, edit.patch)
+              : row
           )
         }
       }

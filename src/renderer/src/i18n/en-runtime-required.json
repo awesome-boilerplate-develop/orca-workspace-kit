@@ -4118,6 +4118,14 @@
         "ruleQuestionCount_one": "{{count}} open question",
         "ruleQuestionCount_other": "{{count}} open questions"
       },
+      "review": {
+        "ruleDocLinks_one": "{{count}} doc link",
+        "ruleDocLinks_other": "{{count}} doc links",
+        "ruleFiles_one": "{{count}} rule file",
+        "ruleFiles_other": "{{count}} rule files",
+        "ruleLeftOut_one": "{{count}} suggestion left out",
+        "ruleLeftOut_other": "{{count}} suggestions left out"
+      },
       "settings": {
         "discarded_one": "Discarded {{count}} change",
         "discarded_other": "Discarded {{count}} changes",

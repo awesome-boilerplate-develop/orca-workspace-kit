@@ -6,7 +6,7 @@ import {
   mergeSetupPlanIntoDraft,
   type SetupPlanMergeNote
 } from '../../../../../../shared/workflow/workspace-setup-chat-plan'
-import { mergeRulePlanIntoDraft } from '../../../../../../shared/workflow/workspace-setup-chat-rule-plan'
+import { mergeRulePlan } from '../../../../../../shared/workflow/workspace-setup-chat-rule-plan'
 import {
   sameSetupChatReadPin,
   type SetupChatDraftRead,
@@ -150,7 +150,10 @@ export type WorkspaceRulePlanReview =
   | { ok: true; questions: NonNullable<RulePlan['questions']> }
   | { ok: false; reason: WorkspaceSetupReviewRefusal }
 
-/** The Rules table follows the agent's valid rule plan (6A merge keeps the member's decisions); on the member's action. */
+/**
+ * The Rules table takes the agent's valid rule plan (6A merge keeps the member's decisions): at the agent's turn end,
+ * or on Continue. A plan answering Suggest rules starts its suggestions ticked.
+ */
 export function reviewWorkspaceRulePlan(
   workspaceKey: string,
   expected?: WorkspaceSetupReviewExpected
@@ -170,20 +173,30 @@ async function reviewRulePlanUnlocked(
     return { ok: false, reason: 'superseded' }
   }
   const store = useAppStore.getState()
-  store.updateWorkspaceSetupDraft(workspaceKey, (draft) =>
-    mergeRulePlanIntoDraft(draft, fresh.plan)
-  )
+  const includeSuggestions =
+    selectWorkspaceSetupSession(workspaceKey)?.chat?.suggestRequested === true
+  let changedIds: string[] = []
+  store.updateWorkspaceSetupDraft(workspaceKey, (draft) => {
+    const merged = mergeRulePlan(draft, fresh.plan, { includeSuggestions })
+    changedIds = merged.changedIds
+    return merged.draft
+  })
   const signature = fresh.read.signature ?? ''
   store.setWorkspaceSetupChatLive(workspaceKey, (live) => ({
     ...live,
     reviewedRuleOrigins: {
       signature,
       byId: Object.fromEntries(fresh.plan.items.map((item) => [item.id, item.origin]))
-    }
+    },
+    ruleHighlights: changedIds.length > 0 ? { ids: changedIds, at: Date.now() } : null
   }))
   store.updateWorkspaceSetupChat(workspaceKey, (session) => ({
     chat: session.chat
-      ? { ...session.chat, reviewed: { ...session.chat.reviewed, rulePlan: fresh.read.signature } }
+      ? {
+          ...session.chat,
+          suggestRequested: false,
+          reviewed: { ...session.chat.reviewed, rulePlan: fresh.read.signature }
+        }
       : null,
     draftFiles: session.draftFiles
   }))
@@ -213,4 +226,12 @@ export function acceptWorkspaceSetupPlanNote(workspaceKey: string, index: number
     draftFiles: session.draftFiles
   }))
   return true
+}
+
+/** The member asked for suggestions (Suggest rules): the next rule plan merged starts its suggestions ticked. */
+export function requestRuleSuggestions(workspaceKey: string): void {
+  useAppStore.getState().updateWorkspaceSetupChat(workspaceKey, (session) => ({
+    chat: session.chat ? { ...session.chat, suggestRequested: true } : null,
+    draftFiles: session.draftFiles
+  }))
 }

@@ -60,17 +60,18 @@ export function WizardNotices({
         >
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {alert.text}
-            {alert.action ? (
+            {alert.actions?.map((action) => (
               <Button
+                key={action.label}
                 type="button"
                 size="xs"
                 variant="outline"
-                onClick={alert.action.run}
+                onClick={action.run}
                 data-setup-alert-action
               >
-                {alert.action.label}
+                {action.label}
               </Button>
-            ) : null}
+            ))}
           </p>
           {alert.details.length > 0 ? (
             <ul className="mt-1.5 list-disc pl-5 text-xs">

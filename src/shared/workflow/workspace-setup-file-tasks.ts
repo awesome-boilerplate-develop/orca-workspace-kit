@@ -10,6 +10,7 @@ import type {
   WorkspaceSetupPlanInput
 } from './workspace-setup-plan-types'
 import type { WorkspaceSetupRuleFile } from './workspace-setup-draft'
+import type { WorkspaceRuleFile } from '../workspace-kit/workspace-rule-file'
 import { getDiskBaselineSignature } from '../file-write/disk-baseline-signature'
 
 type FileTaskArgs = {
@@ -105,6 +106,11 @@ export function claudeImportTask(input: WorkspaceSetupPlanInput): WorkspaceSetup
     changed: needed && result.ok && result.changed,
     error: result.ok ? null : `${target.fileName}: ${result.error}`
   }
+}
+
+/** The `rule-file` edit for one rule, the same at Review and at Apply. */
+export function ruleFileEditRule(rule: WorkspaceSetupRuleFile): WorkspaceRuleFile {
+  return { when: rule.when, content: rule.content, ...(rule.addLines ? { addLines: true } : {}) }
 }
 
 export function ruleFileOp(

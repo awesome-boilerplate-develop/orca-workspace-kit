@@ -18,9 +18,9 @@ import {
 import type { WorkflowWorkspaceView } from '../../tab/workflow-workspace-view'
 import {
   retryWorkspaceSetupApply,
-  skipWorkspaceSetupTask,
-  startWorkspaceSetupApply
+  skipWorkspaceSetupTask
 } from '../engine/workspace-setup-apply-runner'
+import { startReviewedApply } from './wizard-apply-start'
 import type { WorkspaceSetupRoot } from '../engine/workspace-setup-root'
 import { chooseWorkspaceSetupKind, rescanWorkspaceSetup } from '../engine/workspace-setup-start'
 import { useWorkspaceSetupPlan } from '../engine/use-workspace-setup-plan'
@@ -34,7 +34,6 @@ import { WizardFooter } from './WizardFooter'
 import { wizardPrimaryAction } from './wizard-primary-action'
 import { wizardExits } from './wizard-exits'
 import { useRunViewOwnership } from './use-run-view-ownership'
-import { isWorkspaceSetupViewOnScreen } from '../engine/workspace-setup-apply-state'
 import { WizardHeader } from './WizardHeader'
 import { WizardNotices } from './WizardNotices'
 import { WizardStepBody } from './WizardStepBody'
@@ -50,10 +49,16 @@ import {
   stepWaitsForHostFacts,
   wizardStepAlert,
   workspaceSetupProblems,
-  workspaceSetupStepBlocker
+  workspaceSetupStepBlocker,
+  type WizardAlert
 } from './wizard-step-gate'
+import {
+  planContinueAlert,
+  takeStepPlanOnContinue,
+  type PlanContinueRefusal
+} from './wizard-plan-continue'
 
-type ApplyRefusal = { text: string; details: string[] }
+type ApplyRefusal = WizardAlert
 
 /** One open session: rail, step, alerts, footer and keyboard (3.10). */
 export function WizardScreen({
@@ -149,15 +154,32 @@ export function WizardScreen({
     )
     return true
   }
-  const onContinue = (): void => {
+  const planAlert = (planStep: 'start' | 'rules', reason: PlanContinueRefusal): WizardAlert =>
+    planContinueAlert(key, planStep, reason, {
+      agentId: chat.view.chat?.agent ?? draft.agent.agentId,
+      onContinueCurrent: () => void onContinue({ currentTable: true }),
+      onSkip: () => onSkip()
+    })
+  const onContinue = async (options: { currentTable?: boolean } = {}): Promise<void> => {
     if (waitForHost('continue')) {
       return
     }
+    let current = session
+    if (stepId === 'start' || stepId === 'rules') {
+      setRefusal(null)
+      const taken = await takeStepPlanOnContinue(key, stepId, chat.view, options)
+      if (!taken.ok) {
+        setRefusal(planAlert(stepId, taken.reason))
+        flagAttempt()
+        return
+      }
+      current = store().workspaceSetupByWorkspace[key] ?? session
+    }
     // Pasted clone URLs are part of the answer: Continue adds the valid lines and keeps the rejected ones.
-    const pasted = stepId === 'repositories' ? pastedCloneEdits(draft) : []
+    const pasted = stepId === 'repositories' ? pastedCloneEdits(current.draft) : []
     pasted.forEach(onEdit)
-    const committed = pasted.reduce(applyMemberDraftEdit, draft)
-    const committedSession = { ...session, draft: committed }
+    const committed = pasted.reduce(applyMemberDraftEdit, current.draft)
+    const committedSession = { ...current, draft: committed }
     const reason =
       committed === draft
         ? blocker
@@ -171,7 +193,7 @@ export function WizardScreen({
       flagAttempt()
       return
     }
-    if (stepId === 'rules' && draft.rules.skipped) {
+    if (stepId === 'rules' && current.draft.rules.skipped) {
       onEdit({ kind: 'rules-skipped', skipped: false })
     }
     if (next) {
@@ -191,47 +213,14 @@ export function WizardScreen({
     if (shownSignature === undefined && waitForHost('apply')) {
       return
     }
-    if (blocker || !plan.plan) {
-      setRefusal(null)
-      flagAttempt()
-      return
-    }
-    const reviewed = workspaceSetupPlanSignature(plan.plan)
-    if (shownSignature !== undefined && shownSignature !== reviewed) {
-      setRefusal({
-        text: t(
-          'workflow.setup.apply.changedSinceReview',
-          'Setup changed since you reviewed it. Check the updated list below, then Apply again.'
-        ),
-        details: []
-      })
-      flagAttempt()
-      return
-    }
     setApplyStarting(true)
     setRefusal(null)
-    const result = await startWorkspaceSetupApply(key, {
-      foreground: () => isWorkspaceSetupViewOnScreen(owner),
-      owner,
-      reviewedSignature: reviewed
-    })
-    // The runner never rejects: every refusal comes back as a result.
+    const outcome = await startReviewedApply(key, { plan, blocker, owner, shownSignature })
     setApplyStarting(false)
-    if (result.ok) {
-      return
+    if (outcome !== 'started') {
+      setRefusal(outcome.refusal)
+      flagAttempt()
     }
-    if ('problems' in result) {
-      setRefusal({
-        text: t('workflow.setup.applyFailed', 'Apply could not start:'),
-        details: result.problems.map((problem) => problem.message)
-      })
-    } else {
-      setRefusal({ text: result.message, details: [] })
-      if (result.stale) {
-        plan.reload()
-      }
-    }
-    flagAttempt()
   }
   const handlers = useRef({ onApply, onContinue })
   useEffect(() => {
@@ -249,7 +238,7 @@ export function WizardScreen({
     if (ready.action === 'apply') {
       void handlers.current.onApply(ready.shownSignature)
     } else {
-      handlers.current.onContinue()
+      void handlers.current.onContinue()
     }
   }, [ready, shown, stepId, cancelQueued])
   const exits = wizardExits({
@@ -271,7 +260,7 @@ export function WizardScreen({
     stepId,
     busy: applyStarting || queued !== null,
     quiet: chat.describeFirst,
-    onContinue,
+    onContinue: () => void onContinue(),
     onApply: () => void onApply(),
     onDone: () => finishRun(false),
     onRetryRun: () => void retryWorkspaceSetupApply(key, null)

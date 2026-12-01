@@ -8,6 +8,8 @@ export type WorkspaceRuleFile = {
   /** The one line `instructions.md` shows so agents know when to open the rule. */
   when: string
   content: string
+  /** Add the content's lines missing from a file already there; its `when` and body stay as they are. */
+  addLines?: boolean
 }
 
 export type WorkspaceRuleFileError = 'missing-frontmatter' | 'missing-when' | 'invalid-yaml'
@@ -62,6 +64,12 @@ export function writeWorkspaceRuleFile(
   }
   const current = found.when
   const eol = detectLineEnding(existing)
+  if (rule.addLines) {
+    return {
+      ok: true,
+      text: split.opening + split.yaml + split.closing + withLines(split.body, rule.content, eol)
+    }
+  }
   // A block scalar's range swallows its last line break; put one back.
   const replaced = split.yaml.slice(current.start, current.end)
   const tail = replaced.endsWith('\n') ? eol : ''
@@ -79,6 +87,19 @@ export function writeWorkspaceRuleFile(
       ? split.body
       : `${separator ?? eol}${rule.content}`
   return { ok: true, text: split.opening + yaml + split.closing + body }
+}
+
+/** The body with each non-blank line of `content` it lacks appended, in order. */
+function withLines(body: string, content: string, eol: string): string {
+  const present = new Set(body.split(/\r?\n/).map((line) => line.trim()))
+  const added = content
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== '' && !present.has(line.trim()))
+  if (added.length === 0) {
+    return body
+  }
+  const base = body === '' || /\r?\n$/.test(body) ? body : body + eol
+  return base + added.map((line) => line + eol).join('')
 }
 
 function locateWhen(yaml: string): WhenLookup {

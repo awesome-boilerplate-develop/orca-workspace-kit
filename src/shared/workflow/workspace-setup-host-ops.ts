@@ -163,7 +163,11 @@ export const WorkspaceFileEditSchema = lazyZodSchema(() =>
     }),
     z.object({
       type: z.literal('rule-file'),
-      rule: z.object({ when: z.string().max(2000), content: z.string().max(256 * 1024) })
+      rule: z.object({
+        when: z.string().max(2000),
+        content: z.string().max(256 * 1024),
+        addLines: z.boolean().optional()
+      })
     })
   ])
 )

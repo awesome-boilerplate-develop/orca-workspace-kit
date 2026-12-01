@@ -137,6 +137,7 @@ export function SettingsGroups({
         value={draft.rules}
         context={context}
         agentLabel={agentLabel}
+        onEdit={onEdit}
         onOrganize={single ? null : () => void openWizard('rules')}
         onAddRule={(text) => openWizard('rules', text)}
       />

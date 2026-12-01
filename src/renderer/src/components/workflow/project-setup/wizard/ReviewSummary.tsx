@@ -7,6 +7,8 @@ import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
 import { includedDraftRepos } from '../../../../../../shared/workflow/workspace-setup-draft'
+import { activeRuleFiles } from '../../../../../../shared/workflow/workspace-setup-draft-checks'
+import { ruleTableOutputs } from '../../../../../../shared/workflow/workspace-setup-rule-outputs'
 import type {
   WorkspaceSetupApplyTask,
   WorkspaceSetupPlan
@@ -32,6 +34,45 @@ function teamDocsText(draft: WorkspaceSetupDraft, t: ReturnType<typeof useTransl
         ? team.folder
         : team.externalFolder
   return t('workflow.setup.review.teamUse', 'Personal docs · team docs from {{where}}', { where })
+}
+
+/** 3.9 Rules line: what Apply writes from the table, and what it leaves out. */
+function rulesText(
+  draft: WorkspaceSetupDraft,
+  skipped: readonly WorkspaceSetupStepId[],
+  t: ReturnType<typeof useTranslate>
+): string {
+  if (skipped.includes('rules') || draft.rules.skipped) {
+    return t('workflow.setup.review.rulesNone', 'No rules — skipped')
+  }
+  const table = ruleTableOutputs(draft)
+  const parts = [
+    t('workflow.setup.review.ruleFiles', '{{count}} rule files', {
+      count: activeRuleFiles(draft).length,
+      defaultValue_one: '{{count}} rule file'
+    }),
+    t('workflow.setup.review.ruleAlways', '{{count}} always', { count: table.alwaysLines.length }),
+    t('workflow.setup.review.ruleDocLinks', '{{count}} doc links', {
+      count: table.docLinks.length,
+      defaultValue_one: '{{count}} doc link'
+    }),
+    ...(table.leftOut > 0
+      ? [
+          t('workflow.setup.review.ruleLeftOut', '{{count}} suggestions left out', {
+            count: table.leftOut,
+            defaultValue_one: '{{count}} suggestion left out'
+          })
+        ]
+      : []),
+    ...(table.skillMerges > 0
+      ? [
+          t('workflow.setup.review.ruleSkills', '{{count}} skill merges not written yet', {
+            count: table.skillMerges
+          })
+        ]
+      : [])
+  ]
+  return parts.join(', ')
 }
 
 function summaryLines(
@@ -86,15 +127,7 @@ function summaryLines(
                 )
               : t('workflow.setup.review.gitBlock', 'Orca block in .gitignore')
         },
-    {
-      stepId: 'rules',
-      text: skipped.includes('rules')
-        ? t('workflow.setup.review.rulesSkipped', 'Skipped')
-        : t('workflow.setup.review.rules', '{{files}} rule files · {{decisions}} decisions', {
-            files: draft.rules.files.length,
-            decisions: draft.rules.decisions.length
-          })
-    },
+    { stepId: 'rules', text: rulesText(draft, skipped, t) },
     { stepId: 'docs', text: teamDocsText(draft, t) },
     {
       stepId: 'agent-instructions',
@@ -197,7 +230,11 @@ export function ReviewSummary({
           <WorkspaceDefaultAgentSwitch value={draft.agent} onEdit={onEdit} />
         </li>
         {summaryLines(draft, skippedStepIds, plan, t).map((line) => (
-          <li key={line.stepId} className="flex flex-wrap items-center gap-3 px-4 py-3">
+          <li
+            key={line.stepId}
+            className="flex flex-wrap items-center gap-3 px-4 py-3"
+            data-setup-review-line={line.stepId}
+          >
             <span className="w-36 shrink-0 text-sm font-medium">
               {workspaceSetupStepLabel(line.stepId)}
             </span>

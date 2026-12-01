@@ -43,8 +43,14 @@ export type WorkspaceSetupDraftRepo = {
   fromConfig?: boolean
 }
 
-/** 3.5. Phase 1 has only the decision table; the agent's rule plan fills it in step 6. */
-export type WorkspaceSetupRuleAction = 'keep' | 'move-to-rules' | 'doc-link' | 'merge-skill'
+/** 3.5. The agent's rule plan fills the decision table; Apply writes it (workspace-setup-rule-outputs). */
+/** `keep`: stays in AGENTS.md (multi-repo, a rule already there); `always`: the instructions' Always section. */
+export type WorkspaceSetupRuleAction =
+  | 'keep'
+  | 'always'
+  | 'move-to-rules'
+  | 'doc-link'
+  | 'merge-skill'
 
 export type WorkspaceSetupRuleDecision = {
   id: string
@@ -58,9 +64,15 @@ export type WorkspaceSetupRuleDecision = {
   memberEdits?: WorkspaceSetupRuleField[]
   /** The `AGENTS.md` line the rule came from; a rule plan that renames the id still finds the row. */
   sourceLine?: number
+  /** Where the rule plan found it: a multi-repo `keep` already in `AGENTS.md` needs no write. */
+  origin?: 'agents-md' | 'chat' | 'suggested'
+  /** False: left out of Apply (an agent's own suggestion until the member ticks it). Absent is included. */
+  included?: boolean
+  /** The member removed the row; kept so a later rule plan does not bring it back. */
+  removed?: boolean
 }
 
-export type WorkspaceSetupRuleField = 'action' | 'ruleFile' | 'when'
+export type WorkspaceSetupRuleField = 'action' | 'ruleFile' | 'when' | 'included' | 'removed'
 
 /**
  * A `.workspace/rules/<file>` Apply creates or updates. `intent: 'create'` (a new rule): a file already there is a
@@ -71,6 +83,8 @@ export type WorkspaceSetupRuleFile = {
   when: string
   content: string
   intent?: 'create' | 'update'
+  /** From the Rules table: `content` lines are added to a file already there, which keeps its `when` and body. */
+  addLines?: boolean
 }
 
 /** 3.6 team docs source; the stored shape is the config's `docs.team` (with `url` when cloned). */
@@ -101,6 +115,8 @@ export type WorkspaceSetupDraft = {
     skipped: boolean
     decisions: WorkspaceSetupRuleDecision[]
     files: WorkspaceSetupRuleFile[]
+    /** Lines already in the instructions body's Always section; re-emitted byte for byte. */
+    alwaysLines?: string[]
   }
   docs: {
     /** Null is Skip (the default). `externalFolder` is the only path allowed outside the root. */
@@ -174,7 +190,7 @@ export function scannedWorkspaceRepo(path: string): WorkspaceSetupDraftRepo {
 /** The settings page (3.11) edits the saved config through the same draft and plan as the wizard. */
 export function draftFromWorkspaceConfig(
   config: WorkspaceInstructionsConfig,
-  current: { docLinks: WorkspaceDocLink[]; rules: WorkspaceSetupRuleFile[] }
+  current: { docLinks: WorkspaceDocLink[]; rules: WorkspaceSetupRuleFile[]; alwaysLines?: string[] }
 ): WorkspaceSetupDraft {
   const draft = createEmptyWorkspaceSetupDraft(config.kind)
   return {
@@ -188,7 +204,12 @@ export function draftFromWorkspaceConfig(
       roles: [...repo.roles],
       fromConfig: true
     })),
-    rules: { skipped: false, decisions: [], files: current.rules },
+    rules: {
+      skipped: false,
+      decisions: [],
+      files: current.rules,
+      ...(current.alwaysLines?.length ? { alwaysLines: current.alwaysLines } : {})
+    },
     docs: {
       team: config.docs.team,
       teamSource: teamDocsSource(config.docs.team),

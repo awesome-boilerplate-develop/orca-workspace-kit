@@ -72,6 +72,7 @@ Chung cho cả hai:
 - **Chat không tự mở (chốt 2026-12-01).** Start chỉ hiện kết quả quét kèm một dòng giải thích và nút **Describe with <agent>** (mô tả repo cần clone, role, team docs). Agent chỉ khởi động khi member bấm nút hoặc gõ vào ô mô tả. Quét thấy repo thì nút chính là **Continue** sang Repositories để điền tay; folder trống thì nút mô tả là đường chính. Phiên chat đã mở thì quay lại Start vẫn thấy nguyên.
 - Câu hỏi mở của agent (`openQuestions` trong plan) hiện thành danh sách riêng có ô trả lời và **Send answers**, như bước Rules. Thanh **Plan ready** ghi rõ còn bao nhiêu câu hỏi chưa trả lời.
 - Agent trả về một **setup plan**: repo, URL, nhánh, thư mục, role, team docs. Bấm **Review plan →** để sang Repositories.
+- Continue áp dụng plan mới nhất đã hợp lệ (member đã chat là đã xác nhận); Review plan để xem trước là tùy chọn. Plan có lỗi thì Continue báo ở đầu bước với **Ask … to fix** hoặc **Continue without it**, không bỏ qua im lặng.
 - Khung chat làm ở bước triển khai 6 (cách agent chạy và trả kết quả: mục 3.12). Trước đó bước này chỉ có kết quả quét.
 
 ### 3.3 Repositories (chỉ workspace nhiều repo)
@@ -98,15 +99,22 @@ Chung cho cả hai:
 
 ### 3.5 Rules (tùy chọn)
 
-1. **Scan & suggest:**
-   - Workspace nhiều repo có `AGENTS.md` dài: AI đề xuất cho từng mục một trong bốn hướng: **Keep in AGENTS.md**, **Move to .workspace/rules/**, **Doc link**, **Merge into skill**.
-   - Workspace một repo, hoặc chưa có `AGENTS.md`: **không có Organize**. AI đọc repo và setup plan để gợi ý rule khởi đầu dưới dạng câu hỏi. Trước khi quét, bước này hiện nhãn _Suggested: skip_.
-2. **Hỏi đáp:** AI hỏi lần lượt, kèm lựa chọn bấm được, có đánh dấu lựa chọn đề xuất. Member có thể tự gõ câu trả lời.
-3. **Tự thêm rule:** member gõ rule bằng lời của mình. Agent xếp rule vào core `AGENTS.md` (luật an toàn, chỉ với workspace nhiều repo), vào mục **Always** của `instructions.md` (luật an toàn, workspace một repo), vào một file rule đã có, hoặc tạo file mới trong `.workspace/rules/` kèm dòng _when_.
-4. Hiện số liệu, danh sách **Rules from chat**, và bảng quyết định đổi được ở từng dòng.
-5. Liệt kê các file luật đang có và agent nào đọc file nào.
+Từ trên xuống (cập nhật 2026-12-01):
 
-Hỏi đáp và chat làm ở bước triển khai 6 (mục 3.12). Câu trả lời các câu hỏi được gộp lại, bấm **Send answers** để gửi một tin nhắn. Trước đó bước này chỉ có bảng quyết định.
+1. Một dòng giải thích rule đi đâu: mục **Always** của `.workspace/instructions.md`; file chủ đề trong `.workspace/rules/` kèm dòng _when_; doc link; riêng workspace nhiều repo thêm **Keep in AGENTS.md** (rule đã có trong AGENTS.md) và **Merge into skill**.
+2. **Bảng rule luôn ở trên cùng**, đúng là những gì Apply ghi. Nhóm theo nơi đến: Always · từng file rule (tên và _when_ sửa được) · Doc links · (nhiều repo) Keep in AGENTS.md / Merge into skill. Mỗi dòng: ô chọn (ghi hay không), nội dung, nguồn (**You**, **From AGENTS.md**, **Suggested by <agent>**), chọn nơi đến, xóa. Trống thì "No rules yet".
+3. Hành động: **Suggest rules with <agent>** (một repo hoặc chưa có AGENTS.md) hoặc **Organize AGENTS.md with <agent>** (nhiều repo có AGENTS.md); ô **Add a rule** + **Add** gửi rule cho agent xếp chỗ (agent chạy terminal thì member dán tay).
+4. Câu hỏi của agent (nếu có) với **Send answers**; câu hỏi chưa trả lời không chặn Continue.
+5. Khung chat thu gọn mặc định (**Show chat**), có một dòng trạng thái ("<agent> is updating rules…" / "Waiting for you").
+
+Hành vi:
+
+- Bảng **tự cập nhật** khi agent kết thúc lượt với rule plan hợp lệ (gộp 6A: sửa của member luôn thắng; dòng mới/đổi được tô sáng ngắn; đang gõ tên file hay _when_ thì chờ rời ô). Không còn nút Review rule plan.
+- Mặc định ô chọn theo nguồn: rule member gõ và rule từ AGENTS.md được chọn; gợi ý của agent chỉ được chọn khi member bấm **Suggest rules** cho lượt gợi ý đó, gợi ý agent tự thêm (khi xếp rule member gõ, khi Organize) thì không chọn. Mỗi nhóm có **Select all suggestions**. Mọi thao tác chọn/bỏ là sửa của member, giữ qua lần gộp sau và qua restart.
+- Continue áp dụng plan mới nhất đã hợp lệ (member đã chat là đã xác nhận) rồi ghi đúng các dòng được chọn. Agent còn đang chạy thì báo "<agent> is still updating rules…" kèm **Continue with current table**. Plan có lỗi thì báo ở đầu bước với **Ask … to fix** / **Skip step**. **Skip step**: không ghi rule nào, xóa rule-plan.json.
+- Workspace một repo: rule luôn áp dụng vào mục Always của `instructions.md`, không bao giờ sửa AGENTS.md của team. Nhiều repo: rule đã có trong AGENTS.md có thể giữ ở đó; rule luôn áp dụng mới cũng vào mục Always.
+- Review & Apply có dòng Rules ("N rule files, M always, K doc links, X suggestions left out", hoặc "No rules — skipped"), mỗi file rule là một việc có Preview, và Preview của `instructions.md` có mục Always và Docs.
+- Apply không xóa plan chưa dùng: rule-plan.json / setup-plan.json chưa được gộp thì giữ lại trong `.workspace/setup/` và báo cho member.
 
 ### 3.6 Docs
 

@@ -13,6 +13,8 @@ import { getDiskBaselineSignature } from '../../../../../../shared/file-write/di
 import { WORKSPACE_RULES_DIR } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import type { WorkspaceSetupEditResult } from '../../../../../../shared/workflow/workspace-setup-host-ops'
 import type { WorkspaceSetupApplyOp } from '../../../../../../shared/workflow/workspace-setup-plan'
+import { activeRuleFiles } from '../../../../../../shared/workflow/workspace-setup-draft-checks'
+import { ruleFileEditRule } from '../../../../../../shared/workflow/workspace-setup-file-tasks'
 import type {
   WorkspaceSetupApplyRun,
   WorkspaceSetupApplyTaskState
@@ -134,9 +136,10 @@ async function writeRuleFile(
   pinned: string,
   op: Extract<WorkspaceSetupApplyOp, { type: 'rule-file' }>
 ): Promise<void> {
-  const rule = store().workspaceSetupByWorkspace[workspaceKey]?.draft.rules.files.find(
-    (candidate) => candidate.file === op.file
-  )
+  const draft = store().workspaceSetupByWorkspace[workspaceKey]?.draft
+  const rule = draft
+    ? activeRuleFiles(draft).find((candidate) => candidate.file === op.file)
+    : undefined
   if (
     !rule ||
     rule.when !== op.when ||
@@ -158,7 +161,7 @@ async function writeRuleFile(
       {
         op: 'edit-file',
         path,
-        edit: { type: 'rule-file', rule: { when: rule.when, content: rule.content } },
+        edit: { type: 'rule-file', rule: ruleFileEditRule(rule) },
         ...(op.createOnly ? { expect: { kind: 'absent' as const } } : {})
       },
       pinned

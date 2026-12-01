@@ -15,7 +15,7 @@ import { DocsSection } from '../sections/DocsSection'
 import { LocalFilesSection } from '../sections/LocalFilesSection'
 import { RepositoriesSection } from '../sections/RepositoriesSection'
 import { RepositorySection } from '../sections/RepositorySection'
-import { RulesSection, type RuleOrigins } from '../sections/RulesSection'
+import { RulesSection } from '../sections/RulesSection'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import { AGENTS_MD_FILE } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
@@ -29,12 +29,6 @@ import { WorkspaceGitSection } from '../sections/WorkspaceGitSection'
 import type { WorkspaceSetupAgents } from '../sections/use-workspace-setup-agents'
 import { ReviewSummary } from './ReviewSummary'
 import { StartStep } from './StartStep'
-
-/** The table's origin badges come from the rule plan the member last reviewed, never from a newer unreviewed file. */
-function ruleOrigins(view: WorkspaceSetupChatView): RuleOrigins | undefined {
-  const reviewed = view.reviewedRuleOrigins
-  return reviewed ? new Map(Object.entries(reviewed.byId)) : undefined
-}
 
 /** One wizard step's content: the shared section editors over the session's draft. */
 export function WizardStepBody({
@@ -158,7 +152,8 @@ export function WizardStepBody({
             value={draft.rules}
             onEdit={onEdit}
             context={context}
-            origins={ruleOrigins(chatView)}
+            agentLabel={agentLabel}
+            highlights={chatView.ruleHighlights}
             chatTools={
               <RulesChatTools
                 workspaceKey={workspaceKey}

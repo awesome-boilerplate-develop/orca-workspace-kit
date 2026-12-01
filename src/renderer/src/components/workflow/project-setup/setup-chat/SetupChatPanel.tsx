@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useState } from 'react'
-import { Loader2, MessageSquare } from 'lucide-react'
+import { ChevronDown, ChevronUp, Loader2, MessageSquare } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { Badge } from '@/components/ui/badge'
@@ -33,7 +33,6 @@ import { setupChatPhaseText, setupChatRefusalCopy } from './setup-chat-status'
 import type { WizardSetupChat } from './use-setup-chat-lifecycle'
 import { SetupChatRefusal } from './SetupChatRefusal'
 import { SetupChatDescribe } from './SetupChatDescribe'
-import { SetupPlanState } from './SetupPlanState'
 import { scannedRepos } from '../wizard/StartStep'
 
 /** Claude Code and Codex run in Orca's native chat; any other agent runs its terminal UI, not verified here yet. */
@@ -99,6 +98,8 @@ function ChatPanel({
 }): React.JSX.Element {
   const t = useTranslate()
   const [busy, setBusy] = useState<Busy>(null)
+  // Rules keeps the table in front: its chat opens on Show chat (3.5).
+  const [collapsed, setCollapsed] = useState(stepId === 'rules')
   const chosen = session.draft.agent.agentId
   const chosenAgent = chosen && isTuiAgent(chosen) ? chosen : null
   const recorded = view.chat?.agent ?? null
@@ -165,7 +166,18 @@ function ChatPanel({
         agent !== null && SIGN_IN_AWARE_AGENTS.has(agent)
       )
     : null
-  const showSurface = tabId !== null && refusal?.reason !== 'unsupported-host'
+  const folded = collapsed && stepId === 'rules'
+  const showSurface = tabId !== null && refusal?.reason !== 'unsupported-host' && !folded
+  const rulesStatus =
+    stepId === 'rules' && view.chat && !refusal
+      ? working
+        ? t('workflow.setup.chat.rulesUpdating', '{{agent}} is updating rules…', {
+            agent: agentLabel
+          })
+        : view.phase === 'idle' || view.phase === 'needs-input'
+          ? t('workflow.setup.chat.waitingForYou', 'Waiting for you')
+          : null
+      : null
 
   return (
     <section
@@ -175,7 +187,8 @@ function ChatPanel({
         'flex min-h-0 shrink-0 flex-col border-t border-border bg-chat-pane @6xl:w-[44%] @6xl:border-t-0 @6xl:border-l',
         // Start's plan and questions sit in the step above; Rules keeps more room for its table.
         showSurface && stepId === 'start' ? 'h-[48%] min-h-72 @6xl:h-auto' : '',
-        showSurface && stepId === 'rules' ? 'h-[42%] min-h-64 @6xl:h-auto' : ''
+        showSurface && stepId === 'rules' ? 'h-[42%] min-h-64 @6xl:h-auto' : '',
+        folded ? '@6xl:w-80' : ''
       )}
     >
       {/* Shrinks and scrolls before the surface does: the pane overlays only the surface's own rectangle. */}
@@ -202,7 +215,31 @@ function ChatPanel({
           <Button type="button" size="sm" variant="ghost" onClick={() => onGoTo('choose-ai')}>
             {t('workflow.setup.chat.changeAi', 'Change AI')}
           </Button>
+          {stepId === 'rules' && tabId !== null ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              aria-expanded={!folded}
+              onClick={() => setCollapsed((value) => !value)}
+              data-setup-chat-toggle
+            >
+              {folded ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+              {folded
+                ? t('workflow.setup.chat.showChat', 'Show chat')
+                : t('workflow.setup.chat.hideChat', 'Hide chat')}
+            </Button>
+          ) : null}
         </div>
+        {rulesStatus ? (
+          <p
+            className="flex items-center gap-2 text-xs text-muted-foreground"
+            data-setup-rules-status={working ? 'working' : 'waiting'}
+          >
+            {working ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+            {rulesStatus}
+          </p>
+        ) : null}
         {copy && refusal ? (
           <SetupChatRefusal
             refusal={refusal}
@@ -217,7 +254,7 @@ function ChatPanel({
             onPasted={pasted}
           />
         ) : null}
-        {phaseText || pendingStart ? (
+        {(phaseText || pendingStart) && !rulesStatus ? (
           <p
             className="flex items-center gap-2 text-xs text-muted-foreground"
             data-setup-chat-phase={view.chat ? view.phase : 'requested'}
@@ -251,21 +288,10 @@ function ChatPanel({
         {!view.chat && stepId === 'rules' && !refusal ? (
           <p className="text-xs text-muted-foreground">
             {t(
-              'workflow.setup.chat.rulesIdle',
-              'Organize with {{agent}} starts the setup chat here. Nothing is written until Apply.',
-              { agent: agentLabel }
+              'workflow.setup.chat.rulesIdleTable',
+              'Suggest rules, Organize or Add a rule starts the setup chat. Nothing is written until Apply.'
             )}
           </p>
-        ) : null}
-        {stepId === 'rules' ? (
-          <SetupPlanState
-            workspaceKey={workspaceKey}
-            stepId="rules"
-            session={session}
-            view={view}
-            agentLabel={agentLabel}
-            onGoTo={onGoTo}
-          />
         ) : null}
       </div>
       {showSurface && tabId ? (

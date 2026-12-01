@@ -4,7 +4,7 @@ import { Sparkles } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { Input } from '@/components/ui/input'
 import { MAX_SETUP_CHAT_MESSAGE_CHARS } from '../../../../../../shared/workflow/workspace-setup-session'
 
 /**
@@ -13,11 +13,11 @@ import { MAX_SETUP_CHAT_MESSAGE_CHARS } from '../../../../../../shared/workflow/
  * chat; on the Rules step it sends the text into the running chat.
  */
 export function AddRuleField({
-  agentLabel,
   hint,
   onSubmit
 }: {
-  agentLabel: string
+  /** Unused by the field itself; callers name the agent in `hint`. */
+  agentLabel?: string
   /** What submitting does; defaults to the settings page's hand-over to Rules. */
   hint?: string
   /** Resolves true once the text was handed over; the field keeps it otherwise. */
@@ -52,28 +52,42 @@ export function AddRuleField({
   return (
     <div className="flex flex-col gap-1.5" data-setup-add-rule>
       <Label htmlFor={id}>{t('workflow.setup.addRule.label', 'Add a rule')}</Label>
-      <Textarea
-        id={id}
-        rows={2}
-        placeholder={t(
-          'workflow.setup.addRule.placeholder',
-          'e.g. Run pnpm lint in the repository you changed'
-        )}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-      />
+      <div className="flex items-center gap-2">
+        <Input
+          id={id}
+          className="min-w-0 flex-1"
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              submit()
+            }
+          }}
+          placeholder={t(
+            'workflow.setup.addRule.placeholder',
+            'e.g. Run pnpm lint in the repository you changed'
+          )}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={submit}
+          data-setup-add-rule-submit
+        >
+          <Sparkles aria-hidden />
+          {t('workflow.setup.addRule.add', 'Add')}
+        </Button>
+      </div>
       {error ? (
         <p id={errorId} className="text-xs text-destructive">
           {error}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={submit}>
-          <Sparkles aria-hidden />
-          {t('workflow.setup.addRule.submit', 'Add with {{agent}}', { agent: agentLabel })}
-        </Button>
         <span className="text-xs text-muted-foreground">
           {hint ??
             t(

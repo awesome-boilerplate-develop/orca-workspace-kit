@@ -113,6 +113,8 @@ export type WorkspaceSetupChat = {
   reviewed: { setupPlan: string | null; rulePlan: string | null }
   /** What the member typed on Start before the chat began (3.2); every later prompt for this setup repeats it. */
   description?: string
+  /** The member asked for suggestions: the next rule plan merged starts its suggestions ticked. */
+  suggestRequested?: boolean
 }
 
 export type WorkspaceSetupSession = {

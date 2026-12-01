@@ -4,7 +4,7 @@ import type { LineEnding, MarkedBlockError, MarkedBlockSpec } from './marked-blo
 import { detectLineEnding, readMarkedBlock, upsertMarkedBlock } from './marked-block'
 import { splitFrontmatter } from './markdown-frontmatter-split'
 import type { WorkspaceDocLink } from './workspace-instructions-body'
-import { readWorkspaceDocLinks } from './workspace-instructions-body'
+import { readWorkspaceAlwaysLines, readWorkspaceDocLinks } from './workspace-instructions-body'
 import type { WorkspaceInstructionsConfig } from './workspace-instructions-config'
 import {
   validateWorkspaceInstructionsConfig,
@@ -26,6 +26,7 @@ export type WorkspaceInstructionsReadResult =
       /** Lines inside the generated block; null when the block is missing. */
       generatedLines: string[] | null
       docLinks: WorkspaceDocLink[]
+      alwaysLines: string[]
     }
   | { ok: false; error: WorkspaceInstructionsError; detail?: string }
 
@@ -79,7 +80,8 @@ export function readWorkspaceInstructions(text: string): WorkspaceInstructionsRe
     ok: true,
     config: parsed.config,
     generatedLines: block.lines,
-    docLinks: block.lines ? readWorkspaceDocLinks(block.lines) : []
+    docLinks: block.lines ? readWorkspaceDocLinks(block.lines) : [],
+    alwaysLines: block.lines ? readWorkspaceAlwaysLines(block.lines) : []
   }
 }
 

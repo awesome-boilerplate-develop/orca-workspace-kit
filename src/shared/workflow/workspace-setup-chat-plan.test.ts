@@ -33,6 +33,11 @@ function failedFields(value: unknown): string[] {
   return parsed.ok ? [] : parsed.issues.map((issue) => issue.field)
 }
 
+/** A row's place in the table, without the plan's origin and tick (checked on their own). */
+function placed(rows: readonly WorkspaceSetupDraft['rules']['decisions'][number][]): unknown[] {
+  return rows.map(({ origin: _origin, included: _included, ...row }) => row)
+}
+
 function parsedPlan<T>(value: unknown): T {
   const parsed = parseSetupChatPlanFile(JSON.stringify(value))
   if (!parsed.ok) {
@@ -417,8 +422,8 @@ describe('setup chat plans → Project Setup draft: member edits always win', ()
         item('pr', 'doc-link')
       ])
     )
-    expect(first.rules.decisions).toEqual([
-      { id: 'safety', title: 'rule safety', action: 'keep', ruleFile: null, sourceLine: 3 },
+    expect(placed(first.rules.decisions)).toEqual([
+      { id: 'safety', title: 'rule safety', action: 'always', ruleFile: null, sourceLine: 3 },
       {
         id: 'style',
         title: 'rule style',
@@ -448,7 +453,7 @@ describe('setup chat plans → Project Setup draft: member edits always win', ()
         { ...item('core', 'merge-into-skill', { sourceLine: 3 }), text: 'Never force-push' }
       ])
     )
-    expect(second.rules.decisions).toEqual([
+    expect(placed(second.rules.decisions)).toEqual([
       {
         id: 'code-style',
         title: 'rule style',
@@ -518,7 +523,7 @@ describe('setup chat plans → Project Setup draft: member edits always win', ()
       ruleFile: null,
       ...extra
     })
-    expect(merged.rules.decisions).toEqual([
+    expect(placed(merged.rules.decisions)).toEqual([
       agent('fresh', 'Original wording'),
       { ...agent('stable', 'Clarified wording', { action: 'doc-link' }), memberEdits: ['action'] },
       agent('r1', 'Run the tests before a commit', { sourceLine: 12 }),

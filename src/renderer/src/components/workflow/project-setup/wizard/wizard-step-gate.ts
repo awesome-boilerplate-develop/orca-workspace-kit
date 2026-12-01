@@ -128,8 +128,8 @@ function startNeedsRepository(problems: readonly WorkspaceSetupPlanProblem[]): b
 export type WizardAlert = {
   text: string
   details: readonly string[]
-  /** A way forward named in the text, as a button next to it. */
-  action?: { label: string; run: () => void }
+  /** The ways forward named in the text, as buttons next to it. */
+  actions?: readonly { label: string; run: () => void }[]
 }
 
 /** The D19 alert at the top of a step after a refused Continue or Apply: the blocker, else Apply's refusal. */
@@ -163,7 +163,7 @@ export function wizardStepAlert(
           run: onOpenRepositories
         }
       : null
-  return { text: blocker, details, ...(action ? { action } : {}) }
+  return { text: blocker, details, ...(action ? { actions: [action] } : {}) }
 }
 
 export function workspaceSetupStepBlocker(

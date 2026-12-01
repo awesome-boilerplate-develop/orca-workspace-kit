@@ -29,10 +29,13 @@ export type WorkspaceInstructionsBodyInput = {
   config: WorkspaceInstructionsConfig
   rules: readonly WorkspaceRuleLink[]
   docLinks: readonly WorkspaceDocLink[]
+  /** The Always section: safety rules every agent must always see (one line each, kept as given). */
+  alwaysLines?: readonly string[]
 }
 
 const PERSONAL_DOCS_LINE =
   'Personal docs: [.personal-docs/](../.personal-docs/) — stories, analysis, plans, NOW.md, evidence'
+const ALWAYS_HEADING = '## Always'
 const REPOSITORIES_HEADING = '## Repositories'
 const RULES_HEADING = '## Rules — open the file when the situation matches'
 const DOCS_HEADING = '## Docs — open when the situation matches'
@@ -45,6 +48,10 @@ export function renderWorkspaceInstructionsBody(input: WorkspaceInstructionsBody
   // Kept out of the Docs list so no member link can be mistaken for it and dropped.
   if (input.config.docs.team) {
     lines.push(renderTeamDocsLine(input.config.docs.team), '')
+  }
+  const always = (input.alwaysLines ?? []).filter((line) => line.trim() !== '')
+  if (always.length > 0) {
+    lines.push(ALWAYS_HEADING, '', ...always, '')
   }
   lines.push(REPOSITORIES_HEADING, '')
   for (const repo of input.config.repos) {
@@ -74,22 +81,40 @@ export function renderWorkspaceInstructionsBody(input: WorkspaceInstructionsBody
   return lines
 }
 
-/** Doc links live only in the body (D11), so every non-blank line of the Docs section comes back. */
-export function readWorkspaceDocLinks(generatedLines: readonly string[]): WorkspaceDocLink[] {
-  const start = generatedLines.indexOf(DOCS_HEADING)
+/** Every non-blank line of one body section, as written. */
+function sectionLines(generatedLines: readonly string[], heading: string): string[] {
+  const start = generatedLines.indexOf(heading)
   if (start === -1) {
     return []
   }
-  const links: WorkspaceDocLink[] = []
+  const lines: string[] = []
   for (const line of generatedLines.slice(start + 1)) {
     if (SECTION_END_RE.test(line)) {
       break
     }
     if (line.trim() !== '') {
-      links.push({ line, target: parseDocTarget(line) })
+      lines.push(line)
     }
   }
-  return links
+  return lines
+}
+
+/** Doc links live only in the body (D11), so every non-blank line of the Docs section comes back. */
+export function readWorkspaceDocLinks(generatedLines: readonly string[]): WorkspaceDocLink[] {
+  return sectionLines(generatedLines, DOCS_HEADING).map((line) => ({
+    line,
+    target: parseDocTarget(line)
+  }))
+}
+
+/** The Always section lives only in the body, like the Docs section: its lines come back as written. */
+export function readWorkspaceAlwaysLines(generatedLines: readonly string[]): string[] {
+  return sectionLines(generatedLines, ALWAYS_HEADING)
+}
+
+/** One Always or Docs line for a rule from the Rules table. */
+export function ruleBulletLine(text: string): string {
+  return `- ${oneLine(text)}`
 }
 
 function renderDocLink(link: WorkspaceDocLink): string {

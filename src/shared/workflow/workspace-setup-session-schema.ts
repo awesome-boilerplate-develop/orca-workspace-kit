@@ -157,11 +157,16 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
         z.object({
           id: z.string(),
           title: z.string(),
-          action: z.enum(['keep', 'move-to-rules', 'doc-link', 'merge-skill']),
+          action: z.enum(['keep', 'always', 'move-to-rules', 'doc-link', 'merge-skill']),
           ruleFile: z.string().nullable(),
           when: z.string().max(2000).optional(),
-          memberEdits: z.array(z.enum(['action', 'ruleFile', 'when'])).optional(),
-          sourceLine: z.number().int().positive().optional()
+          memberEdits: z
+            .array(z.enum(['action', 'ruleFile', 'when', 'included', 'removed']))
+            .optional(),
+          sourceLine: z.number().int().positive().optional(),
+          origin: z.enum(['agents-md', 'chat', 'suggested']).optional(),
+          included: z.boolean().optional(),
+          removed: z.boolean().optional()
         })
       ),
       files: z
@@ -170,10 +175,12 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
             file: z.string().max(255),
             when: z.string().max(2000),
             content: z.string().max(256 * 1024),
-            intent: z.enum(['create', 'update']).optional()
+            intent: z.enum(['create', 'update']).optional(),
+            addLines: z.boolean().optional()
           })
         )
-        .max(64)
+        .max(64),
+      alwaysLines: z.array(z.string().max(2000)).max(500).optional()
     }),
     docs: z.object({
       team: relativeOrExternalTeamDocs.nullable(),

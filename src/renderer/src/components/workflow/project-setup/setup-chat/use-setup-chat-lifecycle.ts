@@ -1,5 +1,5 @@
 // What the setup chat does on its own while the Start and Rules steps are on screen (3.2, 3.5, 3.11; Step 6D).
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import type {
   WorkspaceSetupSession,
@@ -22,6 +22,7 @@ import {
 import { useWorkspaceSetupSessionTabId } from '../setup-session/workspace-setup-session'
 import { useWorkspaceSetupDraftWatch } from '../setup-session/use-workspace-setup-draft-watch'
 import type { WorkspaceSetupRoot } from '../engine/workspace-setup-root'
+import { reviewWorkspaceRulePlan } from '../setup-session/workspace-setup-chat-review'
 import { scannedRepos } from '../wizard/StartStep'
 
 export function isSetupChatStep(stepId: WorkspaceSetupStepId): stepId is 'start' | 'rules' {
@@ -107,6 +108,43 @@ function useSetupChatLifecycle({
   }, [active, autoSend, relaunch, stepId, workspaceKey])
 }
 
+/** The agent is between turns (a terminal agent without status reports never leaves `starting`). */
+export function setupChatTurnOver(view: Pick<WorkspaceSetupChatView, 'phase' | 'chat'>): boolean {
+  return view.phase !== 'working' && !(view.phase === 'starting' && view.chat?.surface === 'chat')
+}
+
+function editingRulesTable(): boolean {
+  const active = document.activeElement
+  return active instanceof HTMLInputElement && active.closest('[data-setup-rules-table]') !== null
+}
+
+/**
+ * 3.5: the Rules table takes each valid rule plan once the agent's turn ends (6A merge, the member's edits win). A
+ * rename or `when` being typed in the table holds it until that field loses focus. Each revision is tried once.
+ */
+function useRulePlanAutoMerge(workspaceKey: string, view: WorkspaceSetupChatView): void {
+  const read = view.drafts['rule-plan']
+  const ready = view.rulePlanReady && setupChatTurnOver(view) && Boolean(read?.signature)
+  const launchId = ready ? (read?.pin.launchId ?? null) : null
+  const signature = ready ? (read?.signature ?? null) : null
+  const tried = useRef<string | null>(null)
+  const [blurs, setBlurs] = useState(0)
+  useEffect(() => {
+    const target = launchId && signature ? `${launchId}:${signature}` : null
+    if (!launchId || !signature || tried.current === target) {
+      return undefined
+    }
+    if (editingRulesTable()) {
+      const onBlur = (): void => setBlurs((count) => count + 1)
+      document.addEventListener('focusout', onBlur, { once: true })
+      return () => document.removeEventListener('focusout', onBlur)
+    }
+    tried.current = target
+    void reviewWorkspaceRulePlan(workspaceKey, { launchId, signature })
+    return undefined
+  }, [launchId, signature, blurs, workspaceKey])
+}
+
 export type WizardSetupChat = {
   view: WorkspaceSetupChatView
   /** The session's hidden tab, drawn by the panel's surface. */
@@ -130,6 +168,7 @@ export function useWizardSetupChat(
   const view = useWorkspaceSetupChat(workspaceKey, root, session)
   const tabId = useWorkspaceSetupSessionTabId(workspaceKey, root.executionHostId)
   useSetupChatLifecycle({ workspaceKey, root, session, stepId, shown, view })
+  useRulePlanAutoMerge(workspaceKey, view)
   const step = session.apply === null && isSetupChatStep(stepId) ? stepId : null
   const describeFirst =
     step === 'start' &&

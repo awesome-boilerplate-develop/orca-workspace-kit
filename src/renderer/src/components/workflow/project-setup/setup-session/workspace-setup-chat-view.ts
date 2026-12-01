@@ -28,6 +28,8 @@ export type WorkspaceSetupChatView = {
   rulePlanReady: boolean
   /** The table's origin badges, from the rule plan the member last reviewed. */
   reviewedRuleOrigins: WorkspaceSetupChatLive['reviewedRuleOrigins'] | null
+  /** Rows the last merged rule plan added or moved. */
+  ruleHighlights: WorkspaceSetupChatLive['ruleHighlights'] | null
 }
 
 /** A valid plan read for this launch whose content the member has not reviewed. */
@@ -95,6 +97,7 @@ export function useWorkspaceSetupChat(
     reviewedRuleOrigins:
       live.reviewedRuleOrigins && live.reviewedRuleOrigins.signature === chat?.reviewed.rulePlan
         ? live.reviewedRuleOrigins
-        : null
+        : null,
+    ruleHighlights: live.ruleHighlights ?? null
   }
 }

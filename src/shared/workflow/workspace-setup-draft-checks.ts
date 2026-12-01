@@ -18,9 +18,10 @@ import {
   workspaceRelativePathError
 } from '../workspace-kit/workspace-relative-path'
 import { parsePastedCloneLines } from './workspace-setup-clone-paste'
-import type { WorkspaceSetupDraft } from './workspace-setup-draft'
+import type { WorkspaceSetupDraft, WorkspaceSetupRuleFile } from './workspace-setup-draft'
 import { includedDraftRepos, workspaceConfigFromDraft } from './workspace-setup-draft'
 import type { WorkspaceSetupPlanProblem } from './workspace-setup-plan-types'
+import { ruleTableOutputs, ruleTableProblems } from './workspace-setup-rule-outputs'
 
 function cloneRequestError(clone: { url: string; branch: string | null }): string | null {
   return workspaceCloneUrlError(clone.url) ?? (clone.branch ? cloneBranchError(clone.branch) : null)
@@ -35,9 +36,34 @@ export type DraftChecks = {
   teamClone: WorkspaceSetupCloneTarget | null
 }
 
-/** Rule files Apply writes: none while Rules is skipped (proposals stay in the draft for a later visit). */
-export function activeRuleFiles(draft: WorkspaceSetupDraft): WorkspaceSetupDraft['rules']['files'] {
-  return draft.rules.skipped ? [] : draft.rules.files
+/**
+ * Rule files Apply writes: the draft's own and the Rules table's (a table file named like an own one adds its lines
+ * there). None while Rules is skipped (proposals stay in the draft for a later visit).
+ */
+export function activeRuleFiles(draft: WorkspaceSetupDraft): WorkspaceSetupRuleFile[] {
+  if (draft.rules.skipped) {
+    return []
+  }
+  const own = [...draft.rules.files]
+  const fromTable: WorkspaceSetupRuleFile[] = []
+  for (const rule of ruleTableOutputs(draft).files) {
+    const at = own.findIndex(
+      (mine) => foldWorkspacePath(mine.file) === foldWorkspacePath(rule.file)
+    )
+    if (at === -1) {
+      fromTable.push(rule)
+      continue
+    }
+    const mine = own[at]
+    const present = new Set(mine.content.split(/\r?\n/).map((line) => line.trim()))
+    const added = rule.content.split('\n').filter((line) => line !== '' && !present.has(line))
+    if (added.length > 0) {
+      const base =
+        mine.content === '' || mine.content.endsWith('\n') ? mine.content : `${mine.content}\n`
+      own[at] = { ...mine, content: `${base}${added.join('\n')}\n` }
+    }
+  }
+  return [...own, ...fromTable]
 }
 
 /**
@@ -109,6 +135,9 @@ export function checkDraft(draft: WorkspaceSetupDraft): DraftChecks {
     if (error) {
       problems.push({ field: `rules.${rule.file}`, message: `${rule.file}: ${error}` })
     }
+  }
+  if (!draft.rules.skipped) {
+    problems.push(...ruleTableProblems(ruleTableOutputs(draft)))
   }
   // The config check repeats the path rules above; it only speaks when nothing more specific did.
   if (problems.length === 0) {
@@ -218,8 +247,10 @@ export function rulesForBody(
 ): WorkspaceRuleLink[] {
   const byFile = new Map(existing.map((rule) => [foldWorkspacePath(rule.file), rule]))
   for (const rule of activeRuleFiles(draft)) {
-    if (!ruleFileError(rule.file)) {
-      byFile.set(foldWorkspacePath(rule.file), { file: rule.file, when: rule.when })
+    const key = foldWorkspacePath(rule.file)
+    // Lines added to a file already there leave its `when` as it is.
+    if (!ruleFileError(rule.file) && !(rule.addLines && byFile.has(key))) {
+      byFile.set(key, { file: rule.file, when: rule.when })
     }
   }
   return [...byFile.values()].sort((a, b) => a.file.localeCompare(b.file))

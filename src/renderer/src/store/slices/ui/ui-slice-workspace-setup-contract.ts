@@ -54,6 +54,8 @@ export type WorkspaceSetupChatLive = {
   refusal: WorkspaceSetupChatRefusal | null
   /** Where each decision of the last reviewed rule plan came from (the Rules table's badges). */
   reviewedRuleOrigins?: { signature: string; byId: Record<string, RulePlanItemOrigin> } | null
+  /** Rows the last merged rule plan added or moved, for the table to point out briefly. */
+  ruleHighlights?: { ids: string[]; at: number } | null
 }
 
 export type WorkspaceSetupSliceActions = {
