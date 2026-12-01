@@ -303,6 +303,8 @@ module.exports = {
   },
   files: [
     '!**/.vscode/*',
+    // Local test builds (DMGs) live here; never pack them into the app.
+    '!.outputs{,/**/*}',
     // Repo inputs already bundled/copied through extraResources would bloat app.asar.
     '!src{,/**/*}',
     '!out/orcad{,/**/*}',
