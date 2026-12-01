@@ -260,7 +260,7 @@ export async function removeSettingsProjectFromAllHosts(
   removeProject: (
     repoId: string,
     options: { hostId: ExecutionHostId; errorFeedback?: 'toast' | 'silent' }
-  ) => Promise<void>
+  ) => Promise<unknown>
 ): Promise<void> {
   for (const setup of setups) {
     if (setup.repoId.trim().length > 0) {

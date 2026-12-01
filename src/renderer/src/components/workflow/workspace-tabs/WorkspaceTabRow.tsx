@@ -21,16 +21,13 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { RightSidebarToggle } from '@/app-shell/chrome/RightSidebarToggle'
 import { HostRowIcon } from '@/components/host-picker/host-row-icon'
-import { selectEphemeralVmWorkspaceRuntime } from '@/store/slices/ephemeral-vm/ephemeral-vm-lifecycle'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { hasCustomTitleBar } from '@/app-shell/chrome/app-window-chrome'
 import { WorkspaceTab } from './WorkspaceTab'
 import { useWorkspaceTabViews } from './use-workspace-tab-views'
 import { useWorkspaceTabShortcuts } from './use-workspace-tab-shortcuts'
 import { splitOverflowingTabs } from './workspace-tab-overflow'
 import { activateWorkspaceTab } from './workspace-tab-activation'
-import { closeWorkspaceTabNow, selectWorkspaceRunningWorktreeIds } from './workspace-tab-close'
-import { CloseWorkspaceTabDialog } from './CloseWorkspaceTabDialog'
+import { RemoveWorkspaceDialog, type RemoveWorkspaceRequest } from './RemoveWorkspaceDialog'
 import { AddRemoteWorkspaceDialog } from './AddRemoteWorkspaceDialog'
 import {
   pickLocalFolderAndAddWorkspace,
@@ -48,13 +45,6 @@ const ROW_STYLE: React.CSSProperties = {
 // The + button (size-7) with its gap, and the row's padding (pl-3.5 pr-1.5).
 const ADD_BUTTON_SPACE = 28 + 4 + 14 + 6
 
-type CloseRequest = {
-  repoId: string
-  name: string
-  suspendsVm: boolean
-  hostId: ExecutionHostId | null
-}
-
 /** The window's top row in workspace view (spec T1): workspace tabs, », + and the right-panel toggle. */
 export function WorkspaceTabRow({
   reserveCollapsedSidebarHeader,
@@ -66,7 +56,7 @@ export function WorkspaceTabRow({
   const t = useTranslate()
   const idPrefix = useId()
   const [focusedRepoId, setFocusedRepoId] = useState<string | null>(null)
-  const [closeRequest, setCloseRequest] = useState<CloseRequest | null>(null)
+  const [closeRequest, setCloseRequest] = useState<RemoveWorkspaceRequest | null>(null)
   const [remotePickEnvironmentId, setRemotePickEnvironmentId] = useState<string | null>(null)
   const { tabs, activeRepoId } = useWorkspaceTabViews()
   useWorkspaceTabShortcuts()
@@ -108,21 +98,10 @@ export function WorkspaceTabRow({
     }
   }, [idPrefix, rovingId, visibleKey])
 
+  // × always warns first (T4): closing a workspace tab removes the workspace from Orca.
   const requestClose = (repoId: string): void => {
     const tab = tabs.find((entry) => entry.repoId === repoId)
-    const state = useAppStore.getState()
-    // Close stops what the tab shows: its host's sessions, even when a host twin is the active one.
-    const running = selectWorkspaceRunningWorktreeIds(state, repoId, tab?.hostId)
-    if (running.length === 0) {
-      closeWorkspaceTabNow(repoId)
-      return
-    }
-    setCloseRequest({
-      repoId,
-      name: tab?.label.name ?? '',
-      suspendsVm: running.some((id) => selectEphemeralVmWorkspaceRuntime(state, id) !== null),
-      hostId: tab?.hostId ?? null
-    })
+    setCloseRequest({ repoId, hostId: tab?.hostId ?? null })
   }
   const activate = (repoId: string): void => void activateWorkspaceTab(repoId)
   const onTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, repoId: string): void => {
@@ -142,9 +121,6 @@ export function WorkspaceTabRow({
       focusAt(0)
     } else if (event.key === 'End') {
       focusAt(visible.length - 1)
-    } else if (event.key === 'Delete') {
-      event.preventDefault()
-      requestClose(repoId)
     }
   }
   const onDragEnd = (event: DragEndEvent): void => {
@@ -303,7 +279,7 @@ export function WorkspaceTabRow({
       {hasCustomTitleBar && !(showRightSidebarToggle && rightSidebarOpen) ? (
         <div className="window-controls-titlebar-spacer" />
       ) : null}
-      <CloseWorkspaceTabDialog request={closeRequest} onDone={() => setCloseRequest(null)} />
+      <RemoveWorkspaceDialog request={closeRequest} onDone={() => setCloseRequest(null)} />
       <AddRemoteWorkspaceDialog
         runtimeEnvironmentId={remotePickEnvironmentId}
         onClose={() => setRemotePickEnvironmentId(null)}

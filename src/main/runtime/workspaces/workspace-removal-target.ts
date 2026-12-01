@@ -237,7 +237,8 @@ export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends Runtim
   // All removal paths stop PTYs/chats first; release headless windows that would outlive the workspace.
   releaseRemovedWorktreeHostSessions(
     worktreeId: string,
-    entryPoint: 'worktree-removal' | 'folder-removal' | 'project-removal'
+    entryPoint: 'worktree-removal' | 'folder-removal' | 'project-removal',
+    keepBrowserProfile = false
   ): void {
     if (teardownStops(entryPoint, 'launch')) {
       forgetFailedAgentLaunches(worktreeId, null)
@@ -250,7 +251,10 @@ export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends Runtim
       void backend?.closeTab(tab.browserPageId).catch(() => {})
     }
     closeClientHostedBrowserPagesForWorktree(this, worktreeId)
-    deleteRemovedOwnerBrowserProfile({ kind: 'worktree', id: worktreeId })
+    // Deregister-only removal keeps cookies, storage and cache for a later re-add.
+    if (!keepBrowserProfile) {
+      deleteRemovedOwnerBrowserProfile({ kind: 'worktree', id: worktreeId })
+    }
   }
 
   async forceDeletePreservedBranch(

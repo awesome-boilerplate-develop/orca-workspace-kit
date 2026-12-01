@@ -102,39 +102,56 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
     return release
   }
 
-  /** Stop all project terminals found on this host; client workspace lists can be unhydrated or hide them. */
+  /**
+   * Stop all project terminals found on this host; client workspace lists can be unhydrated or hide them.
+   * `confirmStops` (deregister-only removal) throws unless every terminal and chat confirms its stop.
+   */
   async stopTerminalsForProject(
     repo: Pick<Repo, 'id' | 'connectionId' | 'executionHostId'>,
-    options: { deadline?: number; closeStructuredSessions?: boolean } = {}
+    options: { deadline?: number; closeStructuredSessions?: boolean; confirmStops?: boolean } = {}
   ): Promise<{ stopped: number }> {
-    const { closeStructuredSessions, ...stopOptions } = options
+    const { closeStructuredSessions, confirmStops = false, ...stopOptions } = options
     // Why alongside, with its own floor: a failed or budget-spent terminal stop must not skip the
     // chat closes, since their tabs are retired either way.
-    const chats = closeStructuredSessions
+    const closing = closeStructuredSessions
       ? this.closeStructuredSessionsForProject(
           repo,
           options.deadline === undefined
             ? undefined
-            : Math.max(options.deadline, Date.now() + PROJECT_CHAT_CLOSE_FLOOR_MS)
-        ).catch((error: unknown) => {
+            : Math.max(options.deadline, Date.now() + PROJECT_CHAT_CLOSE_FLOOR_MS),
+          confirmStops
+        )
+      : null
+    const chats = confirmStops
+      ? closing
+      : closing?.catch((error: unknown) => {
           console.warn('[runtime] project agent session close failed', error)
         })
-      : null
     let worktreeIds: readonly string[] = []
     try {
-      const result = await this.stopProjectPtys(repo, stopOptions)
+      const result = await this.stopProjectPtys(repo, { ...stopOptions, confirmStops })
       worktreeIds = result.worktreeIds
       return { stopped: result.stopped }
     } finally {
       await chats
-      if (closeStructuredSessions) {
+      // A confirmed stop precedes deregistration; the row still exists, so nothing is released yet.
+      if (closeStructuredSessions && !confirmStops) {
         this.releaseProjectHostSessions(repo.id, worktreeIds)
       }
     }
   }
 
+  /** After a deregister-only removal: closes the project's browser pages here but keeps their profiles. */
+  releaseDeregisteredProjectHostSessions(repoId: string): void {
+    this.releaseProjectHostSessions(repoId, [], true)
+  }
+
   /** Browser pages and failed-launch records of a removed project's workspaces on this host. */
-  private releaseProjectHostSessions(repoId: string, knownWorktreeIds: readonly string[]): void {
+  private releaseProjectHostSessions(
+    repoId: string,
+    knownWorktreeIds: readonly string[],
+    keepBrowserProfiles = false
+  ): void {
     // Why: page records carry no host, so a surviving same-id row's pages are indistinguishable.
     if (this.rowsRunHere().some((row) => row.id === repoId)) {
       return
@@ -150,15 +167,18 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
       [...knownWorktreeIds, ...pageOwners].filter((id) => getRepoIdFromWorktreeId(id) === repoId)
     )
     for (const worktreeId of worktreeIds) {
-      this.releaseRemovedWorktreeHostSessions(worktreeId, 'project-removal')
+      this.releaseRemovedWorktreeHostSessions(worktreeId, 'project-removal', keepBrowserProfiles)
     }
-    deleteRemovedOwnerBrowserProfile({ kind: 'repo', id: repoId })
+    if (!keepBrowserProfiles) {
+      deleteRemovedOwnerBrowserProfile({ kind: 'repo', id: repoId })
+    }
   }
 
   private async stopProjectPtys(
     repo: Pick<Repo, 'id' | 'connectionId' | 'executionHostId'>,
-    options: { deadline?: number }
+    options: { deadline?: number; confirmStops: boolean }
   ): Promise<{ stopped: number; worktreeIds: readonly string[] }> {
+    const { confirmStops, ...budget } = options
     // Restarted daemon sessions can precede runtime records; bound refresh so it cannot consume known-PTY stop budgets.
     const refreshDeadline = Math.min(
       options.deadline ?? Infinity,
@@ -184,6 +204,9 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
     removedHosts.add(getConnectionExecutionHostId(fence.resolvedConnectionId))
     this.removedProjectHosts.set(repo.id, removedHosts)
     if (this.projectSiblingSharesFence(repo)) {
+      if (confirmStops) {
+        throw new Error('project_sessions_ambiguous: another host row shares this project id')
+      }
       return { stopped: 0, worktreeIds: [] }
     }
     for (const id of listProjectTerminalWorktreeIds(repo.id, this.leaves, this.ptysById)) {
@@ -191,7 +214,7 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
     }
     // Stop worktrees concurrently under one project deadline so slow siblings cannot starve each other.
     const stopWorktree = async (id: string): Promise<number> => {
-      const opts = { resolvedWorktreeId: id, ...fence, ...options, requestStopsPastDeadline: true }
+      const opts = { resolvedWorktreeId: id, ...fence, ...budget, requestStopsPastDeadline: true }
       // Exclusive leases wait for spawns to register; deadline cancels queued waits, and overdue PTYs get stop requests only.
       const release = await this.acquireWorktreeTerminalMutation(
         id,
@@ -204,6 +227,9 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
           this.stopTerminalsForWorktree(`id:${id}`, opts),
           options.deadline
         )
+        if (!result && confirmStops) {
+          throw new Error('terminal_stop_unconfirmed: a terminal did not stop in time')
+        }
         return result?.stopped ?? 0
       } finally {
         release?.()
@@ -239,14 +265,19 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
    */
   private async closeStructuredSessionsForProject(
     repo: Pick<Repo, 'id' | 'connectionId' | 'executionHostId'>,
-    deadline: number | undefined
+    deadline: number | undefined,
+    confirmStops = false
   ): Promise<void> {
     if (this.projectSiblingSharesFence(repo)) {
+      if (confirmStops) {
+        throw new Error('project_sessions_ambiguous: another host row shares this project id')
+      }
       return
     }
     const {
       closeStructuredSessionsForWorktree,
       createStructuredSweepProgress,
+      describeUnclosedStructuredSessions,
       listStructuredSessionsForProject,
       retireStructuredSessionTabsForWorktree,
       unclosedStructuredSessions
@@ -259,6 +290,13 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
       closeStructuredSessionsForWorktree(progress, deadline ?? Infinity, { runtime: this }),
       deadline
     )
+    // Deregister-only keeps the project unless every chat confirmed its close.
+    const unclosed = unclosedStructuredSessions(progress)
+    if (confirmStops && unclosed.length > 0) {
+      throw new Error(
+        `agent_session_stop_unconfirmed: ${describeUnclosedStructuredSessions(unclosed)}`
+      )
+    }
     const liveIds = new Set(live.map((session) => session.sessionId))
     await retireStructuredSessionTabsForWorktree(
       [

@@ -38,8 +38,7 @@ export function selectActiveWorkspaceTabRepoId(
   if (!state.activeWorktreeId && state.missingWorkspaceTabRepoId) {
     return state.missingWorkspaceTabRepoId
   }
-  const key = selectActiveWorkflowWorkspaceKey(state)
-  return key && selectWorkspaceTabRepoIds(state).includes(key) ? key : null
+  return selectActiveWorkflowWorkspaceKey(state)
 }
 
 export type WorkspaceTabLabel = {

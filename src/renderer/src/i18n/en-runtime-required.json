@@ -4124,6 +4124,14 @@
       "reviewUnavailable_other": "Pull requests could not be checked for {{count}} repositories",
       "withoutReview_one": "{{count}} repository without a pull request",
       "withoutReview_other": "{{count}} repositories without a pull request"
+    },
+    "workspaceTabs": {
+      "removeKeepsWorktrees_one": "Its {{count}} worktree leaves Orca’s list, but its folder stays on disk.",
+      "removeKeepsWorktrees_other": "Its {{count}} worktrees leave Orca’s list, but their folders stay on disk.",
+      "removeStopsSessions_one": "{{count}} running agent or terminal session is stopped.",
+      "removeStopsSessions_other": "{{count}} running agent and terminal sessions are stopped.",
+      "removeWithChildren_one": "The workspace and its {{count}} registered child repository are removed from Orca.",
+      "removeWithChildren_other": "The workspace and its {{count}} registered child repositories are removed from Orca."
     }
   },
   "workspace": {

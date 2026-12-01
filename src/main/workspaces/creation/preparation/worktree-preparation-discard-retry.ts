@@ -46,6 +46,16 @@ export function releasePreparationObligation(entry: PreparationEntry): void {
   entry.operation.release()
 }
 
+/** Stops tracking an armed checkout without discarding it: no expiry, no disposal, no capacity held. */
+export function forgetPreparationEntry(
+  entry: PreparationEntry,
+  pool: Map<string, PreparationEntry>
+): void {
+  pool.delete(entry.key)
+  entry.operation.complete()
+  releasePreparationObligation(entry)
+}
+
 export async function discardPreparationEntry(entry: PreparationEntry): Promise<void> {
   if (!entry.checkoutStarted) {
     return

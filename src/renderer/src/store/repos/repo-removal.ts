@@ -10,14 +10,14 @@ import {
 } from '@/lib/workspace/activation/worktree-visit-recency'
 import { omitSparsePresetsForRepos } from '../slices/worktrees/create/sparse-presets'
 import { repoMatchesHostIdentity, worktreeBelongsToHost } from './repo-host-identity'
-import { removeRepoOnOwner } from './repo-owner-removal'
+import { dropPairedHostResidue, removeRepoOnOwner } from './repo-owner-removal'
 import { hasRuntimeRpcErrorCode } from '../../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
 import { ipcOrRuntimeTargetForHostId } from '../../runtime/rpc/targets/runtime-client-target'
 // oxfmt-ignore
 import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { destroyRecipeVmBeforeProjectRemoval } from './recipe-vm-project-removal'
 import { stopRuntimeProjectTerminalsBeforeRemoval } from './runtime-project-terminal-stop'
-import type { RepoSlice } from './repo-state'
+import type { ProjectRemovalResult, RepoSlice } from './repo-state'
 import { mergeProjectCompatibilityForHostRepoChange } from './repo-catalog-identity'
 import {
   closeRemovedHostTwinState,
@@ -37,6 +37,8 @@ import {
 import { toastProjectRemovalFailure } from './repo-removal-failure-toast'
 import { replayPendingRuntimeRepoRemovalsIfReady } from './pending-runtime-repo-removal-replay'
 import { isRuntimeEnvironmentRegistered } from './runtime-environment-registration'
+
+const UNRESOLVED_HOST = 'The project host is unresolved. Refresh and retry.'
 
 type HostScopedWorktreeRef = { id: string; hostId?: string }
 
@@ -91,7 +93,7 @@ export function createRepoRemovalActions(
   get: Parameters<StateCreator<AppState>>[1]
 ): Pick<RepoSlice, 'removeProject'> {
   const actions: Pick<RepoSlice, 'removeProject'> = {
-    removeProject: async (projectId, options) => {
+    removeProject: async (projectId, options): Promise<ProjectRemovalResult> => {
       let hostUnreachable = false
       try {
         // Why: exact host match only; the unique-candidate/focused fallbacks could pick another host's row (#13071).
@@ -99,21 +101,24 @@ export function createRepoRemovalActions(
           repoMatchesHostIdentity(repo, projectId, options.hostId)
         )
         if (!ownerRepo) {
-          return
+          return { status: 'not-found' }
         }
         const ownerHostId = getRepoExecutionHostId(ownerRepo)
         // Why only awaited for a VM: concurrent removals of one row must reach the host together.
-        const vmDestroy = destroyRecipeVmBeforeProjectRemoval(
-          get(),
-          ownerRepo,
-          ownerHostId,
-          getKnownRepoWorktreeIds(get(), projectId, ownerHostId)
-        )
+        // A deregister-only removal never destroys the VM, which may serve other projects.
+        const vmDestroy =
+          !options.deregisterOnly &&
+          destroyRecipeVmBeforeProjectRemoval(
+            get(),
+            ownerRepo,
+            ownerHostId,
+            getKnownRepoWorktreeIds(get(), projectId, ownerHostId)
+          )
         const vmServerDestroyed = vmDestroy !== false && (await vmDestroy)
         // Why: derive the target from the owner row's host so an SSH host removal never routes repo.rm to the focused runtime.
         const target = ipcOrRuntimeTargetForHostId(ownerHostId)
-        if (!target) {
-          throw new Error('The project host is unresolved. Refresh and retry.')
+        if (!target || (options.deregisterOnly && target.kind === 'environment')) {
+          throw new Error(target ? 'deregister_only_unsupported' : UNRESOLVED_HOST)
         }
         const knownWorktreeIds = getKnownRepoWorktreeIds(get(), projectId, ownerHostId)
         // Why before the host call: its announcement can start a listing refresh that drops these tabs.
@@ -153,7 +158,7 @@ export function createRepoRemovalActions(
           // Why: destroying the VM took its server, and the catalog holding this row, with it.
           if (!vmServerDestroyed && !hostGone) {
             // Why: always host-scoped; this catalog may be stale and miss a same-id row on another host (#13071).
-            await removeRepoOnOwner(target, projectId, ownerHostId)
+            await removeRepoOnOwner(target, projectId, ownerHostId, options)
           }
         } catch (err) {
           // Why: the owner already dropped this project, so purge the local ghost row instead of aborting (#11994).
@@ -168,14 +173,7 @@ export function createRepoRemovalActions(
           recordPendingRuntimeRepoRemoval(target.environmentId, projectId)
           replayPendingRuntimeRepoRemovalsIfReady(target.environmentId)
         }
-        if (target.kind === 'environment') {
-          // Explicit removal sweeps this desktop’s persisted host rows; startup never does (#17776). Paired web stores none and its bridge throws synchronously.
-          try {
-            await window.api.repos.removeForHost({ repoId: projectId, hostId: ownerHostId })
-          } catch (error) {
-            console.warn('[repos] failed to drop paired-host project residue', error)
-          }
-        }
+        await dropPairedHostResidue(target, projectId, ownerHostId)
 
         get().clearOrcaHookTrustForRepo(projectId)
         const repoPath = get().repos.find((repo) =>
@@ -308,6 +306,7 @@ export function createRepoRemovalActions(
               : {})
           }
         })
+        return { status: 'removed' }
       } catch (err) {
         console.error('Failed to remove repo:', err)
         // Why: bulk and background callers aggregate their own failures, so only opted-in single-project entry points toast (#11994).
@@ -318,6 +317,7 @@ export function createRepoRemovalActions(
               void get().removeProject(projectId, { ...options, localOnly: true })
           })
         }
+        return { status: 'failed', message: err instanceof Error ? err.message : String(err) }
       }
     }
   }

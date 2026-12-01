@@ -114,7 +114,12 @@ export function replayPendingRuntimeRepoRemovals(
     return Promise.resolve('settled')
   }
   return runExclusiveForRuntimeEnvironment(environmentId, async () => {
-    for (const { repoId } of listPendingRuntimeRepoRemovals(environmentId)) {
+    for (const { repoId, deregisterOnly } of listPendingRuntimeRepoRemovals(environmentId)) {
+      // A peer cannot prove it honors deregister-only; its legacy repo.rm may delete checkouts, so never replay it.
+      if (deregisterOnly) {
+        clearPendingRuntimeRepoRemoval(environmentId, repoId)
+        continue
+      }
       // Re-read: a re-add that ran first on this chain cleared the record.
       if (!listPendingRuntimeRepoRemovals(environmentId).some((e) => e.repoId === repoId)) {
         continue

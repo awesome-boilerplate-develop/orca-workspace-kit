@@ -42,6 +42,7 @@ import {
   preparationHostKey,
   preparationCapacityUsed,
   registerPreparationObligation,
+  forgetPreparationEntry,
   retryPendingPreparationDiscards,
   resetPendingPreparationDiscardsForTests,
   trackPreparationDiscard
@@ -96,14 +97,14 @@ function expireEntry(entry: PreparationEntry): void {
   }
 }
 
-/** A removed project has no create left to claim its armed checkouts. */
-export function discardRepoPreparations(repoPathKey: string): void {
+/** A removed project has no create left to claim its armed checkouts; deregister-only removal keeps them on disk. */
+export function discardRepoPreparations(repoPathKey: string, keepOnDisk = false): string[] {
   cancelPreparationAdmissions(repoPathKey)
-  for (const entry of preparations.values()) {
-    if (entry.repoPathKey === repoPathKey) {
-      evictEntry(entry)
-    }
+  const entries = [...preparations.values()].filter((entry) => entry.repoPathKey === repoPathKey)
+  for (const entry of entries) {
+    void (keepOnDisk ? forgetPreparationEntry(entry, preparations) : evictEntry(entry))
   }
+  return entries.map((entry) => entry.preparedPath)
 }
 
 export function listPreparations(): PreparationEntry[] {

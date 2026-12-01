@@ -9,7 +9,7 @@ import {
 } from '../../../../../shared/execution-host/execution-host'
 import { getRepoMainWorktreeId } from '../../../../../shared/worktree/id'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
-import { selectWorkspaceRunningWorktreeIds } from './workspace-tab-close'
+import { selectWorkspaceRunningWorktreeIds } from './workspace-removal-plan'
 import { findWorkspaceTabRepo } from './workspace-tab-membership'
 import { refreshRepoPathStatus } from './workspace-tab-path-status'
 import { activateWorkspaceTab } from './workspace-tab-activation'

@@ -38,6 +38,7 @@ import { useRailPageListFocusRelease } from '@/components/app-rail/rail-page-lis
 import { setWorkspaceListRegionPresent } from '@/components/app-rail/workspace-list-region-presence'
 import { SidebarModalHost } from './SidebarModalHost'
 import { WorkflowMenu } from '../workflow/menu/WorkflowMenu'
+import { selectActiveWorkspaceTabRepoId } from '../workflow/workspace-tabs/workspace-tab-membership'
 
 const SidebarBotsSection = lazyWithRetry(() =>
   import('@/components/bots/SidebarBotsSection').then((module) => ({
@@ -150,6 +151,8 @@ function Sidebar(): React.JSX.Element {
   )
   // The fork is workflow-only (spec S1): Bots and the workflow menu share the old Bots/Projects split.
   const botsShown = botsEnabled
+  // Only a workspace tab gives the menu a workspace (T4); without one the sidebar is Orca's own.
+  const workflowMenuShown = useAppStore((s) => selectActiveWorkspaceTabRepoId(s) !== null)
   const sidebarRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       containerRef.current = node
@@ -160,7 +163,11 @@ function Sidebar(): React.JSX.Element {
   )
 
   const botsSection = botsShown ? (
-    <SidebarBotsSplit key="bots" projectsFirst={projectsFirst}>
+    <SidebarBotsSplit
+      key="bots"
+      projectsFirst={projectsFirst}
+      projectsCollapsed={!workflowMenuShown}
+    >
       <React.Suspense fallback={null}>
         <SidebarBotsSection onOpenBot={closeWorkspaceBoard} reorderable />
       </React.Suspense>
@@ -171,9 +178,11 @@ function Sidebar(): React.JSX.Element {
       <SeveredTerminalDaemonBanner />
       <StalledTerminalDaemonBanner />
       <LocalGitToolchainScanBanner />
-      <SidebarProjectsListSlot botsShown={botsShown}>
-        <WorkflowMenu reorderable={botsShown} />
-      </SidebarProjectsListSlot>
+      {workflowMenuShown ? (
+        <SidebarProjectsListSlot botsShown={botsShown}>
+          <WorkflowMenu reorderable={botsShown} />
+        </SidebarProjectsListSlot>
+      ) : null}
     </React.Fragment>
   )
 

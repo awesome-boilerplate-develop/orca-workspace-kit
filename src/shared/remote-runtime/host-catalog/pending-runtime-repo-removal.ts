@@ -5,7 +5,9 @@ const PendingRuntimeRepoRemovalSchema = lazyZodSchema(() =>
   z.object({
     environmentId: z.string().min(1),
     repoId: z.string().min(1),
-    requestedAt: z.number().finite()
+    requestedAt: z.number().finite(),
+    /** Written by one dev build; such a record is dropped, never replayed as a legacy repo.rm. */
+    deregisterOnly: z.boolean().optional()
   })
 )
 

@@ -10,13 +10,16 @@ const MAX_LISTED_FILES = 5
 /** Memoize targets so the removal notice observes a stable set of affected editor files. */
 export function RemovalUnsavedFilesNotice({
   targets,
-  enabled
+  enabled,
+  inspectOnly = false
 }: {
   targets: readonly WorktreePurgeTarget[]
   enabled: boolean
+  /** List without flushing delayed editors; the caller flushes after confirmation. */
+  inspectOnly?: boolean
 }): JSX.Element | null {
   const t = useTranslate()
-  const files = useRemovalUnsavedFiles(targets, enabled)
+  const files = useRemovalUnsavedFiles(targets, enabled, inspectOnly)
 
   if (files.length === 0) {
     return null

@@ -70,6 +70,7 @@ export abstract class RuntimeConstructionServices extends RuntimeAgentStatusRead
   abstract stopTerminalsForProject(
     ...args: Calls.StopTerminalsForProjectArgs
   ): Calls.StopTerminalsForProjectResult
+  abstract releaseDeregisteredProjectHostSessions(repoId: string): void
   abstract resolveOrchestrationWorkerServer(
     ...args: Calls.ResolveOrchestrationWorkerServerArgs
   ): Calls.ResolveOrchestrationWorkerServerResult

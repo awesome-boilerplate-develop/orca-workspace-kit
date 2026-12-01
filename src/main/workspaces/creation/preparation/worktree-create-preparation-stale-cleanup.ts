@@ -13,6 +13,7 @@ import {
   unlockPreparedWorktree
 } from '../../../git/worktrees/creation/worktree-create-preparation'
 import { retryPendingPreparationDiscards } from './worktree-preparation-discard-retry'
+import { isPreparationPreserved } from './worktree-preparation-preserve-marker'
 
 const STALE_PREPARATION_CLEANUP_CONCURRENCY = 4
 
@@ -89,7 +90,8 @@ export async function startStalePreparationCleanup(
         if (
           !worktree.lockReason ||
           !lockOwnerPid ||
-          !preparationOwnerExitedHere(worktree.lockReason, repoPath, options)
+          !preparationOwnerExitedHere(worktree.lockReason, repoPath, options) ||
+          (await isPreparationPreserved(worktree.path))
         ) {
           continue
         }

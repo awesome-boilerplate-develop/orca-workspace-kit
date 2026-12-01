@@ -5,7 +5,9 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { findWorkspaceTabRepo, workspaceTabName } from './workspace-tab-membership'
 import { canRelocateWorkspaceFolder, locateWorkspaceFolder } from './workspace-folder-relocation'
-import { closeWorkspaceTabNow, selectWorkspaceRunningWorktreeIds } from './workspace-tab-close'
+import { selectWorkspaceRunningWorktreeIds } from './workspace-removal-plan'
+import { RemoveWorkspaceDialog, type RemoveWorkspaceRequest } from './RemoveWorkspaceDialog'
+import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { sleepWorktreesReportingFailures } from '@/components/sidebar/workspace-actions/sleep/sleep-worktree-flow'
 
 /** Shown for a tab whose folder was moved or deleted outside Orca (spec 3, H3). */
@@ -14,6 +16,7 @@ export function WorkspaceFolderNotFound({ repoId }: { repoId: string }): React.J
   const repo = useAppStore((s) => findWorkspaceTabRepo(s.repos, repoId))
   const [locating, setLocating] = useState(false)
   const [stopping, setStopping] = useState(false)
+  const [removeRequest, setRemoveRequest] = useState<RemoveWorkspaceRequest | null>(null)
   // A renamed folder keeps its shells and agents running; Locate refuses until the user stops them here.
   const hasRunningSessions = useAppStore(
     (s) => selectWorkspaceRunningWorktreeIds(s, repoId).length > 0
@@ -61,9 +64,10 @@ export function WorkspaceFolderNotFound({ repoId }: { repoId: string }): React.J
             variant="ghost"
             size="sm"
             disabled={locating}
-            onClick={() => closeWorkspaceTabNow(repoId)}
+            onClick={() => setRemoveRequest({ repoId, hostId: getRepoExecutionHostId(repo) })}
+            data-workspace-folder-remove=""
           >
-            {t('workflow.workspaceTabs.removeFromTabs', 'Remove from tabs')}
+            {t('workflow.workspaceTabs.removeFromOrca', 'Remove…')}
           </Button>
           {canLocate && hasRunningSessions ? (
             <Button
@@ -98,6 +102,7 @@ export function WorkspaceFolderNotFound({ repoId }: { repoId: string }): React.J
           ) : null}
         </div>
       </div>
+      <RemoveWorkspaceDialog request={removeRequest} onDone={() => setRemoveRequest(null)} />
     </div>
   )
 }

@@ -10,7 +10,10 @@ import type { RuntimeStore } from '../construction/runtime-store-contract'
 import { assertWslMoveRepoWritable } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { teardownStops } from '../workspaces/removal/owned-session-teardown-policy'
 import { assertNoProjectWorktreeCreate } from '../../workspaces/creation/worktree-create-in-flight'
-import { releaseWorktreeCreatePreparationsForRepo } from '../../workspaces/creation/preparation/worktree-create-preparation-project-removal'
+import {
+  preserveWorktreeCreatePreparationsForRepo,
+  releaseWorktreeCreatePreparationsForRepo
+} from '../../workspaces/creation/preparation/worktree-create-preparation-project-removal'
 
 const PROJECT_TERMINAL_STOP_BUDGET_MS = 10_000
 
@@ -21,8 +24,10 @@ type RuntimeRepositorySettingsDependencies = {
   /** Optional so test doubles and older wiring keep removing without it. */
   stopProjectTerminals?: (
     repo: Repo,
-    options: { deadline: number; closeStructuredSessions: boolean }
+    options: { deadline: number; closeStructuredSessions: boolean; confirmStops?: boolean }
   ) => Promise<unknown>
+  /** Closes a deregistered project's browser pages, keeping its browser profiles. */
+  releaseDeregisteredProjectHostSessions?: (repoId: string) => void
   invalidateResolvedWorktrees: () => void
   invalidateWorktreeScan: (repoId: string) => void
   notifyReposChanged: () => void
@@ -188,13 +193,22 @@ export class RuntimeRepositorySettingsController {
     return updated
   }
 
-  /** `repo.rm` names a selector; this desktop's own removal names the exact host row. */
-  async remove(target: string | Repo): Promise<{ removed: true }> {
+  /**
+   * `repo.rm` names a selector; this desktop's own removal names the exact host row. `deregisterOnly` (workspace
+   * Remove, never over repo.rm) takes the row out of Orca and deletes nothing; see {@link deregister}.
+   */
+  async remove(
+    target: string | Repo,
+    options: { deregisterOnly?: boolean; expectedPath?: string } = {}
+  ): Promise<{ removed: true }> {
     const store = this.deps.getStore()
     if (!store?.removeProjectForHost) {
       throw new Error('runtime_unavailable')
     }
     const repo = typeof target === 'string' ? await this.deps.resolveRepo(target) : target
+    if (options.deregisterOnly) {
+      return await this.deregister(store, repo, options.expectedPath ?? repo.path)
+    }
     assertWslMoveRepoWritable(store, repo)
     assertNoProjectWorktreeCreate(repo)
     // Host owns all shells; clients may stop only loaded workspaces or none. Bound teardown inside repo.rm timeout.
@@ -214,6 +228,48 @@ export class RuntimeRepositorySettingsController {
     store.removeProjectForHost(repo)
     // Sweep again for terminals spawned during stop. Retire chats only after the final WSL fence because that step is irreversible.
     await stopProjectTerminals(teardownStops('project-removal', 'structured-chat'))
+    this.deps.forgetTerminalTopology(repo.id)
+    this.deps.invalidateResolvedWorktrees()
+    this.deps.invalidateWorktreeScan(repo.id)
+    invalidateAuthorizedRootsCache()
+    this.deps.notifyReposChanged()
+    return { removed: true }
+  }
+
+  /**
+   * Deregister only: prepared checkouts are marked preserved, then every terminal and chat of the project on this
+   * host must confirm its stop (no VM hooks, no browser-profile or worktree cleanup). The row is forgotten in the
+   * same turn as that confirmation, and only while it still names `expectedPath`.
+   */
+  private async deregister(
+    store: RuntimeStore,
+    repo: Repo,
+    expectedPath: string
+  ): Promise<{ removed: true }> {
+    const current = (): Repo | null =>
+      store.getRepoForHost?.(repo.id, getRepoExecutionHostId(repo)) ?? null
+    const assertUnchanged = (): void => {
+      if (current()?.path !== expectedPath) {
+        throw new Error('workspace_changed: the project moved or left Orca during removal')
+      }
+      assertWslMoveRepoWritable(store, repo)
+      assertNoProjectWorktreeCreate(repo)
+    }
+    const stopProjectTerminals = this.deps.stopProjectTerminals
+    const removeRow = store.removeProjectForHost?.bind(store)
+    if (!stopProjectTerminals || !removeRow) {
+      throw new Error('runtime_unavailable')
+    }
+    assertUnchanged()
+    await preserveWorktreeCreatePreparationsForRepo(store, repo)
+    await stopProjectTerminals(repo, {
+      deadline: Date.now() + PROJECT_TERMINAL_STOP_BUDGET_MS,
+      closeStructuredSessions: true,
+      confirmStops: true
+    })
+    assertUnchanged()
+    removeRow(repo)
+    this.deps.releaseDeregisteredProjectHostSessions?.(repo.id)
     this.deps.forgetTerminalTopology(repo.id)
     this.deps.invalidateResolvedWorktrees()
     this.deps.invalidateWorktreeScan(repo.id)

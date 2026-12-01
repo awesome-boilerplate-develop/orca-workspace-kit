@@ -40,6 +40,12 @@ import type { WslMovedProject } from '../../../../shared/wsl-move/wsl-moved-proj
 import type { ConfirmedUnsavedDiscards } from '../slices/worktrees/teardown/removed-workspace-unsaved-files'
 import type { HostCatalogIdentity } from '../host-catalog/host-catalog-fence'
 
+/** What one host row's removal did; failures were already reported when errorFeedback asks for it. */
+export type ProjectRemovalResult =
+  | { status: 'removed' }
+  | { status: 'not-found' }
+  | { status: 'failed'; message: string }
+
 export type FolderWorkspaceDeleteOptions = {
   executionHostId?: ExecutionHostId
   /** Retry after the Archive script failed, removing the folder anyway. */
@@ -312,8 +318,12 @@ export type RepoSlice = {
       confirmedDiscards?: ConfirmedUnsavedDiscards
       /** Paired servers only: skip the unreachable server now and replay its repo.rm on reconnect. */
       localOnly?: boolean
+      /** This desktop's own rows only: forget the project and delete nothing (no VM, checkout or profile cleanup). */
+      deregisterOnly?: boolean
+      /** Deregister-only: refuse when the row no longer names this path. */
+      expectedPath?: string
     }
-  ) => Promise<void>
+  ) => Promise<ProjectRemovalResult>
   updateProject: (
     projectId: string,
     updates: ProjectUpdate,

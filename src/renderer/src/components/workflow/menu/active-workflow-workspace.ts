@@ -102,8 +102,9 @@ export function workflowWorkspaceKeyForWorktree(
 }
 
 /**
- * Key of the workspace the workflow menu acts on. A missing folder's tab is only a UI selection, never a usable
- * workflow root, so the menu has no workspace while its Folder not found screen shows.
+ * The workspace tab the workflow menu acts on: the tab owning the active worktree, else (no worktree) the one owning
+ * the active repo. Null when no workspace tab is active, which hides the menu. A missing folder's tab is only a UI
+ * selection, never a usable workflow root, so the menu has no workspace while its Folder not found screen shows.
  */
 export function selectActiveWorkflowWorkspaceKey(
   state: Pick<
@@ -116,16 +117,19 @@ export function selectActiveWorkflowWorkspaceKey(
     WorkflowWorkspaceKeyState
 ): string | null {
   if (state.activeWorktreeId) {
-    return workflowWorkspaceKeyForWorktree(
+    if (parseWorkspaceKey(state.activeWorktreeId)?.type === 'folder') {
+      return null
+    }
+    return workspaceTabOwnerForRepo(
       state,
-      state.activeWorktreeId,
+      getRepoIdFromWorktreeId(state.activeWorktreeId),
       state.activeWorkspaceExecutionHostId
     )
   }
   if (state.missingWorkspaceTabRepoId || !state.activeRepoId) {
     return null
   }
-  return workspaceTabOwnerForRepo(state, state.activeRepoId) ?? state.activeRepoId
+  return workspaceTabOwnerForRepo(state, state.activeRepoId)
 }
 
 /** Where a workspace's files live and who serves them; every workflow read and root action uses this. */

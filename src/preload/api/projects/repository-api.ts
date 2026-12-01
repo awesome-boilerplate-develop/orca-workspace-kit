@@ -51,7 +51,14 @@ export type RepositoryApi = {
     kind?: 'git' | 'folder'
     displayName?: string
   }) => Promise<{ repo: Repo } | { error: string }>
-  removeForHost: (args: { repoId: string; hostId: string }) => Promise<void>
+  removeForHost: (args: {
+    repoId: string
+    hostId: string
+    /** Forget this desktop's own row and delete nothing; refused for a paired server's row. */
+    deregisterOnly?: boolean
+    /** Deregister-only: refuse when the row no longer names this path. */
+    expectedPath?: string
+  }) => Promise<void>
   reorder: (args: { orderedIds: string[] }) => Promise<{ status: 'applied' | 'rejected' }>
   reorderForHost: (args: {
     orderedIds: string[]

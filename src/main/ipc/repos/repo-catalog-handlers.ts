@@ -121,7 +121,10 @@ export function registerRepoCatalogHandlers(
   // Removal is host-scoped because repo IDs can collide.
   ipcMain.handle(
     'repos:removeForHost',
-    async (_event, args: { repoId: string; hostId: string }) => {
+    async (
+      _event,
+      args: { repoId: string; hostId: string; deregisterOnly?: boolean; expectedPath?: string }
+    ) => {
       const hostId = normalizeExecutionHostId(args.hostId)
       if (!hostId) {
         throw new Error(`Invalid host ID: ${args.hostId}`)
@@ -133,9 +136,16 @@ export function registerRepoCatalogHandlers(
         .getRepos()
         .find((repo) => repo.id === args.repoId && getRepoExecutionHostId(repo) === hostId)
       const host = parseExecutionHostId(hostId)
+      if (args.deregisterOnly && (!row || host?.kind === 'runtime')) {
+        // Deregister-only acts on this desktop's own rows; a paired server's project is never removed this way.
+        throw new Error(row ? 'deregister_only_unsupported' : 'repo_not_found')
+      }
       // Runtime sweeps stop local/SSH sessions absent from renderer listings; paired-server rows are residue.
       if (row && host?.kind !== 'runtime') {
-        await runtime.removeProject(row)
+        await runtime.removeProject(row, {
+          deregisterOnly: args.deregisterOnly === true,
+          ...(typeof args.expectedPath === 'string' ? { expectedPath: args.expectedPath } : {})
+        })
         scheduleCurrentWorktreeBaseDirectoryWatcherSync()
         return
       }

@@ -18,16 +18,20 @@ function collectRemovalUnsavedFiles(
   return lastViewUnsavedFiles(state, worktreePurgeClosedFileIds(state, targets))
 }
 
-/** Unsaved editor files a removal would discard. Memoize targets so the set stays stable. */
+/**
+ * Unsaved editor files a removal would discard. Memoize targets so the set stays stable. `inspectOnly` reads the
+ * list without flushing delayed editors, for a caller that flushes only after the user confirms.
+ */
 export function useRemovalUnsavedFiles(
   targets: readonly WorktreePurgeTarget[],
-  enabled: boolean
+  enabled: boolean,
+  inspectOnly = false
 ): ReturnType<typeof lastViewUnsavedFiles> {
   const openFiles = useAppStore((s) => (enabled ? s.openFiles : null))
   const editorDrafts = useAppStore((s) => (enabled ? s.editorDrafts : null))
 
   useEffect(() => {
-    if (enabled) {
+    if (enabled && !inspectOnly) {
       // Flush delayed typing so this list includes the latest unsaved drafts.
       const state = useAppStore.getState()
       const fileIds = worktreePurgeClosedFileIds(state, targets)
@@ -35,7 +39,7 @@ export function useRemovalUnsavedFiles(
       // Custom editor frames answer asynchronously; the list re-renders when their edits land.
       runAfterEditorFramesFlush(state, fileIds, () => {})
     }
-  }, [enabled, targets])
+  }, [enabled, inspectOnly, targets])
 
   return useMemo(() => {
     if (!openFiles || !editorDrafts) {
