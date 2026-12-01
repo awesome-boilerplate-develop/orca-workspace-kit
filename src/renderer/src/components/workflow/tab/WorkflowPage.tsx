@@ -55,7 +55,7 @@ export function WorkflowPage({
   return footer ? (
     <div
       data-workflow-page={testId}
-      className="@container flex h-full min-h-0 flex-col bg-background"
+      className="@container flex h-full min-h-0 flex-col bg-editor-surface"
     >
       <div className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">{content}</div>
       {footer}
@@ -63,7 +63,7 @@ export function WorkflowPage({
   ) : (
     <div
       data-workflow-page={testId}
-      className="@container h-full min-h-0 overflow-y-auto bg-background scrollbar-sleek"
+      className="@container h-full min-h-0 overflow-y-auto bg-editor-surface scrollbar-sleek"
     >
       {content}
     </div>

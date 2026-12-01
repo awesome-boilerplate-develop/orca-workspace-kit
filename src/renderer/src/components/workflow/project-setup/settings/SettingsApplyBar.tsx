@@ -77,7 +77,7 @@ export function SettingsApplyBar({
             )
   const detail = state.kind === 'dirty' ? detailText(state, t) : null
   return (
-    <footer className="border-t border-border bg-background px-8 py-3" data-settings-apply-bar>
+    <footer className="border-t border-border bg-editor-surface px-8 py-3" data-settings-apply-bar>
       <div className="mx-auto flex w-full max-w-[720px] flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1" role="status">
           <p className="text-sm font-medium" data-settings-change-count>

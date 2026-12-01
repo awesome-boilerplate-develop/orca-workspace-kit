@@ -312,7 +312,7 @@ export function WizardScreen({
       onKeyDown={onKeyDown}
       data-workflow-page="project-setup-guided"
       data-setup-step-open={stepId}
-      className="@container flex h-full min-h-0 bg-background"
+      className="@container flex h-full min-h-0 bg-editor-surface"
     >
       <div className="hidden @3xl:flex">
         <WizardStepRail

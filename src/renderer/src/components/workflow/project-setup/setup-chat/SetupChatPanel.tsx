@@ -223,7 +223,7 @@ function ChatPanel({
       aria-label={t('workflow.setup.chat.region', 'Setup chat')}
       data-setup-chat={stepId}
       className={cn(
-        'flex min-h-0 shrink-0 flex-col border-t border-border bg-background @6xl:w-[44%] @6xl:border-t-0 @6xl:border-l',
+        'flex min-h-0 shrink-0 flex-col border-t border-border bg-chat-pane @6xl:w-[44%] @6xl:border-t-0 @6xl:border-l',
         // Rules keeps more room for its table and questions than Start's short scan result.
         showSurface && stepId === 'start' ? 'h-[55%] min-h-72 @6xl:h-auto' : '',
         showSurface && stepId === 'rules' ? 'h-[42%] min-h-64 @6xl:h-auto' : ''

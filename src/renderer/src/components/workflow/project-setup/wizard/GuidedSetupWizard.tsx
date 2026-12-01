@@ -91,7 +91,7 @@ export function GuidedSetupWizard({
       <div
         data-workflow-page="project-setup-guided"
         data-setup-start-error=""
-        className="flex h-full flex-col items-center justify-center gap-3 bg-background"
+        className="flex h-full flex-col items-center justify-center gap-3 bg-editor-surface"
       >
         <p className="max-w-md text-center text-sm text-muted-foreground" role="alert">
           {t('workflow.setup.startFailed', 'Orca could not start setup here: {{error}}', {
@@ -117,7 +117,7 @@ export function GuidedSetupWizard({
       <div
         data-workflow-page="project-setup-guided"
         data-setup-stopped=""
-        className="flex h-full flex-col items-center justify-center gap-3 bg-background"
+        className="flex h-full flex-col items-center justify-center gap-3 bg-editor-surface"
       >
         <p className="text-sm text-muted-foreground" role="status">
           {instructionsPresent
@@ -144,7 +144,7 @@ export function GuidedSetupWizard({
     return (
       <div
         data-workflow-page="project-setup-guided"
-        className="flex h-full items-center justify-center bg-background"
+        className="flex h-full items-center justify-center bg-editor-surface"
       >
         <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
           {starting || root ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}

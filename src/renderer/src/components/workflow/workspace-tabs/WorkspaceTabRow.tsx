@@ -38,8 +38,15 @@ import {
 } from './add-workspace-from-folder'
 
 const NO_DRAG: React.CSSProperties & { WebkitAppRegion: 'no-drag' } = { WebkitAppRegion: 'no-drag' }
-// Matches the + button (size-7) and the row's horizontal padding.
-const ADD_BUTTON_SPACE = 28 + 4 + 12
+// `.titlebar` pins 36px and a bottom border; follow the header height so Linux tiling's compact chrome keeps the
+// row aligned, and let the body frame's top border be the row's lower edge.
+const ROW_STYLE: React.CSSProperties = {
+  height: 'var(--app-header-height)',
+  minHeight: 'var(--app-header-height)',
+  borderBottom: 'none'
+}
+// The + button (size-7) with its gap, and the row's padding (pl-3.5 pr-1.5).
+const ADD_BUTTON_SPACE = 28 + 4 + 14 + 6
 
 type CloseRequest = {
   repoId: string
@@ -50,12 +57,9 @@ type CloseRequest = {
 
 /** The window's top row in workspace view (spec T1): workspace tabs, », + and the right-panel toggle. */
 export function WorkspaceTabRow({
-  atWindowTop,
   reserveCollapsedSidebarHeader,
   showRightSidebarToggle
 }: {
-  /** False when Orca's full-width titlebar sits above, which then owns the window controls. */
-  atWindowTop: boolean
   reserveCollapsedSidebarHeader: boolean
   showRightSidebarToggle: boolean
 }): React.JSX.Element {
@@ -161,14 +165,19 @@ export function WorkspaceTabRow({
   const moreLabel = t('workflow.workspaceTabs.more', 'More workspaces')
 
   return (
-    <div className="titlebar shrink-0" data-workspace-tab-row="">
-      {atWindowTop && reserveCollapsedSidebarHeader ? (
+    <div className="titlebar shrink-0" style={ROW_STYLE} data-workspace-tab-row="">
+      {reserveCollapsedSidebarHeader ? (
         <div
           className="h-full shrink-0"
           style={{ ...NO_DRAG, width: 'var(--collapsed-sidebar-header-width)' }}
         />
       ) : null}
-      <div ref={containerRef} className="flex h-full min-w-0 flex-1 items-center gap-1 px-1.5">
+      {/* Tabs take Orca's tab-strip geometry: a drag gap above (0 in compact chrome), then the tab row height.
+          pl-3.5 keeps the first tab clear of the body frame's rounded corner. */}
+      <div
+        ref={containerRef}
+        className="flex h-full min-w-0 flex-1 items-stretch gap-1 pt-[calc(var(--app-header-height)-var(--workspace-tab-row-height))] pr-1.5 pl-3.5"
+      >
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext
             items={visible.map((tab) => tab.repoId)}
@@ -188,14 +197,15 @@ export function WorkspaceTabRow({
               role="tablist"
               aria-label={t('workflow.workspaceTabs.label', 'Workspaces')}
               aria-orientation="horizontal"
-              // Clips a lone tab in a very narrow column instead of covering » and +; h-full keeps focus rings visible.
-              className="flex h-full min-w-0 items-center gap-1 overflow-hidden px-0.5"
+              // Clips a lone tab in a very narrow column instead of covering » and +.
+              className="flex min-w-0 items-stretch overflow-hidden"
             >
-              {visible.map((tab) => (
+              {visible.map((tab, index) => (
                 <WorkspaceTab
                   key={tab.repoId}
                   tab={tab}
                   focusable={tab.repoId === rovingId}
+                  showSeparator={!tab.active && visible[index + 1]?.active === false}
                   tabElementId={tabElementId(tab.repoId)}
                   onActivate={activate}
                   onClose={requestClose}
@@ -215,7 +225,7 @@ export function WorkspaceTabRow({
                     variant="ghost-muted"
                     size="icon-toolbar"
                     aria-label={moreLabel}
-                    className="shrink-0"
+                    className="shrink-0 self-center"
                     style={NO_DRAG}
                     data-workspace-tab-overflow=""
                   >
@@ -275,7 +285,7 @@ export function WorkspaceTabRow({
               variant="ghost-muted"
               size="icon-toolbar"
               aria-label={addLabel}
-              className="shrink-0"
+              className="shrink-0 self-center"
               style={NO_DRAG}
               onClick={addWorkspace}
               data-workspace-tab-add=""
@@ -288,9 +298,9 @@ export function WorkspaceTabRow({
           </TooltipContent>
         </Tooltip>
       </div>
-      {atWindowTop && showRightSidebarToggle && !rightSidebarOpen ? <RightSidebarToggle /> : null}
+      {showRightSidebarToggle && !rightSidebarOpen ? <RightSidebarToggle /> : null}
       {/* Window controls overlay this end unless the open right panel's header holds them. */}
-      {atWindowTop && hasCustomTitleBar && !rightSidebarOpen ? (
+      {hasCustomTitleBar && !(showRightSidebarToggle && rightSidebarOpen) ? (
         <div className="window-controls-titlebar-spacer" />
       ) : null}
       <CloseWorkspaceTabDialog request={closeRequest} onDone={() => setCloseRequest(null)} />

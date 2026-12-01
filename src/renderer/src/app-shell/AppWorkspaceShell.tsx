@@ -125,6 +125,33 @@ function HandToBotMount(): React.JSX.Element | null {
   ) : null
 }
 
+/**
+ * Workflow fork: in workspace view the work-tab bar and its content sit in one frame on the titlebar surface, inset
+ * from the side panels; its top border meets the workspace tab row, where the active tab opens into it.
+ */
+function WorkspaceBodyFrame({
+  framed,
+  children
+}: {
+  framed: boolean
+  children: React.ReactNode
+}): React.JSX.Element {
+  if (!framed) {
+    return <div className="relative flex flex-1 min-w-0 min-h-0 overflow-hidden">{children}</div>
+  }
+  return (
+    <div className="flex flex-1 min-w-0 min-h-0 bg-[var(--bg-titlebar,var(--tab-bar,var(--card)))] px-1.5 pb-1.5">
+      {/* -mt-px lays the top border on the row's last pixel, in line with the side panels' header borders. */}
+      <div
+        data-workspace-body-frame=""
+        className="relative -mt-px flex flex-1 min-w-0 min-h-0 overflow-hidden rounded-md border border-border bg-editor-surface"
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
 function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
   const { activeView, hasActiveWorktree, activePendingCreationId, creationLayoutActive } = layout
   const missingWorkspaceTabRepoId = useAppStore((s) => s.missingWorkspaceTabRepoId)
@@ -173,7 +200,7 @@ export function AppWorkspaceShell(props: {
   useRailPageFocusRecovery(pageColumnRef)
   const titlebarMainStrip = <TitlebarMainStrip layout={layout} />
   // Workspace view starts with the workspace tab row (spec T1); work tabs sit in the tab group below it.
-  const showWorkspaceTabRow = layout.activeView === 'terminal' && !layout.creationLayoutActive
+  const showWorkspaceTabRow = layout.workspaceTabRowShown
   const { setOpenWithFocus } = floatingWorkspace
   // `orca plugin shot` captures the right sidebar, which the parked launcher floats over.
   const capturingPluginShot = usePluginViewCaptureStore((s) => s.capturing)
@@ -241,14 +268,13 @@ export function AppWorkspaceShell(props: {
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
               {showWorkspaceTabRow ? (
                 <WorkspaceTabRow
-                  atWindowTop={layout.leftTitlebarChromeLayout.shouldMount}
                   reserveCollapsedSidebarHeader={layout.leftTitlebarChromeLayout.isFloating}
                   showRightSidebarToggle={layout.showRightSidebarControls}
                 />
               ) : layout.stackedSidebarOpen ? (
                 <div className="titlebar">{titlebarMainStrip}</div>
               ) : null}
-              <div className="relative flex flex-1 min-w-0 min-h-0 overflow-hidden">
+              <WorkspaceBodyFrame framed={showWorkspaceTabRow}>
                 {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
                 {showsFloatingRightSidebarToggle(layout) && !showWorkspaceTabRow && (
                   <div
@@ -308,7 +334,7 @@ export function AppWorkspaceShell(props: {
                     onToggle={toggleFloatingWorkspace}
                   />
                 ) : null}
-              </div>
+              </WorkspaceBodyFrame>
             </div>
           </div>
         </div>

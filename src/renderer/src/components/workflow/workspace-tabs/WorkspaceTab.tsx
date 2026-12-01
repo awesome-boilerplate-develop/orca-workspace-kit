@@ -5,7 +5,6 @@ import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { HostRowIcon } from '@/components/host-picker/host-row-icon'
-import { Badge } from '@/components/ui/badge'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { WorkspaceTabLabel } from './workspace-tab-membership'
 import type { WorkspaceTabSetupBadge } from './workspace-tab-setup-badge'
@@ -24,9 +23,11 @@ export type WorkspaceTabView = {
   setupBadge: WorkspaceTabSetupBadge | null
 }
 
+/** A workspace tab in Orca's tab-strip style; the active one opens into the framed body below the row. */
 export const WorkspaceTab = React.memo(function WorkspaceTab({
   tab,
   focusable,
+  showSeparator,
   tabElementId,
   onActivate,
   onClose,
@@ -36,6 +37,8 @@ export const WorkspaceTab = React.memo(function WorkspaceTab({
   tab: WorkspaceTabView
   /** The roving tab stop: the only tab (and close button) reachable with Tab. */
   focusable: boolean
+  /** Hairline after an inactive tab, hidden next to the active one like Orca's strip borders. */
+  showSeparator: boolean
   tabElementId: string
   onActivate: (repoId: string) => void
   onClose: (repoId: string) => void
@@ -63,11 +66,14 @@ export const WorkspaceTab = React.memo(function WorkspaceTab({
       data-workspace-tab={tab.repoId}
       data-current={tab.active ? 'true' : undefined}
       className={cn(
-        'group/workspace-tab relative flex h-7 min-w-24 max-w-52 flex-[0_1_13rem] items-center rounded-md transition-colors',
+        'group/workspace-tab relative flex h-full min-w-36 max-w-60 flex-[0_1_15rem] items-center text-xs select-none',
+        // z-10 lifts the active tab over the frame's top border so the tab opens into the body.
         tab.active
-          ? 'bg-accent text-accent-foreground'
-          : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-        isDragging && 'z-10 opacity-80'
+          ? 'z-10 rounded-t-md border-x border-t border-border bg-tab-bar text-tab-active-foreground'
+          : 'text-tab-inactive-foreground hover:text-tab-active-foreground',
+        showSeparator &&
+          "after:pointer-events-none after:absolute after:inset-y-2 after:right-0 after:w-px after:bg-border after:content-['']",
+        isDragging && 'z-20 opacity-80'
       )}
     >
       <Tooltip>
@@ -88,27 +94,27 @@ export const WorkspaceTab = React.memo(function WorkspaceTab({
             onFocus={() => onFocusTab(tab.repoId)}
             onKeyDown={(event) => onKeyDown(event, tab.repoId)}
             className={cn(
-              'flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md pr-6 pl-2.5 text-left text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+              'flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-t-md pr-6 pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
               tab.missing && 'opacity-60'
             )}
           >
             <span className="min-w-0 truncate">{name}</span>
             {tab.label.parentFolder ? (
-              <span className="shrink-[2] truncate font-normal text-muted-foreground">
+              <span className="shrink-[2] truncate text-muted-foreground">
                 · {tab.label.parentFolder}
               </span>
             ) : null}
             {tab.setupBadge ? (
-              <Badge variant="secondary" className="shrink-0">
+              <span className="shrink-0 text-2xs text-muted-foreground">
                 {tab.setupBadge === 'setup'
                   ? t('workflow.workspaceTabs.setupBadge', 'Setup')
                   : tab.setupBadge === 'applying'
                     ? t('workflow.workspaceTabs.applyingBadge', 'Applying…')
                     : t('workflow.workspaceTabs.settingUpBadge', 'Setting up')}
-              </Badge>
+              </span>
             ) : null}
             {tab.hostLabel ? (
-              <span className="flex min-w-0 shrink-[3] items-center gap-1 text-xs font-normal text-muted-foreground">
+              <span className="flex min-w-0 shrink-[3] items-center gap-1 text-muted-foreground">
                 <HostRowIcon hostId={tab.hostId} className="size-3 shrink-0" />
                 <span className="truncate">{tab.hostLabel}</span>
               </span>
@@ -145,11 +151,12 @@ export const WorkspaceTab = React.memo(function WorkspaceTab({
           event.stopPropagation()
           onClose(tab.repoId)
         }}
+        // Matches SortableTabCloseButton: always shown on the active tab, on hover or focus otherwise.
         className={cn(
-          'absolute right-1 flex size-5 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+          'absolute right-1.5 flex size-4 items-center justify-center rounded-sm outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
           tab.active
-            ? 'opacity-100'
-            : 'opacity-0 group-hover/workspace-tab:opacity-100 group-focus-within/workspace-tab:opacity-100'
+            ? 'text-muted-foreground'
+            : 'text-transparent group-focus-within/workspace-tab:text-muted-foreground group-hover/workspace-tab:text-muted-foreground'
         )}
       >
         <X className="size-3" />

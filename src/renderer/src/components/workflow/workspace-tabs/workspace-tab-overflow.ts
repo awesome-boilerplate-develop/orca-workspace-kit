@@ -1,7 +1,7 @@
-/** Matches the tab's `min-w-24`, the row's `gap-1` and the 28px » button. */
-const TAB_MIN_WIDTH = 96
-const TAB_GAP = 4
-const OVERFLOW_BUTTON_WIDTH = 28
+/** Matches the tab's `min-w-36` (tabs touch, like Orca's strip) and the 28px » button with its `gap-1`. */
+const TAB_MIN_WIDTH = 144
+const TAB_GAP = 0
+const OVERFLOW_BUTTON_WIDTH = 28 + 4
 
 /**
  * Tabs shrink to their minimum first; what still does not fit goes to the » menu. The active tab always stays in

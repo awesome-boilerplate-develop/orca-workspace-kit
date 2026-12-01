@@ -79,9 +79,11 @@ export function useAppChromeLayout() {
   // Tasks/Landing keep sidebar-width chrome when open; creation suppresses stacked chrome.
   const stackedSidebarOpen =
     !workspaceChromeActive && !creationLayoutActive && showSidebar && sidebarOpen
+  // Workflow fork (spec T1): the workspace tab row tops the window in workspace view, even with no workspace open.
+  const workspaceTabRowShown = activeView === 'terminal' && !creationLayoutActive
   // Creation retains sidebar chrome; workspaceChromeActive gates the workspace tabs.
   const leftTitlebarChromeLayout = resolveLeftTitlebarChromeLayout({
-    workspaceChromeActive,
+    workspaceChromeActive: workspaceChromeActive || workspaceTabRowShown,
     stackedSidebarOpen,
     creationLayoutActive,
     sidebarOpen
@@ -150,6 +152,7 @@ export function useAppChromeLayout() {
     stackedSidebarOpen,
     // Retained workbench panes need a separate visibility condition.
     terminalWorkbenchVisible: workspaceChromeActive,
+    workspaceTabRowShown,
     titlebarLeftControlsRef,
     workspaceChromeActive
   }
