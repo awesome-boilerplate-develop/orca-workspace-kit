@@ -100,9 +100,9 @@ function instructionsText(files: Record<string, string>, always = ALWAYS): strin
 
 type Disk = Map<string, string>
 
-function diskOf(files: Record<string, string>): Disk {
+function diskOf(files: Record<string, string>, always = ALWAYS): Disk {
   return new Map([
-    ['.workspace/instructions.md', instructionsText(files)],
+    ['.workspace/instructions.md', instructionsText(files, always)],
     ...Object.entries(files).map(([file, text]) => [`.workspace/rules/${file}`, text] as const)
   ])
 }
@@ -268,6 +268,78 @@ describe('saved rules on a rerun', () => {
     expect(applyPlan(plan, before, draft)).toEqual(before)
   })
 
+  it('plans no write and no problem for an untouched rerun of files that start with a BOM', () => {
+    const before = diskOf(FILES_ON_DISK)
+    for (const path of ['.workspace/instructions.md', '.workspace/rules/git.md']) {
+      before.set(path, `\uFEFF${before.get(path) ?? ''}`)
+    }
+    const { draft, ruleSignatures } = seed(before)
+    const plan = planFor(before, draft, ruleSignatures)
+    expect(plan.problems).toEqual([])
+    expect(applyPlan(plan, before, draft)).toEqual(before)
+  })
+
+  it('cuts exactly the planned lines of files that start with a BOM', () => {
+    const before = diskOf(FILES_ON_DISK)
+    for (const path of ['.workspace/instructions.md', '.workspace/rules/git.md']) {
+      before.set(path, `\uFEFF${before.get(path) ?? ''}`)
+    }
+    const { draft, ruleSignatures } = seed(before)
+    const next = edited(
+      draft,
+      { kind: 'rule', id: rowId(draft, 'Never push to main'), patch: REMOVE },
+      { kind: 'rule', id: rowId(draft, 'Keep diffs small'), patch: REMOVE }
+    )
+    const plan = planFor(before, next, ruleSignatures)
+    expect(plan.problems).toEqual([])
+    const after = applyPlan(plan, before, next)
+    expect(after.get('.workspace/rules/git.md')).toBe(
+      `\uFEFF${GIT_RULE.replace('* Never push to main\n', '')}`
+    )
+    expect(after.get('.workspace/instructions.md')).toBe(
+      (before.get('.workspace/instructions.md') ?? '').replace('- Keep diffs small\n', '')
+    )
+  })
+
+  it('plans an unchanged instructions task when the generated block is read-only and nothing changes', () => {
+    const before = diskOf(FILES_ON_DISK)
+    const text = before.get('.workspace/instructions.md') ?? ''
+    const begin = /^<!-- orca-workspace:begin.*-->$/m.exec(text)?.[0] ?? ''
+    const wrapped = text
+      .replace(begin, `<pre>\n${begin}`)
+      .replace('<!-- orca-workspace:end -->', '<!-- orca-workspace:end -->\n</pre>')
+    before.set('.workspace/instructions.md', wrapped)
+    const { draft, ruleSignatures } = seed(before)
+    const plan = planFor(before, draft, ruleSignatures)
+    expect(plan.problems).toEqual([])
+    expect(applyPlan(plan, before, draft)).toEqual(before)
+    // A change that would write the unreadable file is still refused.
+    const rule = draft.rules.decisions.find((row) => row.saved?.place === 'always')
+    const refused = planFor(
+      before,
+      rule ? edited(draft, { kind: 'rule', id: rule.id, patch: REMOVE }) : draft,
+      ruleSignatures
+    )
+    expect(rule === undefined || refused.problems.length > 0).toBe(true)
+  })
+
+  it('keeps the exact agent values of the saved file for an untouched rerun', () => {
+    for (const agents of [
+      'defaultAgent: ""\nsetupAgent: ""',
+      'defaultAgent: ""',
+      'defaultAgent: x\nsetupAgent: ""'
+    ]) {
+      const before = diskOf(FILES_ON_DISK)
+      const text = before.get('.workspace/instructions.md') ?? ''
+      before.set('.workspace/instructions.md', text.replace('defaultAgent: inherit', agents))
+      expect(before.get('.workspace/instructions.md')).toContain(agents)
+      const { draft, ruleSignatures } = seed(before)
+      const plan = planFor(before, draft, ruleSignatures)
+      expect(plan.problems).toEqual([])
+      expect(applyPlan(plan, before, draft)).toEqual(before)
+    }
+  })
+
   it('removes one saved rule line and nothing else', () => {
     const { before, plan, after } = round((draft) => [
       { kind: 'rule', id: rowId(draft, 'Never push to main'), patch: REMOVE }
@@ -362,6 +434,47 @@ describe('saved rules on a rerun', () => {
     expect(instructions).toContain('- Never push to main')
     expect(instructions).not.toContain('- Keep diffs small')
     expect(instructions).toContain('(rules/review.md)')
+  })
+
+  it('refuses to move a rule whose text names a place relative to its file, and moves absolute URLs', () => {
+    const always = [
+      '- Read [Guide](../GUIDE.md)',
+      '- Jump to [top](#top)',
+      '- See [wiki](https://wiki.example.com/a)'
+    ]
+    const before = diskOf(FILES_ON_DISK, always)
+    const { draft, ruleSignatures } = seed(before)
+    const toRules = (title: string) =>
+      ({
+        kind: 'rule',
+        id: rowId(draft, title),
+        patch: { action: 'move-to-rules', ruleFile: 'guide.md', when: 'When reading' }
+      }) as const
+    for (const title of ['Read [Guide](../GUIDE.md)', 'Jump to [top](#top)']) {
+      const plan = planFor(before, edited(draft, toRules(title)), ruleSignatures)
+      expect(plan.problems.map((problem) => problem.message)).toEqual([
+        `“${title}” has a relative link; edit it by hand or keep it in instructions.md.`
+      ])
+    }
+    const absolute = planFor(
+      before,
+      edited(draft, toRules('See [wiki](https://wiki.example.com/a)')),
+      ruleSignatures
+    )
+    expect(absolute.problems).toEqual([])
+    // Staying where it is (an in-place edit) and moving within the instructions are fine.
+    const stays = edited(draft, {
+      kind: 'rule',
+      id: rowId(draft, 'Read [Guide](../GUIDE.md)'),
+      patch: { title: 'Read [Guide](../GUIDE.md) first' }
+    })
+    expect(planFor(before, stays, ruleSignatures).problems).toEqual([])
+    const docs = edited(draft, {
+      kind: 'rule',
+      id: rowId(draft, 'Read [Guide](../GUIDE.md)'),
+      patch: { action: 'doc-link', ruleFile: null }
+    })
+    expect(planFor(before, docs, ruleSignatures).problems).toEqual([])
   })
 
   it('adds a new rule to a saved file and to Every task', () => {

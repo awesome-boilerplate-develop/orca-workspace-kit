@@ -132,14 +132,32 @@ function sameMemberUnits(before: LocatedBlock, after: LocatedBlock | null): bool
   return was !== null && now !== null && was.join('\u0000') === now.join('\u0000')
 }
 
+function changesNothing(input: InstructionsEditInput, saved: WorkspaceInstructionsConfig): boolean {
+  const { before, after, final } = input
+  return (
+    sameWorkspaceConfig(saved, input.config) &&
+    input.rows.length === 0 &&
+    input.alwaysAdds.length === 0 &&
+    input.docAdds.length === 0 &&
+    before.team === after.team &&
+    sameLines(before.repositories, after.repositories) &&
+    sameLines(before.rules, after.rules) &&
+    sameLines(after.rules, final.rules)
+  )
+}
+
 /**
  * Splices for the instructions: the frontmatter patched, row lines edited, cut or added, and generated sections
  * replaced. The result is read again and must hold the new config and exactly the planned rule lines.
  */
 export function planInstructionsEdit(input: InstructionsEditInput): InstructionsEditPlan {
   const { text } = input
-  const block = locateBlock(text)
   const read = readWorkspaceInstructions(text)
+  // Nothing to write: the file is not asked to be readable as a block.
+  if (read.ok && changesNothing(input, read.config)) {
+    return { ok: true, add: [], remove: [] }
+  }
+  const block = locateBlock(text)
   if (!block || !read.ok) {
     return refuse('the generated block does not read')
   }

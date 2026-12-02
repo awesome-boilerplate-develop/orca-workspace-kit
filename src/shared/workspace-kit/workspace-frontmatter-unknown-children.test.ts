@@ -51,4 +51,19 @@ describe('keys the member added under keys Aurox owns', () => {
     expect(result.ok && result.text).toContain('language:\n  memberOnly: keep # mine\n')
     expect(result.ok && result.text).not.toContain('prompt')
   })
+
+  it('refuses to clear an owned value that carries a comment of the member', () => {
+    for (const yaml of [
+      'language:\n  # Use vi until localization lands\n  prompt: vi',
+      'language:\n  prompt: vi # keep vi'
+    ]) {
+      const text = file(yaml)
+      const { language: _language, ...cleared } = configOf(text)
+      expect(write(text, cleared)).toMatchObject({ ok: false, error: 'invalid-yaml' })
+      // Changing the value keeps the comment, so that is still allowed.
+      expect(write(text, { ...configOf(text), language: { prompt: 'en' } })).toMatchObject({
+        ok: true
+      })
+    }
+  })
 })

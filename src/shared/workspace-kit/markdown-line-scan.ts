@@ -118,8 +118,10 @@ function lockedReason(
 /** The parser's view of `text[from, to)` within the whole text: lines with live state, top-level bullets and units. */
 export function scanMarkdown(text: string, from = 0, to = text.length): MarkdownScan {
   const lines = splitLines(text, from, to)
-  const tree: Root = markdownStructureParser.parse(text)
-  const offset = (value: number | undefined): number => value ?? 0
+  // The parser drops a leading BOM and counts from after it: every position goes back to the original text.
+  const bom = text.startsWith('\uFEFF') ? 1 : 0
+  const tree: Root = markdownStructureParser.parse(text.slice(bom))
+  const offset = (value: number | undefined): number => (value ?? 0) + bom
   const opaque: Nodes[] = []
   collectOpaque(tree, opaque)
   for (const node of opaque) {

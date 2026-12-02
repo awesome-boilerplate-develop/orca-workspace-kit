@@ -325,15 +325,15 @@ function configLanguage(language: Partial<WorkspaceLanguage>): Partial<Workspace
 
 /** The `.workspace/instructions.md` frontmatter this draft writes. */
 export function workspaceConfigFromDraft(draft: WorkspaceSetupDraft): WorkspaceInstructionsConfig {
-  const { agentId, useAsWorkspaceDefault, otherDefaultAgent, recordSetupAgent } = draft.agent
+  const { agentId, useAsWorkspaceDefault, otherDefaultAgent: other, recordSetupAgent } = draft.agent
   return {
     schemaVersion: 1,
     kind: draft.kind,
     ...(draft.language ? { language: configLanguage(draft.language) } : {}),
     docs: { team: draft.docs.team },
     workSource: draft.workSource,
-    defaultAgent: useAsWorkspaceDefault && agentId ? agentId : (otherDefaultAgent ?? 'inherit'),
-    ...(agentId && recordSetupAgent !== false ? { setupAgent: agentId } : {}),
+    defaultAgent: useAsWorkspaceDefault && agentId !== null ? agentId : (other ?? 'inherit'),
+    ...(agentId !== null && recordSetupAgent !== false ? { setupAgent: agentId } : {}),
     roles: [...draft.roles],
     repos: includedDraftRepos(draft).map((repo) => ({ path: repo.path, roles: [...repo.roles] }))
   }

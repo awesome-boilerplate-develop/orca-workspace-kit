@@ -46,6 +46,10 @@ export function planRuleFileEdit(
   changes: readonly RuleLineChange[],
   append: readonly string[]
 ): RuleFileEditPlan {
+  // Nothing to write: the file's readability is not asked.
+  if (changes.length === 0 && append.length === 0) {
+    return { ok: true, add: [], remove: [], deletes: false }
+  }
   const read = readRuleFile(existing)
   if (!read) {
     return refuse('no frontmatter')

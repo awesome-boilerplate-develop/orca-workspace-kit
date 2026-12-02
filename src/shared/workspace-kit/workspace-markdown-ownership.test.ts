@@ -60,4 +60,11 @@ describe('Markdown the preview shows as one piece is one piece to the rule reade
     expect(readRuleFile(text)?.rules).toEqual([])
     expect(holdsLiveRule(text, 'rule', 'Example')).toBe(false)
   })
+
+  it('reports offsets into the original text when the file starts with a BOM', () => {
+    const text = '\uFEFF---\nwhen: Notes\n---\n\n- Example\n'
+    const rule = readRuleFile(text)?.rules[0]
+    expect(rule && text.slice(rule.start, rule.end)).toBe('- Example')
+    expect(readRuleFile(text)?.locked).toEqual([])
+  })
 })

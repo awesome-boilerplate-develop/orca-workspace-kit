@@ -5,6 +5,7 @@
 import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
 import type { InstructionsRowChange } from '../workspace-kit/workspace-instructions-splices'
 import { ruleLineText } from '../workspace-kit/workspace-rule-lines'
+import { ruleTextDependsOnItsFile } from '../workspace-kit/workspace-rule-text-links'
 import type { LiveRuleRequirement } from '../workspace-kit/workspace-live-rule-requirement'
 import { ruleBulletLine } from '../workspace-kit/workspace-instructions-body'
 import {
@@ -27,6 +28,7 @@ import {
   savedRulesNotice,
   type SavedRuleFileText
 } from './workspace-setup-saved-rule-rows'
+import type { WorkspaceSetupPlanProblem } from './workspace-setup-plan-types'
 import { alwaysRuleTarget, ruleFileWhen, ruleTableOutputs } from './workspace-setup-rule-outputs'
 
 type Destination = { kind: 'dropped' | 'kept' | 'always' | 'docs' } | { kind: 'rule'; file: string }
@@ -56,6 +58,48 @@ function destinationOf(draft: WorkspaceSetupDraft, row: WorkspaceSetupRuleDecisi
     case 'merge-skill':
       return { kind: 'kept' }
   }
+}
+
+function staysInPlace(destination: Destination, anchor: WorkspaceSavedRuleAnchor): boolean {
+  return destination.kind === 'rule'
+    ? anchor.place === 'rule' &&
+        foldWorkspacePath(destination.file) === foldWorkspacePath(anchor.file ?? '')
+    : destination.kind === anchor.place
+}
+
+/**
+ * Saved rows the table moves to another file whose text depends on the file it sits in (a relative link, an image, a
+ * `#anchor`, a reference, raw HTML). Apply refuses them: the copy would mean something else, or nothing, there.
+ */
+export function relativeLinkMoveProblems(draft: WorkspaceSetupDraft): WorkspaceSetupPlanProblem[] {
+  if (draft.rules.skipped) {
+    return []
+  }
+  return draft.rules.decisions.flatMap((row) => {
+    const anchor = row.saved
+    const destination = destinationOf(draft, row)
+    const moves =
+      anchor !== undefined &&
+      (destination.kind === 'rule' ||
+        destination.kind === 'always' ||
+        destination.kind === 'docs') &&
+      !staysInPlace(destination, anchor)
+    // Every task and Docs are one file: a move between them keeps the text where it is read.
+    const sameFile =
+      anchor !== undefined &&
+      anchor.place !== 'rule' &&
+      (destination.kind === 'always' || destination.kind === 'docs')
+    if (!moves || sameFile || !ruleTextDependsOnItsFile(row.title)) {
+      return []
+    }
+    const from = anchor.place === 'rule' ? `rules/${anchor.file ?? ''}` : 'instructions.md'
+    return [
+      {
+        field: `rules.${row.id}`,
+        message: `“${row.title}” has a relative link; edit it by hand or keep it in ${from}.`
+      }
+    ]
+  })
 }
 
 /** The place a moved row's rule is written to, and its text as the bullet reads there. */
@@ -115,11 +159,7 @@ export function savedRuleChanges(draft: WorkspaceSetupDraft): SavedRuleChanges {
     if (destination.kind === 'kept') {
       continue
     }
-    const staying =
-      destination.kind === 'rule'
-        ? anchor.place === 'rule' &&
-          foldWorkspacePath(destination.file) === foldWorkspacePath(anchor.file ?? '')
-        : destination.kind === anchor.place
+    const staying = staysInPlace(destination, anchor)
     if (staying && row.title === ruleLineText(anchor.line)) {
       continue
     }

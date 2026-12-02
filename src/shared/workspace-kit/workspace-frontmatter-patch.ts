@@ -1,5 +1,5 @@
-import { isAlias, isMap, isScalar, isSeq, visit } from 'yaml'
-import type { Document, Node, YAMLSeq } from 'yaml'
+import { isAlias, isMap, isNode, isScalar, isSeq, visit } from 'yaml'
+import type { Document, Node, Pair, YAMLSeq } from 'yaml'
 import { isDeepEqual } from '../workflow/canonical-deep-equal'
 import type { YamlPath } from './workspace-instructions-owned-keys'
 import { ownedKeysAt } from './workspace-instructions-owned-keys'
@@ -73,7 +73,30 @@ function deleteOwned(doc: Document, path: YamlPath): void {
       return
     }
   }
+  const parent = path.length === 0 ? null : doc.getIn(path.slice(0, -1), true)
+  const pair = isMap(parent)
+    ? parent.items.find((item) => isScalar(item.key) && item.key.value === path.at(-1))
+    : undefined
+  if (pair && carriesComment(pair)) {
+    throw new Error(`a comment of the member's would be deleted with ${path.join('.')}`)
+  }
   doc.deleteIn(path)
+}
+
+function carriesComment(pair: Pair): boolean {
+  let found = false
+  for (const node of [pair.key, pair.value]) {
+    if (isNode(node)) {
+      visit(node, (_key, inner) => {
+        if (isNode(inner) && (inner.comment || inner.commentBefore)) {
+          found = true
+          return visit.BREAK
+        }
+        return undefined
+      })
+    }
+  }
+  return found
 }
 
 function hasUnknownChildren(node: unknown, path: YamlPath): boolean {

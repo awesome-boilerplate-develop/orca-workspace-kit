@@ -21,6 +21,7 @@ import { parsePastedCloneLines } from './workspace-setup-clone-paste'
 import type { WorkspaceSetupDraft, WorkspaceSetupRuleFile } from './workspace-setup-draft'
 import { includedDraftRepos, workspaceConfigFromDraft } from './workspace-setup-draft'
 import type { WorkspaceSetupPlanProblem } from './workspace-setup-plan-types'
+import { relativeLinkMoveProblems } from './workspace-setup-saved-rules'
 import { ruleTableOutputs, ruleTableProblems } from './workspace-setup-rule-outputs'
 
 function cloneRequestError(clone: { url: string; branch: string | null }): string | null {
@@ -137,7 +138,7 @@ export function checkDraft(draft: WorkspaceSetupDraft): DraftChecks {
     }
   }
   if (!draft.rules.skipped) {
-    problems.push(...ruleTableProblems(ruleTableOutputs(draft)))
+    problems.push(...ruleTableProblems(ruleTableOutputs(draft)), ...relativeLinkMoveProblems(draft))
   }
   // The config check repeats the path rules above; it only speaks when nothing more specific did.
   if (problems.length === 0) {
