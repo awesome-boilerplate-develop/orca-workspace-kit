@@ -4124,9 +4124,7 @@
         "ruleFiles_one": "{{count}} rule file",
         "ruleFiles_other": "{{count}} rule files",
         "ruleLeftOut_one": "{{count}} suggestion left out",
-        "ruleLeftOut_other": "{{count}} suggestions left out",
-        "ruleSaved_one": "{{count}} saved rule file, {{everyTask}} saved every-task",
-        "ruleSaved_other": "{{count}} saved rule files, {{everyTask}} saved every-task"
+        "ruleLeftOut_other": "{{count}} suggestions left out"
       },
       "rules": {
         "paneFiles_one": "{{count}} file",

@@ -75,9 +75,6 @@ function destinationTone(
   return current === 'always' ? 'positive' : 'neutral'
 }
 
-const TEXT_CLASS =
-  'min-h-0 resize-none overflow-hidden rounded-none border-0 bg-transparent p-0 text-sm leading-snug shadow-none focus-visible:ring-0 md:text-sm dark:bg-transparent'
-
 function growToContent(element: HTMLTextAreaElement | null): void {
   if (element) {
     element.style.height = 'auto'
@@ -125,7 +122,7 @@ function RuleTextField({
       rows={1}
       value={field.text}
       maxLength={MAX_RULE_TEXT_CHARS}
-      className={TEXT_CLASS}
+      variant="inline"
       aria-label={t('workflow.setup.rules.ruleText', 'Rule text')}
       onChange={(event) => field.setText(event.target.value)}
       onBlur={commit}
@@ -371,7 +368,7 @@ export function NewRuleRow({
         rows={1}
         value={field.text}
         maxLength={MAX_RULE_TEXT_CHARS}
-        className={TEXT_CLASS}
+        variant="inline"
         placeholder={t('workflow.setup.rules.newRulePlaceholder', 'Write the rule…')}
         aria-label={t('workflow.setup.rules.newRule', 'New rule')}
         onChange={(event) => field.setText(event.target.value)}
