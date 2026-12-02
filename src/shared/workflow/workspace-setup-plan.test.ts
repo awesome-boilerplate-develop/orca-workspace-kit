@@ -141,7 +141,7 @@ describe('buildWorkspaceSetupPlan', () => {
     expect(plan.tasks[0]).toMatchObject({
       target: '/work/acme/.git/info/exclude',
       preview:
-        '# git\n\n# orca-workspace:begin — managed by Orca\n/.workspace/\n/.personal-docs/\n# orca-workspace:end\n'
+        '# git\n\n# aurox:begin — managed by Aurox\n/.workspace/\n/.personal-docs/\n# aurox:end\n'
     })
   })
 
@@ -349,8 +349,7 @@ describe('buildWorkspaceSetupPlan', () => {
         fromConfig: true
       }))
     })
-    const gitignore =
-      '# orca-workspace:begin — managed by Orca\n/web/\n/api/\n# orca-workspace:end\n'
+    const gitignore = '# aurox:begin — managed by Aurox\n/web/\n/api/\n# aurox:end\n'
     const settingsFacts = facts({
       git: { state: 'root', parentRoot: null, branch: 'main', remoteUrl: null, message: null },
       files: {

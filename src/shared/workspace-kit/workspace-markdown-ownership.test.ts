@@ -23,8 +23,8 @@ function instructions(lines: string[]): string {
   return written.text
 }
 
-const BEGIN_RE = /^<!-- orca-workspace:begin.*-->$/m
-const END = '<!-- orca-workspace:end -->'
+const BEGIN_RE = /^<!-- aurox:begin.*-->$/m
+const END = '<!-- aurox:end — your own notes go below this line -->'
 
 describe('Markdown the preview shows as one piece is one piece to the rule reader', () => {
   const lines = ['', '## Every task', '', '- Example', '']

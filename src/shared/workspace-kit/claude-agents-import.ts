@@ -1,6 +1,7 @@
 import { readMarkedBlock } from './marked-block'
 import { createCodeFenceTracker } from './markdown-code-fence'
-import { AGENTS_MD_INSTRUCTION, MANAGED_BLOCK_LABEL } from './workspace-managed-blocks'
+import { AGENTS_BLOCK_WORDING } from './marked-block-wording'
+import { AGENTS_MD_INSTRUCTION } from './workspace-managed-blocks'
 
 export type ClaudeMemoryFileName = 'CLAUDE.md' | 'CLAUDE.local.md'
 
@@ -56,6 +57,6 @@ function importsAgentsMd(content: string): boolean {
 
 // Backstop when the caller could not resolve real paths: the file already carries the AGENTS.md block.
 function isAgentsMdItself(content: string): boolean {
-  const block = readMarkedBlock(content, 'html-comment', MANAGED_BLOCK_LABEL)
+  const block = readMarkedBlock(content, 'html-comment', AGENTS_BLOCK_WORDING)
   return block.ok && block.lines !== null && block.lines.includes(AGENTS_MD_INSTRUCTION)
 }

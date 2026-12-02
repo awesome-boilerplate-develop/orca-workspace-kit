@@ -1,11 +1,11 @@
 // Orca's `.gitignore` block versus the member's own ignore rules (3.4): only the member's count as "ignored".
 import { readMarkedBlock } from '../workspace-kit/marked-block'
-import { MANAGED_BLOCK_LABEL } from '../workspace-kit/workspace-managed-blocks'
+import { IGNORE_BLOCK_WORDING } from '../workspace-kit/marked-block-wording'
 
 /** Repos Orca's existing `.gitignore` block lists: Orca's own lines never count as the member's ignore. */
 export function orcaIgnoredRepoPaths(gitignore: string | null): Set<string> {
   const block =
-    gitignore === null ? null : readMarkedBlock(gitignore, 'hash-comment', MANAGED_BLOCK_LABEL)
+    gitignore === null ? null : readMarkedBlock(gitignore, 'hash-comment', IGNORE_BLOCK_WORDING)
   const lines = block?.ok ? (block.lines ?? []) : []
   return new Set(
     lines.flatMap((line) => {

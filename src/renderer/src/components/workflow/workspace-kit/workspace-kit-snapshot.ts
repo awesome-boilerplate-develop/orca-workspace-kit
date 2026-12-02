@@ -13,12 +13,12 @@ import {
   GITIGNORE_FILE,
   LOCAL_EXCLUDE_FILE,
   LOCAL_EXCLUDE_PATTERNS,
-  MANAGED_BLOCK_LABEL,
   PERSONAL_DOCS_DIR,
   WORKSPACE_INSTRUCTIONS_PATH,
   WORKSPACE_RULES_DIR as RULES_DIR
 } from '../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { readMarkedBlock } from '../../../../../shared/workspace-kit/marked-block'
+import { IGNORE_BLOCK_WORDING } from '../../../../../shared/workspace-kit/marked-block-wording'
 import { readWorkspaceRuleFile } from '../../../../../shared/workspace-kit/workspace-rule-file-when'
 import type { WorkspaceInstructionsStatus } from '../../../../../shared/workflow/workspace-setup-state'
 import type { SavedRuleFileText } from '../../../../../shared/workflow/workspace-setup-saved-rule-rows'
@@ -240,7 +240,7 @@ async function readGitExclusion(
   if (read.kind !== 'text') {
     return 'missing'
   }
-  const block = readMarkedBlock(read.text, 'hash-comment', MANAGED_BLOCK_LABEL)
+  const block = readMarkedBlock(read.text, 'hash-comment', IGNORE_BLOCK_WORDING)
   if (!block.ok || block.lines === null) {
     return 'missing'
   }

@@ -4,7 +4,7 @@ import { locateMarkedBlock } from './marked-block'
 import type { MarkdownLine, MarkdownUnit, TopLevelBlock } from './markdown-line-scan'
 import { scanMarkdown } from './markdown-line-scan'
 import { splitFrontmatter } from './markdown-frontmatter-split'
-import { GENERATED_BLOCK_LABEL } from './workspace-instructions'
+import { GENERATED_BLOCK_WORDING } from './marked-block-wording'
 import {
   ALWAYS_HEADING,
   DOCS_HEADING,
@@ -14,6 +14,8 @@ import {
 } from './workspace-instructions-body'
 import type { LockedRuleLine, RuleLine } from './workspace-rule-lines'
 import { ruleLinesOf } from './workspace-rule-lines'
+
+type LineRange = { start: number; end: number; was: string }
 
 export type SectionKind = 'preamble' | 'always' | 'repositories' | 'rules' | 'docs' | 'other'
 
@@ -30,6 +32,8 @@ export type Section = {
 export type LocatedBlock = {
   innerStart: number
   innerEnd: number
+  /** The marker lines (offsets in the full text) when still in the legacy form; the next write replaces them. */
+  legacyMarkers: { begin: LineRange; end: LineRange } | null
   lines: MarkdownLine[]
   sections: Section[]
   rules: RuleLine[]
@@ -72,7 +76,7 @@ export function locateBlock(text: string): LocatedBlock | null {
     return null
   }
   const bodyStart = split.opening.length + split.yaml.length + split.closing.length
-  const block = locateMarkedBlock(split.body, 'html-comment', GENERATED_BLOCK_LABEL)
+  const block = locateMarkedBlock(split.body, 'html-comment', GENERATED_BLOCK_WORDING)
   if (!block.ok || 'none' in block) {
     return null
   }
@@ -106,9 +110,18 @@ export function locateBlock(text: string): LocatedBlock | null {
     }
   }
   sections.push(current)
+  const markerRange = (range: { start: number; end: number }): LineRange => ({
+    start: bodyStart + range.start,
+    end: bodyStart + range.end,
+    was: split.body.slice(range.start, range.end)
+  })
   return {
     innerStart,
     innerEnd,
+    legacyMarkers: block.legacyMarkers && {
+      begin: markerRange(block.legacyMarkers.begin),
+      end: markerRange(block.legacyMarkers.end)
+    },
     lines: scan.lines,
     sections,
     ...ruleLinesOf(scan),

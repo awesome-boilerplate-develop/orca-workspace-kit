@@ -1,6 +1,7 @@
 import { Document, parseDocument } from 'yaml'
 import type { LineEnding, MarkedBlockError, MarkedBlockSpec } from './marked-block'
-import { detectLineEnding, readMarkedBlock, upsertMarkedBlock } from './marked-block'
+import { detectLineEnding, markerLines, readMarkedBlock, upsertMarkedBlock } from './marked-block'
+import { GENERATED_BLOCK_WORDING } from './marked-block-wording'
 import { splitFrontmatter } from './markdown-frontmatter-split'
 import type { WorkspaceDocLink } from './workspace-instructions-body'
 import { readWorkspaceAlwaysLines, readWorkspaceDocLinks } from './workspace-instructions-body'
@@ -41,11 +42,15 @@ export type WorkspaceInstructionsWriteResult =
   | { ok: true; text: string; changed: boolean }
   | { ok: false; error: WorkspaceInstructionsError; detail?: string }
 
-export const GENERATED_BLOCK_LABEL = 'generated from the settings above'
 const YAML_TO_STRING = { lineWidth: 0, flowCollectionPadding: false } as const
 
 function generatedBlockSpec(lines: readonly string[]): MarkedBlockSpec {
-  return { syntax: 'html-comment', label: GENERATED_BLOCK_LABEL, lines, placement: 'top' }
+  return { syntax: 'html-comment', ...GENERATED_BLOCK_WORDING, lines, placement: 'top' }
+}
+
+/** The two marker lines Aurox writes around the generated block. */
+export function generatedBlockMarkerLines(): { begin: string; end: string } {
+  return markerLines(generatedBlockSpec([]))
 }
 
 type ParsedFrontmatter =
@@ -74,7 +79,7 @@ export function readWorkspaceInstructions(text: string): WorkspaceInstructionsRe
   if (!parsed.ok) {
     return parsed
   }
-  const block = readMarkedBlock(split.body, 'html-comment', GENERATED_BLOCK_LABEL)
+  const block = readMarkedBlock(split.body, 'html-comment', GENERATED_BLOCK_WORDING)
   if (!block.ok) {
     return block
   }

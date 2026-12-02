@@ -8,7 +8,7 @@ import {
 } from '../command-runner/git-runtime-options'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import { upsertMarkedBlock } from '../../../shared/workspace-kit/marked-block'
-import { MANAGED_BLOCK_LABEL } from '../../../shared/workspace-kit/workspace-managed-blocks'
+import { IGNORE_BLOCK_WORDING } from '../../../shared/workspace-kit/marked-block-wording'
 import { workspaceRelativePathError } from '../../../shared/workspace-kit/workspace-relative-path'
 import type {
   WorkspaceSetupEditResult,
@@ -132,7 +132,7 @@ export async function upsertGitInfoExcludeBlock(
   }
   const result = upsertMarkedBlock(layout.text, {
     syntax: 'hash-comment',
-    label: MANAGED_BLOCK_LABEL,
+    ...IGNORE_BLOCK_WORDING,
     lines: patterns,
     placement: 'bottom'
   })

@@ -17,10 +17,10 @@ function upsert(text: string | null, spec: MarkedBlockSpec = agentsMdBlock()): s
 }
 
 const AGENTS_BLOCK = [
-  '<!-- orca-workspace:begin — managed by Orca -->',
+  '<!-- aurox:begin — managed by Aurox; edits inside are overwritten -->',
   '',
   "**Before doing anything else:** if `.workspace/instructions.md` exists, read it first. It lists this workspace's repositories, rules and personal docs, and its rules override general habits.",
-  '<!-- orca-workspace:end -->'
+  '<!-- aurox:end -->'
 ].join('\n')
 
 describe('marked block', () => {
@@ -36,7 +36,7 @@ describe('marked block', () => {
   ])('%s: a second run changes nothing and the original text is kept', (_name, original, spec) => {
     const once = upsert(original, spec)
     expect(upsert(once, spec)).toBe(once)
-    expect(once.match(/orca-workspace:begin/g)).toHaveLength(1)
+    expect(once.match(/aurox:begin/g)).toHaveLength(1)
     if (spec.placement === 'top') {
       expect(once.startsWith('﻿')).toBe(original.startsWith('﻿'))
       expect(once.endsWith(original.replace(/^﻿/, ''))).toBe(true)
@@ -52,10 +52,9 @@ describe('marked block', () => {
   })
 
   it('updates only the inner lines, keeping marker bytes, indentation and the text around them', () => {
-    const before =
-      'a\r\n  # orca-workspace:begin — managed by Orca  \r\n/old/\r\n\t# orca-workspace:end\r\nb'
+    const before = 'a\r\n  # aurox:begin — managed by Aurox  \r\n/old/\r\n\t# aurox:end\r\nb'
     expect(upsert(before, localExcludeBlock())).toBe(
-      'a\r\n  # orca-workspace:begin — managed by Orca  \r\n/.workspace/\r\n/.personal-docs/\r\n\t# orca-workspace:end\r\nb'
+      'a\r\n  # aurox:begin — managed by Aurox  \r\n/.workspace/\r\n/.personal-docs/\r\n\t# aurox:end\r\nb'
     )
   })
 
@@ -64,14 +63,14 @@ describe('marked block', () => {
       '# Team',
       '```md',
       '``` text after backticks does not close the fence',
-      '<!-- orca-workspace:begin — managed by Orca -->',
+      '<!-- aurox:begin — managed by Aurox; edits inside are overwritten -->',
       'example',
-      '<!-- orca-workspace:end -->',
+      '<!-- aurox:end -->',
       '```',
-      'Quote: <!-- orca-workspace:begin — managed by Orca --> inline',
-      '<!-- orca-workspace:begin — generated from the settings above -->',
+      'Quote: <!-- aurox:begin — managed by Aurox; edits inside are overwritten --> inline',
+      '<!-- aurox:begin — your own differently labelled block -->',
       'other block',
-      '<!-- orca-workspace:end -->',
+      '<!-- aurox:end -->',
       ''
     ].join('\n')
     expect(upsert(original)).toBe(`${AGENTS_BLOCK}\n\n${original}`)
@@ -88,12 +87,12 @@ describe('marked block', () => {
   })
 
   it('refuses an unterminated block and content that contains a marker', () => {
-    const unterminated = '# orca-workspace:begin — managed by Orca\n/x/\n'
+    const unterminated = '# aurox:begin — managed by Aurox\n/x/\n'
     expect(upsertMarkedBlock(unterminated, localExcludeBlock())).toEqual({
       ok: false,
       error: 'unterminated-block'
     })
-    const spec = { ...localExcludeBlock(), lines: ['# orca-workspace:end'] }
+    const spec = { ...localExcludeBlock(), lines: ['# aurox:end'] }
     expect(upsertMarkedBlock('', spec)).toEqual({ ok: false, error: 'marker-in-content' })
   })
 

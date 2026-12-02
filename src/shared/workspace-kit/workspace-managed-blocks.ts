@@ -1,4 +1,5 @@
 import type { MarkedBlockSpec } from './marked-block'
+import { AGENTS_BLOCK_WORDING, IGNORE_BLOCK_WORDING } from './marked-block-wording'
 import { assertWorkspaceRelativePath } from './workspace-relative-path'
 
 export const WORKSPACE_DIR = '.workspace'
@@ -31,13 +32,11 @@ export const WORKSPACE_GITIGNORE_PATTERNS = [
 /** Single-repo workspaces keep Orca's folders out of the team repo via `.git/info/exclude` (3.4b). */
 export const LOCAL_EXCLUDE_PATTERNS = ['/.workspace/', '/.personal-docs/'] as const
 
-export const MANAGED_BLOCK_LABEL = 'managed by Orca'
-
 /** The one-line pointer at the top of the root `AGENTS.md` (D9). */
 export function agentsMdBlock(): MarkedBlockSpec {
   return {
     syntax: 'html-comment',
-    label: MANAGED_BLOCK_LABEL,
+    ...AGENTS_BLOCK_WORDING,
     lines: ['', AGENTS_MD_INSTRUCTION],
     placement: 'top'
   }
@@ -47,7 +46,7 @@ export function agentsMdBlock(): MarkedBlockSpec {
 export function claudeAgentsImportBlock(): MarkedBlockSpec {
   return {
     syntax: 'html-comment',
-    label: MANAGED_BLOCK_LABEL,
+    ...AGENTS_BLOCK_WORDING,
     lines: ['@AGENTS.md'],
     placement: 'top'
   }
@@ -59,7 +58,7 @@ export function workspaceGitignoreBlock(repoPaths: readonly string[]): MarkedBlo
   )
   return {
     syntax: 'hash-comment',
-    label: MANAGED_BLOCK_LABEL,
+    ...IGNORE_BLOCK_WORDING,
     lines: [...repoLines, ...WORKSPACE_GITIGNORE_PATTERNS],
     placement: 'bottom'
   }
@@ -68,7 +67,7 @@ export function workspaceGitignoreBlock(repoPaths: readonly string[]): MarkedBlo
 export function localExcludeBlock(): MarkedBlockSpec {
   return {
     syntax: 'hash-comment',
-    label: MANAGED_BLOCK_LABEL,
+    ...IGNORE_BLOCK_WORDING,
     lines: [...LOCAL_EXCLUDE_PATTERNS],
     placement: 'bottom'
   }

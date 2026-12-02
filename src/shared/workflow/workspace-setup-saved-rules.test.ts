@@ -318,10 +318,13 @@ describe('saved rules on a rerun', () => {
   it('plans an unchanged instructions task when the generated block is read-only and nothing changes', () => {
     const before = diskOf(FILES_ON_DISK)
     const text = before.get('.workspace/instructions.md') ?? ''
-    const begin = /^<!-- orca-workspace:begin.*-->$/m.exec(text)?.[0] ?? ''
+    const begin = /^<!-- aurox:begin.*-->$/m.exec(text)?.[0] ?? ''
     const wrapped = text
       .replace(begin, `<pre>\n${begin}`)
-      .replace('<!-- orca-workspace:end -->', '<!-- orca-workspace:end -->\n</pre>')
+      .replace(
+        '<!-- aurox:end — your own notes go below this line -->',
+        '<!-- aurox:end — your own notes go below this line -->\n</pre>'
+      )
     before.set('.workspace/instructions.md', wrapped)
     const { draft, ruleSignatures } = seed(before)
     const plan = planFor(before, draft, ruleSignatures)

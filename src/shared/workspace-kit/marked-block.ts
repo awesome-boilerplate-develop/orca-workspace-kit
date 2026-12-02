@@ -1,12 +1,12 @@
 import { createCodeFenceTracker } from './markdown-code-fence'
+import type { MarkedBlockWording } from './marked-block-wording'
+import { LEGACY_MARKER_KEY, MARKER_KEY } from './marked-block-wording'
 import { splitFrontmatter } from './markdown-frontmatter-split'
 
 export type MarkedBlockSyntax = 'html-comment' | 'hash-comment'
 
-export type MarkedBlockSpec = {
+export type MarkedBlockSpec = MarkedBlockWording & {
   syntax: MarkedBlockSyntax
-  /** Text after `begin — `; only blocks with this exact label are Orca's to update. */
-  label: string
   lines: readonly string[]
   /** Where a missing block goes; `top` means after any YAML frontmatter. */
   placement: 'top' | 'bottom'
@@ -25,14 +25,16 @@ export type MarkedBlockReadResult =
 export type LineEnding = '\n' | '\r\n'
 
 const BOM = '﻿'
+const KEY = `(${MARKER_KEY}|${LEGACY_MARKER_KEY})`
+const LABEL = '(?:[ \\t]+—[ \\t]+(.*?))?'
 const MARKER_RE: Record<MarkedBlockSyntax, { begin: RegExp; end: RegExp }> = {
   'html-comment': {
-    begin: /^[ \t]*<!--[ \t]*orca-workspace:begin(?:[ \t]+—[ \t]+(.*?))?[ \t]*-->[ \t]*$/,
-    end: /^[ \t]*<!--[ \t]*orca-workspace:end[ \t]*-->[ \t]*$/
+    begin: new RegExp(`^[ \\t]*<!--[ \\t]*${KEY}:begin${LABEL}[ \\t]*-->[ \\t]*$`),
+    end: new RegExp(`^[ \\t]*<!--[ \\t]*${KEY}:end${LABEL}[ \\t]*-->[ \\t]*$`)
   },
   'hash-comment': {
-    begin: /^[ \t]*#[ \t]*orca-workspace:begin(?:[ \t]+—[ \t]+(.*?))?[ \t]*$/,
-    end: /^[ \t]*#[ \t]*orca-workspace:end[ \t]*$/
+    begin: new RegExp(`^[ \\t]*#[ \\t]*${KEY}:begin${LABEL}[ \\t]*$`),
+    end: new RegExp(`^[ \\t]*#[ \\t]*${KEY}:end${LABEL}[ \\t]*$`)
   }
 }
 
@@ -44,8 +46,12 @@ export function detectLineEnding(text: string): LineEnding {
 
 type MarkedBlockLocation = {
   label: string
+  /** Whether the begin marker carries the pre-Aurox key. */
+  legacy: boolean
   /** Begin marker line start. */
   start: number
+  /** Begin marker line end, before its line break. */
+  beginEnd: number
   /** First byte after the begin marker's line break. */
   innerStart: number
   /** End marker line start. */
@@ -58,7 +64,10 @@ function scanBlocks(text: string, syntax: MarkedBlockSyntax): MarkedBlockLocatio
   const { begin, end } = MARKER_RE[syntax]
   const inFence = syntax === 'html-comment' ? createCodeFenceTracker() : () => false
   const blocks: MarkedBlockLocation[] = []
-  let open: { label: string; start: number; innerStart: number } | null = null
+  let open: Pick<
+    MarkedBlockLocation,
+    'label' | 'legacy' | 'start' | 'beginEnd' | 'innerStart'
+  > | null = null
   let start = text.startsWith(BOM) ? 1 : 0
   while (start <= text.length) {
     const newline = text.indexOf('\n', start)
@@ -78,7 +87,13 @@ function scanBlocks(text: string, syntax: MarkedBlockSyntax): MarkedBlockLocatio
     } else if (!inFence(line)) {
       const match = begin.exec(line)
       if (match) {
-        open = { label: match[1] ?? '', start, innerStart: Math.min(next, text.length) }
+        open = {
+          label: match[2] ?? '',
+          legacy: match[1] === LEGACY_MARKER_KEY,
+          start,
+          beginEnd: lineEnd,
+          innerStart: Math.min(next, text.length)
+        }
       }
     }
     start = next
@@ -93,13 +108,15 @@ type LabelledBlocks =
 function findLabelledBlocks(
   text: string,
   syntax: MarkedBlockSyntax,
-  label: string
+  wording: MarkedBlockWording
 ): LabelledBlocks {
   const blocks = scanBlocks(text, syntax)
   if (!blocks) {
     return { ok: false, error: 'unterminated-block' }
   }
-  const [first, ...extras] = blocks.filter((block) => block.label === label)
+  const [first, ...extras] = blocks.filter(
+    (block) => block.label === (block.legacy ? wording.legacyLabel : wording.label)
+  )
   if (!first) {
     return { ok: true, first: null, extras: [] }
   }
@@ -111,27 +128,52 @@ function findLabelledBlocks(
   return { ok: true, first, extras }
 }
 
-/** Where the labelled block's lines sit (`innerStart` to `innerEnd`), null when the file has none. */
+export type LocatedMarkedBlock =
+  | {
+      ok: true
+      innerStart: number
+      innerEnd: number
+      /** The two marker lines' ranges when they are in the legacy form, which the next write replaces. */
+      legacyMarkers: {
+        begin: { start: number; end: number }
+        end: { start: number; end: number }
+      } | null
+    }
+  | { ok: true; none: true }
+  | { ok: false }
+
+/** Where the labelled block's lines sit (`innerStart` to `innerEnd`), `none` when the file has none. */
 export function locateMarkedBlock(
   text: string,
   syntax: MarkedBlockSyntax,
-  label: string
-): { ok: true; innerStart: number; innerEnd: number } | { ok: true; none: true } | { ok: false } {
-  const found = findLabelledBlocks(text, syntax, label)
+  wording: MarkedBlockWording
+): LocatedMarkedBlock {
+  const found = findLabelledBlocks(text, syntax, wording)
   if (!found.ok) {
     return { ok: false }
   }
-  return found.first
-    ? { ok: true, innerStart: found.first.innerStart, innerEnd: found.first.innerEnd }
+  const { first } = found
+  return first
+    ? {
+        ok: true,
+        innerStart: first.innerStart,
+        innerEnd: first.innerEnd,
+        legacyMarkers: first.legacy
+          ? {
+              begin: { start: first.start, end: first.beginEnd },
+              end: { start: first.innerEnd, end: first.end }
+            }
+          : null
+      }
     : { ok: true, none: true }
 }
 
 export function readMarkedBlock(
   text: string,
   syntax: MarkedBlockSyntax,
-  label: string
+  wording: MarkedBlockWording
 ): MarkedBlockReadResult {
-  const found = findLabelledBlocks(text, syntax, label)
+  const found = findLabelledBlocks(text, syntax, wording)
   if (!found.ok) {
     return found
   }
@@ -154,22 +196,20 @@ export function upsertMarkedBlock(
     return { ok: false, error: 'marker-in-content' }
   }
   const source = text ?? ''
-  const found = findLabelledBlocks(source, spec.syntax, spec.label)
+  const found = findLabelledBlocks(source, spec.syntax, spec)
   if (!found.ok) {
     return found
   }
   let next: string
   if (found.first) {
-    const inner = lines.map((line) => line + eol).join('')
-    next = source.slice(0, found.first.innerStart) + inner
-    let cursor = found.first.innerEnd
-    for (const extra of found.extras) {
-      next += source.slice(cursor, extra.start)
-      cursor = extra.end + (/^\r?\n/.exec(source.slice(extra.end))?.[0].length ?? 0)
-    }
-    next += source.slice(cursor)
+    // A legacy block's markers are rewritten only along with a real change, so a no-op stays a no-op.
+    const kept = replaceBlock(source, found.first, found.extras, lines, eol, null)
+    next =
+      found.first.legacy && kept !== source
+        ? replaceBlock(source, found.first, found.extras, lines, eol, spec)
+        : kept
   } else {
-    const block = [beginLine(spec), ...lines, endLine(spec.syntax)].join(eol)
+    const block = [beginLine(spec), ...lines, endLine(spec)].join(eol)
     next = insertBlock(source, block, spec.placement, eol)
   }
   return {
@@ -180,14 +220,59 @@ export function upsertMarkedBlock(
   }
 }
 
-function beginLine(spec: MarkedBlockSpec): string {
-  return spec.syntax === 'html-comment'
-    ? `<!-- orca-workspace:begin — ${spec.label} -->`
-    : `# orca-workspace:begin — ${spec.label}`
+/** The source with the block's lines replaced and identical copies dropped; `markers` rewrites both marker lines. */
+function replaceBlock(
+  source: string,
+  first: MarkedBlockLocation,
+  extras: readonly MarkedBlockLocation[],
+  lines: readonly string[],
+  eol: LineEnding,
+  markers: MarkedBlockSpec | null
+): string {
+  const beginMarker = markers ? beginLine(markers) : source.slice(first.start, first.beginEnd)
+  const endMarker = markers ? endLine(markers) : source.slice(first.innerEnd, first.end)
+  let next =
+    source.slice(0, first.start) +
+    beginMarker +
+    source.slice(first.beginEnd, first.innerStart) +
+    lines.map((line) => line + eol).join('') +
+    endMarker
+  let cursor = first.end
+  for (const extra of extras) {
+    next += source.slice(cursor, extra.start)
+    cursor = extra.end + (/^\r?\n/.exec(source.slice(extra.end))?.[0].length ?? 0)
+  }
+  return next + source.slice(cursor)
 }
 
-function endLine(syntax: MarkedBlockSyntax): string {
-  return syntax === 'html-comment' ? '<!-- orca-workspace:end -->' : '# orca-workspace:end'
+/** Whether a whole line is a begin or end marker of either syntax, in the Aurox or the legacy key. */
+export function markerLineKind(line: string): 'begin' | 'end' | null {
+  for (const { begin, end } of Object.values(MARKER_RE)) {
+    if (begin.test(line)) {
+      return 'begin'
+    }
+    if (end.test(line)) {
+      return 'end'
+    }
+  }
+  return null
+}
+
+export function markerLines(spec: MarkedBlockSpec): { begin: string; end: string } {
+  return { begin: beginLine(spec), end: endLine(spec) }
+}
+
+function beginLine(spec: MarkedBlockSpec): string {
+  return spec.syntax === 'html-comment'
+    ? `<!-- ${MARKER_KEY}:begin — ${spec.label} -->`
+    : `# ${MARKER_KEY}:begin — ${spec.label}`
+}
+
+function endLine(spec: MarkedBlockSpec): string {
+  const label = spec.endLabel ? ` — ${spec.endLabel}` : ''
+  return spec.syntax === 'html-comment'
+    ? `<!-- ${MARKER_KEY}:end${label} -->`
+    : `# ${MARKER_KEY}:end${label}`
 }
 
 function insertBlock(

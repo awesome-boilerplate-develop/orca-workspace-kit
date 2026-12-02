@@ -5,7 +5,11 @@ import { sameWorkspaceConfig } from './workspace-instructions-owned-keys'
 import { detectLineEnding } from './marked-block'
 import type { FileSplice } from './workspace-file-splices'
 import { applyFileSplices, rebaseFileSplices } from './workspace-file-splices'
-import { instructionsFrontmatterSplice, readWorkspaceInstructions } from './workspace-instructions'
+import {
+  generatedBlockMarkerLines,
+  instructionsFrontmatterSplice,
+  readWorkspaceInstructions
+} from './workspace-instructions'
 import type { GeneratedSections, LocatedBlock, SectionKind } from './workspace-instructions-blocks'
 import { instructionRuleLines, locateBlock } from './workspace-instructions-blocks'
 import {
@@ -216,6 +220,14 @@ function planWith(input: InstructionsEditInput, strong: boolean): InstructionsEd
     if (edit) {
       add.push(edit)
     }
+  }
+  // A legacy block's markers are replaced along with a real change, never on their own.
+  if (block.legacyMarkers && add.length + remove.length > 0) {
+    const markers = generatedBlockMarkerLines()
+    add.push(
+      { ...block.legacyMarkers.begin, text: markers.begin },
+      { ...block.legacyMarkers.end, text: markers.end }
+    )
   }
   const first = applyFileSplices(text, add)
   const moved = first === null ? null : rebaseFileSplices(remove, add)

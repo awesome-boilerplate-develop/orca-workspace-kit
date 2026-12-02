@@ -92,7 +92,8 @@ function session(): WorkspaceSetupSession {
               type: 'marked-block',
               block: {
                 syntax: 'html-comment',
-                label: 'managed by Orca',
+                label: 'managed by Aurox; edits inside are overwritten',
+                legacyLabel: 'managed by Orca',
                 lines: ['x'],
                 placement: 'top'
               }

@@ -1,13 +1,14 @@
 import type React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
+import { markerLineKind } from '../../../../../../shared/workspace-kit/marked-block'
 import type { WorkspaceSetupApplyTask } from '../../../../../../shared/workflow/workspace-setup-plan'
 
-/** Orca's marked block inside a previewed file, markers included; the whole text when it has none. */
+/** Aurox's marked block inside a previewed file, markers included; the whole text when it has none. */
 export function orcaBlockOf(text: string): string {
   const lines = text.split(/\r?\n/)
-  const begin = lines.findIndex((line) => line.includes('orca-workspace:begin'))
-  const end = lines.findIndex((line, index) => index > begin && line.includes('orca-workspace:end'))
+  const begin = lines.findIndex((line) => markerLineKind(line) === 'begin')
+  const end = lines.findIndex((line, index) => index > begin && markerLineKind(line) === 'end')
   return begin === -1 || end === -1 ? text : lines.slice(begin, end + 1).join('\n')
 }
 

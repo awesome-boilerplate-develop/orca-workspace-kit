@@ -169,6 +169,8 @@ const markedBlock = () =>
   z.object({
     syntax: z.enum(['html-comment', 'hash-comment']),
     label: z.string(),
+    endLabel: z.string().optional(),
+    legacyLabel: z.string(),
     lines: z.array(z.string()),
     placement: z.enum(['top', 'bottom'])
   })
