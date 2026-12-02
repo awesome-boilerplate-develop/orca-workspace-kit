@@ -147,3 +147,32 @@ describe('adding lines to a rule file by content', () => {
     })
   })
 })
+
+describe('raw HTML blocks and inline constructs Aurox does not own', () => {
+  it('reads no rule inside a raw HTML block, and refuses the file for appends while one is open', () => {
+    const read = (body: string) => readRuleFile(`${HEAD}${body}`)
+    expect(read('<pre>\n- example\n</pre>\n- real\n')?.rules.map((r) => r.raw)).toEqual(['- real'])
+    expect(read('<details>\n- example\n\n- after blank\n')?.rules.map((r) => r.raw)).toEqual([
+      '- after blank'
+    ])
+    expect(read('<pre>\n- example\n')).toMatchObject({ open: true, rules: [] })
+  })
+
+  it('refuses removing a line that has text under it, even after blank lines', () => {
+    const text = `${HEAD}- Keep it\n\n  Member note\n`
+    expect(run(text, [{ at: 0, text: null }])).toEqual({
+      refused: 'a removed line has text under it'
+    })
+  })
+
+  it('refuses cutting or editing a line with an inline comment or tag, so no member note goes with it', () => {
+    const text = `${HEAD}- Keep it <!-- member note -->\n`
+    expect(run(text, [{ at: 0, text: null }])).toEqual({
+      refused: 'a saved line carries an inline comment or tag'
+    })
+    expect(run(`${HEAD}- Keep <b>it</b>\n`, [{ at: 0, text: 'Keep that' }])).toMatchObject({
+      refused: expect.any(String)
+    })
+    expect(run(`${HEAD}- See <https://a.example/x>\n`, [{ at: 0, text: null }])).toBe(HEAD)
+  })
+})

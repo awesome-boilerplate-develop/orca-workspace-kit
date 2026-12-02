@@ -14,9 +14,15 @@ import {
   sectionSplice,
   teamSplice
 } from './workspace-instructions-section-splices'
+import type { LiveRuleRequirement } from './workspace-live-rule-requirement'
 import type { WorkspaceInstructionsConfig } from './workspace-instructions-config'
 import type { RuleLine } from './workspace-rule-lines'
-import { ruleLineText, safeRuleLineEdit, withRuleLineText } from './workspace-rule-lines'
+import {
+  hasUnownedInline,
+  ruleLineText,
+  safeRuleLineEdit,
+  withRuleLineText
+} from './workspace-rule-lines'
 
 export type InstructionsRowChange = {
   place: 'always' | 'docs'
@@ -25,6 +31,8 @@ export type InstructionsRowChange = {
   was: string
   /** `null` removes the line. */
   text: string | null
+  /** Where a removed line's rule went (a move): the removal runs only while that place still holds it. */
+  movedTo?: LiveRuleRequirement
 }
 
 export type InstructionsEditInput = {
@@ -71,6 +79,9 @@ function rowSplices(
     const line = byRange.get(`${row.start}:${row.end}`)
     if (!line || line.raw !== row.was || placeOf(line) !== row.place || changed.has(line.start)) {
       return { reason: 'a saved line moved or changed' }
+    }
+    if (hasUnownedInline(line.raw)) {
+      return { reason: 'a saved line carries an inline comment or tag' }
     }
     if (row.text === null) {
       if (line.continued) {

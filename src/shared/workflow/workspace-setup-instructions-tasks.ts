@@ -16,6 +16,7 @@ import {
   chainedTo,
   factsAfterWrite,
   fileTask,
+  movedRequirements,
   unsafeFileProblem
 } from './workspace-setup-file-tasks'
 import type {
@@ -144,10 +145,11 @@ export function instructionsTasks(
     }
   }
   const [before, after, final] = sections
+  const rows = savedRuleChanges(draft).instructions
   const plan = planInstructionsEdit({
     text,
     config,
-    rows: savedRuleChanges(draft).instructions,
+    rows,
     alwaysAdds: table.alwaysLines,
     docAdds,
     before,
@@ -177,10 +179,16 @@ export function instructionsTasks(
     return { patched: true, first: firstTask, cleanup: null, ready: true }
   }
   const held = first.preview !== null && first.changed ? first.preview : text
+  const requires = movedRequirements(rows)
   const cleanup = fileTask({
     ...common,
     id: 'instructions-cleanup',
-    edit: { type: 'splice-file', splices: plan.remove, intendedConfig: config },
+    edit: {
+      type: 'splice-file',
+      splices: plan.remove,
+      intendedConfig: config,
+      ...(requires.length > 0 ? { requires } : {})
+    },
     facts: factsAfterWrite(input.facts, path, held)
   })
   const expected = first.changed ? getDiskBaselineSignature(held) : baseline

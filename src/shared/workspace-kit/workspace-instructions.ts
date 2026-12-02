@@ -12,6 +12,7 @@ import {
 import { isDeepEqual } from '../workflow/canonical-deep-equal'
 import type { FileSplice } from './workspace-file-splices'
 import { flowScalarSequences, patchValue } from './workspace-frontmatter-patch'
+import { unownedFrontmatterChanged } from './workspace-frontmatter-unowned'
 
 export type WorkspaceInstructionsError =
   | 'missing-frontmatter'
@@ -170,6 +171,13 @@ export function patchedFrontmatterYaml(
       ok: false,
       error: 'invalid-yaml',
       detail: 'YAML anchors or aliases block a safe update'
+    }
+  }
+  if (unownedFrontmatterChanged(yamlText, yaml, WORKSPACE_INSTRUCTIONS_KEY_ORDER)) {
+    return {
+      ok: false,
+      error: 'invalid-yaml',
+      detail: 'the update would change frontmatter keys Aurox does not own'
     }
   }
   return { ok: true, yaml: eol === '\n' ? yaml : yaml.replace(/\r?\n/g, eol) }

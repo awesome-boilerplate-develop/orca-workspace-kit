@@ -7,6 +7,12 @@ import { readWorkspaceRuleFile } from '../workspace-kit/workspace-rule-file'
 import { instructionRuleLines } from '../workspace-kit/workspace-instructions-blocks'
 import type { InstructionsRowChange } from '../workspace-kit/workspace-instructions-splices'
 import { ruleLineText, readRuleFile, type RuleLine } from '../workspace-kit/workspace-rule-lines'
+import type { LiveRuleRequirement } from '../workspace-kit/workspace-live-rule-requirement'
+import { ruleBulletLine } from '../workspace-kit/workspace-instructions-body'
+import {
+  WORKSPACE_INSTRUCTIONS_PATH,
+  WORKSPACE_RULES_DIR
+} from '../workspace-kit/workspace-managed-blocks'
 import type { RuleLineChange } from '../workspace-kit/workspace-rule-file-splices'
 import { getDiskBaselineSignature } from '../file-write/disk-baseline-signature'
 import { readWorkspaceInstructions } from '../workspace-kit/workspace-instructions'
@@ -17,6 +23,11 @@ import {
   type WorkspaceSetupDraft,
   type WorkspaceSetupRuleDecision
 } from './workspace-setup-draft'
+import {
+  MAX_READ_ONLY_DISPLAY_CHARS,
+  MAX_READ_ONLY_DISPLAY_ROWS,
+  type SavedReadOnlyRule
+} from './workspace-setup-read-only-rules'
 import { alwaysRuleTarget, ruleFileWhen, ruleTableOutputs } from './workspace-setup-rule-outputs'
 
 export type SavedRuleFileText = { file: string; text: string }
@@ -68,23 +79,18 @@ const anchorOf = (
   end: line.end
 })
 
-/**
- * Every bullet saved in the workspace as a row: Every task lines, each rule line of each `rules/` file (rows carry the
- * file's `when`), then doc links. Lines that are not top-level bullets are not rows and are never touched. `readOnly`
- * when there are more rows than the pane holds: then no row is made, so none can be edited from a cut list.
- */
-export function savedRuleDecisions(sources: SavedRuleSources): {
-  rows: WorkspaceSetupRuleDecision[]
-  readOnly: boolean
-} {
-  const rows: WorkspaceSetupRuleDecision[] = []
+type SavedLine = {
+  place: WorkspaceSavedRuleAnchor['place']
+  file?: string
+  line: RuleLine
+  when?: string
+}
+
+/** Every saved bullet in reading order: Every task lines, each rule line of each `rules/` file, then doc links. */
+function savedLinesOf(sources: SavedRuleSources): SavedLine[] {
+  const found: SavedLine[] = []
   const instructions = instructionRuleLines(sources.instructionsText)
-  instructions?.always.forEach((line, index) => {
-    const text = ruleRowText(line)
-    if (text !== null) {
-      rows.push(savedRow(`saved:always:${index}`, text, anchorOf('always', line)))
-    }
-  })
+  instructions?.always.forEach((line) => found.push({ place: 'always', line }))
   // Names that differ only by case are one file to the draft (and on some disks): neither is edited, so no edit can land on
   // the other.
   const foldedCount = new Map<string, number>()
@@ -101,25 +107,50 @@ export function savedRuleDecisions(sources: SavedRuleSources): {
     if (!rule.ok || !read || ruleFileError(file) !== null) {
       continue
     }
-    read.rules.forEach((line, index) => {
-      const lineText = ruleRowText(line)
-      if (lineText !== null) {
-        rows.push({
-          ...savedRow(`saved:rule:${file}:${index}`, lineText, anchorOf('rule', line, file)),
-          when: rule.when
-        })
-      }
-    })
+    read.rules.forEach((line) => found.push({ place: 'rule', file, line, when: rule.when }))
   }
-  instructions?.docs.forEach((line, index) => {
+  instructions?.docs.forEach((line) => found.push({ place: 'docs', line }))
+  return found
+}
+
+/**
+ * Every bullet saved in the workspace as a row: Every task lines, each rule line of each `rules/` file (rows carry the
+ * file's `when`), then doc links. Lines that are not top-level bullets are not rows and are never touched. `readOnly`
+ * when there are more rows than the pane holds: then no row is made, so none can be edited from a cut list.
+ */
+export function savedRuleDecisions(sources: SavedRuleSources): {
+  rows: WorkspaceSetupRuleDecision[]
+  readOnly: boolean
+} {
+  const placeCount = new Map<string, number>()
+  const rows: WorkspaceSetupRuleDecision[] = []
+  for (const { place, file, line, when } of savedLinesOf(sources)) {
     const text = ruleRowText(line)
+    const key = `${place}:${file ?? ''}`
+    const index = placeCount.get(key) ?? 0
+    placeCount.set(key, index + 1)
     if (text !== null) {
-      rows.push(savedRow(`saved:docs:${index}`, text, anchorOf('docs', line)))
+      const id = place === 'rule' ? `saved:rule:${file}:${index}` : `saved:${place}:${index}`
+      rows.push({
+        ...savedRow(id, text, anchorOf(place, line, file)),
+        ...(when === undefined ? {} : { when })
+      })
     }
-  })
+  }
   return rows.length > MAX_SAVED_RULE_ROWS
     ? { rows: [], readOnly: true }
     : { rows, readOnly: false }
+}
+
+/** What the read-only notice lists: the saved bullets as read from the files, cut short, never editable. */
+export function savedRulesForDisplay(sources: SavedRuleSources): SavedReadOnlyRule[] {
+  return savedLinesOf(sources)
+    .slice(0, MAX_READ_ONLY_DISPLAY_ROWS)
+    .map(({ place, file, line }) => ({
+      place,
+      ...(file === undefined ? {} : { file }),
+      text: line.text.slice(0, MAX_READ_ONLY_DISPLAY_CHARS)
+    }))
 }
 
 type Destination = { kind: 'dropped' | 'kept' | 'always' | 'docs' } | { kind: 'rule'; file: string }
@@ -149,6 +180,18 @@ function destinationOf(draft: WorkspaceSetupDraft, row: WorkspaceSetupRuleDecisi
     case 'merge-skill':
       return { kind: 'kept' }
   }
+}
+
+/** The place a moved row's rule is written to, and its text as the bullet reads there. */
+function movedTo(destination: Destination, title: string): LiveRuleRequirement {
+  const text = ruleLineText(ruleBulletLine(title)) ?? title
+  return destination.kind === 'rule'
+    ? { path: `${WORKSPACE_RULES_DIR}/${destination.file}`, place: 'rule', text }
+    : {
+        path: WORKSPACE_INSTRUCTIONS_PATH,
+        place: destination.kind === 'docs' ? 'docs' : 'always',
+        text
+      }
 }
 
 const savedRows = (
@@ -208,7 +251,10 @@ export function savedRuleChanges(draft: WorkspaceSetupDraft): SavedRuleChanges {
       start: anchor.start,
       end: anchor.end,
       was: anchor.line,
-      text: staying ? row.title : null
+      text: staying ? row.title : null,
+      ...(staying || destination.kind === 'dropped'
+        ? {}
+        : { movedTo: movedTo(destination, row.title) })
     }
     if (anchor.place === 'rule') {
       files.get(foldWorkspacePath(anchor.file ?? ''))?.changes.push(change)
@@ -262,7 +308,16 @@ export function savedWorkspaceDraft(
   return {
     draft: {
       ...base,
-      rules: { ...base.rules, decisions, ...(readOnly ? { savedReadOnly: true } : {}) }
+      rules: {
+        ...base.rules,
+        decisions,
+        ...(readOnly
+          ? {
+              savedReadOnly: true,
+              savedReadOnlyRows: savedRulesForDisplay({ instructionsText, ruleFiles })
+            }
+          : {})
+      }
     },
     ruleSignatures: Object.fromEntries(
       ruleFiles

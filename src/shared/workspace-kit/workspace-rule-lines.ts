@@ -20,7 +20,7 @@ export type RuleLine = {
   text: string
   /** Which of the identical rule lines of the file this is (0 is the first); identity across reads, never an anchor. */
   nth: number
-  /** An indented line follows (a nested bullet, a wrapped line): taking the line out would orphan it. */
+  /** An indented line follows, even past blank lines (a nested bullet, a wrapped paragraph): taking the line out would orphan it. */
   continued: boolean
 }
 
@@ -45,7 +45,7 @@ export function ruleLinesOf(lines: readonly MarkdownLine[]): RuleLine[] {
     }
     const nth = seen.get(line.text) ?? 0
     seen.set(line.text, nth + 1)
-    const after = lines[index + 1]
+    const after = lines.slice(index + 1).find((next) => next.text.trim() !== '')
     const continued = after !== undefined && /^[ \t]+\S/.test(after.text)
     found.push({
       start: line.start,
@@ -77,6 +77,15 @@ export function readRuleFile(text: string): RuleFileRead | null {
   const bodyStart = split.opening.length + split.yaml.length + split.closing.length
   const scan = scanMarkdownLines(text, bodyStart)
   return { bodyStart, rules: ruleLinesOf(scan.lines), open: scan.open }
+}
+
+const INLINE_HTML_RE = new RegExp(
+  String.raw`<!--|-->|<\?|<![A-Za-z]|<\/?[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][\w:.-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>\x60]+))?)*\s*\/?>`
+)
+
+/** Whether a rule line carries an inline comment or HTML tag: Aurox does not own those, so it never cuts or rewrites the line. */
+export function hasUnownedInline(raw: string): boolean {
+  return INLINE_HTML_RE.test(raw)
 }
 
 const commentMarkers = (text: string): string => text.match(/<!--|-->/g)?.join('') ?? ''

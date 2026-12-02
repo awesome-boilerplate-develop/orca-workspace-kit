@@ -43,6 +43,15 @@ function requireWritten(target: string, result: WorkspaceSetupEditResult): void 
       )
     )
   }
+  if (result.reason === 'destination') {
+    throw new Error(
+      translate(
+        'workflow.setup.apply.destinationChanged',
+        'A rule moved by this change is no longer where it was written, so {{file}} keeps its old line. Go back to editing and Reload, then apply again.',
+        { file: target }
+      )
+    )
+  }
   if (result.reason === 'exists') {
     throw new Error(
       translate(

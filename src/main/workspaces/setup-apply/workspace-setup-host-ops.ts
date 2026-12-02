@@ -8,6 +8,8 @@ import { checkClaudeAgentsImport } from '../../../shared/workspace-kit/claude-ag
 import { applyWorkspaceFileEdit } from '../../../shared/workspace-kit/workspace-file-edit'
 import type { WorkspaceFileEdit } from '../../../shared/workspace-kit/workspace-file-edit'
 import { readdir } from 'node:fs/promises'
+import type { LiveRuleRequirement } from '../../../shared/workspace-kit/workspace-live-rule-requirement'
+import { holdsLiveRule } from '../../../shared/workspace-kit/workspace-live-rule-requirement'
 import {
   CLAUDE_MEMORY_FILES,
   GITKEEP_FILE,
@@ -119,6 +121,23 @@ async function inspect(
   }
 }
 
+/** Each moved rule's new place is read now and must still hold the rule as a live line (never a fence, comment or HTML block). */
+async function requirementsHold(
+  root: string,
+  requires: readonly LiveRuleRequirement[]
+): Promise<boolean> {
+  for (const need of requires) {
+    const target = await resolveContainedPath(root, need.path)
+    if (!target.existing?.isFile()) {
+      return false
+    }
+    if (!holdsLiveRule(await readLosslessText(target.absolute), need.place, need.text)) {
+      return false
+    }
+  }
+  return true
+}
+
 /** Read → edit Orca's part → compare-and-write: a member's save in between becomes a retryable conflict. */
 async function editFile(
   root: string,
@@ -146,21 +165,25 @@ async function editFile(
   ) {
     return { status: 'unchanged' }
   }
+  if (edit.type === 'splice-file' && !(await requirementsHold(root, edit.requires ?? []))) {
+    return { status: 'conflict', reason: 'destination' }
+  }
   const result = applyWorkspaceFileEdit(existing, edit)
+  // Checked even for a no-op edit: a file changed since Review is never reported as done.
+  if (
+    expect?.kind === 'signature' &&
+    (existing === null || getDiskBaselineSignature(existing) !== expect.signature)
+  ) {
+    return { status: 'conflict', reason: 'baseline' }
+  }
   // The file already holds exactly what this op writes (say, a run interrupted after its write landed): done, and
-  // nothing is overwritten, so no expectation needs to hold.
+  // nothing is overwritten, so no other expectation needs to hold.
   if (result.ok && !result.changed) {
     return { status: 'unchanged' }
   }
   // Checked against the same read the compare-and-write below starts from.
   if (expect?.kind === 'absent' && existing !== null) {
     return { status: 'conflict', reason: 'exists' }
-  }
-  if (
-    expect?.kind === 'signature' &&
-    (existing === null || getDiskBaselineSignature(existing) !== expect.signature)
-  ) {
-    return { status: 'conflict', reason: 'baseline' }
   }
   if (!result.ok) {
     throw new WorkspaceSetupRefusal(

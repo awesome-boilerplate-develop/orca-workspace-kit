@@ -2,7 +2,9 @@ import { detectLineEnding } from './marked-block'
 import type { FileSplice } from './workspace-file-splices'
 import { applyFileSplices, rebaseFileSplices } from './workspace-file-splices'
 import { isOwnedEmptyRuleFile } from './workspace-rule-file'
+import type { LiveRuleRequirement } from './workspace-live-rule-requirement'
 import {
+  hasUnownedInline,
   readRuleFile,
   ruleLineText,
   safeRuleLineEdit,
@@ -11,7 +13,14 @@ import {
 } from './workspace-rule-lines'
 
 /** A saved rule line as read: its exact range and text, and what to do with it (`text: null` removes it). */
-export type RuleLineChange = { start: number; end: number; was: string; text: string | null }
+export type RuleLineChange = {
+  start: number
+  end: number
+  was: string
+  text: string | null
+  /** Where a removed line's rule went (a move): the removal runs only while that place still holds it. */
+  movedTo?: LiveRuleRequirement
+}
 
 export type RuleFileEditPlan =
   | {
@@ -51,6 +60,9 @@ export function planRuleFileEdit(
     const line = byRange.get(`${change.start}:${change.end}`)
     if (!line || line.raw !== change.was || changed.has(line.start)) {
       return refuse('a saved line moved or changed')
+    }
+    if (hasUnownedInline(line.raw)) {
+      return refuse('a saved line carries an inline comment or tag')
     }
     if (change.text === null) {
       if (line.continued) {

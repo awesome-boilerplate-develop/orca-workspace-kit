@@ -12,6 +12,7 @@ import {
   buildWorkspaceSetupPlan,
   workspaceSetupInspectRequest
 } from '../../../../../../shared/workflow/workspace-setup-plan'
+import { inspectInBatches } from '../../../../../../shared/workflow/workspace-setup-inspect-batches'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { readWorkspaceRules } from '../../workspace-kit/workspace-kit-snapshot'
 import {
@@ -29,7 +30,10 @@ export async function loadWorkspaceSetupHostFacts(
   root: WorkspaceSetupRoot,
   session: Pick<WorkspaceSetupSession, 'draft'>
 ): Promise<WorkspaceSetupHostFacts> {
-  const facts = await callWorkspaceSetupHostOp(root, workspaceSetupInspectRequest(session.draft))
+  const facts = await inspectInBatches(
+    (request) => callWorkspaceSetupHostOp(root, request),
+    workspaceSetupInspectRequest(session.draft)
+  )
   // A host that predates the folder skeleton cannot create it: refuse at Review, before any row runs.
   if (!facts.folders) {
     throw workspaceSetupHostOutdated()

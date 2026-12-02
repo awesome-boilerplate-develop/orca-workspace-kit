@@ -1,6 +1,7 @@
 // Settings page (3.11): unsaved edits live in a `settings` session seeded from the saved file; nothing is written
 // until Apply changes. The session exists only while something differs from the file, and it has one owner at a
 // time: the settings page, or (after an explicit hand-over) the guided rerun, which hands it back on Close.
+import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import { claudeCheckInput } from '../../../../../../shared/workflow/workspace-setup-host-ops'
@@ -176,6 +177,37 @@ export async function restoreWorkspaceSettings(
   return true
 }
 
+/** The files (instructions, folded rule names) whose text differs between what the edits started from and `fresh`. */
+export function changedSettingsFiles(
+  baseline: WorkspaceSettingsBaseline,
+  fresh: WorkspaceSettingsBaseline
+): Set<string> {
+  const changed = new Set<string>()
+  if (baseline.instructionsSignature !== fresh.instructionsSignature) {
+    changed.add('instructions')
+  }
+  const was = baseline.ruleSignatures ?? {}
+  const now = fresh.ruleSignatures ?? {}
+  for (const name of new Set([...Object.keys(was), ...Object.keys(now)])) {
+    if (was[name] !== now[name]) {
+      changed.add(name)
+    }
+  }
+  return changed
+}
+
+function noteDroppedRuleEdits(count: number): void {
+  if (count > 0) {
+    toast.info(
+      translate(
+        'workflow.setup.settings.droppedRuleEdits',
+        '{{count}} rule edit(s) were not carried over because their file changed on disk. Check the Rules list and redo them if needed.',
+        { count }
+      )
+    )
+  }
+}
+
 export type WorkspaceSettingsReload =
   | { kind: 'reloaded' }
   /** Settings changed both here and in the file; nothing changed yet, the member picks `prefer`. */
@@ -215,7 +247,8 @@ export function reloadWorkspaceSettings(
     baseline.draft,
     session.draft,
     fresh.draft,
-    prefer ?? 'mine'
+    prefer ?? 'mine',
+    changedSettingsFiles(baseline, fresh)
   )
   if (rebased.kind === 'incompatible') {
     return rebased
@@ -223,6 +256,7 @@ export function reloadWorkspaceSettings(
   if (rebased.conflicts.length > 0 && !prefer) {
     return { kind: 'conflicts', conflicts: rebased.conflicts }
   }
+  noteDroppedRuleEdits(rebased.droppedRuleEdits)
   store().transitionWorkspaceSetupSession(
     workspaceKey,
     session,
@@ -268,10 +302,14 @@ export async function returnToWorkspaceSettings(workspaceKey: string): Promise<b
           session.settingsBaseline.draft,
           session.draft,
           fresh.draft,
-          'mine'
+          'mine',
+          changedSettingsFiles(session.settingsBaseline, fresh)
         )
       : null
   const clean = fresh && rebased?.kind === 'merged' && rebased.conflicts.length === 0
+  if (clean) {
+    noteDroppedRuleEdits(rebased.droppedRuleEdits)
+  }
   store().transitionWorkspaceSetupSession(
     workspaceKey,
     session,

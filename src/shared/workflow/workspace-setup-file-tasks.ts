@@ -19,6 +19,7 @@ import { savedRuleChanges } from './workspace-setup-saved-rules'
 import { planRuleFileEdit } from '../workspace-kit/workspace-rule-file-splices'
 import type { WorkspaceSetupRuleFile } from './workspace-setup-draft'
 import type { WorkspaceRuleFile } from '../workspace-kit/workspace-rule-file'
+import type { LiveRuleRequirement } from '../workspace-kit/workspace-live-rule-requirement'
 import { getDiskBaselineSignature } from '../file-write/disk-baseline-signature'
 
 type FileTaskArgs = {
@@ -226,6 +227,19 @@ export function chainedTo(
   }
 }
 
+/** The places the removed lines' rules moved to, each once: the host re-reads them right before the removal. */
+export function movedRequirements(
+  changes: readonly { text: string | null; movedTo?: LiveRuleRequirement }[]
+): LiveRuleRequirement[] {
+  const found = new Map<string, LiveRuleRequirement>()
+  for (const { text, movedTo } of changes) {
+    if (text === null && movedTo) {
+      found.set(`${movedTo.path}\0${movedTo.place}\0${movedTo.text}`, movedTo)
+    }
+  }
+  return [...found.values()]
+}
+
 /** The refusal shown at Review when a file has content the saved-rules writer cannot edit without guessing. */
 export function unsafeFileProblem(field: string, path: string): WorkspaceSetupPlanProblem {
   return {
@@ -283,10 +297,12 @@ export function savedRuleLineTasks(
     if (splices.remove.length === 0) {
       continue
     }
+    const requires = movedRequirements(changes)
     const edit = {
       type: 'splice-file' as const,
       splices: splices.remove,
-      ...(splices.deletes ? { deleteWhenOwnedEmpty: true } : {})
+      ...(splices.deletes ? { deleteWhenOwnedEmpty: true } : {}),
+      ...(requires.length > 0 ? { requires } : {})
     }
     const task = fileTask({
       id: `rule-remove:${file}`,

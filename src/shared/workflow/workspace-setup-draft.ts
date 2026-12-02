@@ -1,4 +1,5 @@
 // The answers of one guided Project Setup (add-workspace spec 3), kept per workspace until Apply or Cancel (D5).
+import type { SavedReadOnlyState } from './workspace-setup-read-only-rules'
 import type { ClaudeAgentsImportCheck } from '../workspace-kit/claude-agents-import'
 import type { WorkspaceDocLink } from '../workspace-kit/workspace-instructions-body'
 import type {
@@ -164,9 +165,7 @@ export type WorkspaceSetupDraft = {
     alwaysLines?: string[]
     /** The `when` the member set for a rule file, by folded file name: no agent row overrides it. */
     fileWhen?: Record<string, string>
-    /** The saved rules are more than the pane holds: shown read-only, never edited from a cut list. */
-    savedReadOnly?: boolean
-  }
+  } & SavedReadOnlyState
   docs: {
     /** Null is Skip (the default). `externalFolder` is the only path allowed outside the root. */
     team: WorkspaceTeamDocs | null

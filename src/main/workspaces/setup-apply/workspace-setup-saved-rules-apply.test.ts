@@ -1,10 +1,8 @@
 import {
-  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   realpathSync,
-  rmSync,
   symlinkSync,
   writeFileSync
 } from 'node:fs'
@@ -13,197 +11,27 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { getDiskBaselineSignature } from '../../../shared/file-write/disk-baseline-signature'
-import { writeWorkspaceInstructions } from '../../../shared/workspace-kit/workspace-instructions'
-import { renderWorkspaceInstructionsBody } from '../../../shared/workspace-kit/workspace-instructions-body'
-import { readWorkspaceRuleFile } from '../../../shared/workspace-kit/workspace-rule-file'
 import type { WorkspaceSetupDraft } from '../../../shared/workflow/workspace-setup-draft'
-import { applyMemberDraftEdit } from '../../../shared/workflow/workspace-setup-member-edits'
 import type { WorkspaceSetupMemberEdit } from '../../../shared/workflow/workspace-setup-member-edits'
-import {
-  buildWorkspaceSetupPlan,
-  workspaceSetupInspectRequest
-} from '../../../shared/workflow/workspace-setup-plan'
-import type { WorkspaceSetupApplyTask } from '../../../shared/workflow/workspace-setup-plan'
-import { savedWorkspaceDraft } from '../../../shared/workflow/workspace-setup-saved-rules'
 import { rulesDraftSchema } from '../../../shared/workflow/workspace-setup-rules-schema'
 import type { WorkspaceFileEdit } from '../../../shared/workspace-kit/workspace-file-edit'
 import { deleteManagedTextFile } from './workspace-setup-containment'
 import { runWorkspaceSetupHostOp } from './workspace-setup-host-ops'
+import {
+  removeTestWorkspaces,
+  trackTestWorkspace,
+  writeWorkspace,
+  seed,
+  rowId,
+  rerun,
+  runRow,
+  read,
+  REMOVE,
+  GIT,
+  TESTING
+} from './workspace-setup-saved-rules-fixture'
 
-// The rerun end to end on a real folder: the seed reads the files, the plan builder plans against the real host's
-// facts, and every row runs through the real host op, in order, honoring `needs` like the runner does.
-const roots: string[] = []
-
-afterEach(() => {
-  for (const root of roots.splice(0)) {
-    rmSync(root, { recursive: true, force: true })
-  }
-})
-
-const CONFIG = {
-  schemaVersion: 1 as const,
-  kind: 'multi-repo' as const,
-  docs: { team: null },
-  workSource: null,
-  defaultAgent: 'inherit',
-  roles: ['implementation'],
-  repos: [{ path: 'api', roles: ['implementation'] }]
-}
-
-type Files = Record<string, string>
-
-function writeWorkspace(
-  rules: Files,
-  always: string[] = ['- Answer in Vietnamese', '- Keep diffs small'],
-  patchInstructions: (text: string) => string = (text) => text
-): string {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'orca-saved-rules-')))
-  roots.push(root)
-  mkdirSync(join(root, '.workspace', 'rules'), { recursive: true })
-  mkdirSync(join(root, 'api'), { recursive: true })
-  const links = Object.entries(rules)
-    .flatMap(([file, text]) => {
-      const rule = readWorkspaceRuleFile(text)
-      return rule.ok ? [{ file, when: rule.when }] : []
-    })
-    .sort((a, b) => a.file.localeCompare(b.file))
-  const written = writeWorkspaceInstructions(null, {
-    config: CONFIG,
-    generatedLines: renderWorkspaceInstructionsBody({
-      workspaceName: 'acme',
-      config: CONFIG,
-      rules: links,
-      docLinks: [],
-      alwaysLines: always
-    })
-  })
-  if (!written.ok) {
-    throw new Error(written.error)
-  }
-  writeFileSync(join(root, '.workspace', 'instructions.md'), patchInstructions(written.text))
-  for (const [file, text] of Object.entries(rules)) {
-    writeFileSync(join(root, '.workspace', 'rules', file), text)
-  }
-  return root
-}
-
-const read = (root: string, path: string): string => readFileSync(join(root, path), 'utf8')
-
-function seed(root: string) {
-  const dir = join(root, '.workspace', 'rules')
-  const saved = savedWorkspaceDraft(
-    read(root, '.workspace/instructions.md'),
-    readdirSync(dir).map((file) => ({ file, text: readFileSync(join(dir, file), 'utf8') }))
-  )
-  if (!saved) {
-    throw new Error('seed did not read')
-  }
-  return saved
-}
-
-const rowId = (draft: WorkspaceSetupDraft, text: string): string => {
-  const row = draft.rules.decisions.find((candidate) => candidate.title === text)
-  if (!row) {
-    throw new Error(`no row ${text}`)
-  }
-  return row.id
-}
-
-const REMOVE = { removed: true, included: false }
-
-type Run = {
-  plan: ReturnType<typeof buildWorkspaceSetupPlan>
-  status: Map<string, 'done' | 'skipped' | 'failed'>
-  failure: string | null
-}
-
-type RunOptions = {
-  /** Runs after the pane is seeded and before the plan is built: an outside editor saving in between. */
-  mutateBeforePlan?: () => void
-  /** Rows the member skips when they would otherwise stop the run. */
-  skip?: string[]
-  /** Runs right before a row, to write what an outside editor would. */
-  before?: Record<string, () => void>
-}
-
-/** Plans the pane's edits against the real folder and runs the rows the way the runner does. */
-async function rerun(
-  root: string,
-  edits: (draft: WorkspaceSetupDraft) => WorkspaceSetupMemberEdit[],
-  options: RunOptions = {}
-): Promise<Run & { draft: WorkspaceSetupDraft }> {
-  const { draft: seeded, ruleSignatures } = seed(root)
-  const draft = edits(seeded).reduce(applyMemberDraftEdit, seeded)
-  options.mutateBeforePlan?.()
-  const facts = await runWorkspaceSetupHostOp(root, root, workspaceSetupInspectRequest(draft))
-  const ruleDir = join(root, '.workspace', 'rules')
-  const existingRules = readdirSync(ruleDir).flatMap((file) => {
-    const rule = readWorkspaceRuleFile(readFileSync(join(ruleDir, file), 'utf8'))
-    return rule.ok ? [{ file, when: rule.when }] : []
-  })
-  const plan = buildWorkspaceSetupPlan({
-    draft,
-    workspaceName: 'acme',
-    host: { supported: true },
-    facts,
-    kindConfirmed: true,
-    rootRegisteredAsGit: true,
-    registeredRepoPaths: new Set(['api']),
-    existingRules,
-    instructionsBaseline: getDiskBaselineSignature(read(root, '.workspace/instructions.md')),
-    ruleFileBaselines: ruleSignatures
-  })
-  const status = new Map<string, 'done' | 'skipped' | 'failed'>()
-  let failure: string | null = null
-  // A plan with a problem is never applied: Apply stops before writing anything.
-  for (const task of plan.problems.length > 0 ? [] : plan.tasks) {
-    if (!task.changed) {
-      status.set(task.id, 'done')
-      continue
-    }
-    if (task.needs?.some((id) => status.get(id) !== 'done')) {
-      status.set(task.id, 'skipped')
-      continue
-    }
-    options.before?.[task.id]?.()
-    const outcome = await runRow(root, task)
-    if (outcome === 'ok') {
-      status.set(task.id, 'done')
-    } else if (options.skip?.includes(task.id)) {
-      status.set(task.id, 'skipped')
-    } else {
-      status.set(task.id, 'failed')
-      failure = `${task.id}: ${outcome}`
-      break
-    }
-  }
-  return { plan, status, failure, draft }
-}
-
-async function runRow(root: string, task: WorkspaceSetupApplyTask): Promise<string> {
-  const op = task.op
-  if (op.type !== 'edit-file' || !task.target.startsWith('.workspace/')) {
-    return 'ok'
-  }
-  const result = await runWorkspaceSetupHostOp(root, root, {
-    op: 'edit-file',
-    path: op.path,
-    edit: op.edit,
-    expect: op.expect
-  })
-  return result.status === 'conflict' ? `conflict ${result.reason}` : 'ok'
-}
-
-const GIT = [
-  '---',
-  'when: When committing',
-  '---',
-  '',
-  '- Commit as author luanlt15',
-  '- Never push to main',
-  ''
-].join('\n')
-const TESTING = ['---', 'when: When testing', '---', '', '- Run the unit tests', ''].join('\n')
+afterEach(removeTestWorkspaces)
 
 describe('rerun against a real folder', () => {
   it('writes nothing when the pane is untouched, whatever the member added around the rules', async () => {
@@ -376,7 +204,7 @@ describe('rerun against a real folder', () => {
     for (const task of first.plan.tasks.filter(
       (row) => row.changed && row.target.startsWith('.workspace/rules/')
     )) {
-      expect(await runRow(root, task)).toBe('ok')
+      expect(await runRow(root, task, first.draft)).toBe('ok')
     }
     expect(read(root, '.workspace/rules/testing.md')).toBe(landed)
   })
@@ -429,7 +257,7 @@ describe('deleting a rule file', () => {
   it('refuses a link instead of following it', async () => {
     const root = writeWorkspace({})
     const outside = realpathSync(mkdtempSync(join(tmpdir(), 'orca-outside-')))
-    roots.push(outside)
+    trackTestWorkspace(outside)
     writeFileSync(join(outside, 'secret.md'), 'x')
     const absolute = join(root, '.workspace/rules/link.md')
     try {
@@ -466,6 +294,10 @@ describe('the saved-rules writer fails closed', () => {
     ).toEqual([])
     expect(read(root, '.workspace/instructions.md')).toBe(before)
     expect(before.split('\n').filter((line) => line.startsWith('- Rule number'))).toHaveLength(501)
+    // Review 3: the notice lists what the files hold (from the read, not the draft), none of it a row.
+    expect(draft.rules.savedReadOnlyRows).toHaveLength(500)
+    expect(draft.rules.savedReadOnlyRows?.[0]).toEqual({ place: 'always', text: 'Rule number 0' })
+    expect(rulesDraftSchema().parse(draft.rules).savedReadOnlyRows).toHaveLength(500)
   })
 
   it('removes the real bullet, not the identical line in a code fence above it', async () => {

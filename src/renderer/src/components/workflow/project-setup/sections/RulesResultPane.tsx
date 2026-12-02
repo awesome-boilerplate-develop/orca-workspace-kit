@@ -254,7 +254,7 @@ export function RulesResultPane({
           )}
         </p>
       </header>
-      {rules.savedReadOnly ? <SavedRulesReadOnlyNotice /> : null}
+      {rules.savedReadOnly ? <SavedRulesReadOnlyNotice rows={rules.savedReadOnlyRows} /> : null}
       <div
         className={cn(
           'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-3 scrollbar-sleek',

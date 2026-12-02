@@ -6,6 +6,7 @@ import type { WorkspaceRuleFile } from './workspace-rule-file'
 import { isOwnedEmptyRuleFile, writeWorkspaceRuleFile } from './workspace-rule-file'
 import type { FileSplice } from './workspace-file-splices'
 import { applyFileSplices } from './workspace-file-splices'
+import type { LiveRuleRequirement } from './workspace-live-rule-requirement'
 
 /** A serializable change to one workspace file; Apply re-runs it on the file's text read just before writing. */
 export type WorkspaceFileEdit =
@@ -22,6 +23,8 @@ export type WorkspaceFileEdit =
       deleteWhenOwnedEmpty?: boolean
       /** The instructions' config these splices leave in the file: what Apply checks the file holds when it ends. */
       intendedConfig?: unknown
+      /** Moved rules' new places, re-read by the host right before these splices run (removals only). */
+      requires?: LiveRuleRequirement[]
     }
 
 export type WorkspaceFileEditResult =

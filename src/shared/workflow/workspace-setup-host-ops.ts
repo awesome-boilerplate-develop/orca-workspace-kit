@@ -139,7 +139,10 @@ export type WorkspaceSetupWriteExpectation =
  */
 export type WorkspaceSetupEditResult =
   | { status: 'written' | 'unchanged' | 'not-needed' }
-  | { status: 'conflict'; reason: 'changed' | 'missing' | 'not-utf8' | 'exists' | 'baseline' }
+  | {
+      status: 'conflict'
+      reason: 'changed' | 'missing' | 'not-utf8' | 'exists' | 'baseline' | 'destination'
+    }
 
 export type WorkspaceSetupHostOpResult = {
   inspect: WorkspaceSetupHostFacts
@@ -201,7 +204,19 @@ export const WorkspaceFileEditSchema = lazyZodSchema(() =>
         )
         .max(2000),
       deleteWhenOwnedEmpty: z.boolean().optional(),
-      intendedConfig: z.unknown().optional()
+      intendedConfig: z.unknown().optional(),
+      requires: z
+        .array(
+          z
+            .object({
+              path: z.string().max(512),
+              place: z.enum(['rule', 'always', 'docs']),
+              text: z.string().max(8192)
+            })
+            .strict()
+        )
+        .max(2000)
+        .optional()
     })
   ])
 )

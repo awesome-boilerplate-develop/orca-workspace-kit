@@ -373,4 +373,15 @@ describe('workspace instructions file', () => {
     })
     expect(result).toMatchObject({ ok: false, error: 'invalid-yaml' })
   })
+
+  it('refuses an edit that would change the value or comment of a key the member owns through an alias', () => {
+    const text =
+      '---\nschemaVersion: 1\nkind: multi-repo\ndefaultAgent: &agent inherit\nmemberDefault: *agent   # mine\n---\n'
+    const config = read(text).config
+    const result = writeWorkspaceInstructions(text, {
+      config: { ...config, defaultAgent: 'claude' },
+      generatedLines: []
+    })
+    expect(result).toMatchObject({ ok: false, error: 'invalid-yaml' })
+  })
 })

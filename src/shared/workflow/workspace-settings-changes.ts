@@ -7,7 +7,7 @@ import type {
   WorkspaceSetupDraftRepo,
   WorkspaceSetupRuleFile
 } from './workspace-setup-draft'
-import { rebasedRules, rulesSetting } from './workspace-settings-rules'
+import { rebaseRulesEdits, rulesSetting } from './workspace-settings-rules'
 import { workspaceConfigFromDraft } from './workspace-setup-draft'
 import type { WorkspaceSetupApplyTask } from './workspace-setup-plan-types'
 import { workspaceSkeletonTaskId } from './workspace-setup-folder-tasks'
@@ -171,7 +171,8 @@ function withSetting(
   next: WorkspaceSetupDraft,
   mine: WorkspaceSetupDraft,
   change: WorkspaceSettingsChange,
-  base: WorkspaceSetupDraft
+  base: WorkspaceSetupDraft,
+  changedFiles: ReadonlySet<string>
 ): WorkspaceSetupDraft {
   switch (change.kind) {
     case 'agent':
@@ -220,7 +221,10 @@ function withSetting(
       return { ...next, rules: { ...next.rules, files: rule ? [...files, rule] : files } }
     }
     case 'rules':
-      return { ...next, rules: rebasedRules(base.rules, mine.rules, next.rules) }
+      return {
+        ...next,
+        rules: rebaseRulesEdits(base.rules, mine.rules, next.rules, changedFiles).rules
+      }
     case 'claude-import':
       return { ...next, agentInstructions: mine.agentInstructions }
     case 'pending-clone-urls':
@@ -244,7 +248,13 @@ function withDefaultAgent(
 
 export type WorkspaceSettingsRebase =
   /** `conflicts`: settings changed both here and in the file to different values; `prefer` decided them. */
-  | { kind: 'merged'; draft: WorkspaceSetupDraft; conflicts: WorkspaceSettingsChange[] }
+  | {
+      kind: 'merged'
+      draft: WorkspaceSetupDraft
+      conflicts: WorkspaceSettingsChange[]
+      /** Saved-rule edits left behind because their file changed on disk and they could not follow it safely. */
+      droppedRuleEdits: number
+    }
   /** The file now describes another workspace type: the member's rows no longer apply to it. */
   | { kind: 'incompatible' }
 
@@ -257,13 +267,15 @@ export function rebaseWorkspaceSettingsDraft(
   oldBase: WorkspaceSetupDraft,
   mine: WorkspaceSetupDraft,
   theirs: WorkspaceSetupDraft,
-  prefer: 'mine' | 'theirs'
+  prefer: 'mine' | 'theirs',
+  changedFiles: ReadonlySet<string> = new Set()
 ): WorkspaceSettingsRebase {
   if (oldBase.kind !== theirs.kind || mine.kind !== theirs.kind) {
     return { kind: 'incompatible' }
   }
   let next = theirs
   const conflicts: WorkspaceSettingsChange[] = []
+  let dropped = 0
   for (const change of workspaceSettingsChanges(oldBase, mine)) {
     const base = settingValue(oldBase, change)
     const theirValue = settingValue(theirs, change)
@@ -273,8 +285,11 @@ export function rebaseWorkspaceSettingsDraft(
       conflicts.push(change)
     }
     if (!conflict || prefer === 'mine') {
-      next = withSetting(next, mine, change, oldBase)
+      next = withSetting(next, mine, change, oldBase, changedFiles)
+      if (change.kind === 'rules') {
+        dropped = rebaseRulesEdits(oldBase.rules, mine.rules, theirs.rules, changedFiles).dropped
+      }
     }
   }
-  return { kind: 'merged', draft: next, conflicts }
+  return { kind: 'merged', draft: next, conflicts, droppedRuleEdits: dropped }
 }

@@ -31738,7 +31738,8 @@
         "changedSinceReview": "Setup changed since you reviewed it. Check the updated list below, then Apply again.",
         "rerunBaselineChanged": ".workspace/instructions.md changed on disk since this setup started. Close it and run guided setup again to start from the new file.",
         "baselineChanged": "{{file}} changed on disk since these settings were read. Go back to editing and Reload, then apply again.",
-        "fileExists": "{{file}} now exists; setup creates it only when it is absent and never overwrites it. Rename or remove it, then Retry."
+        "fileExists": "{{file}} now exists; setup creates it only when it is absent and never overwrites it. Rename or remove it, then Retry.",
+        "destinationChanged": "A rule moved by this change is no longer where it was written, so {{file}} keeps its old line. Go back to editing and Reload, then apply again."
       },
       "scanFailed": "Orca could not scan this folder for repositories.",
       "scanTruncated": "The scan could not look into every folder (too deep, too many or unreadable).",
@@ -31928,6 +31929,8 @@
         "docSave": "Link",
         "paneSkipped": "Step skipped · nothing is written",
         "savedReadOnly": "This workspace has more saved rules than Aurox can edit here, so they are shown read-only and left as they are. Edit them by hand in .workspace/.",
+        "readOnlyEveryTask": "Every task",
+        "readOnlyDocs": "Docs",
         "paneHeld": "Waiting for you",
         "paneHeldSub": "Not written unless you add them: suggestions you did not ask for, or a possible repeat of a rule you changed",
         "addHeld": "Add “{{rule}}”",
@@ -32120,6 +32123,7 @@
         "discardChanges": "Discard unsaved changes",
         "stillChecking": "Orca was still checking what your latest change writes. Check the list in the bar, then Apply changes again.",
         "reloadFailed": "Orca could not read the settings file.",
+        "droppedRuleEdits": "{{count}} rule edit(s) were not carried over because their file changed on disk. Check the Rules list and redo them if needed.",
         "undoGone": "Undo is no longer available: the settings changed since.",
         "rereadFailed": "Settings applied, but Orca could not read the file back. Retry before editing again.",
         "rulesChatHint": "Open the Rules chat to talk to {{agent}}, or pick a prompt to queue it there.",

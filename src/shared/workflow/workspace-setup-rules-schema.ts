@@ -2,6 +2,10 @@
 // never a reason to drop the whole session.
 import { z } from 'zod'
 import { MAX_RULE_TEXT_CHARS, MAX_RULE_WHEN_CHARS } from './workspace-setup-draft'
+import {
+  MAX_READ_ONLY_DISPLAY_CHARS,
+  MAX_READ_ONLY_DISPLAY_ROWS
+} from './workspace-setup-read-only-rules'
 
 const clampTo =
   (max: number) =>
@@ -57,6 +61,16 @@ export function rulesDraftSchema() {
     // Never cut: a saved line that does not fit makes the pane read-only instead (savedWorkspaceDraft).
     alwaysLines: z.array(z.string()).optional(),
     savedReadOnly: z.boolean().optional(),
+    savedReadOnlyRows: z
+      .array(
+        z.object({
+          place: z.enum(['always', 'rule', 'docs']),
+          file: z.string().max(255).optional(),
+          text: z.string().transform(clampTo(MAX_READ_ONLY_DISPLAY_CHARS))
+        })
+      )
+      .max(MAX_READ_ONLY_DISPLAY_ROWS)
+      .optional(),
     fileWhen: z.record(z.string(), z.string().transform(clampTo(MAX_RULE_WHEN_CHARS))).optional()
   })
 }

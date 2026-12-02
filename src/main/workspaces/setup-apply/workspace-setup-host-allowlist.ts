@@ -56,7 +56,21 @@ function isOrcaGitignoreBlock(edit: WorkspaceFileEdit): boolean {
   }
 }
 
+function requirementsAllowed(edit: WorkspaceFileEdit): boolean {
+  return (
+    edit.type !== 'splice-file' ||
+    (edit.requires ?? []).every((need) =>
+      need.path === WORKSPACE_INSTRUCTIONS_PATH
+        ? need.place !== 'rule'
+        : isRuleFile(need.path) && need.place === 'rule'
+    )
+  )
+}
+
 function editAllowed(path: string, edit: WorkspaceFileEdit): boolean {
+  if (!requirementsAllowed(edit)) {
+    return false
+  }
   if (path === AGENTS_MD_FILE) {
     return isDeepStrictEqual(edit, { type: 'marked-block', block: agentsMdBlock() })
   }

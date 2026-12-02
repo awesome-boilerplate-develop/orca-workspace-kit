@@ -3,7 +3,7 @@ import type { Document } from 'yaml'
 import { detectLineEnding } from './marked-block'
 import { splitFrontmatter } from './markdown-frontmatter-split'
 import { oneLine } from './workspace-instructions-body'
-import { readRuleFile } from './workspace-rule-lines'
+import { readRuleFile, ruleLineText } from './workspace-rule-lines'
 
 export type WorkspaceRuleFile = {
   /** The one line `instructions.md` shows so agents know when to open the rule. */
@@ -17,7 +17,7 @@ export type WorkspaceRuleFileError =
   | 'missing-frontmatter'
   | 'missing-when'
   | 'invalid-yaml'
-  /** Added lines would land inside a code block or comment the file leaves open, where they do not read. */
+  /** Added lines would land inside a code block, comment or HTML block, or open one, where they do not read. */
   | 'unterminated-markdown'
 
 export type WorkspaceRuleFileReadResult =
@@ -48,6 +48,16 @@ export function readWorkspaceRuleFile(text: string): WorkspaceRuleFileReadResult
   return { ok: true, when: found.when.value, content: split.body.replace(/^\r?\n/, '') }
 }
 
+const unreadable = { ok: false, error: 'unterminated-markdown' } as const
+
+/** Whether every bullet of `content` is a live rule line of `text`: the write leaves no rule hidden in a block or comment. */
+function readsAllBullets(text: string, content: string): boolean {
+  const live = new Set(readRuleFile(text)?.rules.map((rule) => rule.raw.trim()))
+  return content
+    .split(/\r?\n/)
+    .every((line) => ruleLineText(line.trim()) === null || live.has(line.trim()))
+}
+
 /** `existing === null` creates the file; otherwise only the `when` value and the content change. */
 export function writeWorkspaceRuleFile(
   existing: string | null,
@@ -58,7 +68,8 @@ export function writeWorkspaceRuleFile(
     return { ok: false, error: 'missing-when' }
   }
   if (existing === null) {
-    return { ok: true, text: `---\nwhen: ${yamlScalar(when)}\n---\n\n${rule.content}` }
+    const text = `---\nwhen: ${yamlScalar(when)}\n---\n\n${rule.content}`
+    return readsAllBullets(text, rule.content) ? { ok: true, text } : unreadable
   }
   const split = splitFrontmatter(existing)
   if (!split) {
@@ -75,8 +86,11 @@ export function writeWorkspaceRuleFile(
     // A closing fence at the end of the file has no line break: added lines start on their own line.
     const body = split.body === '' && !head.endsWith('\n') ? eol : split.body
     const next = withLines(body, rule.content, eol)
-    if (next !== body && readRuleFile(head + next)?.open) {
-      return { ok: false, error: 'unterminated-markdown' }
+    if (
+      next !== body &&
+      (readRuleFile(head + next)?.open || !readsAllBullets(head + next, rule.content))
+    ) {
+      return unreadable
     }
     return { ok: true, text: next === body ? existing : head + next }
   }
@@ -117,7 +131,9 @@ export function isOwnedEmptyRuleFile(text: string): boolean {
 
 /** The body with each non-blank line of `content` it lacks appended, in order. */
 function withLines(body: string, content: string, eol: string): string {
-  const present = new Set(body.split(/\r?\n/).map((line) => line.trim()))
+  const present = new Set(
+    readRuleFile(`---\nwhen: x\n---\n${body}`)?.rules.map((rule) => rule.raw.trim())
+  )
   const added = content
     .split(/\r?\n/)
     .filter((line) => line.trim() !== '' && !present.has(line.trim()))
