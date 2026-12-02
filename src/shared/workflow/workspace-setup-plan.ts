@@ -217,7 +217,7 @@ export function buildWorkspaceSetupPlan(planInput: WorkspaceSetupPlanInput): Wor
     existingRules: planInput.existingRules.filter((rule) => ruleFileError(rule.file) === null)
   }
   const { draft, facts } = input
-  const { problems, repoPaths, teamClone } = checkDraft(draft)
+  const { problems, repoPaths, teamClone } = checkDraft(draft, input.savedDraft)
   problems.unshift(...hostProblems(input))
   const config = workspaceConfigFromDraft(draft)
   const tasks: WorkspaceSetupApplyTask[] =

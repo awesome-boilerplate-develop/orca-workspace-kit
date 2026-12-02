@@ -75,7 +75,11 @@ const DOCS = [
   '- [wiki](https://wiki.example.com/a) — Team wiki'
 ]
 
-function instructionsText(files: Record<string, string>, always = ALWAYS): string {
+function instructionsText(
+  files: Record<string, string>,
+  always = ALWAYS,
+  config: typeof CONFIG = CONFIG
+): string {
   const rules = Object.entries(files)
     .flatMap(([file, text]) => {
       const rule = readWorkspaceRuleFile(text)
@@ -83,10 +87,10 @@ function instructionsText(files: Record<string, string>, always = ALWAYS): strin
     })
     .sort((a, b) => a.file.localeCompare(b.file))
   const written = writeWorkspaceInstructions(null, {
-    config: CONFIG,
+    config,
     generatedLines: renderWorkspaceInstructionsBody({
       workspaceName: 'acme',
-      config: CONFIG,
+      config,
       rules,
       docLinks: DOCS.map((line) => ({ line, target: null })),
       alwaysLines: always
@@ -100,9 +104,13 @@ function instructionsText(files: Record<string, string>, always = ALWAYS): strin
 
 type Disk = Map<string, string>
 
-function diskOf(files: Record<string, string>, always = ALWAYS): Disk {
+function diskOf(
+  files: Record<string, string>,
+  always = ALWAYS,
+  config: typeof CONFIG = CONFIG
+): Disk {
   return new Map([
-    ['.workspace/instructions.md', instructionsText(files, always)],
+    ['.workspace/instructions.md', instructionsText(files, always, config)],
     ...Object.entries(files).map(([file, text]) => [`.workspace/rules/${file}`, text] as const)
   ])
 }
@@ -118,7 +126,12 @@ function seed(disk: Disk) {
   return saved
 }
 
-function planFor(disk: Disk, draft: WorkspaceSetupDraft, ruleSignatures: Record<string, string>) {
+function planFor(
+  disk: Disk,
+  draft: WorkspaceSetupDraft,
+  ruleSignatures: Record<string, string>,
+  saved: { draft: WorkspaceSetupDraft; registered: string[] } | null = null
+) {
   const facts: WorkspaceSetupHostFacts = {
     rootPath: '/work/acme',
     git: { state: 'root', parentRoot: null, branch: 'main', remoteUrl: null, message: null },
@@ -149,7 +162,8 @@ function planFor(disk: Disk, draft: WorkspaceSetupDraft, ruleSignatures: Record<
     facts,
     kindConfirmed: true,
     rootRegisteredAsGit: true,
-    registeredRepoPaths: new Set(['api']),
+    registeredRepoPaths: new Set(saved?.registered ?? ['api']),
+    savedDraft: saved?.draft ?? null,
     existingRules: rules,
     instructionsBaseline: getDiskBaselineSignature(disk.get('.workspace/instructions.md') ?? ''),
     ruleFileBaselines: ruleSignatures
@@ -323,6 +337,37 @@ describe('saved rules on a rerun', () => {
     expect(rule === undefined || refused.problems.length > 0).toBe(true)
   })
 
+  it('plans an untouched rerun of a workspace with nested repositories, and still checks new rows', () => {
+    const nested = {
+      ...CONFIG,
+      repos: [
+        { path: 'api/tools', roles: ['implementation'] },
+        { path: 'api', roles: ['implementation'] }
+      ]
+    }
+    const before = diskOf(FILES_ON_DISK, ALWAYS, nested)
+    const { draft, ruleSignatures } = seed(before)
+    const saved = { draft, registered: ['api', 'api/tools'] }
+    const plan = planFor(before, draft, ruleSignatures, saved)
+    expect(plan.problems).toEqual([])
+    expect(
+      plan.tasks.some((task) => task.kind === 'clone' || (task.kind === 'register' && task.changed))
+    ).toBe(false)
+    // Without the saved baseline the overlap is reported, as for a new row.
+    expect(
+      planFor(before, draft, ruleSignatures).problems.map((problem) => problem.field)
+    ).toContain('repos.api')
+    // A row added under a saved repo is new: it is checked.
+    const { source: _source, memberEdits: _edits, ...base } = draft.repos[0]
+    const added = edited(draft, {
+      kind: 'add-repo',
+      row: { ...base, path: 'api/other', included: true, fromConfig: false }
+    })
+    expect(
+      planFor(before, added, ruleSignatures, saved).problems.map((problem) => problem.field)
+    ).toContain('repos.api/other')
+  })
+
   it('keeps the exact agent values of the saved file for an untouched rerun', () => {
     for (const agents of [
       'defaultAgent: ""\nsetupAgent: ""',
@@ -456,6 +501,21 @@ describe('saved rules on a rerun', () => {
         `“${title}” has a relative link; edit it by hand or keep it in instructions.md.`
       ])
     }
+    // An absolute link around a relative image still depends on its file.
+    const wrapped = diskOf(FILES_ON_DISK, [
+      '- [![Flow](../assets/flow.png)](https://example.com/guide)'
+    ])
+    const wrappedSeed = seed(wrapped)
+    const wrappedPlan = planFor(
+      wrapped,
+      edited(wrappedSeed.draft, {
+        kind: 'rule',
+        id: rowId(wrappedSeed.draft, '[![Flow](../assets/flow.png)](https://example.com/guide)'),
+        patch: { action: 'move-to-rules', ruleFile: 'guide.md', when: 'When reading' }
+      }),
+      wrappedSeed.ruleSignatures
+    )
+    expect(wrappedPlan.problems).toHaveLength(1)
     const absolute = planFor(
       before,
       edited(draft, toRules('See [wiki](https://wiki.example.com/a)')),

@@ -135,8 +135,13 @@ export function useSettingsModel({
   // The saved Setup AI may be gone from this host; it only blocks Apply when the member picks another one.
   const agentChanged = changes.some((change) => change.kind === 'agent')
   const problems = useMemo(
-    () => workspaceSetupProblems({ draft }, plan, agentChanged ? agents.agents : null),
-    [draft, plan, agentChanged, agents.agents]
+    () =>
+      workspaceSetupProblems(
+        { draft, settingsBaseline: baseline },
+        plan,
+        agentChanged ? agents.agents : null
+      ),
+    [draft, baseline, plan, agentChanged, agents.agents]
   )
   const [externalAttempt, setExternalAttempt] = useState(0)
   const [reloadState, setReloadState] = useState<SettingsReloadState>({ kind: 'idle' })

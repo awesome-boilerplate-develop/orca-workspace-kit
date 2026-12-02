@@ -66,4 +66,20 @@ describe('keys the member added under keys Aurox owns', () => {
       })
     }
   })
+
+  it('refuses to replace a commented map with null, keeping the member comment', () => {
+    const source = file('workSource:', '  # tracked in Linear', '  provider: linear')
+    expect(write(source, { ...configOf(source), workSource: null })).toMatchObject({
+      ok: false,
+      error: 'invalid-yaml'
+    })
+    const team = file('docs:', '  team:', '    # the sprint folder', '    folder: guide')
+    expect(write(team, { ...configOf(team), docs: { team: null } })).toMatchObject({
+      ok: false,
+      error: 'invalid-yaml'
+    })
+    // Without a comment the map is replaced as before.
+    const plain = file('workSource:', '  provider: linear')
+    expect(write(plain, { ...configOf(plain), workSource: null })).toMatchObject({ ok: true })
+  })
 })

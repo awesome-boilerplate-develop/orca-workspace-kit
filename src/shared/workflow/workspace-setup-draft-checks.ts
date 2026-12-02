@@ -72,7 +72,10 @@ export function activeRuleFiles(draft: WorkspaceSetupDraft): WorkspaceSetupRuleF
  * `docs.team.<field>`, `rules.<file>`, `config`). The wizard gates Continue and marks fields with these; the plan adds
  * the host's problems on top.
  */
-export function checkDraft(draft: WorkspaceSetupDraft): DraftChecks {
+export function checkDraft(
+  draft: WorkspaceSetupDraft,
+  saved: WorkspaceSetupDraft | null = null
+): DraftChecks {
   const problems: WorkspaceSetupPlanProblem[] = []
   const repoPaths: string[] = []
   const repos = includedDraftRepos(draft)
@@ -85,13 +88,18 @@ export function checkDraft(draft: WorkspaceSetupDraft): DraftChecks {
     }
   }
   const cloneUrls: { path: string; url: string }[] = []
+  // A repo already in the saved file at this exact path was admitted before: only new, renamed or cloned rows are checked for overlap.
+  const savedPaths = new Set(saved ? includedDraftRepos(saved).map((repo) => repo.path) : [])
   for (const repo of draft.kind === 'multi-repo' ? repos : []) {
     // One repository cloned twice is a renamed row the plan re-added, never two useful copies.
     const twin = repo.clone
       ? cloneUrls.find((other) => sameCloneOrigin(other.url, repo.clone?.url ?? ''))
       : undefined
     const error =
-      workspaceRepoFolderError(repo.path, repoPaths) ??
+      workspaceRepoFolderError(
+        repo.path,
+        !repo.clone && savedPaths.has(repo.path) ? [] : repoPaths
+      ) ??
       (repo.clone ? cloneRequestError(repo.clone) : null) ??
       (twin ? `${twin.path} already clones this repository` : null)
     if (repo.clone && !twin) {

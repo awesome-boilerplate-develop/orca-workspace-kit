@@ -53,6 +53,7 @@ export function patchValue(doc: Document, path: YamlPath, before: unknown, after
   if (hasUnknownChildren(current, path)) {
     throw new Error(`the member's own keys under ${path.join('.')} would be replaced`)
   }
+  refuseToDropComment(doc, path)
   const node = doc.createNode(after)
   flowScalarSequences(node)
   doc.setIn(path, node)
@@ -73,6 +74,12 @@ function deleteOwned(doc: Document, path: YamlPath): void {
       return
     }
   }
+  refuseToDropComment(doc, path)
+  doc.deleteIn(path)
+}
+
+/** Whether the value at `path` (its key and everything under it) carries a comment: losing it is refused. */
+function refuseToDropComment(doc: Document, path: YamlPath): void {
   const parent = path.length === 0 ? null : doc.getIn(path.slice(0, -1), true)
   const pair = isMap(parent)
     ? parent.items.find((item) => isScalar(item.key) && item.key.value === path.at(-1))
@@ -80,7 +87,6 @@ function deleteOwned(doc: Document, path: YamlPath): void {
   if (pair && carriesComment(pair)) {
     throw new Error(`a comment of the member's would be deleted with ${path.join('.')}`)
   }
-  doc.deleteIn(path)
 }
 
 function carriesComment(pair: Pair): boolean {

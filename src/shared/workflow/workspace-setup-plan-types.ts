@@ -99,4 +99,6 @@ export type WorkspaceSetupPlanInput = {
    * write; drift elsewhere (a removed AGENTS.md block, a missing folder) is left to the guided setup.
    */
   settingsScope?: WorkspaceSetupDraft | null
+  /** The saved draft the edits started from (settings page or rerun): its repo paths are not admitted again. */
+  savedDraft?: WorkspaceSetupDraft | null
 }

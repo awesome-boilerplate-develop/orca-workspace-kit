@@ -80,12 +80,13 @@ function agentProblem(
  * this draft. A plan for older answers adds nothing; steps that need host facts wait for a current one.
  */
 export function workspaceSetupProblems(
-  session: Pick<WorkspaceSetupSession, 'draft'>,
+  session: Pick<WorkspaceSetupSession, 'draft'> &
+    Partial<Pick<WorkspaceSetupSession, 'settingsBaseline'>>,
   plan: Pick<WorkspaceSetupPlanState, 'plan' | 'status'>,
   agents: readonly WorkspaceSetupAgent[] | null
 ): WorkspaceSetupPlanProblem[] {
   const agent = agentProblem(session.draft.agent.agentId, agents)
-  const draftProblems = checkDraft(session.draft).problems
+  const draftProblems = checkDraft(session.draft, session.settingsBaseline?.draft).problems
   const known = new Set(draftProblems.map((problem) => `${problem.field}\0${problem.message}`))
   const hostOnly =
     plan.status === 'current'

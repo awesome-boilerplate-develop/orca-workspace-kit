@@ -8,7 +8,9 @@ const ABSOLUTE_URL_RE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i
 
 function namesPlaceInFile(node: Nodes): boolean {
   if (node.type === 'link' || node.type === 'image' || node.type === 'definition') {
-    return !ABSOLUTE_URL_RE.test(node.url)
+    if (!ABSOLUTE_URL_RE.test(node.url)) {
+      return true
+    }
   }
   if (FILE_BOUND_TYPES.has(node.type)) {
     return true
