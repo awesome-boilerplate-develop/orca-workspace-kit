@@ -14,7 +14,7 @@ import {
   queuedRulesSend,
   sendQueuedSetupChatRules
 } from '../setup-session/workspace-setup-chat-queued-rules'
-import { ownedAgentSessionDefaultSurface } from '@/lib/agent-session/owned/owned-agent-session'
+import { ownedAgentSessionDefaultSurface } from '@/lib/agent-session/owned/owned-agent-session-chat-support'
 import {
   useWorkspaceSetupChat,
   type WorkspaceSetupChatView

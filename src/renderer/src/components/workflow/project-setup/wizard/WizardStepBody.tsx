@@ -25,11 +25,13 @@ import { sendRulesChatMessage } from '../setup-chat/RulesChatTools'
 import { workspaceSetupChatAvailability } from '../setup-session/workspace-setup-chat'
 import { setupChatMemberCopy } from '../../../../../../shared/workspace-kit/setup-chat-member-copy'
 import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
-import { SIGN_IN_AWARE_AGENTS } from '../sections/workspace-setup-agent-sign-in'
 import { SetupPlanNotes } from '../setup-chat/SetupPlanNotes'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
 import { WorkspaceGitSection } from '../sections/WorkspaceGitSection'
-import type { WorkspaceSetupAgents } from '../sections/use-workspace-setup-agents'
+import {
+  setupAgentIsTerminalOnly,
+  type WorkspaceSetupAgents
+} from '../sections/use-workspace-setup-agents'
 import { ReviewSummary } from './ReviewSummary'
 import { StartStep } from './StartStep'
 
@@ -75,10 +77,10 @@ export function WizardStepBody({
     agentId && isTuiAgent(agentId)
       ? getAgentLabel(agentId)
       : t('workflow.setup.start.theAi', 'the setup AI')
-  // Claude Code and Codex chat natively; any other agent runs its terminal UI (3.12): Edit manually opens first.
+  // An agent with a native chat here chats; one without runs its terminal UI (3.12): Edit manually opens first.
   const terminalAgent = chatView.chat
     ? chatView.chat.surface === 'terminal'
-    : agentId !== null && isTuiAgent(agentId) && !SIGN_IN_AWARE_AGENTS.has(agentId)
+    : setupAgentIsTerminalOnly(agents.agents, agentId)
   switch (stepId) {
     case 'choose-ai':
       return (

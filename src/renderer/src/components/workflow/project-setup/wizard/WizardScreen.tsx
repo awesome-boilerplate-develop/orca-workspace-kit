@@ -345,6 +345,7 @@ export function WizardScreen({
       chat={chat}
       session={session}
       accountsHost={agentsModel.accountsHost}
+      agents={agentsModel.agents}
       organize={draft.kind === 'multi-repo' && plan.facts?.files[AGENTS_MD_FILE]?.text != null}
       onGoTo={(target) => goTo(target)}
       onOpenTerminal={openTerminal}

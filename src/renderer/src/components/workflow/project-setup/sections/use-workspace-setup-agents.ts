@@ -18,6 +18,8 @@ import {
   type AgentSignInState
 } from './workspace-setup-agent-sign-in'
 import { useWorkspaceHostPlatform } from './use-workspace-host-platform'
+import { useSetupChatSupportOf } from './use-setup-chat-support'
+import type { OwnedAgentSessionChatSupport } from '@/lib/agent-session/owned/owned-agent-session-chat-support'
 
 /** Agents Setup offers; Agent Teams is a Claude launch mode, not an AI of its own. */
 const NOT_A_SETUP_AI: ReadonlySet<TuiAgent> = new Set(['claude-agent-teams'])
@@ -27,6 +29,16 @@ export type WorkspaceSetupAgent = {
   signIn: AgentSignInState
   /** Detected and not known to be signed out: it can set the workspace up. */
   usable: boolean
+  /** Whether the setup chat opens as a native chat with it here, or runs its terminal (messages pasted by hand). */
+  chat: OwnedAgentSessionChatSupport
+}
+
+/** The agent is known to have no native chat here: its terminal runs and messages are pasted by hand. */
+export function setupAgentIsTerminalOnly(
+  agents: readonly WorkspaceSetupAgent[] | null,
+  agentId: string | null
+): boolean {
+  return agents?.find((agent) => agent.id === agentId)?.chat === 'terminal'
 }
 
 export type WorkspaceSetupAgents = {
@@ -95,6 +107,11 @@ export function useWorkspaceSetupAgents(
   const accounts = useWorkspaceAccountsSnapshot(anySignInAware ? accountsHost : null, recheckSignIn)
   const defaultSetting = useAppStore((s) => s.settings?.defaultTuiAgent ?? null)
   const orcaDefault = defaultSetting && defaultSetting !== 'blank' ? defaultSetting : null
+  const offeredIds = useMemo(
+    () => detectedIds?.filter((agent) => !NOT_A_SETUP_AI.has(agent)) ?? null,
+    [detectedIds]
+  )
+  const chatSupport = useSetupChatSupportOf(root.rootWorktreeId, offeredIds)
   const agents = useMemo(() => {
     if (!detectedIds) {
       return null
@@ -106,9 +123,14 @@ export function useWorkspaceSetupAgents(
         : offered
     return ordered.map((id) => {
       const signIn = agentSignInState(accounts.snapshot, id)
-      return { id, signIn, usable: signIn !== 'signed-out' }
+      return {
+        id,
+        signIn,
+        usable: signIn !== 'signed-out',
+        chat: chatSupport.get(id) ?? 'unknown'
+      }
     })
-  }, [accounts.snapshot, detectedIds, orcaDefault])
+  }, [accounts.snapshot, chatSupport, detectedIds, orcaDefault])
   const disabledAgents = useAppStore((s) => s.settings?.disabledTuiAgents)
   const notInstalled = useMemo(() => {
     if (!detectedIds) {

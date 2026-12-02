@@ -2,6 +2,7 @@ import { useAppStore } from '@/store'
 import { parseExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { getStructuredAgentSessionLaunchLifecycle } from '../launch/structured-agent-session-launch-registry'
 import { translate } from '@/i18n/i18n'
+import { defaultOwnedSurfaceAfterHostAnswer } from './owned-agent-session-chat-support'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import {
@@ -16,10 +17,7 @@ import { StructuredAgentSessionCreateRefusalError } from '../launch/structured-a
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { claimOwnedTab } from '@/lib/workspace/tabs/owned/owned-tab-claim'
 import { ownedTabsFor, type OwnedTab } from '@/lib/workspace/tabs/owned/owned-tab-index'
-import {
-  resolveStructuredAgentSessionOwner,
-  structuredAgentSessionTargetForTab
-} from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
+import { structuredAgentSessionTargetForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { closeStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-close'
 
 export type OwnedAgentSessionSurface = 'chat' | 'terminal'
@@ -30,7 +28,7 @@ export type OwnedAgentSessionLaunchArgs = {
   worktreeId: string
   workspaceExecutionHostId?: ExecutionHostId
   agent: TuiAgent
-  /** Defaults to native chat for Claude Code and Codex where the host serves chats, else a terminal TUI. */
+  /** Defaults to native chat wherever the agent has one on this host (the member's Chat | CLI default is ignored), else a terminal TUI. */
   surface?: OwnedAgentSessionSurface
   /** First message of a chat, submitted once the agent is ready. A terminal never gets it typed: the owner shows it. */
   prompt?: string
@@ -61,9 +59,6 @@ export type OwnedAgentSessionStop =
   | { ok: true }
   | { ok: false; reason: 'unconfirmed'; message: string }
 
-// Spec 3.12: Claude Code and Codex run in native chat; every other agent runs as a terminal TUI.
-const SETUP_CHAT_AGENTS: ReadonlySet<TuiAgent> = new Set(['claude', 'codex'])
-
 /** One operation per owner at a time, so a double launch or a Cancel during launch cannot race. */
 const ownerQueues = new Map<string, Promise<unknown>>()
 
@@ -81,25 +76,6 @@ function serialized<T>(owner: TabOwner, run: () => Promise<T>): Promise<T> {
     }
   })
   return next
-}
-
-/** The surface a launch of `agent` gets here: native chat or the agent's terminal UI. */
-export function ownedAgentSessionDefaultSurface(
-  agent: TuiAgent,
-  worktreeId: string
-): OwnedAgentSessionSurface {
-  const state = useAppStore.getState()
-  // A host no runtime serves (an SSH target) has no native chat, and a user who turned this
-  // agent's chat off gets its terminal: both run the agent's TUI.
-  return SETUP_CHAT_AGENTS.has(agent) &&
-    state.settings?.nativeChatProviders?.[agent] !== false &&
-    resolveStructuredAgentSessionOwner(state, worktreeId)
-    ? 'chat'
-    : 'terminal'
-}
-
-function defaultSurface(args: OwnedAgentSessionLaunchArgs): OwnedAgentSessionSurface {
-  return ownedAgentSessionDefaultSurface(args.agent, args.worktreeId)
 }
 
 /** The surface of the owner's live session (it follows a chat-to-terminal fallback), or null. */
@@ -186,7 +162,8 @@ async function launchForOwner(args: OwnedAgentSessionLaunchArgs): Promise<OwnedA
   if (!stopped.ok) {
     return { ok: false, reason: 'stop-failed', message: stopped.message }
   }
-  let surface = args.surface ?? defaultSurface(args)
+  let surface =
+    args.surface ?? (await defaultOwnedSurfaceAfterHostAnswer(args.agent, args.worktreeId))
   let outcome = launchHidden(args, surface)
   if (outcome && 'refused' in outcome) {
     return {

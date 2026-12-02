@@ -29,6 +29,10 @@ import {
 } from '../setup-session/workspace-setup-chat-queued-rules'
 import { confirmSetupAnswersPasted } from '../setup-session/workspace-setup-chat-answers'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
+import {
+  setupAgentIsTerminalOnly,
+  type WorkspaceSetupAgent
+} from '../sections/use-workspace-setup-agents'
 import { openAgentSignIn, SIGN_IN_AWARE_AGENTS } from '../sections/workspace-setup-agent-sign-in'
 import { setupChatPhaseText, setupChatRefusalCopy } from './setup-chat-status'
 import type { WizardSetupChat } from './use-setup-chat-lifecycle'
@@ -39,9 +43,16 @@ import { RulesChatTools } from './RulesChatTools'
 import { QueuedRules } from './QueuedRules'
 import { capitalizeSentenceStarts } from '../setup-copy-sentences'
 
-/** Claude Code and Codex run in Orca's native chat; any other agent runs its terminal UI, not verified here yet. */
-function untested(surface: 'chat' | 'terminal' | null, agent: TuiAgent | null): boolean {
-  return surface ? surface === 'terminal' : agent !== null && !SIGN_IN_AWARE_AGENTS.has(agent)
+/** A chat the agent has runs in Orca's native chat; one without runs its terminal UI, not verified here yet. */
+function untested(
+  surface: 'chat' | 'terminal' | null,
+  agent: TuiAgent | null,
+  agents: readonly WorkspaceSetupAgent[] | null
+): boolean {
+  if (surface) {
+    return surface === 'terminal'
+  }
+  return setupAgentIsTerminalOnly(agents, agent)
 }
 
 type Busy = 'retry' | 'start' | null
@@ -56,6 +67,7 @@ export function SetupChatPanel({
   chat,
   session,
   accountsHost,
+  agents,
   organize,
   onGoTo,
   onOpenTerminal
@@ -65,6 +77,8 @@ export function SetupChatPanel({
   session: WorkspaceSetupSession
   /** Whose sign-in to open; null (SSH, WSL) signs in from a terminal at the root. */
   accountsHost: RuntimeClientTarget | null
+  /** The detected agents, for whether the chosen one has a native chat here. */
+  agents: readonly WorkspaceSetupAgent[] | null
   /** Rules: a multi-repo AGENTS.md to organize (its chip comes first). */
   organize: boolean
   onGoTo: (stepId: WorkspaceSetupStepId) => void
@@ -78,6 +92,7 @@ export function SetupChatPanel({
       view={chat.view}
       tabId={chat.tabId}
       accountsHost={accountsHost}
+      agents={agents}
       organize={organize}
       onGoTo={onGoTo}
       onOpenTerminal={onOpenTerminal}
@@ -92,6 +107,7 @@ function ChatPanel({
   view,
   tabId,
   accountsHost,
+  agents,
   organize,
   onGoTo,
   onOpenTerminal
@@ -102,6 +118,7 @@ function ChatPanel({
   view: WorkspaceSetupChatView
   tabId: string | null
   accountsHost: RuntimeClientTarget | null
+  agents: readonly WorkspaceSetupAgent[] | null
   organize: boolean
   onGoTo: (stepId: WorkspaceSetupStepId) => void
   onOpenTerminal: () => void
@@ -219,7 +236,7 @@ function ChatPanel({
               ? t('workflow.setup.chat.rulesTitle', 'Talk to {{agent}}', { agent: agentLabel })
               : t('workflow.setup.chat.title', 'Setup chat with {{agent}}', { agent: agentLabel })}
           </span>
-          {untested(view.chat?.surface ?? null, agent) ? (
+          {untested(view.chat?.surface ?? null, agent, agents) ? (
             <Badge variant="warning" data-setup-chat-untested>
               {t('workflow.setup.chat.untested', 'Untested')}
             </Badge>

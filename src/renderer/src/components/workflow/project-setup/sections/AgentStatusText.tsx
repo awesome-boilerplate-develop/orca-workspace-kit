@@ -10,6 +10,16 @@ import { SIGN_IN_AWARE_AGENTS } from './workspace-setup-agent-sign-in'
 /** What Orca knows about an agent's sign-in on the workspace's host (3.1). */
 export function AgentStatus({ agent }: { agent: WorkspaceSetupAgent }): React.JSX.Element {
   const t = useTranslate()
+  if (agent.chat === 'terminal') {
+    return (
+      <span className="text-xs text-muted-foreground">
+        {t(
+          'workflow.setup.ai.terminalOnly',
+          'terminal only — messages are pasted by hand · untested'
+        )}
+      </span>
+    )
+  }
   if (!SIGN_IN_AWARE_AGENTS.has(agent.id)) {
     return (
       <span className="text-xs text-muted-foreground">

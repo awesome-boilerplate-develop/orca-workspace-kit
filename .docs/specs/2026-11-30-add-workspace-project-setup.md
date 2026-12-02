@@ -189,7 +189,7 @@ Chi tiết và bằng chứng: [spike](2026-11-30-spike-setup-agent.md).
 - **Agent trả kết quả bằng file nháp**: `.workspace/setup/setup-plan.json` và `.workspace/setup/rule-plan.json` theo schema của Orca. Agent tự kiểm bằng lệnh offline `orca workspace-setup check` trước khi báo xong; Orca đọc, kiểm lại và hiện lên màn. Không dùng RPC từ agent vào Orca (sandbox của Codex chặn).
 - Thư mục `.workspace/setup/` là ngoại lệ của D5: Orca xóa khi Cancel hoặc khi Apply xong. Workspace một repo sẽ thấy `.workspace/` trong `git status` cho tới lúc đó.
 - Câu hỏi của bước Rules nằm trong `rule-plan.json` dưới dạng lựa chọn bấm được; câu trả lời gộp và gửi lại bằng **Send answers**.
-- Claude Code và Codex chạy trong chat gốc. Agent khác (Gemini CLI, OpenCode…) vẫn dùng được, chạy trong tab terminal theo cùng cách ghi file nháp, có nhãn _untested_ khi chưa kiểm chứng.
+- Agent nào có chat gốc trên host (kiểm bằng đúng điều kiện của menu mở agent: danh sách agent host đăng ký, capability của host; Claude Code, Codex, OMP, OpenCode…) thì chat Project Setup luôn mở bằng chat gốc, **bỏ qua** mặc định Chat | CLI của member; không đổi cài đặt đã lưu của member. Chỉ agent không có chat gốc trên host đó mới chạy trong tab terminal theo cùng cách ghi file nháp (member dán tin nhắn bằng tay); thẻ Choose AI ghi rõ "Terminal only — pasted by hand · untested" trước khi chọn.
 - Chưa kiểm trên remote SSH host và Windows: làm trong bước 6.
 
 ## 4. Định dạng file

@@ -10,10 +10,15 @@ import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow
 import type { WorkspaceSetupAgent } from './use-workspace-setup-agents'
 import { SIGN_IN_AWARE_AGENTS } from './workspace-setup-agent-sign-in'
 
-/** Orca opens Claude Code and Codex as a chat; every other agent runs its terminal UI (3.12). */
+/** The setup chat opens as a native chat wherever the agent has one on the host; otherwise its terminal runs (3.12). */
 function agentCardDetail(agent: WorkspaceSetupAgent, t: Translate): string {
+  if (agent.chat === 'terminal') {
+    return t('workflow.setup.ai.cardTerminalOnly', 'Terminal only — pasted by hand · untested')
+  }
   if (!SIGN_IN_AWARE_AGENTS.has(agent.id)) {
-    return t('workflow.setup.ai.cardTerminal', 'Terminal · untested')
+    return agent.chat === 'chat'
+      ? t('workflow.setup.ai.cardChatUntested', 'Chat · untested')
+      : t('workflow.setup.ai.cardChatUnknown', 'Chat support not checked · untested')
   }
   switch (agent.signIn) {
     case 'signed-in':
