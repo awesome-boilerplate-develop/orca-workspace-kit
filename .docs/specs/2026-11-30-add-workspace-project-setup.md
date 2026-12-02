@@ -56,6 +56,7 @@ Chung cho cả hai:
 - **Continue** luôn bấm được (D19). Thiếu dữ liệu thì hiện lý do ngay đầu màn, ví dụ _"Add at least one repository: paste links or describe the workspace in the chat, then Send. Or Rescan the folder."_
 - Bước tùy chọn bị bỏ qua hiện **Skipped** màu vàng trong danh sách bước, kèm một dòng hệ quả trong màn. Nút ở chân màn là **Skip step**; chọn _Skip · connect later_ trong Work Source cũng tính là bỏ qua.
 - Setup xong, menu **Project Setup** mở **trang cấu hình**, không mở lại wizard (mục 3.11).
+- **Ô chat dùng composer native của Orca (chốt 2026-12-02; mockup bản 18).** Mọi chỗ member nhắn cho agent setup (ô mô tả ở Start, ô nhắn ở Rules) đều là composer chat của Orca: placeholder gốc, nút đính kèm, **chọn model** và **reasoning** theo agent đã chọn ở Choose AI (cả OMP), nút gửi; Enter gửi, Shift+Enter xuống dòng. Trước khi có phiên chat composer vẫn hiện; tin nhắn đầu tiên mở phiên bằng model đã chọn; trong phiên vẫn đổi model được. Không còn ô nhập + nút **Describe** / **Add** tự làm. Agent chạy dạng terminal không có composer: member gõ thẳng trong terminal.
 
 ### 3.1 Choose AI
 
@@ -126,7 +127,7 @@ Hành vi:
 - Workspace một repo: rule _every task_ vào mục Always của `instructions.md`, không bao giờ sửa AGENTS.md của team.
 - Review & Apply có dòng Rules ("N rule files, M every-task, K doc links" hoặc "No rules — skipped"), mỗi file rule là một việc có Preview.
 - Apply không xóa plan chưa dùng.
-- Trang cấu hình dùng lại đúng hai khung này cho nhóm Rules.
+- Trang cấu hình dùng lại đúng hai khung này cho nhóm Rules, nhưng khung trái không có ô nhắn (không chat thật ở đó): chỉ các chip prompt mẫu và nút **Open Rules chat** mở bước Rules của wizard (chip thì xếp sẵn lời vào chat).
 
 ### 3.6 Docs
 
@@ -176,10 +177,12 @@ Dựng bằng primitive shadcn của Orca để có sẵn focus, phím và vai t
 
 ### 3.11 Trang cấu hình sau khi setup xong
 
-- Mỗi config là một khối có form sửa tại chỗ, theo kiểu `SettingsGroup` của Orca: **Agent** (Setup AI, công tắc agent mặc định), **Repositories** hoặc **Repository** (role từng repo, Add repository), **Workspace Git** hoặc **Local files** (trạng thái, Add remote, xem khối Orca), **Rules** (danh sách file rule kèm dòng _when_, Open, ô thêm rule), **Docs** (Open in Explorer cho personal docs; team docs Skip / Use với repo, nhánh, thư mục), **Work Source** (board đang nối, Change board, Disconnect hoặc Connect board), **Agent Instructions** (Preview `AGENTS.md` và `instructions.md`).
+- Mỗi config là một khối có form sửa tại chỗ, theo kiểu `SettingsGroup` của Orca: **Agent** (Setup AI, công tắc agent mặc định), **Repositories** hoặc **Repository** (role từng repo, Add repository), **Workspace Git** hoặc **Local files** (trạng thái, Add remote, xem khối Orca), **Rules** (danh sách file rule kèm dòng _when_, Open, chip prompt và **Open Rules chat**), **Docs** (Open in Explorer cho personal docs; team docs Skip / Use với repo, nhánh, thư mục), **Work Source** (board đang nối, Change board, Disconnect hoặc Connect board), **Agent Instructions** (Preview `AGENTS.md` và `instructions.md`).
 - Sửa form chưa ghi gì. Thanh dưới cùng hiện số thay đổi, **Discard** và **Apply changes**; Apply chỉ ghi phần thay đổi và sinh lại `.workspace/instructions.md`.
 - Việc cần AI hay cần verify mở đúng bước của wizard: **Organize with …** mở Rules, **Change board** hay **Connect board** mở Work Source.
-- Wizard thu lại thành nút **Run guided setup again** ở đầu trang. Khi chạy lại, nút Finish later đổi thành **Close**.
+- Wizard thu lại thành nút **Update with wizard** ở đầu trang (giữ kiểu nút viền như cũ, chỉ đổi chữ; chốt 2026-12-02). Dòng mô tả: _"<tên> is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply."_
+- **Cập nhật bằng wizard (chỉ sau khi setup lần đầu đã xong; lần đầu vẫn tuần tự):** UI các bước **giữ nguyên** như wizard thường, chỉ hiển thị sẵn dữ liệu setup đang có (agent cũ được chọn sẵn, rule đang có ở khung phải…). Khác duy nhất: thanh bước **mở hết**, mọi bước hiện ✓ (bước bỏ qua lần đầu vẫn hiện **Skipped**), bấm bước nào cũng nhảy tới được. Review & Apply như cũ; câu trả lời không đổi thì không ghi lại gì. Close khi đã sửa thì hỏi trước khi bỏ (như hiện tại). Không thêm nhãn/chip/nút mới.
+- **Bước làm một phần (chốt 2026-12-02, mockup https://claude.ai/artifact/B1umK5YsfPJ3Tq3qcQZx3j):** Docs luôn setup Personal docs nên không bao giờ là _Skipped_ cả bước. Khi Team docs bị bỏ qua: marker trái vẫn ✓; bên phải thay pill _Skipped_ bằng vòng tròn 24 px có **1/2** ở giữa, nửa xanh (token status-success) = phần đã setup, nửa vàng (status-warning) = phần bỏ qua. Thanh bước thu gọn: vòng nhỏ không số ở góc ✓. Tooltip: _Docs · 1 of 2 set up_ / _Personal docs · set up_ / _Team docs · skipped_; tên đọc màn hình _Docs, 1 of 2 set up: Team docs skipped_. Áp dụng ở mọi chỗ thanh bước hiện Docs đã xong (setup lần đầu sau khi qua Docs, và Update with wizard). Setup Team docs rồi thì vòng biến mất. Pill _Skipped_ chỉ còn cho bước bỏ qua toàn bộ.
 
 ### 3.12 Agent trong Project Setup (kết quả spike bước 6)
 
