@@ -30,7 +30,15 @@ export function rulesDraftSchema() {
           .max(16)
           .optional()
           .catch(undefined),
-        removed: z.boolean().optional()
+        removed: z.boolean().optional(),
+        saved: z
+          .object({
+            place: z.enum(['always', 'docs', 'rule']),
+            file: z.string().max(255).optional(),
+            line: z.string().max(4000),
+            nth: z.number().int().min(0)
+          })
+          .optional()
       })
     ),
     files: z

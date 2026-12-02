@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { Button } from '@/components/ui/button'
@@ -13,10 +13,8 @@ import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow
 import { foldWorkspacePath } from '../../../../../../shared/workspace-kit/workspace-repo-folder'
 import { ruleTableGroups, type GroupKind, type RuleTableGroup } from './rule-table-groups'
 import { useFreshIds } from './RulesTableFields'
-import { RulesManualEdit } from './RulesManualEdit'
-import { RulesSavedGroup, hasSavedRules, type SavedRules } from './RulesSavedGroup'
+import { NewRuleRow, RemoveRuleButton, RulesRow } from './RulesRow'
 import { rulesUndoDepth, subscribeRulesUndo } from './rules-pane-undo'
-import { useRulesManualFocus } from './use-rules-manual-focus'
 import { useRulesPaneActions } from './use-rules-pane-actions'
 
 const FLASH_MS = 900
@@ -48,10 +46,10 @@ function useChangeFlash(signature: string): boolean {
 
 /**
  * 3.5 "Will be written on Apply": the rows Apply writes, grouped by what the agent does with them (Every task,
- * When <when>, Reference docs), each its text, ✦ when the agent suggested it, and ×. Rows kept in AGENTS.md or bound
- * for a skill show apart as not written; rows waiting for the member (suggestions nobody asked for, possible repeats
- * of a rule the member changed) show under Waiting for you with Add and ×. Undo reverses the last member change in
- * full; Edit manually changes text and file and adds rules.
+ * When <when>, Reference docs), each editable in place: its text, the file it is saved to, ✦ when the agent suggested
+ * it, and ×. Rows kept in AGENTS.md or bound for a skill show dimmed as not written; rows waiting for the member
+ * (suggestions nobody asked for, possible repeats of a rule the member changed) show under Waiting for you with Add
+ * and ×. Undo reverses the last member change in full; + Add rule starts an empty Every task row.
  */
 export function RulesResultPane({
   undoKey,
@@ -63,8 +61,6 @@ export function RulesResultPane({
   highlights,
   onPlaceRule,
   checkDoc,
-  manualByDefault = false,
-  saved = null,
   className
 }: {
   /** Whose Undo stack this pane uses (the setup). */
@@ -80,16 +76,12 @@ export function RulesResultPane({
   onPlaceRule: ((row: WorkspaceSetupRuleDecision) => void) | null
   /** Whether a workspace-relative path is an existing file (Link to a doc); null hides that choice. */
   checkDoc: ((path: string) => Promise<boolean>) | null
-  /** A terminal agent: the manual editor starts open (3.5). */
-  manualByDefault?: boolean
-  /** A rerun's saved rules, shown read-only after the rows Apply will write. */
-  saved?: SavedRules | null
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
-  // The member's toggle wins; until then a terminal agent's pane opens with the editor.
-  const [manualChoice, setManual] = useState<boolean | null>(null)
-  const manual = manualChoice ?? manualByDefault
+  const [adding, setAdding] = useState(false)
+  // Rows the member just added or moved flash like the ones an agent merge brings.
+  const [touched, setTouched] = useState<{ ids: string[]; at: number } | null>(null)
   const undoDepth = useSyncExternalStore(subscribeRulesUndo, () => rulesUndoDepth(undoKey))
   const groups = ruleTableGroups(rules, kind)
   const rows = groups.flatMap((group) => group.rows)
@@ -97,7 +89,9 @@ export function RulesResultPane({
   const writtenRows = groups
     .filter((group) => !NOT_WRITTEN.has(group.kind))
     .flatMap((group) => group.rows)
-  const fresh = useFreshIds(highlights)
+  const agentFresh = useFreshIds(highlights)
+  const memberFresh = useFreshIds(touched)
+  const isFresh = (id: string): boolean => agentFresh.has(id) || memberFresh.has(id)
   const signature = [...rows, ...held]
     .map((row) => `${row.id}\u0000${row.title}\u0000${row.action}\u0000${row.ruleFile}`)
     .join('\u0001')
@@ -124,7 +118,6 @@ export function RulesResultPane({
     ''
 
   const paneRef = useRef<HTMLElement>(null)
-  const { scrollRef, toggleRef: manualToggleRef, beforeToggle } = useRulesManualFocus(paneRef)
   const { edit, remove, undo, moveTo } = useRulesPaneActions({
     paneRef,
     undoKey,
@@ -134,6 +127,7 @@ export function RulesResultPane({
     whenFor,
     onPlaceRule
   })
+  const flag = (ids: string[]): void => setTouched({ ids, at: Date.now() })
 
   const groupTitle = (group: RuleTableGroup): { label: string; sub: string } => {
     switch (group.kind) {
@@ -178,19 +172,7 @@ export function RulesResultPane({
     }
   }
   const order = [...rows, ...held].map((row) => row.id)
-  const removeButton = (row: WorkspaceSetupRuleDecision): React.JSX.Element => (
-    <Button
-      type="button"
-      size="icon-xs"
-      variant="ghost"
-      className="-my-0.5 shrink-0"
-      aria-label={t('workflow.setup.rules.removeRule', 'Remove “{{rule}}”', { rule: row.title })}
-      onClick={() => remove(row, order)}
-      data-setup-rule-remove
-    >
-      <X aria-hidden />
-    </Button>
-  )
+  const removeRow = (row: WorkspaceSetupRuleDecision): void => remove(row, order)
   const suggestedMark = (row: WorkspaceSetupRuleDecision): React.JSX.Element | null =>
     row.origin === 'suggested' ? (
       <span
@@ -203,6 +185,20 @@ export function RulesResultPane({
         ✦
       </span>
     ) : null
+  const newRow = adding ? (
+    <NewRuleRow
+      key="new-rule"
+      onAdd={(title) => {
+        const id = `member-${createNonSecureContextUuid()}`
+        setAdding(false)
+        edit([{ kind: 'add-rule', id, title }])
+        flag([id])
+      }}
+      onDiscard={() => setAdding(false)}
+    />
+  ) : null
+  const alwaysGroup = groups.find((group) => group.kind === 'always')
+  const empty = groups.length === 0 && held.length === 0 && !adding
 
   return (
     <section
@@ -249,23 +245,32 @@ export function RulesResultPane({
         </p>
       </header>
       <div
-        ref={scrollRef}
         className={cn(
-          'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 scrollbar-sleek',
+          'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-3 scrollbar-sleek',
           rules.skipped ? 'opacity-60' : ''
         )}
         aria-live="polite"
       >
-        {!manual && groups.length === 0 && held.length === 0 && !hasSavedRules(saved) ? (
+        {empty ? (
           <p className="py-6 text-center text-sm text-muted-foreground" data-setup-rules-empty>
             {t(
               'workflow.setup.rules.paneEmpty',
-              'No rules yet. Tell {{agent}} what agents should always do, or ask it to suggest rules for this repo.',
+              'No rules yet. Tell {{agent}} what agents should always do, ask it to suggest rules for this repo, or + Add rule.',
               { agent: agentLabel }
             )}
           </p>
         ) : null}
-        {(manual ? [] : groups).map((group) => {
+        {adding && !alwaysGroup ? (
+          <div className="flex flex-col gap-1" data-setup-rule-group="always">
+            <div className="flex flex-col px-2">
+              <span className="text-sm font-medium">
+                {t('workflow.setup.rules.paneEveryTask', 'Every task')}
+              </span>
+            </div>
+            <ul className="flex flex-col">{newRow}</ul>
+          </div>
+        ) : null}
+        {groups.map((group) => {
           const title = groupTitle(group)
           return (
             <div
@@ -274,31 +279,39 @@ export function RulesResultPane({
               data-setup-rule-group={group.kind}
               data-setup-rule-file={group.file}
             >
-              <div className="flex flex-col">
+              <div className="flex flex-col px-2">
                 <span className="text-sm font-medium">{title.label}</span>
                 <span className="font-mono text-2xs text-muted-foreground">{title.sub}</span>
               </div>
               <ul className="flex flex-col">
                 {group.rows.map((row) => (
-                  <li
+                  <RulesRow
                     key={row.id}
-                    data-setup-rule={row.id}
-                    data-setup-rule-new={fresh.has(row.id) ? true : undefined}
-                    className={cn(
-                      'group flex items-start gap-2 rounded-md px-2 py-1 hover:bg-accent motion-safe:transition-colors motion-safe:duration-700',
-                      fresh.has(row.id) ? 'bg-accent' : ''
-                    )}
-                  >
-                    <span className="min-w-0 flex-1 text-sm break-words">{row.title}</span>
-                    {suggestedMark(row)}
-                    {removeButton(row)}
-                  </li>
+                    row={row}
+                    kind={kind}
+                    agentLabel={agentLabel}
+                    fileNames={fileNames}
+                    whenOf={whenFor}
+                    canPlace={onPlaceRule !== null}
+                    checkDoc={checkDoc}
+                    fresh={isFresh(row.id)}
+                    onText={(target, title) => {
+                      edit([{ kind: 'rule', id: target.id, patch: { title } }])
+                      flag([target.id])
+                    }}
+                    onRemove={removeRow}
+                    onDestination={(target, destination) => {
+                      moveTo(target, destination)
+                      flag([target.id])
+                    }}
+                  />
                 ))}
+                {group.kind === 'always' ? newRow : null}
               </ul>
             </div>
           )
         })}
-        {!manual && held.length > 0 ? (
+        {held.length > 0 ? (
           <div
             className="flex flex-col gap-1 rounded-md border border-dashed border-border p-2"
             data-setup-rule-group="held"
@@ -337,42 +350,20 @@ export function RulesResultPane({
                   >
                     <Plus aria-hidden />
                   </Button>
-                  {removeButton(row)}
+                  <RemoveRuleButton row={row} onRemove={removeRow} className="-my-0.5 ml-0" />
                 </li>
               ))}
             </ul>
           </div>
         ) : null}
-        {!manual && saved && hasSavedRules(saved) ? <RulesSavedGroup saved={saved} /> : null}
-        {manual ? (
-          <RulesManualEdit
-            rows={rows}
-            kind={kind}
-            agentLabel={agentLabel}
-            fileNames={fileNames}
-            fileGroups={fileGroups.map((group) => ({
-              file: group.file ?? '',
-              when: whenFor(group.file ?? '')
-            }))}
-            canPlace={onPlaceRule !== null}
-            checkDoc={checkDoc}
-            onText={(row, title) => edit([{ kind: 'rule', id: row.id, patch: { title } }])}
-            onDestination={moveTo}
-            onAdd={(title) =>
-              edit([{ kind: 'add-rule', id: `member-${createNonSecureContextUuid()}`, title }])
-            }
-            onRenameFile={(file, next) =>
-              edit([{ kind: 'rule-file-group', file, patch: { ruleFile: next } }])
-            }
-            onFileWhen={(file, when) => edit([{ kind: 'rule-file-group', file, patch: { when } }])}
-          />
-        ) : null}
       </div>
       <footer className="flex flex-wrap items-center gap-2 border-t border-theme-accent/20 px-4 py-2">
         <span className="min-w-40 flex-1 text-xs text-muted-foreground">
-          {t('workflow.setup.rules.paneLegend', '✦ suggested by {{agent}} · × removes', {
-            agent: agentLabel
-          })}
+          {t(
+            'workflow.setup.rules.paneLegend',
+            '✦ suggested by {{agent}} · click a rule to edit · × removes',
+            { agent: agentLabel }
+          )}
         </span>
         <Button
           type="button"
@@ -388,17 +379,10 @@ export function RulesResultPane({
           type="button"
           size="xs"
           variant="ghost"
-          ref={manualToggleRef}
-          aria-expanded={manual}
-          onClick={() => {
-            beforeToggle(manual)
-            setManual(!manual)
-          }}
-          data-setup-rules-manual-toggle
+          onClick={() => setAdding(true)}
+          data-setup-rules-add
         >
-          {manual
-            ? t('workflow.setup.rules.doneEditing', 'Done editing')
-            : t('workflow.setup.rules.editManually', 'Edit manually')}
+          {t('workflow.setup.rules.addRule', '+ Add rule')}
         </Button>
       </footer>
     </section>

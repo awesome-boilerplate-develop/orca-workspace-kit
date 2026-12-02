@@ -74,8 +74,9 @@ function similarity(a: string, b: string): number {
 /** Every text a row has been known by (its title, the agent's earlier wordings, the text before a member edit). */
 const rowTexts = (row: WorkspaceSetupRuleDecision): string[] => [row.title, ...(row.aliases ?? [])]
 const rowIds = (row: WorkspaceSetupRuleDecision): string[] => [row.id, ...(row.planIds ?? [])]
+/** A saved rule is as much the member's as one they edited: no agent plan moves, rewords or drops it. */
 const memberTouched = (row: WorkspaceSetupRuleDecision): boolean =>
-  (row.memberEdits?.length ?? 0) > 0
+  (row.memberEdits?.length ?? 0) > 0 || row.saved !== undefined
 
 type RuleRowMatch = { rows: Map<number, number>; held: Set<number> }
 
@@ -140,7 +141,7 @@ export type RulePlanMergeOptions = {
 const DESTINATION_FIELDS = ['action', 'ruleFile', 'when'] as const
 
 const edited = (row: WorkspaceSetupRuleDecision | undefined, field: string): boolean =>
-  (row?.memberEdits ?? []).some((entry) => entry === field)
+  row?.saved !== undefined || (row?.memberEdits ?? []).some((entry) => entry === field)
 
 /**
  * Whether Apply writes a row. A row already shown keeps what it had (the member's choice, or held). A new one is
@@ -243,6 +244,7 @@ export function mergeRulePlan(
       included: includedFor(item, mine, held.has(index), options),
       ...(mine?.removed ? { removed: true } : {}),
       ...(mine?.memberEdits?.length ? { memberEdits: mine.memberEdits } : {}),
+      ...(mine?.saved ? { saved: mine.saved } : {}),
       ...(planIds?.length ? { planIds } : {}),
       ...(aliases?.length ? { aliases } : {})
     }
@@ -253,9 +255,7 @@ export function mergeRulePlan(
   })
   const matched = new Set(match.values())
   const kept = current.flatMap((row, index) =>
-    !matched.has(index) && (row.memberEdits?.length ?? 0) > 0
-      ? [{ ...row, ...memberPlace(row) }]
-      : []
+    !matched.has(index) && memberTouched(row) ? [{ ...row, ...memberPlace(row) }] : []
   )
   return {
     draft: { ...draft, rules: { ...draft.rules, decisions: [...decisions, ...kept] } },

@@ -7,8 +7,7 @@ import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
 import { includedDraftRepos } from '../../../../../../shared/workflow/workspace-setup-draft'
-import { activeRuleFiles } from '../../../../../../shared/workflow/workspace-setup-draft-checks'
-import { ruleTableOutputs } from '../../../../../../shared/workflow/workspace-setup-rule-outputs'
+import { ruleTableTotals } from '../../../../../../shared/workflow/workspace-setup-rule-outputs'
 import type {
   WorkspaceSetupApplyTask,
   WorkspaceSetupPlan
@@ -17,8 +16,6 @@ import type { WorkspaceSetupStepId } from '../../../../../../shared/workflow/wor
 import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { workspaceSetupStepLabel } from '@/store/slices/ui/ui-slice-workspace-setup-actions'
 import { TaskChangeBadge } from '../sections/SetupFilePreview'
-import { useSavedRuleFiles } from '../sections/RulesSection'
-import type { WorkspaceSetupRoot } from '../engine/workspace-setup-root'
 
 type SummaryLine = { stepId: WorkspaceSetupStepId; text: string }
 
@@ -36,77 +33,50 @@ function teamDocsText(draft: WorkspaceSetupDraft, t: ReturnType<typeof useTransl
   return t('workflow.setup.review.teamUse', 'Personal docs · team docs from {{where}}', { where })
 }
 
-/** What a rerun already has: rule files in `.workspace/rules/` and the every-task lines in the instructions. */
-type SavedRules = { ruleFiles: number; everyTask: number }
-
-/** 3.9 Rules line: what Apply writes from the table, and what it leaves out; on a rerun, after what is saved. */
+/** 3.9 Rules line: what the Rules pane holds that Apply writes (saved rules of a rerun included). */
 function rulesText(
   draft: WorkspaceSetupDraft,
   skipped: readonly WorkspaceSetupStepId[],
-  saved: SavedRules | null,
   t: ReturnType<typeof useTranslate>
 ): string {
   if (skipped.includes('rules') || draft.rules.skipped) {
     return t('workflow.setup.review.rulesNone', 'No rules — skipped')
   }
-  const table = ruleTableOutputs(draft)
+  const totals = ruleTableTotals(draft)
   const parts = [
     t('workflow.setup.review.ruleFiles', '{{count}} rule files', {
-      count: activeRuleFiles(draft).length,
+      count: totals.ruleFiles,
       defaultValue_one: '{{count}} rule file'
     }),
     t('workflow.setup.review.ruleEveryTask', '{{count}} every-task', {
-      count: table.alwaysLines.length
+      count: totals.everyTask
     }),
     t('workflow.setup.review.ruleDocLinks', '{{count}} doc links', {
-      count: table.docLinks.length,
+      count: totals.docLinks,
       defaultValue_one: '{{count}} doc link'
     }),
-    ...(table.leftOut > 0
+    ...(totals.leftOut > 0
       ? [
           t('workflow.setup.review.ruleLeftOut', '{{count}} suggestions left out', {
-            count: table.leftOut,
+            count: totals.leftOut,
             defaultValue_one: '{{count}} suggestion left out'
           })
         ]
       : []),
-    ...(table.skillMerges > 0
+    ...(totals.skillMerges > 0
       ? [
           t('workflow.setup.review.ruleSkills', '{{count}} skill merges not written yet', {
-            count: table.skillMerges
+            count: totals.skillMerges
           })
         ]
       : [])
   ]
-  const added = parts.join(', ')
-  if (!saved || saved.ruleFiles + saved.everyTask === 0) {
-    return added
-  }
-  const savedText = t(
-    'workflow.setup.review.ruleSaved',
-    '{{count}} saved rule files, {{everyTask}} saved every-task',
-    {
-      count: saved.ruleFiles,
-      everyTask: saved.everyTask,
-      defaultValue_one: '{{count}} saved rule file, {{everyTask}} saved every-task'
-    }
-  )
-  const nothingNew =
-    table.alwaysLines.length + table.docLinks.length + activeRuleFiles(draft).length === 0
-  return nothingNew
-    ? t('workflow.setup.review.ruleSavedNothingNew', '{{saved}} · nothing new', {
-        saved: savedText
-      })
-    : t('workflow.setup.review.ruleSavedAndNew', '{{saved}} · new: {{added}}', {
-        saved: savedText,
-        added
-      })
+  return parts.join(', ')
 }
 
 function summaryLines(
   draft: WorkspaceSetupDraft,
   skipped: readonly WorkspaceSetupStepId[],
-  saved: SavedRules | null,
   plan: WorkspaceSetupPlan | null,
   t: ReturnType<typeof useTranslate>
 ): SummaryLine[] {
@@ -156,7 +126,7 @@ function summaryLines(
                 )
               : t('workflow.setup.review.gitBlock', 'Orca block in .gitignore')
         },
-    { stepId: 'rules', text: rulesText(draft, skipped, saved, t) },
+    { stepId: 'rules', text: rulesText(draft, skipped, t) },
     { stepId: 'docs', text: teamDocsText(draft, t) },
     {
       stepId: 'agent-instructions',
@@ -225,17 +195,12 @@ function PlannedTask({
 /** 3.9 Review: one line per section with Change, then every task Apply runs. */
 export function ReviewSummary({
   draft,
-  root,
-  rerun,
   skippedStepIds,
   plan,
   pending,
   onChange
 }: {
   draft: WorkspaceSetupDraft
-  root: WorkspaceSetupRoot
-  /** A rerun of a saved setup: the Rules line counts what is already saved. */
-  rerun: boolean
   skippedStepIds: readonly WorkspaceSetupStepId[]
   plan: WorkspaceSetupPlan | null
   /** The list below is from the previous answers; a read for the current ones is running. */
@@ -244,11 +209,6 @@ export function ReviewSummary({
 }): React.JSX.Element {
   const t = useTranslate()
   const agentId = draft.agent.agentId
-  const savedRuleFiles = useSavedRuleFiles({ root })
-  const saved =
-    rerun && savedRuleFiles
-      ? { ruleFiles: savedRuleFiles.length, everyTask: draft.rules.alwaysLines?.length ?? 0 }
-      : null
   return (
     <div className="flex flex-col gap-5">
       <ul className="divide-y divide-border rounded-lg border border-border">
@@ -265,7 +225,7 @@ export function ReviewSummary({
             </Button>
           </div>
         </li>
-        {summaryLines(draft, skippedStepIds, saved, plan, t).map((line) => (
+        {summaryLines(draft, skippedStepIds, plan, t).map((line) => (
           <li
             key={line.stepId}
             className="flex flex-wrap items-center gap-3 px-4 py-3"

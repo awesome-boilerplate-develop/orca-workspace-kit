@@ -21,6 +21,7 @@ import {
 import { readMarkedBlock } from '../../../../../shared/workspace-kit/marked-block'
 import { readWorkspaceRuleFile } from '../../../../../shared/workspace-kit/workspace-rule-file'
 import type { WorkspaceInstructionsStatus } from '../../../../../shared/workflow/workspace-setup-state'
+import type { SavedRuleFileText } from '../../../../../shared/workflow/workspace-setup-saved-rules'
 
 export { GITIGNORE_FILE, LOCAL_EXCLUDE_FILE, PERSONAL_DOCS_DIR, RULES_DIR }
 /** Error code for an instructions file the host returned as binary. */
@@ -163,6 +164,37 @@ export async function readWorkspaceRules(
     status: 'ready',
     rules: await Promise.all(files.map((file) => readRule(context, rootPath, file)))
   }
+}
+
+/**
+ * Every `.workspace/rules/*.md` text on the host, for a rerun's Rules pane. A missing folder is none; a file that is
+ * gone, binary or too large for the host to read is left out; a host that cannot answer throws.
+ */
+export async function readWorkspaceRuleTexts(
+  context: RuntimeFileOperationArgs,
+  rootPath: string
+): Promise<SavedRuleFileText[]> {
+  let entries
+  try {
+    entries = await readRuntimeDirectory(context, joinPath(rootPath, RULES_DIR))
+  } catch (error) {
+    if (isMissingRuntimePathError(error)) {
+      return []
+    }
+    throw error
+  }
+  const names = entries
+    .filter((entry) => !entry.isDirectory && entry.name.toLowerCase().endsWith('.md'))
+    .map((entry) => entry.name)
+  const reads = await Promise.all(
+    names.map(async (file) => ({
+      file,
+      read: await readWorkspaceRootText(context, rootPath, `${RULES_DIR}/${file}`)
+    }))
+  )
+  return reads.flatMap(({ file, read }) =>
+    read.kind === 'text' ? [{ file, text: read.text }] : []
+  )
 }
 
 async function statPath(

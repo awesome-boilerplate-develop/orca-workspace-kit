@@ -7,6 +7,7 @@ import type {
   WorkspaceSetupDraftRepo,
   WorkspaceSetupRuleFile
 } from './workspace-setup-draft'
+import { rebasedRules, rulesSetting } from './workspace-settings-rules'
 import { workspaceConfigFromDraft } from './workspace-setup-draft'
 import type { WorkspaceSetupApplyTask } from './workspace-setup-plan-types'
 import { workspaceSkeletonTaskId } from './workspace-setup-folder-tasks'
@@ -19,6 +20,8 @@ export type WorkspaceSettingsChange =
   | { kind: 'repo'; path: string }
   | { kind: 'team-docs' }
   | { kind: 'rule-file'; file: string }
+  /** The Rules pane's rows (saved rules included): any edit, removal, move or new rule. */
+  | { kind: 'rules' }
   | { kind: 'claude-import' }
   | { kind: 'pending-clone-urls' }
 
@@ -55,6 +58,8 @@ function settingValue(draft: WorkspaceSetupDraft, change: WorkspaceSettingsChang
       return draft.docs.team
     case 'rule-file':
       return findRule(draft, change.file) ?? null
+    case 'rules':
+      return rulesSetting(draft)
     case 'claude-import':
       return draft.agentInstructions.addAgentsImport
     case 'pending-clone-urls':
@@ -85,6 +90,7 @@ export function workspaceSettingsChanges(
     ...[...repoPaths.values()].map((path) => ({ kind: 'repo' as const, path })),
     { kind: 'team-docs' },
     ...[...ruleFiles.values()].map((file) => ({ kind: 'rule-file' as const, file })),
+    { kind: 'rules' },
     { kind: 'claude-import' },
     { kind: 'pending-clone-urls' }
   ]
@@ -122,6 +128,14 @@ function rowsFor(
       return ['instructions', 'clone-team-docs', 'register-repos', 'gitignore']
     case 'rule-file':
       return ['instructions', `rule:${change.file}`]
+    case 'rules':
+      return [
+        'instructions',
+        ...draft.rules.decisions.flatMap((row) => [
+          ...(row.ruleFile ? [`rule:${row.ruleFile}`] : []),
+          ...(row.saved?.file ? [`rule:${row.saved.file}`] : [])
+        ])
+      ]
     case 'claude-import':
       return ['claude-import']
     case 'pending-clone-urls':
@@ -153,7 +167,8 @@ export function scopeToSettingsChanges(
 function withSetting(
   next: WorkspaceSetupDraft,
   mine: WorkspaceSetupDraft,
-  change: WorkspaceSettingsChange
+  change: WorkspaceSettingsChange,
+  base: WorkspaceSetupDraft
 ): WorkspaceSetupDraft {
   switch (change.kind) {
     case 'agent':
@@ -201,6 +216,8 @@ function withSetting(
       )
       return { ...next, rules: { ...next.rules, files: rule ? [...files, rule] : files } }
     }
+    case 'rules':
+      return { ...next, rules: rebasedRules(base.rules, mine.rules, next.rules) }
     case 'claude-import':
       return { ...next, agentInstructions: mine.agentInstructions }
     case 'pending-clone-urls':
@@ -253,7 +270,7 @@ export function rebaseWorkspaceSettingsDraft(
       conflicts.push(change)
     }
     if (!conflict || prefer === 'mine') {
-      next = withSetting(next, mine, change)
+      next = withSetting(next, mine, change, oldBase)
     }
   }
   return { kind: 'merged', draft: next, conflicts }

@@ -90,6 +90,8 @@ export type WorkspaceSetupPlanInput = {
   existingRules: readonly WorkspaceRuleLink[]
   /** Signature of the `.workspace/instructions.md` text the edits started from: its write is fenced to it. */
   instructionsBaseline?: string | null
+  /** Signature of each saved rule file's text the edits started from, by folded file name: its edit is fenced to it. */
+  ruleFileBaselines?: Readonly<Record<string, string>>
   /**
    * Settings page (3.11): the saved settings the edits started from. Only rows the member's changes call for may
    * write; drift elsewhere (a removed AGENTS.md block, a missing folder) is left to the guided setup.

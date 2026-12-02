@@ -9,7 +9,7 @@ import {
   applyRuleEdits,
   ruleTransactionInverse
 } from '../../../../../../shared/workflow/workspace-setup-rule-transactions'
-import type { RuleDestination } from './RulesManualEdit'
+import type { RuleDestination } from './RulesRow'
 import { popRulesUndo, pushRulesUndo } from './rules-pane-undo'
 
 const removeSelector = (id: string): string =>

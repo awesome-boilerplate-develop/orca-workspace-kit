@@ -350,4 +350,50 @@ describe('workspace setup host ops', () => {
     ).resolves.toEqual({ status: 'conflict', reason: 'baseline' })
     expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toBe('# Team, edited elsewhere\n')
   })
+  it('edits saved rule lines on disk, fenced to the text read, and deletes a file left empty', async () => {
+    const root = tempRoot()
+    const dir = join(root, '.workspace', 'rules')
+    mkdirSync(dir, { recursive: true })
+    const text = '---\nwhen: When coding\n---\n\nKeep this prose.\n- one\n- two\n'
+    writeFileSync(join(dir, 'a.md'), text)
+    const run = (
+      edit: { changes: { from: string; nth: number; text: string | null }[] },
+      signature = text
+    ) =>
+      runWorkspaceSetupHostOp(root, root, {
+        op: 'edit-file',
+        path: '.workspace/rules/a.md',
+        edit: { type: 'rule-lines', edit: { ...edit, append: [] } },
+        expect: { kind: 'signature', signature: getDiskBaselineSignature(signature) }
+      })
+    // Edited since the rerun read it: refused, nothing written.
+    await expect(
+      run({ changes: [{ from: '- one', nth: 0, text: null }] }, 'older text')
+    ).resolves.toEqual({
+      status: 'conflict',
+      reason: 'baseline'
+    })
+    expect(readFileSync(join(dir, 'a.md'), 'utf8')).toBe(text)
+    await expect(run({ changes: [{ from: '- one', nth: 0, text: 'uno' }] })).resolves.toEqual({
+      status: 'written'
+    })
+    const edited = '---\nwhen: When coding\n---\n\nKeep this prose.\n- uno\n- two\n'
+    expect(readFileSync(join(dir, 'a.md'), 'utf8')).toBe(edited)
+    // The prose stays, so the file does.
+    writeFileSync(join(dir, 'b.md'), '---\nwhen: When testing\n---\n\n- only\n')
+    const only = '---\nwhen: When testing\n---\n\n- only\n'
+    await expect(
+      runWorkspaceSetupHostOp(root, root, {
+        op: 'edit-file',
+        path: '.workspace/rules/b.md',
+        edit: {
+          type: 'rule-lines',
+          edit: { changes: [{ from: '- only', nth: 0, text: null }], append: [] }
+        },
+        expect: { kind: 'signature', signature: getDiskBaselineSignature(only) }
+      })
+    ).resolves.toEqual({ status: 'written' })
+    expect(existsSync(join(dir, 'b.md'))).toBe(false)
+    expect(existsSync(join(dir, 'a.md'))).toBe(true)
+  })
 })

@@ -243,9 +243,15 @@ function checkTeamDocs(
 
 export function rulesForBody(
   draft: WorkspaceSetupDraft,
-  existing: readonly WorkspaceRuleLink[]
+  existing: readonly WorkspaceRuleLink[],
+  /** Folded names of saved rule files Apply deletes: their link leaves the instructions. */
+  deleted: ReadonlySet<string> = new Set()
 ): WorkspaceRuleLink[] {
-  const byFile = new Map(existing.map((rule) => [foldWorkspacePath(rule.file), rule]))
+  const byFile = new Map(
+    existing
+      .filter((rule) => !deleted.has(foldWorkspacePath(rule.file)))
+      .map((rule) => [foldWorkspacePath(rule.file), rule])
+  )
   for (const rule of activeRuleFiles(draft)) {
     const key = foldWorkspacePath(rule.file)
     // Lines added to a file already there leave its `when` as it is.

@@ -82,6 +82,20 @@ export type WorkspaceSetupRuleDecision = {
   aliases?: string[]
   /** The member removed the row; kept so a later rule plan does not bring it back. */
   removed?: boolean
+  /** A rule already saved in the workspace (a rerun): the line Apply edits, moves or removes when the row changes. */
+  saved?: WorkspaceSavedRuleAnchor
+}
+
+/**
+ * Where a saved rule is written: a bullet of the instructions' Every task or Docs section, or of a `rules/` file.
+ * `line` is the line as written and `nth` which of the identical lines in that place it is.
+ */
+export type WorkspaceSavedRuleAnchor = {
+  place: 'always' | 'docs' | 'rule'
+  /** `place: 'rule'`: the file under `.workspace/rules/`. */
+  file?: string
+  line: string
+  nth: number
 }
 
 export type WorkspaceSetupRuleField =

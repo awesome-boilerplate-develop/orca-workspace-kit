@@ -58,18 +58,13 @@ export function RulesSection({
   context,
   agentLabel,
   highlights,
-  onPlaceRule,
-  manualByDefault,
-  showSaved = false
+  onPlaceRule
 }: WorkspaceSetupSectionProps<WorkspaceSetupDraft['rules']> & {
   /** The setup's Undo history (its setup id). */
   undoKey: string
   agentLabel: string
   highlights?: { ids: string[]; at: number } | null
   onPlaceRule: ((row: WorkspaceSetupRuleDecision) => void) | null
-  manualByDefault: boolean
-  /** A rerun: the rules already saved show beside what Apply will write. */
-  showSaved?: boolean
 }): React.JSX.Element {
   const existing = useSavedRuleFiles(context) ?? []
   const checkDoc = useRuleDocCheck(context)
@@ -86,8 +81,6 @@ export function RulesSection({
         highlights={highlights}
         onPlaceRule={onPlaceRule}
         checkDoc={checkDoc}
-        manualByDefault={manualByDefault}
-        saved={showSaved ? { alwaysLines: value.alwaysLines ?? [], files: existing } : null}
         className="flex-1"
       />
       {problems.length > 0 ? (

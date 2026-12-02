@@ -1,5 +1,5 @@
 import type { Stats } from 'node:fs'
-import { lstat, mkdir, realpath, stat, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readFile, realpath, stat, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { workspaceRelativePathError } from '../../../shared/workspace-kit/workspace-relative-path'
 import { getDiskBaselineSignature } from '../../../shared/file-write/disk-baseline-signature'
@@ -164,4 +164,33 @@ export async function writeManagedTextFile(
     requireLosslessUtf8: true
   })
   return written.ok ? { status: 'written' } : { status: 'conflict', reason: written.diskConflict }
+}
+
+/**
+ * Deletes a managed file only while it is still the text just read (the file's text is checked again right before the
+ * unlink). Links, other hard links and non-files are refused like a write would.
+ */
+export async function deleteManagedTextFile(
+  absolute: string,
+  shown: string,
+  existing: string
+): Promise<ManagedWriteResult> {
+  const stats = await lstatOrNull(absolute)
+  if (!stats) {
+    return { status: 'conflict', reason: 'missing' }
+  }
+  if (stats.isSymbolicLink() || !stats.isFile()) {
+    throw new WorkspaceSetupRefusal(`${shown} is not a regular file; setup does not follow links.`)
+  }
+  if (stats.nlink > 1) {
+    throw new WorkspaceSetupRefusal(
+      `${shown} has other hard links; setup does not delete through them.`
+    )
+  }
+  const now = await readFile(absolute, 'utf8')
+  if (getDiskBaselineSignature(now) !== getDiskBaselineSignature(existing)) {
+    return { status: 'conflict', reason: 'changed' }
+  }
+  await unlink(absolute)
+  return { status: 'written' }
 }

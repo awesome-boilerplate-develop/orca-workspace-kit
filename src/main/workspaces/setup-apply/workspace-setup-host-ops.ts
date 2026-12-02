@@ -30,6 +30,7 @@ import { sanitizeSetupUrl } from '../../../shared/workflow/workspace-setup-url'
 import {
   canonicalWorkspaceRoot,
   ensureContainedDirectory,
+  deleteManagedTextFile,
   resolveContainedPath,
   WorkspaceSetupRefusal,
   writeManagedTextFile
@@ -113,7 +114,8 @@ async function inspect(
     folders,
     clones,
     claude: { files: claude, version },
-    appendRuleLines: true
+    appendRuleLines: true,
+    ruleLineEdits: true
   }
 }
 
@@ -129,6 +131,12 @@ async function editFile(
     throw new WorkspaceSetupRefusal(`${relative} is not a regular file.`)
   }
   const existing = target.existing ? await readLosslessText(target.absolute) : null
+  if (edit.type === 'rule-lines' && existing === null) {
+    // Gone already (a retry after the delete landed) is done; lines to add have no file to go to.
+    return edit.edit.append.length === 0
+      ? { status: 'unchanged' }
+      : { status: 'conflict', reason: 'missing' }
+  }
   const result = applyWorkspaceFileEdit(existing, edit)
   // The file already holds exactly what this op writes (say, a run interrupted after its write landed): done, and
   // nothing is overwritten, so no expectation needs to hold.
@@ -149,6 +157,10 @@ async function editFile(
     throw new WorkspaceSetupRefusal(
       `${relative}: ${result.error}${result.detail ? ` (${result.detail})` : ''}`
     )
+  }
+  if (result.deleted && existing !== null) {
+    const again = await resolveContainedPath(root, relative)
+    return deleteManagedTextFile(again.absolute, relative, existing)
   }
   const parent = relative.includes('/') ? relative.slice(0, relative.lastIndexOf('/')) : null
   if (parent) {

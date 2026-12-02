@@ -68,6 +68,7 @@ export async function readWorkspaceSetupPlanInput(
     registeredRepoPaths: registeredChildRepoPaths(root),
     // The instructions write is fenced to the text the edits started from (settings, or a rerun seeded from it).
     instructionsBaseline: session.settingsBaseline?.instructionsSignature ?? null,
+    ruleFileBaselines: session.settingsBaseline?.ruleSignatures ?? {},
     settingsScope: session.mode === 'settings' ? (session.settingsBaseline?.draft ?? null) : null,
     existingRules:
       rules?.status === 'ready'

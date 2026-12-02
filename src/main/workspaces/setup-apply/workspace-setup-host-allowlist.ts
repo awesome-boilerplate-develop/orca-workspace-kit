@@ -66,7 +66,7 @@ function editAllowed(path: string, edit: WorkspaceFileEdit): boolean {
   if (path === WORKSPACE_INSTRUCTIONS_PATH) {
     return edit.type === 'instructions'
   }
-  return isRuleFile(path) && edit.type === 'rule-file'
+  return isRuleFile(path) && (edit.type === 'rule-file' || edit.type === 'rule-lines')
 }
 
 /** Refuses any op outside Project Setup's documented targets, whatever the caller (renderer or paired client). */

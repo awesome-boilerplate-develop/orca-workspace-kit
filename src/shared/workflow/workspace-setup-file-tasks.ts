@@ -14,7 +14,8 @@ import type {
   WorkspaceSetupPlanProblem
 } from './workspace-setup-plan-types'
 import { activeRuleFiles } from './workspace-setup-draft-checks'
-import { ruleFileError } from '../workspace-kit/workspace-repo-folder'
+import { foldWorkspacePath, ruleFileError } from '../workspace-kit/workspace-repo-folder'
+import { ruleFileLineEdits } from './workspace-setup-saved-rules'
 import type { WorkspaceSetupRuleFile } from './workspace-setup-draft'
 import type { WorkspaceRuleFile } from '../workspace-kit/workspace-rule-file'
 import { getDiskBaselineSignature } from '../file-write/disk-baseline-signature'
@@ -151,12 +152,16 @@ export function fencedTo(
  */
 export function ruleFileTasks(
   input: WorkspaceSetupPlanInput,
-  problems: WorkspaceSetupPlanProblem[]
+  problems: WorkspaceSetupPlanProblem[],
+  lineEdits: SavedRuleLineTasks
 ): WorkspaceSetupApplyTask[] {
   const { facts } = input
   const tasks: WorkspaceSetupApplyTask[] = []
+  const lineEdited = new Set(lineEdits.tasks.map((task) => task.id))
+  tasks.push(...lineEdits.tasks)
   for (const rule of activeRuleFiles(input.draft)) {
-    if (ruleFileError(rule.file)) {
+    // A saved file is edited line by line (its new lines ride in that edit), never replaced or appended to whole.
+    if (ruleFileError(rule.file) || lineEdited.has(`rule:${rule.file}`)) {
       continue
     }
     const path = `${WORKSPACE_RULES_DIR}/${rule.file}`
@@ -187,4 +192,52 @@ export function ruleFileTasks(
     tasks.push({ ...task, op: ruleFileOp(rule, absent || rule.intent === 'create', append) })
   }
   return tasks
+}
+
+/** `.workspace/rules/` files a rerun's Rules pane changed, by folded name, that Apply deletes (no rule line left). */
+export type SavedRuleLineTasks = { tasks: WorkspaceSetupApplyTask[]; deleted: Set<string> }
+
+/**
+ * One row per saved rule file the pane changed: its lines edited, removed or added in place, fenced to the text the
+ * rerun started from. A file left with nothing is deleted and its link leaves the instructions (`deleted`).
+ */
+export function savedRuleLineTasks(
+  input: WorkspaceSetupPlanInput,
+  problems: WorkspaceSetupPlanProblem[]
+): SavedRuleLineTasks {
+  const tasks: WorkspaceSetupApplyTask[] = []
+  const deleted = new Set<string>()
+  const edits = ruleFileLineEdits(input.draft)
+  if (edits.length > 0 && !input.facts.ruleLineEdits) {
+    problems.push({
+      field: 'host',
+      message:
+        'Orca on this workspace’s host is too old to edit saved rules line by line. Update Orca there.'
+    })
+  }
+  for (const { file, edit } of edits) {
+    const path = `${WORKSPACE_RULES_DIR}/${file}`
+    const task = fileTask({
+      id: `rule:${file}`,
+      label: path,
+      path,
+      edit: { type: 'rule-lines', edit },
+      facts: input.facts,
+      skippable: true
+    })
+    const text = input.facts.files[path]?.text ?? null
+    const result = text === null ? null : applyWorkspaceFileEdit(text, { type: 'rule-lines', edit })
+    const removes = result?.ok === true && result.deleted === true
+    if (removes) {
+      deleted.add(foldWorkspacePath(file))
+    }
+    const signature = input.ruleFileBaselines?.[foldWorkspacePath(file)] ?? null
+    tasks.push(
+      fencedTo(
+        removes ? { ...task, label: `Delete ${path}`, preview: null, changed: true } : task,
+        signature
+      )
+    )
+  }
+  return { tasks, deleted }
 }

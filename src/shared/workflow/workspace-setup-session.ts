@@ -201,6 +201,8 @@ export type WorkspaceSetupChatAnswers = {
 
 export type WorkspaceSettingsBaseline = {
   instructionsSignature: string
+  /** Signature of each saved rule file with rows the draft holds, by folded name; Apply's edit of it is fenced to it. */
+  ruleSignatures?: Record<string, string>
   draft: WorkspaceSetupDraft
 }
 

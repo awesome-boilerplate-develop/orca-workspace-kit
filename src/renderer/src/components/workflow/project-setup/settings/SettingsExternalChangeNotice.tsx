@@ -23,6 +23,8 @@ function useChangeLabel(): (change: WorkspaceSettingsChange) => string {
         return t('workflow.setup.settings.change.teamDocs', 'team docs')
       case 'rule-file':
         return change.file
+      case 'rules':
+        return t('workflow.setup.settings.change.rules', 'rules')
       case 'claude-import':
         return t('workflow.setup.settings.change.claudeImport', 'Claude import')
       case 'pending-clone-urls':

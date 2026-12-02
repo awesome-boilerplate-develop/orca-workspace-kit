@@ -38,7 +38,10 @@ const EMPTY: RuleTableOutputs = {
  * `keep` stays in AGENTS.md only for a multi-repo rule already there; any other `keep` (a single-repo table saved
  * before `always` existed) is the Always section, since setup writes no core rule into AGENTS.md.
  */
-function alwaysTarget(draft: WorkspaceSetupDraft, decision: WorkspaceSetupRuleDecision): boolean {
+export function alwaysRuleTarget(
+  draft: WorkspaceSetupDraft,
+  decision: WorkspaceSetupRuleDecision
+): boolean {
   return (
     decision.action === 'always' || draft.kind === 'single-repo' || decision.origin !== 'agents-md'
   )
@@ -105,13 +108,18 @@ export function ruleTableOutputs(draft: WorkspaceSetupDraft): RuleTableOutputs {
       }
       case 'keep':
       case 'always':
-        if (alwaysTarget(draft, decision) && !knownAlways.has(line)) {
+        // A saved Every task line stays where it is (edited in place by the saved-rules edits); only others are new.
+        if (
+          alwaysRuleTarget(draft, decision) &&
+          decision.saved?.place !== 'always' &&
+          !knownAlways.has(line)
+        ) {
           knownAlways.add(line)
           alwaysLines.push(line)
         }
         break
       case 'doc-link':
-        if (!knownDocs.has(line)) {
+        if (decision.saved?.place !== 'docs' && !knownDocs.has(line)) {
           knownDocs.add(line)
           docLinks.push({ line, target: null })
         }
@@ -122,13 +130,25 @@ export function ruleTableOutputs(draft: WorkspaceSetupDraft): RuleTableOutputs {
     }
   }
   const files: WorkspaceSetupRuleFile[] = []
-  for (const rows of groups.values()) {
+  for (const [key, rows] of groups) {
     const when = ruleFileWhen(draft.rules, rows[0].ruleFile ?? '')
     if (when === undefined || when.trim() === '') {
       unplaced.push(...rows)
       continue
     }
-    const lines = [...new Set(rows.map((row) => ruleBulletLine(row.title)))]
+    // A saved line of this file is edited or kept in place (ruleFileLineEdits), never listed again here.
+    const fresh = rows.filter(
+      (row) =>
+        !(
+          row.saved?.place === 'rule' &&
+          row.saved.file !== undefined &&
+          foldWorkspacePath(row.saved.file) === key
+        )
+    )
+    if (fresh.length === 0) {
+      continue
+    }
+    const lines = [...new Set(fresh.map((row) => ruleBulletLine(row.title)))]
     files.push({
       file: rows[0].ruleFile ?? '',
       when,
@@ -147,4 +167,35 @@ export function ruleTableProblems(outputs: RuleTableOutputs): WorkspaceSetupPlan
       ? `“${decision.title}” has no “when” line for ${decision.ruleFile}; choose another place for it, or ask the setup agent to place it.`
       : `“${decision.title}” moves to .workspace/rules/ but names no file; choose another place for it, or ask the setup agent to place it.`
   }))
+}
+
+/** What the Rules pane holds that Apply writes, for Review: every written row, saved ones included. */
+export function ruleTableTotals(draft: WorkspaceSetupDraft): {
+  ruleFiles: number
+  everyTask: number
+  docLinks: number
+  leftOut: number
+  skillMerges: number
+} {
+  const none = { ruleFiles: 0, everyTask: 0, docLinks: 0, leftOut: 0, skillMerges: 0 }
+  if (draft.rules.skipped) {
+    return none
+  }
+  const files = new Set<string>()
+  let everyTask = 0
+  let docLinks = 0
+  for (const row of draft.rules.decisions) {
+    if (!isWrittenRule(row)) {
+      continue
+    }
+    if (row.action === 'move-to-rules' && row.ruleFile) {
+      files.add(foldWorkspacePath(row.ruleFile))
+    } else if (row.action === 'doc-link') {
+      docLinks += 1
+    } else if ((row.action === 'always' || row.action === 'keep') && alwaysRuleTarget(draft, row)) {
+      everyTask += 1
+    }
+  }
+  const { leftOut, skillMerges } = ruleTableOutputs(draft)
+  return { ruleFiles: files.size, everyTask, docLinks, leftOut, skillMerges }
 }

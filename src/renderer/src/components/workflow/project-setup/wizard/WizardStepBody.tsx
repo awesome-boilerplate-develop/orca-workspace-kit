@@ -28,10 +28,7 @@ import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-lang
 import { SetupPlanNotes } from '../setup-chat/SetupPlanNotes'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
 import { WorkspaceGitSection } from '../sections/WorkspaceGitSection'
-import {
-  setupAgentIsTerminalOnly,
-  type WorkspaceSetupAgents
-} from '../sections/use-workspace-setup-agents'
+import type { WorkspaceSetupAgents } from '../sections/use-workspace-setup-agents'
 import { ReviewSummary } from './ReviewSummary'
 import { StartStep } from './StartStep'
 
@@ -77,10 +74,6 @@ export function WizardStepBody({
     agentId && isTuiAgent(agentId)
       ? getAgentLabel(agentId)
       : t('workflow.setup.start.theAi', 'the setup AI')
-  // An agent with a native chat here chats; one without runs its terminal UI (3.12): Edit manually opens first.
-  const terminalAgent = chatView.chat
-    ? chatView.chat.surface === 'terminal'
-    : setupAgentIsTerminalOnly(agents.agents, agentId)
   switch (stepId) {
     case 'choose-ai':
       return (
@@ -178,8 +171,6 @@ export function WizardStepBody({
                     )
                 : null
             }
-            manualByDefault={terminalAgent}
-            showSaved={session.settingsBaseline != null}
           />
         </div>
       )
@@ -202,8 +193,6 @@ export function WizardStepBody({
       return (
         <ReviewSummary
           draft={draft}
-          root={context.root}
-          rerun={session.settingsBaseline != null}
           skippedStepIds={session.wizard.skippedStepIds}
           plan={context.plan}
           pending={planPending}

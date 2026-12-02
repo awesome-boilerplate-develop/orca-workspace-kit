@@ -257,7 +257,11 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
     setupId: z.string().min(1).max(128).default(createNonSecureContextUuid),
     ...setupChatSessionFields(relativeOrExternalTeamDocs, repoContract),
     settingsBaseline: z
-      .object({ instructionsSignature: z.string().max(256), draft: draftSchema })
+      .object({
+        instructionsSignature: z.string().max(256),
+        ruleSignatures: z.record(z.string().max(255), z.string().max(256)).optional(),
+        draft: draftSchema
+      })
       .nullable()
       .optional(),
     handover: z.object({ draft: draftSchema }).nullable().optional(),

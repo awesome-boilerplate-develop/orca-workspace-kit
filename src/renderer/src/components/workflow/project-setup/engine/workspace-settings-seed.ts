@@ -1,14 +1,18 @@
 import { getDiskBaselineSignature } from '../../../../../../shared/file-write/disk-baseline-signature'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
-import {
-  draftFromWorkspaceConfig,
-  sanitizeWorkspaceSetupDraft
-} from '../../../../../../shared/workflow/workspace-setup-draft'
+import { sanitizeWorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
+import { savedWorkspaceDraft } from '../../../../../../shared/workflow/workspace-setup-saved-rules'
+import { foldWorkspacePath } from '../../../../../../shared/workspace-kit/workspace-repo-folder'
 import type { WorkspaceSettingsBaseline } from '../../../../../../shared/workflow/workspace-setup-session'
 import type { WorkspaceSetupHostFacts } from '../../../../../../shared/workflow/workspace-setup-host-ops'
-import { readWorkspaceInstructions } from '../../../../../../shared/workspace-kit/workspace-instructions'
-import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
-import { readWorkspaceRootText } from '../../workspace-kit/workspace-kit-snapshot'
+import {
+  WORKSPACE_INSTRUCTIONS_PATH,
+  WORKSPACE_RULES_DIR
+} from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
+import {
+  readWorkspaceRootText,
+  readWorkspaceRuleTexts
+} from '../../workspace-kit/workspace-kit-snapshot'
 import type { WorkspaceSetupRoot } from './workspace-setup-root'
 
 /**
@@ -22,17 +26,17 @@ export async function readWorkspaceSettingsSeed(
   if (read.kind !== 'text') {
     return null
   }
-  const parsed = readWorkspaceInstructions(read.text)
-  if (!parsed.ok) {
+  const saved = savedWorkspaceDraft(
+    read.text,
+    await readWorkspaceRuleTexts(root.files, root.rootPath)
+  )
+  if (!saved) {
     return null
   }
-  const draft = draftFromWorkspaceConfig(parsed.config, {
-    docLinks: parsed.docLinks,
-    rules: [],
-    alwaysLines: parsed.alwaysLines
-  })
+  const { draft, ruleSignatures } = saved
   return {
     instructionsSignature: getDiskBaselineSignature(read.text),
+    ruleSignatures,
     // Sanitized like every stored draft, so untouched settings compare equal to it.
     draft: sanitizeWorkspaceSetupDraft({
       ...draft,
@@ -41,13 +45,31 @@ export async function readWorkspaceSettingsSeed(
   }
 }
 
-/** The settings edits started from exactly the instructions text the host reads now; a missing file never holds. */
+/**
+ * The edits started from exactly the instructions text and the rule files the host reads now; a missing file never
+ * holds.
+ */
 export function settingsBaselineHolds(
   baseline: WorkspaceSettingsBaseline,
   facts: WorkspaceSetupHostFacts
 ): boolean {
   const text = facts.files[WORKSPACE_INSTRUCTIONS_PATH]?.text
-  return (
-    typeof text === 'string' && getDiskBaselineSignature(text) === baseline.instructionsSignature
+  if (
+    typeof text !== 'string' ||
+    getDiskBaselineSignature(text) !== baseline.instructionsSignature
+  ) {
+    return false
+  }
+  const prefix = `${WORKSPACE_RULES_DIR}/`
+  const now = new Map(
+    Object.entries(facts.files).flatMap(([path, file]) =>
+      path.startsWith(prefix) && typeof file.text === 'string'
+        ? [[foldWorkspacePath(path.slice(prefix.length)), file.text] as const]
+        : []
+    )
   )
+  return Object.entries(baseline.ruleSignatures ?? {}).every(([key, signature]) => {
+    const current = now.get(key)
+    return current !== undefined && getDiskBaselineSignature(current) === signature
+  })
 }

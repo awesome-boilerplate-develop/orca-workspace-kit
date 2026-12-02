@@ -22,7 +22,18 @@ import { includedDraftRepos, workspaceConfigFromDraft } from './workspace-setup-
 import { ruleFileError } from '../workspace-kit/workspace-repo-folder'
 import { activeRuleFiles, checkDraft, rulesForBody } from './workspace-setup-draft-checks'
 import type { WorkspaceSetupCloneTarget } from './workspace-setup-draft-checks'
-import { claudeImportTask, fencedTo, fileTask, ruleFileTasks } from './workspace-setup-file-tasks'
+import {
+  claudeImportTask,
+  fencedTo,
+  fileTask,
+  ruleFileTasks,
+  savedRuleLineTasks
+} from './workspace-setup-file-tasks'
+import {
+  savedAlwaysLinesAfter,
+  savedDocLinksAfter,
+  savedRuleFileNames
+} from './workspace-setup-saved-rules'
 import { ruleTableOutputs } from './workspace-setup-rule-outputs'
 import { personalDocsTask, skeletonTask } from './workspace-setup-folder-tasks'
 import { hostProblems } from './workspace-setup-host-problems'
@@ -55,8 +66,11 @@ export function workspaceSetupInspectRequest(
     files: [
       ...(draft.kind === 'multi-repo' ? [GITIGNORE_FILE] : []),
       WORKSPACE_INSTRUCTIONS_PATH,
-      ...activeRuleFiles(draft).flatMap((rule) =>
-        ruleFileError(rule.file) ? [] : [`${WORKSPACE_RULES_DIR}/${rule.file}`]
+      ...[...activeRuleFiles(draft).map((rule) => rule.file), ...savedRuleFileNames(draft)].flatMap(
+        (file, index, files) =>
+          ruleFileError(file) || files.indexOf(file) !== index
+            ? []
+            : [`${WORKSPACE_RULES_DIR}/${file}`]
       ),
       AGENTS_MD_FILE
     ],
@@ -226,14 +240,15 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
   }
 
   const table = ruleTableOutputs(draft)
+  const lineTasks = savedRuleLineTasks(input, problems)
   let generatedLines: string[] | null = null
   try {
     generatedLines = renderWorkspaceInstructionsBody({
       workspaceName: input.workspaceName,
       config,
-      rules: rulesForBody(draft, input.existingRules),
-      docLinks: [...draft.docs.links, ...table.docLinks],
-      alwaysLines: [...(draft.rules.alwaysLines ?? []), ...table.alwaysLines]
+      rules: rulesForBody(draft, input.existingRules, lineTasks.deleted),
+      docLinks: [...savedDocLinksAfter(draft), ...table.docLinks],
+      alwaysLines: [...savedAlwaysLinesAfter(draft), ...table.alwaysLines]
     })
   } catch (error) {
     problems.push({
@@ -250,7 +265,7 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
     skippable: false
   })
   tasks.push(fencedTo(instructions, input.instructionsBaseline ?? null))
-  tasks.push(...ruleFileTasks(input, problems))
+  tasks.push(...ruleFileTasks(input, problems, lineTasks))
   // After the rule rows: the host checks the folder when this row runs, so a skipped rule still leaves `.gitkeep`.
   tasks.push(skeletonTask(input, WORKSPACE_RULES_DIR))
   tasks.push(
