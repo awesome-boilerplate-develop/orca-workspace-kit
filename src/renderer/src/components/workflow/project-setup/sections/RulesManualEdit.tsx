@@ -1,5 +1,6 @@
 import type React from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { FileText } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -49,6 +50,20 @@ function destinationValue(
     case 'doc-link':
       return group
   }
+}
+
+/** The chip's tone: every task = positive, a rules/ file = the pane's accent, a doc link or kept row = neutral. */
+function destinationTone(
+  open: 'custom' | 'doc' | null,
+  current: string
+): 'accent' | 'positive' | 'neutral' {
+  if (open === 'doc') {
+    return 'neutral'
+  }
+  if (open === 'custom' || current.startsWith('file:')) {
+    return 'accent'
+  }
+  return current === 'always' ? 'positive' : 'neutral'
 }
 
 /** A rule's text, shown in full (it grows with its lines); a change lands on blur or Enter, an empty one goes back. */
@@ -171,18 +186,25 @@ export function RulesManualEdit({
               >
                 <RuleTextField row={row} onText={(text) => onText(row, text)} />
                 <div className="flex items-center gap-2">
+                  <span
+                    className="shrink-0 text-2xs font-semibold tracking-wider text-muted-foreground uppercase"
+                    aria-hidden
+                  >
+                    {t('workflow.setup.rules.savedTo', 'Saved to')}
+                  </span>
                   <Select
                     value={open === 'custom' ? CUSTOM_VALUE : open === 'doc' ? DOC_VALUE : current}
                     onValueChange={(value) => choose(row, value)}
                   >
                     <SelectTrigger
                       size="sm"
-                      className="min-w-0 flex-1"
+                      pill={destinationTone(open, current)}
+                      className="min-w-0 max-w-full"
                       data-setup-rule-destination
-                      aria-label={t('workflow.setup.rules.actionFor', 'Where “{{rule}}” goes', {
-                        rule: row.title
-                      })}
+                      data-setup-rule-tone={destinationTone(open, current)}
+                      aria-label={t('workflow.setup.rules.savedToFile', 'Saved to file')}
                     >
+                      <FileText className="text-current" aria-hidden />
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -225,7 +247,7 @@ export function RulesManualEdit({
                   </Select>
                   {row.origin === 'suggested' ? (
                     <span
-                      className="shrink-0 text-xs text-muted-foreground"
+                      className="ml-auto shrink-0 text-xs text-muted-foreground"
                       title={t('workflow.setup.rules.suggestedBy', 'Suggested by {{agent}}', {
                         agent: agentLabel
                       })}

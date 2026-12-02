@@ -37,15 +37,26 @@ const selectTriggerVariants = cva('', {
     density: {
       default: '',
       compact: 'text-xs'
+    },
+    // A destination chip: a rounded pill whose tone names where the choice lands (file pickers, e.g. Rules "Saved to").
+    pill: {
+      none: '',
+      accent:
+        'h-auto rounded-full border-theme-accent/40 bg-theme-accent/10 py-0.5 pr-1.5 pl-2.5 font-mono text-xs font-semibold text-theme-accent shadow-none hover:bg-theme-accent/15 dark:border-theme-accent/40 dark:bg-theme-accent/10 dark:hover:bg-theme-accent/15 data-[size=sm]:h-auto',
+      positive:
+        'h-auto rounded-full border-status-success-border bg-status-success-background py-0.5 pr-1.5 pl-2.5 font-mono text-xs font-semibold text-status-success shadow-none dark:border-status-success-border dark:bg-status-success-background data-[size=sm]:h-auto',
+      neutral:
+        'h-auto rounded-full border-border bg-muted py-0.5 pr-1.5 pl-2.5 font-mono text-xs font-semibold text-muted-foreground shadow-none hover:bg-accent dark:border-border dark:bg-muted dark:hover:bg-accent data-[size=sm]:h-auto'
     }
   },
-  defaultVariants: { density: 'default' }
+  defaultVariants: { density: 'default', pill: 'none' }
 })
 
 function SelectTrigger({
   className,
   size = 'default',
   density,
+  pill,
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> &
@@ -59,7 +70,7 @@ function SelectTrigger({
       className={cn(
         "flex w-fit items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[placeholder]:text-muted-foreground data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
         size === 'xs' && 'h-7 gap-1 px-2 py-0 text-xs',
-        selectTriggerVariants({ density }),
+        selectTriggerVariants({ density, pill }),
         className
       )}
       {...props}

@@ -31861,7 +31861,6 @@
       "rules": {
         "keep": "Keep in AGENTS.md",
         "mergeSkill": "Merge into skill",
-        "actionFor": "Where “{{rule}}” goes",
         "skippedNote": "Skipped: no rules are added. Agents follow AGENTS.md and the instructions as they are.",
         "pendingChat": "Waiting for the setup chat",
         "questionsTitle": "Questions from {{agent}}",
@@ -31928,7 +31927,9 @@
         "paneHeldSub": "Not written unless you add them: suggestions you did not ask for, or a possible repeat of a rule you changed",
         "addHeld": "Add “{{rule}}”",
         "paneAgentsMdKept": "Stays in AGENTS.md · not written by setup",
-        "doneEditing": "Done editing"
+        "doneEditing": "Done editing",
+        "savedTo": "Saved to",
+        "savedToFile": "Saved to file"
       },
       "task": {
         "unchanged": "Unchanged",
