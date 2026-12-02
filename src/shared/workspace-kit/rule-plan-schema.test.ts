@@ -47,4 +47,20 @@ describe('the rule-plan check on rule text', () => {
     }
     expect(issues(item('a-rule', 'See [the guide](https://example.com/guide)'))).toEqual([])
   })
+
+  it('flags bare HTML in a when line and passes it in backticks', () => {
+    const withWhen = (when: string): Record<string, unknown> => ({
+      id: 'dev-flow',
+      text: 'Use `bun`.',
+      origin: 'chat',
+      decision: 'rule-file',
+      ruleFile: 'dev-workflow.md',
+      when,
+      why: 'because'
+    })
+    expect(
+      issues(withWhen('Before running <script> commands')).map((issue) => issue.field)
+    ).toEqual(['items.0.when'])
+    expect(issues(withWhen('Before running `<script>` commands'))).toEqual([])
+  })
 })

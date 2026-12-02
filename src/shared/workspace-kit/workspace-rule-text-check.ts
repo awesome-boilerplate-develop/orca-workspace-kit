@@ -19,6 +19,14 @@ function htmlIn(node: Nodes, found: string[]): string[] {
   return found
 }
 
+/** A fix hint for a `when` line: plain text on one line, so any HTML in it would show as nothing. */
+export function ruleWhenProblem(when: string): string | null {
+  const html = htmlIn(markdownStructureParser.parse(when), [])
+  return html.length > 0
+    ? `"${html[0].split('\n')[0].slice(0, 40)}" is read as HTML and hidden in Markdown: wrap it in backticks or reword it`
+    : null
+}
+
 /** A fix hint for a rule text that would not read as exactly one plain line of text, or null when it does. */
 export function ruleTextProblem(text: string): string | null {
   const html = htmlIn(markdownStructureParser.parse(text), [])
