@@ -56,7 +56,7 @@ export function SetupFilePreview({
         {task ? <TaskChangeBadge task={task} /> : null}
         {blockOnly && text !== null && shown !== text ? (
           <span className="text-xs text-muted-foreground">
-            {t('workflow.setup.preview.blockOnly', 'Orca’s block; the rest of the file is kept')}
+            {t('workflow.setup.preview.blockOnly', 'Aurox’s block; the rest of the file is kept')}
           </span>
         ) : null}
       </figcaption>

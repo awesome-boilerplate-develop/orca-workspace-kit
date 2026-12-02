@@ -3,6 +3,7 @@ import {
   rawMarkdownSourceParseRules,
   renderRawMarkdownSourceHtml
 } from './raw-markdown-html-source-dom'
+import { createAuroxMarkerRegionPlugin } from './aurox-marker-region'
 import { createMarkdownTokenizerStart } from '../../markdown/source-scanning/markdown-tokenizer-start'
 import {
   skipInlineTransportStartScan,
@@ -102,6 +103,10 @@ function createRawSourceNode({
 
     renderHTML({ HTMLAttributes, node }) {
       return renderRawMarkdownSourceHtml({ inline, kind, marker, className }, HTMLAttributes, node)
+    },
+
+    addProseMirrorPlugins() {
+      return kind === 'block-html' ? [createAuroxMarkerRegionPlugin(name)] : []
     }
   })
 }

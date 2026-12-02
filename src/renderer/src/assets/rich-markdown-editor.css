@@ -1182,6 +1182,73 @@
   border-top: 1px solid var(--border);
 }
 
+.rich-markdown-editor {
+  isolation: isolate;
+}
+
+/* The span between Aurox's markers: top and height come from the markers' measured position. */
+.rich-markdown-editor::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--aurox-region-top, 0px) - 6px);
+  left: 14px;
+  right: 14px;
+  height: calc(var(--aurox-region-height, -12px) + 12px);
+  border-radius: 8px;
+  background: var(--muted);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Aurox's begin/end marker lines: the raw `pre` stays in the DOM (hidden) so copy and save keep the exact line. */
+.rich-markdown-editor .aurox-marker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0.75em 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.4;
+  user-select: none;
+}
+
+.rich-markdown-editor .aurox-marker::before,
+.rich-markdown-editor .aurox-marker::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.rich-markdown-editor .aurox-marker > pre {
+  display: none;
+}
+
+.rich-markdown-editor .aurox-marker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+}
+
+.rich-markdown-editor .aurox-marker-pill::after {
+  content: attr(data-label);
+}
+
+.rich-markdown-editor .aurox-marker[data-aurox-marker='end'] .aurox-marker-pill {
+  border-style: dashed;
+}
+
+.rich-markdown-editor .aurox-marker-pill svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
 .rich-markdown-editor a,
 .rich-markdown-editor .ProseMirror a {
   color: var(--text-link, #0969da);
