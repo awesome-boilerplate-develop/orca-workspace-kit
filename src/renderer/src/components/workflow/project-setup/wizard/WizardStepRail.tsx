@@ -7,11 +7,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
 import type { WorkspaceSetupStepId } from '../../../../../../shared/workflow/workspace-setup-session'
+import { partiallySetUpParts, type RailStepParts } from './rail-step-parts'
+import { StepPartsRing } from './StepPartsRing'
 import { workspaceSetupStepLabel } from '@/store/slices/ui/ui-slice-workspace-setup-actions'
 
 /**
  * Spec 3: the wizard's left rail. Steps reached open on click; later ones are locked; a skipped optional step reads
- * Skipped (amber). A rerun of a saved setup (`unlocked`) opens every step with a check, so the member can jump to any.
+ * Skipped (amber); a done step with only some parts set up (Docs without team docs) keeps its check and shows a
+ * partial ring instead. A rerun of a saved setup (`unlocked`) opens every step with a check, so the member can jump to any.
  * While Apply runs every step is locked. Collapsed, it shrinks to the markers (the step's name moves
  * into a tooltip) and gives its width to the content.
  */
@@ -32,15 +35,19 @@ export function WizardStepRail({
   steps: readonly WorkspaceSetupStepId[]
   currentStepId: WorkspaceSetupStepId
   reachedStepIds: readonly WorkspaceSetupStepId[]
-  /** `unlocked`: a rerun, every step open; `skippedStepIds`: steps marked Skipped. */
-  rail: { unlocked: boolean; skippedStepIds: readonly WorkspaceSetupStepId[] }
+  /** `unlocked`: a rerun, every step open; `skippedStepIds`: steps marked Skipped; `parts`: what a step sets up. */
+  rail: {
+    unlocked: boolean
+    skippedStepIds: readonly WorkspaceSetupStepId[]
+    parts: RailStepParts
+  }
   locked: boolean
   collapsed: boolean
   onToggleCollapsed: () => void
   onSelect: (stepId: WorkspaceSetupStepId) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { unlocked, skippedStepIds } = rail
+  const { unlocked, skippedStepIds, parts } = rail
   const toggleLabel = collapsed
     ? t('workflow.setup.rail.expand', 'Show setup steps')
     : t('workflow.setup.rail.collapse', 'Hide setup steps')
@@ -90,11 +97,53 @@ export function WizardStepRail({
           const done = unlocked ? !current : reached && !current && index < furthest
           const open = reached && !current && !locked
           const label = workspaceSetupStepLabel(stepId)
+          const partial = done && !skipped ? partiallySetUpParts(parts[stepId]) : null
+          const skippedParts = partial?.parts.filter((part) => !part.setUp) ?? []
+          const partialSummary = partial
+            ? t('workflow.setup.rail.partialStep', '{{step}} · {{done}} of {{total}} set up', {
+                step: label,
+                done: partial.setUpCount,
+                total: partial.parts.length
+              })
+            : null
           const collapsedName = !reached
             ? t('workflow.setup.rail.lockedStep', '{{step}} (locked)', { step: label })
             : skipped
               ? t('workflow.setup.rail.skippedStep', '{{step}} · Skipped', { step: label })
               : label
+          const partialLabel = partial
+            ? t(
+                'workflow.setup.rail.partialStepLabel',
+                '{{step}}, {{done}} of {{total}} set up: {{skipped}} skipped',
+                {
+                  step: label,
+                  done: partial.setUpCount,
+                  total: partial.parts.length,
+                  skipped: skippedParts.map((part) => part.label).join(', ')
+                }
+              )
+            : null
+          const partsBreakdown = partial ? (
+            <span className="flex flex-col gap-0.5">
+              {collapsed ? <span>{partialSummary}</span> : null}
+              {partial.parts.map((part) => (
+                <span key={part.label} className="flex items-center gap-1.5">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'size-1.5 rounded-full',
+                      part.setUp ? 'bg-status-success' : 'bg-status-warning'
+                    )}
+                  />
+                  {part.setUp
+                    ? t('workflow.setup.rail.partSetUp', '{{part}} · set up', { part: part.label })
+                    : t('workflow.setup.rail.partSkipped', '{{part}} · skipped', {
+                        part: part.label
+                      })}
+                </span>
+              ))}
+            </span>
+          ) : null
           const marker = done ? (
             <Check className="size-3.5" aria-hidden />
           ) : !reached ? (
@@ -109,7 +158,7 @@ export function WizardStepRail({
               data-current={current || undefined}
               aria-current={current ? 'step' : undefined}
               // A collapsed rail shows no name, so the button carries it; the lock is announced either way.
-              aria-label={collapsed ? collapsedName : undefined}
+              aria-label={partialLabel ?? (collapsed ? collapsedName : undefined)}
               // The current step stays focusable so its aria-current is announced; locked ones are disabled.
               disabled={!open && !current}
               onClick={() => {
@@ -133,6 +182,13 @@ export function WizardStepRail({
                 )}
               >
                 {marker}
+                {collapsed && partial ? (
+                  <StepPartsRing
+                    setUpCount={partial.setUpCount}
+                    total={partial.parts.length}
+                    mini
+                  />
+                ) : null}
                 {collapsed && skipped ? (
                   <span
                     aria-hidden
@@ -146,6 +202,9 @@ export function WizardStepRail({
                   {skipped ? (
                     <Badge variant="warning">{t('workflow.setup.rail.skipped', 'Skipped')}</Badge>
                   ) : null}
+                  {partial ? (
+                    <StepPartsRing setUpCount={partial.setUpCount} total={partial.parts.length} />
+                  ) : null}
                   {!reached ? (
                     <span className="sr-only">{t('workflow.setup.rail.locked', 'locked')}</span>
                   ) : null}
@@ -155,14 +214,14 @@ export function WizardStepRail({
           )
           return (
             <li key={stepId}>
-              {collapsed ? (
+              {collapsed || partsBreakdown ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     {/* A disabled button swallows hover; the wrapper keeps the tooltip reachable. */}
-                    <span className="inline-flex">{button}</span>
+                    <span className={collapsed ? 'inline-flex' : 'flex'}>{button}</span>
                   </TooltipTrigger>
                   <TooltipContent side="right" sideOffset={6}>
-                    {reached ? collapsedName : label}
+                    {partsBreakdown ?? (reached ? collapsedName : label)}
                   </TooltipContent>
                 </Tooltip>
               ) : (

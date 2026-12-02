@@ -32052,7 +32052,11 @@
         "expand": "Show setup steps",
         "collapse": "Hide setup steps",
         "lockedStep": "{{step}} (locked)",
-        "skippedStep": "{{step}} · Skipped"
+        "skippedStep": "{{step}} · Skipped",
+        "partialStep": "{{step}} · {{done}} of {{total}} set up",
+        "partialStepLabel": "{{step}}, {{done}} of {{total}} set up: {{skipped}} skipped",
+        "partSetUp": "{{part}} · set up",
+        "partSkipped": "{{part}} · skipped"
       },
       "gate": {
         "agentsLoading": "Orca is still looking for coding agents on this host. Wait a moment, then Continue.",

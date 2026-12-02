@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
 import { isWrittenRule } from '../../../../../../shared/workflow/workspace-setup-rule-outputs'
 import type {
@@ -7,10 +8,12 @@ import type {
 } from '../../../../../../shared/workflow/workspace-setup-session'
 import type { WorkspaceSetupRoot } from '../engine/workspace-setup-root'
 import { useSavedRuleFiles } from '../sections/RulesSection'
+import { railStepParts, type RailStepParts } from './rail-step-parts'
 
 /**
- * Steps a rerun's rail marks Skipped because the saved setup holds nothing for them: no team docs, no rules (none
- * saved on disk, none in the instructions, none about to be written). `savedRuleFiles` is null while the read runs.
+ * Steps a rerun's rail marks Skipped because the saved setup holds nothing for them: no rules (none saved on disk,
+ * none in the instructions, none about to be written). Docs is never skipped whole (Personal docs are always set up).
+ * `savedRuleFiles` is null while the read runs.
  */
 export function rerunSkippedSteps(
   draft: WorkspaceSetupDraft,
@@ -25,21 +28,20 @@ export function rerunSkippedSteps(
   if (noRules) {
     skipped.push('rules')
   }
-  if (draft.docs.team === null) {
-    skipped.push('docs')
-  }
   return skipped
 }
 
 /**
  * A rerun of a saved setup opens every step on the rail; the steps the saved setup left empty keep the Skipped mark.
- * A rerun that fell back to a fresh setup (no readable saved file) keeps the step-by-step rail.
+ * A rerun that fell back to a fresh setup (no readable saved file) keeps the step-by-step rail. `parts` feeds the
+ * partial ring of a done step with some parts skipped, on a first setup too.
  */
 export function useRerunRail(
   root: WorkspaceSetupRoot,
   rerun: boolean,
   session: Pick<WorkspaceSetupSession, 'draft' | 'settingsBaseline' | 'wizard'>
-): { unlocked: boolean; skippedStepIds: readonly WorkspaceSetupStepId[] } {
+): { unlocked: boolean; skippedStepIds: readonly WorkspaceSetupStepId[]; parts: RailStepParts } {
+  const t = useTranslate()
   const savedRules = useSavedRuleFiles({ root })
   const unlocked = rerun && session.settingsBaseline != null
   const { draft } = session
@@ -51,5 +53,6 @@ export function useRerunRail(
         : wizardSkipped,
     [unlocked, wizardSkipped, draft, savedRules]
   )
-  return { unlocked, skippedStepIds }
+  const parts = useMemo(() => railStepParts(draft, t), [draft, t])
+  return { unlocked, skippedStepIds, parts }
 }
