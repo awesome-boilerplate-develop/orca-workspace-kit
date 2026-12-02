@@ -136,6 +136,8 @@ export type WorkspaceSetupSession = {
     /** Steps the member reached; the rail only opens these. */
     reachedStepIds: WorkspaceSetupStepId[]
     skippedStepIds: WorkspaceSetupStepId[]
+    /** The member's own rail choice for this setup; absent means the rail follows the step (collapsed on chat steps). */
+    railCollapsed?: boolean
   }
   apply: WorkspaceSetupApplyRun | null
   /** D15: an inconclusive scan leaves the type unconfirmed until a Rescan or the member's choice (Review blocks). */
@@ -229,6 +231,29 @@ export function createWorkspaceSetupSession(
     draftFiles: [],
     chat: null,
     updatedAt: now
+  }
+}
+
+/** The wizard position after moving to `stepId`: reached steps grow, and the rail choice is kept. */
+export function wizardMovedToStep(
+  wizard: WorkspaceSetupSession['wizard'],
+  stepId: WorkspaceSetupStepId,
+  options?: { skippedStepId?: WorkspaceSetupStepId; unskippedStepId?: WorkspaceSetupStepId }
+): WorkspaceSetupSession['wizard'] {
+  const skipped = new Set(wizard.skippedStepIds)
+  if (options?.skippedStepId) {
+    skipped.add(options.skippedStepId)
+  }
+  if (options?.unskippedStepId) {
+    skipped.delete(options.unskippedStepId)
+  }
+  return {
+    ...wizard,
+    stepId,
+    reachedStepIds: wizard.reachedStepIds.includes(stepId)
+      ? wizard.reachedStepIds
+      : [...wizard.reachedStepIds, stepId],
+    skippedStepIds: [...skipped]
   }
 }
 

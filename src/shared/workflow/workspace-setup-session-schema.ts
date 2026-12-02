@@ -209,7 +209,8 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
     wizard: z.object({
       stepId: stepIdSchema,
       reachedStepIds: z.array(stepIdSchema),
-      skippedStepIds: z.array(stepIdSchema)
+      skippedStepIds: z.array(stepIdSchema),
+      railCollapsed: z.boolean().optional().catch(undefined)
     }),
     apply: z
       .object({

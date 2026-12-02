@@ -184,7 +184,7 @@ export function usePersistedUIWriter(): void {
       gitGraphFiltersByWorktree: s.gitGraphFiltersByWorktree,
       sidebarWidth: s.sidebarWidth,
       sidebarOpen: s.sidebarOpen,
-      rightSidebarOpen: s.rightSidebarOpen,
+      rightSidebarOpen: s.rightSidebarOpenSaved ?? s.rightSidebarOpen,
       rightSidebarTab: s.rightSidebarTab,
       rightSidebarExplorerView: s.rightSidebarExplorerView,
       rightSidebarWidth: s.rightSidebarWidth,

@@ -80,12 +80,14 @@ export const PERSISTED_UI_WRITE_BASELINE_FIELDS = Object.keys(
 
 /** Pick the writer-owned fields off a hydrated mirror (a structural superset). */
 export function capturePersistedUIWriteBaseline(
-  mirror: PersistedUIWriteBaseline
+  mirror: PersistedUIWriteBaseline & { rightSidebarOpenSaved?: boolean | null }
 ): PersistedUIWriteBaseline {
   const captured = {} as Record<string, unknown>
   for (const field of PERSISTED_UI_WRITE_BASELINE_FIELDS) {
     captured[field] = mirror[field]
   }
+  // A panel collapsed by a screen for room is not the member's choice: keep saving what they had.
+  captured.rightSidebarOpen = mirror.rightSidebarOpenSaved ?? mirror.rightSidebarOpen
   return captured as PersistedUIWriteBaseline
 }
 

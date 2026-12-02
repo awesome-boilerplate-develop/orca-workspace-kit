@@ -264,6 +264,10 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
             Object.assign(hydrated, { [field]: s[field] })
           }
         }
+        // A panel a screen collapsed for room keeps its collapse; the saved value is what a broadcast carries back.
+        if (s.rightSidebarOpenSaved !== null) {
+          Object.assign(hydrated, { rightSidebarOpen: s.rightSidebarOpen })
+        }
         // Identical hydration preserves root identity; advance only baseline keys on baseline movement so acks cannot erase remote edits or spur redundant resends.
         const writeBaselineMoved =
           !previousBaseline ||

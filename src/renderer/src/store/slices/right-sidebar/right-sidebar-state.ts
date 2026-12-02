@@ -8,6 +8,8 @@ import { defaultFileSearchState } from '../editor/search/file-search-state'
 
 export type RightSidebarState = {
   rightSidebarOpen: boolean
+  /** In memory: set while a screen collapsed the panel for room; the writer saves this as the member's choice. */
+  rightSidebarOpenSaved: boolean | null
   rightSidebarWidth: number
   rightSidebarTab: ActiveRightSidebarTab
   rightSidebarExplorerView: RightSidebarExplorerView
@@ -47,6 +49,7 @@ export type RightSidebarState = {
 export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightSidebarState {
   return {
     rightSidebarOpen: false,
+    rightSidebarOpenSaved: null,
     rightSidebarWidth: 280,
     rightSidebarTab: 'explorer',
     rightSidebarExplorerView: 'files',

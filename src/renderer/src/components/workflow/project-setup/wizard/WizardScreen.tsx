@@ -39,6 +39,7 @@ import { WizardNotices } from './WizardNotices'
 import { WizardStepBody } from './WizardStepBody'
 import { WizardStepRail } from './WizardStepRail'
 import { useShownOnScreen } from './use-shown-on-screen'
+import { patchWorkspaceSetupSession } from '../setup-session/workspace-setup-session-patch'
 import { wizardKeyDownHandler } from './wizard-key-handler'
 import { useDefaultAgentSeed } from './use-default-agent-seed'
 import { queueWhileHostPending, useQueuedStepAction } from './use-queued-step-action'
@@ -59,6 +60,8 @@ import {
 } from './wizard-plan-continue'
 
 type ApplyRefusal = WizardAlert
+
+const WIZARD_RAIL_COLLAPSED_STEPS: ReadonlySet<WorkspaceSetupStepId> = new Set(['start', 'rules'])
 
 /** One open session: rail, step, alerts, footer and keyboard (3.10). */
 export function WizardScreen({
@@ -87,6 +90,8 @@ export function WizardScreen({
       ? session.wizard.stepId
       : steps[0]
   const index = steps.indexOf(stepId)
+  // The chat steps give their width to the panes; the member's own toggle wins for the rest of this setup.
+  const railCollapsed = session.wizard.railCollapsed ?? WIZARD_RAIL_COLLAPSED_STEPS.has(stepId)
   const plan = useWorkspaceSetupPlan(key, root, session, {
     enabled: run === null,
     recordClaudeFacts: true
@@ -365,6 +370,12 @@ export function WizardScreen({
           reachedStepIds={session.wizard.reachedStepIds}
           skippedStepIds={session.wizard.skippedStepIds}
           locked={run !== null}
+          collapsed={railCollapsed}
+          onToggleCollapsed={() =>
+            patchWorkspaceSetupSession(key, session.setupId, (current) => ({
+              wizard: { ...current.wizard, railCollapsed: !railCollapsed }
+            }))
+          }
           onSelect={(target) => goTo(target)}
         />
       </div>

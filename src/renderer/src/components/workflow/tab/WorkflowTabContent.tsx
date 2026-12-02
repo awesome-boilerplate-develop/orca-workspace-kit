@@ -13,6 +13,7 @@ import {
 import { WorkflowOverview } from '../overview/WorkflowOverview'
 import { ProjectDocsPage } from '../project-docs/ProjectDocsPage'
 import { ProjectSetupPage } from '../project-setup/ProjectSetupPage'
+import { SetupRightPanelGuard } from '../project-setup/SetupRightPanelGuard'
 import {
   useWorkspaceKitSnapshot,
   useWorkspaceSetupState
@@ -83,7 +84,11 @@ export function WorkflowTabContent({
     showItem
   }
   if (itemId === 'project-setup') {
-    return <ProjectSetupPage key={`${root.executionHostId}\0${workspaceKey}`} view={view} />
+    return (
+      <SetupRightPanelGuard>
+        <ProjectSetupPage key={`${root.executionHostId}\0${workspaceKey}`} view={view} />
+      </SetupRightPanelGuard>
+    )
   }
   if (itemId === 'project-docs') {
     return <ProjectDocsPage view={view} />

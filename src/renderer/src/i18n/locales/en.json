@@ -32033,7 +32033,11 @@
       "rail": {
         "label": "Setup steps",
         "skipped": "Skipped",
-        "locked": "locked"
+        "locked": "locked",
+        "expand": "Show setup steps",
+        "collapse": "Hide setup steps",
+        "lockedStep": "{{step}} (locked)",
+        "skippedStep": "{{step}} · Skipped"
       },
       "gate": {
         "agentsLoading": "Orca is still looking for coding agents on this host. Wait a moment, then Continue.",
