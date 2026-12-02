@@ -179,6 +179,7 @@ export function WizardStepBody({
                 : null
             }
             manualByDefault={terminalAgent}
+            showSaved={session.settingsBaseline != null}
           />
         </div>
       )

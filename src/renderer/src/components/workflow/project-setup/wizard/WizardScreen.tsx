@@ -26,6 +26,7 @@ import { useWorkspaceSetupPlan } from '../engine/use-workspace-setup-plan'
 import { useWorkspaceSetupWizardPresence } from '../engine/use-workspace-setup-wizard-presence'
 import { openTerminalAtWorkspaceRoot } from '../workspace-root-terminal'
 import { useWorkspaceSetupAgents } from '../sections/use-workspace-setup-agents'
+import { useRerunRail } from './rerun-rail-steps'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
 import { ApplyRunView } from './ApplyRunView'
 import { CancelSetupDialog } from './CancelSetupDialog'
@@ -99,6 +100,7 @@ export function WizardScreen({
     run === null && (stepId === 'choose-ai' || stepId === 'review-apply')
   )
   const { agents } = agentsModel
+  const rail = useRerunRail(root, rerun, session)
   const [attempt, setAttempt] = useState<{ stepId: WorkspaceSetupStepId; count: number } | null>(
     null
   )
@@ -367,7 +369,7 @@ export function WizardScreen({
           steps={steps}
           currentStepId={stepId}
           reachedStepIds={session.wizard.reachedStepIds}
-          skippedStepIds={session.wizard.skippedStepIds}
+          rail={rail}
           locked={run !== null}
           collapsed={railCollapsed}
           onToggleCollapsed={() =>

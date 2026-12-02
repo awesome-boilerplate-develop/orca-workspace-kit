@@ -31693,7 +31693,7 @@
       "close": "Close",
       "openFile": "Open {{file}}",
       "repository": "Repository",
-      "runAgain": "Run guided setup again",
+      "runAgain": "Update with wizard",
       "agent": "Agent",
       "localFiles": "Local files",
       "workspaceGit": "Workspace Git",
@@ -31937,7 +31937,9 @@
         "paneAgentsMdKept": "Stays in AGENTS.md · not written by setup",
         "doneEditing": "Done editing",
         "savedTo": "Saved to",
-        "savedToFileFor": "Saved to file for: {{rule}}"
+        "savedToFileFor": "Saved to file for: {{rule}}",
+        "paneSaved": "Already saved",
+        "paneSavedSub": "Stays as it is unless you change it in the workspace files"
       },
       "task": {
         "unchanged": "Unchanged",
@@ -32068,7 +32070,7 @@
       "applied": "Setup is applied. Opening the workspace settings…",
       "startFailed": "Orca could not start setup here: {{error}}",
       "settings": {
-        "subtitle": "{{name}} is set up. Change any setting here; nothing is written until you apply.",
+        "subtitle": "{{name}} is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply.",
         "readFailed": "Orca could not read {{file}}: {{error}}",
         "loading": "Reading the workspace settings…",
         "externalChange": ".workspace/instructions.md changed on disk since you started editing. Reload to keep your changes on top of it.",

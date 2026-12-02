@@ -11,7 +11,8 @@ import { workspaceSetupStepLabel } from '@/store/slices/ui/ui-slice-workspace-se
 
 /**
  * Spec 3: the wizard's left rail. Steps reached open on click; later ones are locked; a skipped optional step reads
- * Skipped (amber). While Apply runs every step is locked. Collapsed, it shrinks to the markers (the step's name moves
+ * Skipped (amber). A rerun of a saved setup (`unlocked`) opens every step with a check, so the member can jump to any.
+ * While Apply runs every step is locked. Collapsed, it shrinks to the markers (the step's name moves
  * into a tooltip) and gives its width to the content.
  */
 export function WizardStepRail({
@@ -20,7 +21,7 @@ export function WizardStepRail({
   steps,
   currentStepId,
   reachedStepIds,
-  skippedStepIds,
+  rail,
   locked,
   collapsed,
   onToggleCollapsed,
@@ -31,13 +32,15 @@ export function WizardStepRail({
   steps: readonly WorkspaceSetupStepId[]
   currentStepId: WorkspaceSetupStepId
   reachedStepIds: readonly WorkspaceSetupStepId[]
-  skippedStepIds: readonly WorkspaceSetupStepId[]
+  /** `unlocked`: a rerun, every step open; `skippedStepIds`: steps marked Skipped. */
+  rail: { unlocked: boolean; skippedStepIds: readonly WorkspaceSetupStepId[] }
   locked: boolean
   collapsed: boolean
   onToggleCollapsed: () => void
   onSelect: (stepId: WorkspaceSetupStepId) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const { unlocked, skippedStepIds } = rail
   const toggleLabel = collapsed
     ? t('workflow.setup.rail.expand', 'Show setup steps')
     : t('workflow.setup.rail.collapse', 'Hide setup steps')
@@ -82,9 +85,9 @@ export function WizardStepRail({
       <ol className="flex flex-col gap-0.5">
         {steps.map((stepId, index) => {
           const current = stepId === currentStepId
-          const reached = reachedStepIds.includes(stepId)
+          const reached = unlocked || reachedStepIds.includes(stepId)
           const skipped = skippedStepIds.includes(stepId)
-          const done = reached && !current && index < furthest
+          const done = unlocked ? !current : reached && !current && index < furthest
           const open = reached && !current && !locked
           const label = workspaceSetupStepLabel(stepId)
           const collapsedName = !reached

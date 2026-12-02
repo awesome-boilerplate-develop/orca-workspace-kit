@@ -17,10 +17,11 @@ import type {
 import { SECTION_PROBLEM_FIELDS, sectionProblems } from './setup-section-props'
 import { RulesResultPane } from './RulesResultPane'
 
-export function useExistingRules(
+/** The rule files saved in `.workspace/rules/`; null until the first read answers (or when it cannot). */
+export function useSavedRuleFiles(
   context: Pick<WorkspaceSetupSectionContext, 'root'>
-): WorkspaceRuleSummary[] {
-  const [rules, setRules] = useState<WorkspaceRuleSummary[]>([])
+): WorkspaceRuleSummary[] | null {
+  const [rules, setRules] = useState<WorkspaceRuleSummary[] | null>(null)
   const rootPath = context.root.rootPath
   const files = context.root.files
   useEffect(() => {
@@ -58,7 +59,8 @@ export function RulesSection({
   agentLabel,
   highlights,
   onPlaceRule,
-  manualByDefault
+  manualByDefault,
+  showSaved = false
 }: WorkspaceSetupSectionProps<WorkspaceSetupDraft['rules']> & {
   /** The setup's Undo history (its setup id). */
   undoKey: string
@@ -66,8 +68,10 @@ export function RulesSection({
   highlights?: { ids: string[]; at: number } | null
   onPlaceRule: ((row: WorkspaceSetupRuleDecision) => void) | null
   manualByDefault: boolean
+  /** A rerun: the rules already saved show beside what Apply will write. */
+  showSaved?: boolean
 }): React.JSX.Element {
-  const existing = useExistingRules(context)
+  const existing = useSavedRuleFiles(context) ?? []
   const checkDoc = useRuleDocCheck(context)
   const problems = sectionProblems(context.problems, SECTION_PROBLEM_FIELDS.rules)
   return (
@@ -83,6 +87,7 @@ export function RulesSection({
         onPlaceRule={onPlaceRule}
         checkDoc={checkDoc}
         manualByDefault={manualByDefault}
+        saved={showSaved ? { alwaysLines: value.alwaysLines ?? [], files: existing } : null}
         className="flex-1"
       />
       {problems.length > 0 ? (

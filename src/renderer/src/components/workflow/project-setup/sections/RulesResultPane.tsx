@@ -14,6 +14,7 @@ import { foldWorkspacePath } from '../../../../../../shared/workspace-kit/worksp
 import { ruleTableGroups, type GroupKind, type RuleTableGroup } from './rule-table-groups'
 import { useFreshIds } from './RulesTableFields'
 import { RulesManualEdit } from './RulesManualEdit'
+import { RulesSavedGroup, hasSavedRules, type SavedRules } from './RulesSavedGroup'
 import { rulesUndoDepth, subscribeRulesUndo } from './rules-pane-undo'
 import { useRulesManualFocus } from './use-rules-manual-focus'
 import { useRulesPaneActions } from './use-rules-pane-actions'
@@ -63,6 +64,7 @@ export function RulesResultPane({
   onPlaceRule,
   checkDoc,
   manualByDefault = false,
+  saved = null,
   className
 }: {
   /** Whose Undo stack this pane uses (the setup). */
@@ -80,6 +82,8 @@ export function RulesResultPane({
   checkDoc: ((path: string) => Promise<boolean>) | null
   /** A terminal agent: the manual editor starts open (3.5). */
   manualByDefault?: boolean
+  /** A rerun's saved rules, shown read-only after the rows Apply will write. */
+  saved?: SavedRules | null
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -252,7 +256,7 @@ export function RulesResultPane({
         )}
         aria-live="polite"
       >
-        {!manual && groups.length === 0 && held.length === 0 ? (
+        {!manual && groups.length === 0 && held.length === 0 && !hasSavedRules(saved) ? (
           <p className="py-6 text-center text-sm text-muted-foreground" data-setup-rules-empty>
             {t(
               'workflow.setup.rules.paneEmpty',
@@ -339,6 +343,7 @@ export function RulesResultPane({
             </ul>
           </div>
         ) : null}
+        {!manual && saved && hasSavedRules(saved) ? <RulesSavedGroup saved={saved} /> : null}
         {manual ? (
           <RulesManualEdit
             rows={rows}

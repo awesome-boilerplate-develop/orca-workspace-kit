@@ -42,7 +42,7 @@ function SettingsPage({
       title={t('workflow.menu.projectSetup', 'Project Setup')}
       subtitle={t(
         'workflow.setup.settings.subtitle',
-        '{{name}} is set up. Change any setting here; nothing is written until you apply.',
+        '{{name}} is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply.',
         { name: view.root.name }
       )}
       action={
@@ -54,7 +54,7 @@ function SettingsPage({
             data-settings-run-guided
             onClick={() => void model.openWizard('choose-ai')}
           >
-            {t('workflow.setup.runAgain', 'Run guided setup again')}
+            {t('workflow.setup.runAgain', 'Update with wizard')}
           </Button>
         )
       }
