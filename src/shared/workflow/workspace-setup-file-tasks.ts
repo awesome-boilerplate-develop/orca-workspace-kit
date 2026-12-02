@@ -15,7 +15,7 @@ import type {
 } from './workspace-setup-plan-types'
 import { activeRuleFiles } from './workspace-setup-draft-checks'
 import { foldWorkspacePath, ruleFileError } from '../workspace-kit/workspace-repo-folder'
-import { ruleFileLineEdits } from './workspace-setup-saved-rules'
+import { reanchoredRuleRemovals, ruleFileLinePasses } from './workspace-setup-saved-rules'
 import type { WorkspaceSetupRuleFile } from './workspace-setup-draft'
 import type { WorkspaceRuleFile } from '../workspace-kit/workspace-rule-file'
 import { getDiskBaselineSignature } from '../file-write/disk-baseline-signature'
@@ -27,6 +27,18 @@ type FileTaskArgs = {
   edit: WorkspaceFileEdit
   facts: WorkspaceSetupPlanInput['facts']
   skippable: boolean
+}
+
+/** The host facts with `path` read as `text`: what a later row finds once the rows before it have landed. */
+export function factsAfterWrite(
+  facts: WorkspaceSetupPlanInput['facts'],
+  path: string,
+  text: string | null
+): WorkspaceSetupPlanInput['facts'] {
+  const file = facts.files[path]
+  return !file || file.problem !== null
+    ? facts
+    : { ...facts, files: { ...facts.files, [path]: { problem: null, text } } }
 }
 
 export function fileTask({
@@ -136,16 +148,6 @@ export function ruleFileOp(
   }
 }
 
-/** The instructions write, fenced at the host to the text the settings were read from (settings page, reruns). */
-export function fencedTo(
-  task: WorkspaceSetupApplyTask,
-  signature: string | null
-): WorkspaceSetupApplyTask {
-  return signature && task.op.type === 'edit-file'
-    ? { ...task, op: { ...task.op, expect: { kind: 'signature', signature } } }
-    : task
-}
-
 /**
  * One row per `.workspace/rules/` file Apply writes. A new rule, or one absent at Review, is only ever created; table
  * lines for a file there are added through `append-rule-lines`, which a host that predates it must not be sent.
@@ -157,11 +159,10 @@ export function ruleFileTasks(
 ): WorkspaceSetupApplyTask[] {
   const { facts } = input
   const tasks: WorkspaceSetupApplyTask[] = []
-  const lineEdited = new Set(lineEdits.tasks.map((task) => task.id))
-  tasks.push(...lineEdits.tasks)
+  tasks.push(...lineEdits.adds)
   for (const rule of activeRuleFiles(input.draft)) {
     // A saved file is edited line by line (its new lines ride in that edit), never replaced or appended to whole.
-    if (ruleFileError(rule.file) || lineEdited.has(`rule:${rule.file}`)) {
+    if (ruleFileError(rule.file) || lineEdits.edited.has(`rule:${rule.file}`)) {
       continue
     }
     const path = `${WORKSPACE_RULES_DIR}/${rule.file}`
@@ -194,50 +195,98 @@ export function ruleFileTasks(
   return tasks
 }
 
-/** `.workspace/rules/` files a rerun's Rules pane changed, by folded name, that Apply deletes (no rule line left). */
-export type SavedRuleLineTasks = { tasks: WorkspaceSetupApplyTask[]; deleted: Set<string> }
-
 /**
- * One row per saved rule file the pane changed: its lines edited, removed or added in place, fenced to the text the
- * rerun started from. A file left with nothing is deleted and its link leaves the instructions (`deleted`).
+ * What a rerun's Rules pane changes in saved rule files, as rows in two passes: `adds` (lines edited in place or added,
+ * run with the other rule rows) and `removes` (lines taken out, and files left with nothing deleted), which run only
+ * once every add has landed, so a moved rule is never gone before its new place is written. `deleted`: folded names of
+ * the files Apply deletes (their link leaves the instructions).
  */
+export type SavedRuleLineTasks = {
+  adds: WorkspaceSetupApplyTask[]
+  removes: WorkspaceSetupApplyTask[]
+  deleted: Set<string>
+  /** Ids of the files edited line by line, which are never replaced or appended to whole. */
+  edited: Set<string>
+}
+
+/** `fenced` signatures chain: each row expects the text the one before it leaves, and knows its own result. */
+export function chainedTo(
+  task: WorkspaceSetupApplyTask,
+  expected: string | null,
+  resultText: string | null
+): WorkspaceSetupApplyTask {
+  if (!expected || task.op.type !== 'edit-file') {
+    return task
+  }
+  const landed = resultText === null ? {} : { landed: getDiskBaselineSignature(resultText) }
+  return {
+    ...task,
+    op: { ...task.op, expect: { kind: 'signature', signature: expected, ...landed } }
+  }
+}
+
 export function savedRuleLineTasks(
   input: WorkspaceSetupPlanInput,
   problems: WorkspaceSetupPlanProblem[]
 ): SavedRuleLineTasks {
-  const tasks: WorkspaceSetupApplyTask[] = []
+  const adds: WorkspaceSetupApplyTask[] = []
+  const removes: WorkspaceSetupApplyTask[] = []
   const deleted = new Set<string>()
-  const edits = ruleFileLineEdits(input.draft)
-  if (edits.length > 0 && !input.facts.ruleLineEdits) {
+  const edited = new Set<string>()
+  const passes = ruleFileLinePasses(input.draft)
+  if (passes.length > 0 && !input.facts.ruleLineEdits) {
     problems.push({
       field: 'host',
       message:
         'Orca on this workspace’s host is too old to edit saved rules line by line. Update Orca there.'
     })
   }
-  for (const { file, edit } of edits) {
+  for (const { file, add, remove } of passes) {
     const path = `${WORKSPACE_RULES_DIR}/${file}`
+    const baseline = input.ruleFileBaselines?.[foldWorkspacePath(file)] ?? null
+    const base = input.facts.files[path]?.text ?? null
+    edited.add(`rule:${file}`)
+    let held = base
+    let expected = baseline
+    if (add) {
+      const task = fileTask({
+        id: `rule:${file}`,
+        label: path,
+        path,
+        edit: { type: 'rule-lines', edit: add },
+        facts: input.facts,
+        skippable: true
+      })
+      adds.push(chainedTo(task, baseline, task.preview))
+      if (task.preview !== null && task.changed) {
+        held = task.preview
+        expected = getDiskBaselineSignature(task.preview)
+      }
+    }
+    if (!remove) {
+      continue
+    }
+    const edit = {
+      type: 'rule-lines' as const,
+      edit: base !== null && held !== null ? reanchoredRuleRemovals(base, held, remove) : remove
+    }
     const task = fileTask({
-      id: `rule:${file}`,
+      id: `rule-remove:${file}`,
       label: path,
       path,
-      edit: { type: 'rule-lines', edit },
-      facts: input.facts,
+      edit,
+      facts: factsAfterWrite(input.facts, path, held),
       skippable: true
     })
-    const text = input.facts.files[path]?.text ?? null
-    const result = text === null ? null : applyWorkspaceFileEdit(text, { type: 'rule-lines', edit })
-    const removes = result?.ok === true && result.deleted === true
-    if (removes) {
+    const result = held === null ? null : applyWorkspaceFileEdit(held, edit)
+    const removesFile = result?.ok === true && result.deleted === true
+    if (removesFile) {
       deleted.add(foldWorkspacePath(file))
     }
-    const signature = input.ruleFileBaselines?.[foldWorkspacePath(file)] ?? null
-    tasks.push(
-      fencedTo(
-        removes ? { ...task, label: `Delete ${path}`, preview: null, changed: true } : task,
-        signature
-      )
-    )
+    const shown = removesFile
+      ? { ...task, kind: 'delete' as const, preview: null, changed: true }
+      : task
+    removes.push(chainedTo(shown, expected, removesFile ? null : task.preview))
   }
-  return { tasks, deleted }
+  return { adds, removes, deleted, edited }
 }

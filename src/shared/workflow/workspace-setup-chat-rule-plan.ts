@@ -113,7 +113,15 @@ function matchRuleRows(
     }
   }
   const held = new Set<number>()
+  const removedTexts = new Set(
+    current.flatMap((row) => (row.removed === true ? rowTexts(row).map(textKey) : []))
+  )
   for (const index of free()) {
+    // An exact repeat of a rule the member removed (a second copy in the plan too) never comes back by itself.
+    if (removedTexts.has(textKey(items[index].text))) {
+      held.add(index)
+      continue
+    }
     const similar = current.flatMap((row, position) =>
       !used.has(position) &&
       memberTouched(row) &&

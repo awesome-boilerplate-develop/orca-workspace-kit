@@ -130,7 +130,8 @@ export type WorkspaceSetupHostOp =
  */
 export type WorkspaceSetupWriteExpectation =
   | { kind: 'absent' }
-  | { kind: 'signature'; signature: string }
+  /** `landed`: the signature of the text this edit produces; a file already holding it is done, whatever the edit would now change. */
+  | { kind: 'signature'; signature: string; landed?: string }
 
 /**
  * `conflict`: the file changed between read and write (compare-and-write), or is no longer lossless text; `exists`
@@ -175,7 +176,11 @@ export const WorkspaceFileEditSchema = lazyZodSchema(() =>
     z.object({ type: z.literal('marked-block'), block: markedBlock() }),
     z.object({
       type: z.literal('instructions'),
-      update: z.object({ config: z.unknown(), generatedLines: z.array(z.string()).max(2000) })
+      update: z.object({
+        config: z.unknown(),
+        generatedLines: z.array(z.string()).max(2000),
+        patchFrom: z.array(z.string()).max(2000).optional()
+      })
     }),
     z.object({
       type: z.literal('rule-file'),
@@ -207,7 +212,11 @@ export const WorkspaceFileEditSchema = lazyZodSchema(() =>
 export const WorkspaceSetupWriteExpectationSchema = lazyZodSchema(() =>
   z.union([
     z.object({ kind: z.literal('absent') }),
-    z.object({ kind: z.literal('signature'), signature: z.string().max(256) })
+    z.object({
+      kind: z.literal('signature'),
+      signature: z.string().max(256),
+      landed: z.string().max(256).optional()
+    })
   ])
 )
 

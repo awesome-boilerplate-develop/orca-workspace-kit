@@ -114,6 +114,8 @@ function membershipChanged(
  * The Apply rows each change calls for; every saved-setting change rewrites the instructions. A repo's clone,
  * registration and ignore line follow only its membership: a role edit touches the instructions alone.
  */
+const INSTRUCTION_ROWS = ['instructions', 'instructions-cleanup']
+
 function rowsFor(
   change: WorkspaceSettingsChange,
   scope: WorkspaceSetupDraft,
@@ -122,19 +124,20 @@ function rowsFor(
   switch (change.kind) {
     case 'repo':
       return membershipChanged(scope, draft, change.path)
-        ? ['instructions', `clone:${change.path}`, 'register-repos', 'gitignore']
-        : ['instructions']
+        ? [...INSTRUCTION_ROWS, `clone:${change.path}`, 'register-repos', 'gitignore']
+        : INSTRUCTION_ROWS
     case 'team-docs':
-      return ['instructions', 'clone-team-docs', 'register-repos', 'gitignore']
+      return [...INSTRUCTION_ROWS, 'clone-team-docs', 'register-repos', 'gitignore']
     case 'rule-file':
-      return ['instructions', `rule:${change.file}`]
+      return [...INSTRUCTION_ROWS, `rule:${change.file}`, `rule-remove:${change.file}`]
     case 'rules':
       return [
-        'instructions',
-        ...draft.rules.decisions.flatMap((row) => [
-          ...(row.ruleFile ? [`rule:${row.ruleFile}`] : []),
-          ...(row.saved?.file ? [`rule:${row.saved.file}`] : [])
-        ])
+        ...INSTRUCTION_ROWS,
+        ...draft.rules.decisions.flatMap((row) =>
+          [row.ruleFile, row.saved?.file].flatMap((file) =>
+            file ? [`rule:${file}`, `rule-remove:${file}`] : []
+          )
+        )
       ]
     case 'claude-import':
       return ['claude-import']
@@ -143,7 +146,7 @@ function rowsFor(
     case 'agent':
     case 'default-agent':
     case 'language':
-      return ['instructions']
+      return INSTRUCTION_ROWS
   }
 }
 

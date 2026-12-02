@@ -31725,6 +31725,7 @@
         "convertFailed": "git init ran, but Orca could not switch this project to Git. Retry to try again.",
         "registerFailed": "Could not add {{paths}} to Orca.",
         "rootMoved": "This workspace is no longer the folder setup reviewed. Review setup again.",
+        "needsSkipped": "Left as it was: a row it depends on was skipped.",
         "notReady": ".workspace/instructions.md does not hold the reviewed settings after Apply.",
         "skippedSteps": "Skipped: {{steps}}",
         "incompleteToast": "Setup is not complete",
@@ -31938,6 +31939,7 @@
         "run": "Run",
         "create": "Create",
         "modify": "Modify",
+        "delete": "Delete",
         "register": "Register"
       },
       "preview": {

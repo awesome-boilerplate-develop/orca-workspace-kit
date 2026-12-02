@@ -1,5 +1,6 @@
 import { parseDocument } from 'yaml'
 import { detectLineEnding } from './marked-block'
+import { createCodeFenceTracker } from './markdown-code-fence'
 import { splitFrontmatter } from './markdown-frontmatter-split'
 import { oneLine } from './workspace-instructions-body'
 
@@ -7,7 +8,6 @@ import { oneLine } from './workspace-instructions-body'
 // section): top-level bullets outside code fences and HTML comments. Every other line is the member's and is never
 // touched.
 const RULE_LINE_RE = /^([-*+][ \t]+)(\S.*)$/
-const FENCE_RE = /^ {0,3}(```+|~~~+)/
 
 export type RuleLine = {
   /** The line as written, without its line break. */
@@ -36,7 +36,8 @@ export type RuleLinesEditResult =
       /** The edit left no rule line, no other body text and nothing in the frontmatter but `when`. */
       deleted: boolean
     }
-  | { ok: false; error: 'missing-frontmatter' }
+  /** `unterminated-markdown`: the file ends inside a code fence or HTML comment, so a line added there would not read. */
+  | { ok: false; error: 'missing-frontmatter' | 'unterminated-markdown' }
 
 export function ruleLineText(raw: string): string | null {
   return RULE_LINE_RE.exec(raw)?.[2].trimEnd() ?? null
@@ -50,34 +51,37 @@ export function withRuleLineText(raw: string, text: string): string {
 
 const lineBody = (line: string): string => line.replace(/\r?\n$/, '')
 
+/** Whether a line that starts with `open` state ends inside an HTML comment (`<!-- … -->` may repeat on one line). */
+function endsInComment(text: string, open: boolean): boolean {
+  let inside = open
+  let at = 0
+  for (;;) {
+    const next = text.indexOf(inside ? '-->' : '<!--', at)
+    if (next === -1) {
+      return inside
+    }
+    at = next + (inside ? 3 : 4)
+    inside = !inside
+  }
+}
+
 /** Which lines of `lines` are rule lines (not inside a fence or an HTML comment), by index. */
 function ruleLineIndexes(lines: readonly string[]): number[] {
   const found: number[] = []
-  let fence: string | null = null
+  const inFence = createCodeFenceTracker()
   let comment = false
   lines.forEach((line, index) => {
     const text = lineBody(line)
     if (comment) {
-      comment = !text.includes('-->')
+      comment = endsInComment(text, true)
       return
     }
-    const marker = FENCE_RE.exec(text)?.[1]
-    if (fence !== null) {
-      if (marker?.[0] === fence[0] && marker.length >= fence.length) {
-        fence = null
-      }
+    if (inFence(text)) {
       return
     }
-    if (marker) {
-      fence = marker
-      return
-    }
-    const open = text.lastIndexOf('<!--')
-    if (open !== -1 && !text.slice(open).includes('-->')) {
-      comment = true
-      return
-    }
-    if (RULE_LINE_RE.test(text)) {
+    const opens = endsInComment(text, false)
+    comment = opens
+    if (!opens && RULE_LINE_RE.test(text)) {
       found.push(index)
     }
   })
@@ -100,8 +104,11 @@ function splitLines(text: string): string[] {
   return text.match(/[^\n]*\n|[^\n]+$/g) ?? []
 }
 
+// Any `#` that can start a YAML comment (line start or after whitespace) keeps the file: it may be the member's note.
+const YAML_COMMENT_RE = /(^|[ \t])#/m
+
 function onlyOwnsWhen(yaml: string): boolean {
-  if (/^[ \t]*#/m.test(yaml)) {
+  if (YAML_COMMENT_RE.test(yaml)) {
     return false
   }
   try {
@@ -157,9 +164,11 @@ export function editWorkspaceRuleFileLines(
     const terminator = /\r?\n$/.exec(line)?.[0] ?? ''
     kept.push(withRuleLineText(lineBody(line), text) + terminator)
   })
-  const present = new Set(kept.map((line) => lineBody(line).trim()))
+  const present = new Set(
+    ruleLineIndexes(kept).map((index) => ruleLineText(lineBody(kept[index])) ?? '')
+  )
   const added = [...new Set(edit.append.map((line) => line.trim()))].filter(
-    (line) => line !== '' && !present.has(line)
+    (line) => line !== '' && !present.has(ruleLineText(line) ?? line)
   )
   if (added.length > 0) {
     const last = kept.at(-1)
@@ -167,6 +176,12 @@ export function editWorkspaceRuleFileLines(
       kept[kept.length - 1] = last + eol
     }
     kept.push(...added.map((line) => line + eol))
+    // A tail inside an open fence or comment would swallow the new lines: refuse rather than write them unreadable.
+    const readable = new Set(ruleLineIndexes(kept))
+    const tail = kept.length - added.length
+    if (added.some((_line, offset) => !readable.has(tail + offset))) {
+      return { ok: false, error: 'unterminated-markdown' }
+    }
   }
   const body = kept.join('')
   const head = split.opening + split.yaml + split.closing

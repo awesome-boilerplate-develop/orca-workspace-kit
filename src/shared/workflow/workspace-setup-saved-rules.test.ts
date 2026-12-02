@@ -351,8 +351,8 @@ describe('saved rules on a rerun', () => {
     const { before, plan, after } = round((draft) => [
       { kind: 'rule', id: rowId(draft, 'Deploy from main only'), patch: REMOVE }
     ])
-    expect(plan.tasks.find((task) => task.target === '.workspace/rules/deploy.md')?.label).toBe(
-      'Delete .workspace/rules/deploy.md'
+    expect(plan.tasks.find((task) => task.target === '.workspace/rules/deploy.md')?.kind).toBe(
+      'delete'
     )
     expect(after.has('.workspace/rules/deploy.md')).toBe(false)
     const instructions = after.get('.workspace/instructions.md') ?? ''
@@ -462,5 +462,18 @@ describe('saved rules on a rerun', () => {
     expect(Object.keys(seed(diskOf(FILES_ON_DISK)).ruleSignatures).sort()).toEqual(
       ['deploy.md', 'git.md', 'testing.md'].map(foldWorkspacePath)
     )
+  })
+
+  it('makes no row of rule files whose names differ only by case, so no edit can land on the other file', () => {
+    const disk = diskOf({
+      ...FILES_ON_DISK,
+      'Git.md': GIT_RULE.replace('luanlt15', 'someone else')
+    })
+    const { draft, ruleSignatures } = seed(disk)
+    expect(draft.rules.decisions.some((row) => row.saved?.file?.toLowerCase() === 'git.md')).toBe(
+      false
+    )
+    expect(Object.keys(ruleSignatures)).not.toContain('git.md')
+    expect(draft.rules.decisions.some((row) => row.saved?.file === 'testing.md')).toBe(true)
   })
 })

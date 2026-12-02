@@ -550,4 +550,38 @@ describe('setup chat plans → Project Setup draft: member edits always win', ()
     expect(['fresh', 'r1', 'code'].map((id) => included.get(id))).toEqual([true, true, true])
     expect(['r2', 'x', 'y'].map((id) => included.get(id))).toEqual([false, false, false])
   })
+
+  it('never writes a rule the member removed again, however often the agent repeats it', () => {
+    const draft = createEmptyWorkspaceSetupDraft('multi-repo')
+    draft.rules.decisions = [
+      {
+        id: 'saved:always:0',
+        title: 'Never push to main',
+        action: 'always',
+        ruleFile: null,
+        included: false,
+        removed: true,
+        saved: { place: 'always', line: '- Never push to main', nth: 0 }
+      }
+    ]
+    const repeat = (id: string) => ({
+      id,
+      text: 'Never push to main',
+      origin: 'suggested',
+      decision: 'always',
+      why: 'w'
+    })
+    const merged = mergeRulePlanIntoDraft(
+      draft,
+      parsedPlan<RulePlan>({
+        schemaVersion: 1,
+        kind: 'rule-plan',
+        items: [repeat('a'), repeat('b')]
+      }),
+      { acceptSuggestions: true }
+    )
+    expect(
+      merged.rules.decisions.filter((row) => row.removed !== true && row.included !== false)
+    ).toEqual([])
+  })
 })

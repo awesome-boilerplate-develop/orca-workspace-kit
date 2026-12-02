@@ -33,6 +33,8 @@ export type WorkspaceInstructionsReadResult =
 export type WorkspaceInstructionsUpdate = {
   config: WorkspaceInstructionsConfig
   generatedLines: readonly string[]
+  /** The rendering `generatedLines` replaces; a block already in the file is patched by the difference, not rewritten. */
+  patchFrom?: readonly string[]
 }
 
 export type WorkspaceInstructionsWriteResult =
@@ -42,8 +44,17 @@ export type WorkspaceInstructionsWriteResult =
 const GENERATED_BLOCK_LABEL = 'generated from the settings above'
 const YAML_TO_STRING = { lineWidth: 0, flowCollectionPadding: false } as const
 
-function generatedBlockSpec(lines: readonly string[]): MarkedBlockSpec {
-  return { syntax: 'html-comment', label: GENERATED_BLOCK_LABEL, lines, placement: 'top' }
+function generatedBlockSpec(
+  lines: readonly string[],
+  patchFrom?: readonly string[]
+): MarkedBlockSpec {
+  return {
+    syntax: 'html-comment',
+    label: GENERATED_BLOCK_LABEL,
+    lines,
+    ...(patchFrom ? { patchFrom } : {}),
+    placement: 'top'
+  }
 }
 
 type ParsedFrontmatter =
@@ -95,7 +106,7 @@ export function writeWorkspaceInstructions(
     return validation
   }
   const config = validation.config
-  const spec = generatedBlockSpec(update.generatedLines)
+  const spec = generatedBlockSpec(update.generatedLines, update.patchFrom)
   if (existing === null) {
     const created = writeGeneratedBody(`---\n${createFrontmatterYaml(config)}---\n`, '', spec, '\n')
     return created.ok ? { ok: true, text: created.text, changed: true } : created

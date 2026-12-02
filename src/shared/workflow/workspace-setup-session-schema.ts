@@ -233,12 +233,13 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
         tasks: z.array(
           z.object({
             id: z.string(),
-            kind: z.enum(['clone', 'run', 'create', 'modify', 'register']),
+            kind: z.enum(['clone', 'run', 'create', 'modify', 'delete', 'register']),
             label: z.string(),
             target: z.string(),
             // Fully validated: a corrupted row is dropped with its session, never run.
             op: applyOpSchema(),
             skippable: z.boolean(),
+            needs: z.array(z.string().max(512)).max(256).optional(),
             status: z.enum(['pending', 'running', 'done', 'failed', 'skipped']),
             changed: z.boolean().optional(),
             error: z.string().nullable()

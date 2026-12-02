@@ -136,6 +136,7 @@ export async function startWorkspaceSetupApply(
         target: task.target,
         op: task.op,
         skippable: task.skippable,
+        ...(task.needs ? { needs: task.needs } : {}),
         status: task.changed ? 'pending' : 'done',
         changed: task.changed,
         error: null
@@ -262,6 +263,17 @@ async function runLoop(workspaceKey: string, runId: string): Promise<void> {
       if (row.status === 'failed') {
         stopForAttention(workspaceKey, runId)
         return
+      }
+      // A row that waits on another (a rule moved out only once it is written elsewhere) never runs past a skip.
+      if (row.needs?.some((id) => run.tasks.find((task) => task.id === id)?.status !== 'done')) {
+        updateTask(workspaceKey, runId, row.id, {
+          status: 'skipped',
+          error: translate(
+            'workflow.setup.apply.needsSkipped',
+            'Left as it was: a row it depends on was skipped.'
+          )
+        })
+        continue
       }
       const root = pinnedRoot(workspaceKey, run)
       updateTask(workspaceKey, runId, row.id, { status: 'running', error: null })

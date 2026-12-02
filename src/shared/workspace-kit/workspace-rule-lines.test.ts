@@ -58,4 +58,43 @@ describe('rule lines', () => {
       editWorkspaceRuleFileLines('---\nwhen: x\n---\n\n- a', { changes: [], append: ['- b'] })
     ).toMatchObject({ text: '---\nwhen: x\n---\n\n- a\n- b\n' })
   })
+
+  it('does not take a fence-like line with text for a closing fence', () => {
+    const body = ['```sh', '```suffix', '- example, not a rule', '```', '- real rule', ''].join(
+      '\n'
+    )
+    expect(readRuleLines(body).map((line) => line.raw)).toEqual(['- real rule'])
+  })
+
+  it('reads past an HTML comment that opens and closes on one line, and skips one that stays open', () => {
+    const body = ['<!-- a --> <!-- b', '- inside the second comment', '-->', '- after', ''].join(
+      '\n'
+    )
+    expect(readRuleLines(body).map((line) => line.raw)).toEqual(['- after'])
+  })
+
+  it('keeps a file when its frontmatter holds a comment, however it is written', () => {
+    for (const yaml of ['when: x # note', '# note\nwhen: x', 'when: |  # why\n  x']) {
+      expect(edit(`---\n${yaml}\n---\n\n- only\n`, [{ from: '- only', text: null }])).toMatchObject(
+        {
+          deleted: false
+        }
+      )
+    }
+  })
+
+  it('adds a line a nested bullet only shares the text of, and refuses a tail that would hide it', () => {
+    expect(
+      editWorkspaceRuleFileLines('---\nwhen: x\n---\n- parent\n  - only\n', {
+        changes: [],
+        append: ['- only']
+      })
+    ).toMatchObject({ text: '---\nwhen: x\n---\n- parent\n  - only\n- only\n' })
+    expect(
+      editWorkspaceRuleFileLines('---\nwhen: x\n---\n- a\n```\ncode\n', {
+        changes: [],
+        append: ['- b']
+      })
+    ).toEqual({ ok: false, error: 'unterminated-markdown' })
+  })
 })

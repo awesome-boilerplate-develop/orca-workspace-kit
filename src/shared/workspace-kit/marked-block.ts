@@ -1,5 +1,6 @@
 import { createCodeFenceTracker } from './markdown-code-fence'
 import { splitFrontmatter } from './markdown-frontmatter-split'
+import { patchBlockText } from './workspace-block-line-patch'
 
 export type MarkedBlockSyntax = 'html-comment' | 'hash-comment'
 
@@ -8,6 +9,11 @@ export type MarkedBlockSpec = {
   /** Text after `begin — `; only blocks with this exact label are Orca's to update. */
   label: string
   lines: readonly string[]
+  /**
+   * The lines `lines` were rendered from the last time (not what the file holds): a block already there is patched by
+   * the change between the two, keeping every line of its own, instead of being replaced.
+   */
+  patchFrom?: readonly string[]
   /** Where a missing block goes; `top` means after any YAML frontmatter. */
   placement: 'top' | 'bottom'
 }
@@ -145,7 +151,9 @@ export function upsertMarkedBlock(
   }
   let next: string
   if (found.first) {
-    const inner = lines.map((line) => line + eol).join('')
+    const held = source.slice(found.first.innerStart, found.first.innerEnd)
+    const patched = spec.patchFrom ? patchBlockText(held, spec.patchFrom, lines, eol) : null
+    const inner = patched ?? lines.map((line) => line + eol).join('')
     next = source.slice(0, found.first.innerStart) + inner
     let cursor = found.first.innerEnd
     for (const extra of found.extras) {

@@ -22,9 +22,9 @@ import { includedDraftRepos, workspaceConfigFromDraft } from './workspace-setup-
 import { ruleFileError } from '../workspace-kit/workspace-repo-folder'
 import { activeRuleFiles, checkDraft, rulesForBody } from './workspace-setup-draft-checks'
 import type { WorkspaceSetupCloneTarget } from './workspace-setup-draft-checks'
+import { instructionsTasks } from './workspace-setup-instructions-tasks'
 import {
   claudeImportTask,
-  fencedTo,
   fileTask,
   ruleFileTasks,
   savedRuleLineTasks
@@ -256,18 +256,33 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
       message: error instanceof Error ? error.message : String(error)
     })
   }
-  const instructions = fileTask({
-    id: 'instructions',
-    label: WORKSPACE_INSTRUCTIONS_PATH,
-    path: WORKSPACE_INSTRUCTIONS_PATH,
-    edit: { type: 'instructions', update: { config, generatedLines: generatedLines ?? [] } },
-    facts,
-    skippable: false
-  })
-  tasks.push(fencedTo(instructions, input.instructionsBaseline ?? null))
-  tasks.push(...ruleFileTasks(input, problems, lineTasks))
+  const { first, cleanup, patched } = instructionsTasks(input, config, generatedLines)
+  if (
+    patched &&
+    (first.changed || cleanup?.changed) &&
+    !facts.ruleLineEdits &&
+    input.host.supported
+  ) {
+    problems.push({
+      field: 'host',
+      message:
+        'Orca on this workspace’s host is too old to update its instructions without rewriting them. Update Orca there.'
+    })
+  }
+  tasks.push(first)
+  const ruleRows = ruleFileTasks(input, problems, lineTasks)
+  tasks.push(...ruleRows)
   // After the rule rows: the host checks the folder when this row runs, so a skipped rule still leaves `.gitkeep`.
   tasks.push(skeletonTask(input, WORKSPACE_RULES_DIR))
+  const written = [first.id, ...ruleRows.map((task) => task.id)]
+  // Removals run last, each only once everything that writes lines has landed (a moved rule is never gone first).
+  tasks.push(...lineTasks.removes.map((task) => ({ ...task, needs: written })))
+  if (cleanup) {
+    tasks.push({
+      ...cleanup,
+      needs: [...written, ...lineTasks.removes.map((task) => task.id)]
+    })
+  }
   tasks.push(
     fileTask({
       id: 'agents-md',
@@ -286,7 +301,7 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
     tasks: input.settingsScope ? scopeToSettingsChanges(tasks, input.settingsScope, draft) : tasks,
     config,
     instructionsPreview:
-      problems.length === 0 && generatedLines !== null ? instructions.preview : null,
+      problems.length === 0 && generatedLines !== null ? (cleanup?.preview ?? first.preview) : null,
     problems
   }
 }

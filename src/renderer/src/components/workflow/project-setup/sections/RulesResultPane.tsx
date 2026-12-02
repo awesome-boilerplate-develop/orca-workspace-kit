@@ -14,6 +14,7 @@ import { foldWorkspacePath } from '../../../../../../shared/workspace-kit/worksp
 import { ruleTableGroups, type GroupKind, type RuleTableGroup } from './rule-table-groups'
 import { useFreshIds } from './RulesTableFields'
 import { NewRuleRow, RemoveRuleButton, RulesRow } from './RulesRow'
+import { focusAddRule, focusRuleText } from './rules-pane-focus'
 import { rulesUndoDepth, subscribeRulesUndo } from './rules-pane-undo'
 import { useRulesPaneActions } from './use-rules-pane-actions'
 
@@ -188,13 +189,21 @@ export function RulesResultPane({
   const newRow = adding ? (
     <NewRuleRow
       key="new-rule"
-      onAdd={(title) => {
+      onAdd={(title, keyboard) => {
         const id = `member-${createNonSecureContextUuid()}`
         setAdding(false)
         edit([{ kind: 'add-rule', id, title }])
         flag([id])
+        if (keyboard) {
+          focusRuleText(paneRef.current, id)
+        }
       }}
-      onDiscard={() => setAdding(false)}
+      onDiscard={(keyboard) => {
+        setAdding(false)
+        if (keyboard) {
+          focusAddRule(paneRef.current)
+        }
+      }}
     />
   ) : null
   const alwaysGroup = groups.find((group) => group.kind === 'always')

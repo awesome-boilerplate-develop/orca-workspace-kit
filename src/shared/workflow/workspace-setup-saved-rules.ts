@@ -67,7 +67,16 @@ export function savedRuleDecisions(sources: SavedRuleSources): WorkspaceSetupRul
       rows.push(savedRow(`saved:always:${index}`, text, { place: 'always', line, nth: 0 }))
     }
   })
-  const files = [...sources.ruleFiles].sort((a, b) => a.file.localeCompare(b.file))
+  // Names that differ only by case are one file to the draft (and on some disks): neither is edited, so no edit can land on
+  // the other.
+  const foldedCount = new Map<string, number>()
+  for (const { file } of sources.ruleFiles) {
+    const key = foldWorkspacePath(file)
+    foldedCount.set(key, (foldedCount.get(key) ?? 0) + 1)
+  }
+  const files = [...sources.ruleFiles]
+    .filter(({ file }) => foldedCount.get(foldWorkspacePath(file)) === 1)
+    .sort((a, b) => a.file.localeCompare(b.file))
   for (const { file, text } of files) {
     const rule = readWorkspaceRuleFile(text)
     const body = splitFrontmatter(text)?.body
@@ -242,6 +251,55 @@ export function ruleFileLineEdits(draft: WorkspaceSetupDraft): RuleFileLineEdit[
     }
   }
   return [...files.values()].filter(({ edit }) => edit.changes.length > 0 || edit.append.length > 0)
+}
+
+export type RuleFileLinePasses = {
+  file: string
+  /** Lines edited in place and lines added: nothing is lost if this is all that lands. */
+  add: RuleLinesEdit | null
+  /** Lines removed, written only once every add has landed. */
+  remove: RuleLinesEdit | null
+}
+
+/** {@link ruleFileLineEdits} split so no line leaves a file before the lines that replace it are written. */
+export function ruleFileLinePasses(draft: WorkspaceSetupDraft): RuleFileLinePasses[] {
+  return ruleFileLineEdits(draft).map(({ file, edit }) => {
+    const add: RuleLinesEdit = {
+      changes: edit.changes.filter((change) => change.text !== null),
+      append: edit.append
+    }
+    const remove: RuleLinesEdit = {
+      changes: edit.changes.filter((change) => change.text === null),
+      append: []
+    }
+    return {
+      file,
+      add: add.changes.length > 0 || add.append.length > 0 ? add : null,
+      remove: remove.changes.length > 0 ? remove : null
+    }
+  })
+}
+
+/**
+ * Removals planned against `base`, re-anchored to the same rule lines of `later` (the file after its edits and
+ * additions): duplicates are counted again there, so an edited twin cannot send a removal to the other one.
+ */
+export function reanchoredRuleRemovals(
+  base: string,
+  later: string,
+  removals: RuleLinesEdit
+): RuleLinesEdit {
+  const lines = (text: string) => readRuleLines(splitFrontmatter(text)?.body ?? '')
+  const was = lines(base)
+  const now = lines(later)
+  return {
+    append: [],
+    changes: removals.changes.flatMap((change) => {
+      const at = was.findIndex((line) => line.raw === change.from && line.nth === change.nth)
+      const target = at === -1 ? undefined : now[at]
+      return target ? [{ from: target.raw, nth: target.nth, text: null }] : []
+    })
+  }
 }
 
 /** Folded names of every saved rule file with rows (their text is needed to plan the edit). */

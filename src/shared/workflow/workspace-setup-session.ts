@@ -57,7 +57,13 @@ export const WORKSPACE_SETUP_STEP_LABELS: Record<WorkspaceSetupStepId, string> =
 /** Steps with Skip step (3.5, 3.7). */
 export const OPTIONAL_WORKSPACE_SETUP_STEPS: ReadonlySet<WorkspaceSetupStepId> = new Set(['rules'])
 
-export type WorkspaceSetupApplyTaskKind = 'clone' | 'run' | 'create' | 'modify' | 'register'
+export type WorkspaceSetupApplyTaskKind =
+  | 'clone'
+  | 'run'
+  | 'create'
+  | 'modify'
+  | 'delete'
+  | 'register'
 
 export type WorkspaceSetupApplyTaskStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped'
 
@@ -69,6 +75,8 @@ export type WorkspaceSetupApplyTaskState = {
   target: string
   op: WorkspaceSetupApplyOp
   skippable: boolean
+  /** Rows that must be done before this one runs (see the plan task). */
+  needs?: string[]
   status: WorkspaceSetupApplyTaskStatus
   /** False when the disk already matched at Apply (the row started done); the settings page lists only changed rows. */
   changed?: boolean

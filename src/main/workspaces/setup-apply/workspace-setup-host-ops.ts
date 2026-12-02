@@ -137,6 +137,16 @@ async function editFile(
       ? { status: 'unchanged' }
       : { status: 'conflict', reason: 'missing' }
   }
+  // A retry after the write landed: the file is the planned result, so no anchor is read again (a duplicate line
+  // would be taken for the one already removed).
+  if (
+    existing !== null &&
+    expect?.kind === 'signature' &&
+    expect.landed !== undefined &&
+    getDiskBaselineSignature(existing) === expect.landed
+  ) {
+    return { status: 'unchanged' }
+  }
   const result = applyWorkspaceFileEdit(existing, edit)
   // The file already holds exactly what this op writes (say, a run interrupted after its write landed): done, and
   // nothing is overwritten, so no expectation needs to hold.
@@ -159,6 +169,12 @@ async function editFile(
     )
   }
   if (result.deleted && existing !== null) {
+    // Deleting a member's file is only ever done against the exact text the member's edits started from.
+    if (expect?.kind !== 'signature') {
+      throw new WorkspaceSetupRefusal(
+        `${relative}: setup deletes a rule file only from a known state.`
+      )
+    }
     const again = await resolveContainedPath(root, relative)
     return deleteManagedTextFile(again.absolute, relative, existing)
   }

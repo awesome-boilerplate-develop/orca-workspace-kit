@@ -20,6 +20,7 @@ import {
 } from '../../../../../../shared/workflow/workspace-setup-draft'
 import { foldWorkspacePath } from '../../../../../../shared/workspace-kit/workspace-repo-folder'
 import { groupKindOf } from './rule-table-groups'
+import { focusRuleDestination } from './rules-pane-focus'
 import { useRulesFieldText } from './RulesTableFields'
 import { CustomFileForm, DocLinkForm, rulesPath } from './RulesFileForms'
 
@@ -100,13 +101,8 @@ function RuleTextField({
   const t = useTranslate()
   const field = useRulesFieldText(row.title, `rule-text:${row.id}`)
   const ref = useRef<HTMLTextAreaElement>(null)
-  const reverting = useRef(false)
   useLayoutEffect(() => growToContent(ref.current), [field.text])
   const commit = (): void => {
-    if (reverting.current) {
-      reverting.current = false
-      return
-    }
     const next = oneLineText(field.text)
     if (next === '') {
       onRemove()
@@ -125,19 +121,17 @@ function RuleTextField({
       variant="inline"
       aria-label={t('workflow.setup.rules.ruleText', 'Rule text')}
       onChange={(event) => field.setText(event.target.value)}
-      onBlur={commit}
+      onBlur={() => commit()}
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) {
           return
         }
         if (event.key === 'Enter' && !event.shiftKey) {
           event.preventDefault()
-          event.currentTarget.blur()
+          commit()
         } else if (event.key === 'Escape') {
           event.stopPropagation()
-          reverting.current = true
           field.reset()
-          event.currentTarget.blur()
         }
       }}
       data-setup-rule-text
@@ -182,6 +176,12 @@ export function RulesRow({
     fileNames.find((name) => foldWorkspacePath(name) === foldWorkspacePath(file)) ?? file
   const current = destinationValue(row, kind, canonical)
   const tone = destinationTone(form, current)
+  const rowRef = useRef<HTMLLIElement>(null)
+  const place = (destination: RuleDestination): void => {
+    const pane = rowRef.current?.closest('[data-setup-rules-pane]') ?? null
+    onDestination(row, destination)
+    focusRuleDestination(row.id, pane)
+  }
   const choose = (value: string): void => {
     if (value === CUSTOM_VALUE || value === DOC_VALUE) {
       setForm(value === CUSTOM_VALUE ? 'custom' : 'doc')
@@ -189,16 +189,17 @@ export function RulesRow({
     }
     setForm(null)
     if (value === AGENT_VALUE) {
-      onDestination(row, { kind: 'agent' })
+      place({ kind: 'agent' })
     } else if (value.startsWith('file:')) {
       const file = canonical(value.slice('file:'.length))
-      onDestination(row, { kind: 'file', file, when: whenOf(file) })
+      place({ kind: 'file', file, when: whenOf(file) })
     } else if (value === 'always' || value === 'keep' || value === 'merge-skill') {
-      onDestination(row, { kind: value })
+      place({ kind: value })
     }
   }
   return (
     <li
+      ref={rowRef}
       className={cn(ROW_CLASS, fresh ? 'bg-accent' : '')}
       data-setup-rule={row.id}
       data-setup-rule-new={fresh ? true : undefined}
@@ -283,7 +284,7 @@ export function RulesRow({
           onCancel={() => setForm(null)}
           onSave={(file, when) => {
             setForm(null)
-            onDestination(row, { kind: 'file', file: canonical(file), when })
+            place({ kind: 'file', file: canonical(file), when })
           }}
         />
       ) : null}
@@ -294,7 +295,7 @@ export function RulesRow({
           onCancel={() => setForm(null)}
           onSave={(path) => {
             setForm(null)
-            onDestination(row, { kind: 'doc-link', path })
+            place({ kind: 'doc-link', path })
           }}
         />
       ) : null}
@@ -337,8 +338,9 @@ export function NewRuleRow({
   onAdd,
   onDiscard
 }: {
-  onAdd: (text: string) => void
-  onDiscard: () => void
+  /** `keyboard`: the rule was added with Enter, so focus should follow it. */
+  onAdd: (text: string, keyboard: boolean) => void
+  onDiscard: (keyboard: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const field = useRulesFieldText('', 'add-rule')
@@ -349,16 +351,16 @@ export function NewRuleRow({
     ref.current?.scrollIntoView({ block: 'nearest' })
   }, [])
   useLayoutEffect(() => growToContent(ref.current), [field.text])
-  const finish = (keep: boolean): void => {
+  const finish = (keep: boolean, keyboard = false): void => {
     if (done.current) {
       return
     }
     done.current = true
     const text = oneLineText(field.text)
     if (keep && text !== '') {
-      onAdd(text)
+      onAdd(text, keyboard)
     } else {
-      onDiscard()
+      onDiscard(keyboard)
     }
   }
   return (
@@ -379,10 +381,10 @@ export function NewRuleRow({
           }
           if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault()
-            finish(true)
+            finish(true, true)
           } else if (event.key === 'Escape') {
             event.stopPropagation()
-            finish(false)
+            finish(false, true)
           }
         }}
         data-setup-rule-text

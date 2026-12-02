@@ -25,6 +25,7 @@ export function TaskChangeBadge({
     run: t('workflow.setup.task.run', 'Run'),
     create: t('workflow.setup.task.create', 'Create'),
     modify: t('workflow.setup.task.modify', 'Modify'),
+    delete: t('workflow.setup.task.delete', 'Delete'),
     register: t('workflow.setup.task.register', 'Register')
   }
   return <Badge variant="secondary">{labels[task.kind]}</Badge>

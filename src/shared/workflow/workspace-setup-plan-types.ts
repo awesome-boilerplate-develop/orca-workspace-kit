@@ -58,6 +58,8 @@ export type WorkspaceSetupApplyTask = {
   error: string | null
   /** False for rows the rest depends on (git init, local exclude, instructions, AGENTS.md): Skip is refused. */
   skippable: boolean
+  /** Rows that must be done (not skipped) before this one runs; a skipped one leaves this row skipped, untouched. */
+  needs?: string[]
 }
 
 export type WorkspaceSetupPlanProblem = { field: string; message: string }
