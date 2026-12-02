@@ -64,9 +64,9 @@ function editAllowed(path: string, edit: WorkspaceFileEdit): boolean {
     return isOrcaGitignoreBlock(edit)
   }
   if (path === WORKSPACE_INSTRUCTIONS_PATH) {
-    return edit.type === 'instructions'
+    return edit.type === 'instructions' || edit.type === 'splice-file'
   }
-  return isRuleFile(path) && (edit.type === 'rule-file' || edit.type === 'rule-lines')
+  return isRuleFile(path) && (edit.type === 'rule-file' || edit.type === 'splice-file')
 }
 
 /** Refuses any op outside Project Setup's documented targets, whatever the caller (renderer or paired client). */

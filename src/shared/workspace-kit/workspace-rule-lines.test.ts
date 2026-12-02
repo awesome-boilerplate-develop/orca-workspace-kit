@@ -1,100 +1,149 @@
 import { describe, expect, it } from 'vitest'
-import { editWorkspaceRuleFileLines, readRuleLines } from './workspace-rule-lines'
+import { applyFileSplices } from './workspace-file-splices'
+import { planRuleFileEdit } from './workspace-rule-file-splices'
+import { writeWorkspaceRuleFile } from './workspace-rule-file'
+import { readRuleFile } from './workspace-rule-lines'
 
-const edit = (text: string, changes: { from: string; nth?: number; text: string | null }[]) =>
-  editWorkspaceRuleFileLines(text, {
-    changes: changes.map((change) => ({ nth: 0, ...change })),
-    append: []
-  })
+const HEAD = '---\nwhen: x\n---\n\n'
 
-describe('rule lines', () => {
+function ranges(text: string): { start: number; end: number; was: string }[] {
+  return (readRuleFile(text)?.rules ?? []).map((rule) => ({
+    start: rule.start,
+    end: rule.end,
+    was: rule.raw
+  }))
+}
+
+/** The file after the plan's add pass then its remove pass, or the refusal. */
+function run(
+  text: string,
+  changes: { at: number; text: string | null }[],
+  append: string[] = []
+): string | { refused: string } {
+  const found = ranges(text)
+  const plan = planRuleFileEdit(
+    text,
+    changes.map((change) => ({ ...found[change.at], text: change.text })),
+    append
+  )
+  if (!plan.ok) {
+    return { refused: plan.reason }
+  }
+  const first = applyFileSplices(text, plan.add) ?? ''
+  return applyFileSplices(first, plan.remove) ?? ''
+}
+
+describe('rule lines read with exact offsets', () => {
   it('reads only top-level bullets outside code fences and HTML comments', () => {
+    const text = [
+      '---',
+      'when: x',
+      '---',
+      '- one',
+      '  - nested',
+      '```',
+      '- fenced',
+      '```',
+      '<!--',
+      '- commented',
+      '-->',
+      '<!-- a --> <!-- b',
+      '- inside the second comment',
+      '-->',
+      '1. numbered',
+      '* two',
+      '- one',
+      ''
+    ].join('\n')
+    const read = readRuleFile(text)
     expect(
-      readRuleLines(
-        [
-          '- one',
-          '  - nested',
-          '```',
-          '- fenced',
-          '```',
-          '<!--',
-          '- commented',
-          '-->',
-          '1. numbered',
-          '* two',
-          '- one'
-        ].join('\n')
-      ).map((line) => [line.raw, line.nth])
+      read?.rules.map((rule) => [rule.raw, rule.nth, text.slice(rule.start, rule.end)])
     ).toEqual([
-      ['- one', 0],
-      ['* two', 0],
-      ['- one', 1]
+      ['- one', 0, '- one'],
+      ['* two', 0, '* two'],
+      ['- one', 1, '- one']
     ])
+    expect(read?.rules[0].continued).toBe(true)
+    expect(read?.rules[1].continued).toBe(false)
   })
+})
 
-  it('does nothing for a line that is not there (a retried write that already landed)', () => {
-    const text = '---\nwhen: x\n---\n\n- kept\n'
-    expect(edit(text, [{ from: '- gone', text: null }])).toMatchObject({
-      ok: true,
-      changed: false,
-      text
-    })
-  })
-
-  it('keeps a file whose frontmatter holds more than when, or whose body holds anything else', () => {
-    const extra = '---\nwhen: x\nowner: me\n---\n\n- only\n'
-    expect(edit(extra, [{ from: '- only', text: null }])).toMatchObject({ deleted: false })
-    const prose = '---\nwhen: x\n---\n\nSome notes.\n- only\n'
-    expect(edit(prose, [{ from: '- only', text: null }])).toMatchObject({
-      deleted: false,
-      text: '---\nwhen: x\n---\n\nSome notes.\n'
-    })
-    const plain = '---\nwhen: x\n---\n\n- only\n'
-    expect(edit(plain, [{ from: '- only', text: null }])).toMatchObject({ deleted: true })
-  })
-
-  it('adds lines on their own line even when the file has no final break', () => {
+describe('planning a rule file edit', () => {
+  it('edits the second of two identical lines and removes the third by range, whatever the text says', () => {
+    const text = `${HEAD}- same\n- same\n- same\n`
     expect(
-      editWorkspaceRuleFileLines('---\nwhen: x\n---\n\n- a', { changes: [], append: ['- b'] })
-    ).toMatchObject({ text: '---\nwhen: x\n---\n\n- a\n- b\n' })
+      run(text, [
+        { at: 1, text: 'changed' },
+        { at: 2, text: null }
+      ])
+    ).toBe(`${HEAD}- same\n- changed\n`)
   })
 
-  it('does not take a fence-like line with text for a closing fence', () => {
-    const body = ['```sh', '```suffix', '- example, not a rule', '```', '- real rule', ''].join(
-      '\n'
-    )
-    expect(readRuleLines(body).map((line) => line.raw)).toEqual(['- real rule'])
+  it('keeps a fenced copy of a line when the real bullet is removed', () => {
+    const text = `${HEAD}\`\`\`\n- same\n\`\`\`\n\n- same\n`
+    expect(run(text, [{ at: 0, text: null }])).toBe(`${HEAD}\`\`\`\n- same\n\`\`\`\n\n`)
   })
 
-  it('reads past an HTML comment that opens and closes on one line, and skips one that stays open', () => {
-    const body = ['<!-- a --> <!-- b', '- inside the second comment', '-->', '- after', ''].join(
-      '\n'
-    )
-    expect(readRuleLines(body).map((line) => line.raw)).toEqual(['- after'])
+  it('refuses a range that is not a saved line, and a removal that would orphan text under it', () => {
+    const text = `${HEAD}- a\n  - under a\n- b\n`
+    const stale = planRuleFileEdit(text, [{ start: 0, end: 4, was: '---\n', text: null }], [])
+    expect(stale.ok).toBe(false)
+    // Same offsets, different text: the file changed under the plan.
+    const other = `${HEAD}- b\n`
+    const same = ranges(`${HEAD}- a\n`)[0]
+    expect(planRuleFileEdit(other, [{ ...same, text: null }], []).ok).toBe(false)
+    expect(run(text, [{ at: 0, text: null }])).toEqual({
+      refused: 'a removed line has text under it'
+    })
+    expect(run(text, [{ at: 0, text: 'a, edited' }])).toBe(`${HEAD}- a, edited\n  - under a\n- b\n`)
   })
 
-  it('keeps a file when its frontmatter holds a comment, however it is written', () => {
-    for (const yaml of ['when: x # note', '# note\nwhen: x', 'when: |  # why\n  x']) {
-      expect(edit(`---\n${yaml}\n---\n\n- only\n`, [{ from: '- only', text: null }])).toMatchObject(
-        {
-          deleted: false
-        }
+  it('refuses edited or added text that would change how the file reads', () => {
+    const text = `${HEAD}- a\n- b\n`
+    expect(run(text, [{ at: 0, text: 'a <!-- hidden' }])).toMatchObject({
+      refused: expect.any(String)
+    })
+    expect(run(text, [{ at: 0, text: '--> a' }])).toMatchObject({ refused: expect.any(String) })
+    expect(run(text, [{ at: 0, text: '   ' }])).toMatchObject({ refused: expect.any(String) })
+    expect(run(text, [], ['- c <!-- hidden'])).toMatchObject({ refused: expect.any(String) })
+    expect(run(`${text}\`\`\`\nunclosed\n`, [], ['- c'])).toMatchObject({
+      refused: expect.any(String)
+    })
+  })
+
+  it('adds a line a removed line also had the text of, and skips one a surviving line has', () => {
+    const text = `${HEAD}- a\n- b`
+    expect(run(text, [{ at: 0, text: null }], ['- a', '- b', '- c'])).toBe(`${HEAD}- b\n- a\n- c\n`)
+  })
+
+  it('deletes only a file left as exactly Aurox wrote it', () => {
+    const plan = (text: string) => {
+      const found = ranges(text)
+      return planRuleFileEdit(
+        text,
+        found.map((line) => ({ ...line, text: null })),
+        []
       )
     }
+    expect(plan(`${HEAD}- only\n`)).toMatchObject({ ok: true, deletes: true })
+    expect(plan('---\nwhen: x\nowner: me\n---\n\n- only\n')).toMatchObject({ deletes: false })
+    expect(plan('---\n# note\nwhen: x\n---\n\n- only\n')).toMatchObject({ deletes: false })
+    expect(plan('---\nwhen: x # note\n---\n\n- only\n')).toMatchObject({ deletes: false })
+    expect(plan(`${HEAD}Some notes.\n- only\n`)).toMatchObject({ deletes: false })
+    expect(plan(`${HEAD}<!-- keep -->\n- only\n`)).toMatchObject({ deletes: false })
   })
+})
 
-  it('adds a line a nested bullet only shares the text of, and refuses a tail that would hide it', () => {
-    expect(
-      editWorkspaceRuleFileLines('---\nwhen: x\n---\n- parent\n  - only\n', {
-        changes: [],
-        append: ['- only']
-      })
-    ).toMatchObject({ text: '---\nwhen: x\n---\n- parent\n  - only\n- only\n' })
-    expect(
-      editWorkspaceRuleFileLines('---\nwhen: x\n---\n- a\n```\ncode\n', {
-        changes: [],
-        append: ['- b']
-      })
-    ).toEqual({ ok: false, error: 'unterminated-markdown' })
+describe('adding lines to a rule file by content', () => {
+  it('refuses lines that would land inside a code block the file leaves open', () => {
+    const rule = { when: 'x', content: '- c\n', addLines: true }
+    expect(writeWorkspaceRuleFile(`${HEAD}- a\n`, rule)).toEqual({
+      ok: true,
+      text: `${HEAD}- a\n- c\n`
+    })
+    expect(writeWorkspaceRuleFile(`${HEAD}- a\n\`\`\`\nunclosed\n`, rule)).toEqual({
+      ok: false,
+      error: 'unterminated-markdown'
+    })
   })
 })

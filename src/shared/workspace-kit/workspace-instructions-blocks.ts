@@ -1,0 +1,137 @@
+// Where the parts of `.workspace/instructions.md`'s generated block sit: its sections by heading, and the saved rule
+// lines of Every task and Docs with exact offsets. Only live Markdown counts (not code fences or HTML comments).
+import { locateMarkedBlock } from './marked-block'
+import type { MarkdownLine } from './markdown-line-scan'
+import { scanMarkdownLines } from './markdown-line-scan'
+import { splitFrontmatter } from './markdown-frontmatter-split'
+import { GENERATED_BLOCK_LABEL } from './workspace-instructions'
+import {
+  ALWAYS_HEADING,
+  DOCS_HEADING,
+  LEGACY_ALWAYS_HEADING,
+  REPOSITORIES_HEADING,
+  RULES_HEADING
+} from './workspace-instructions-body'
+import type { RuleLine } from './workspace-rule-lines'
+import { ruleLinesOf } from './workspace-rule-lines'
+
+export type SectionKind = 'preamble' | 'always' | 'repositories' | 'rules' | 'docs' | 'other'
+
+export type Section = {
+  kind: SectionKind
+  heading: MarkdownLine | null
+  /** The heading's start (the block's start for the lines before any heading). */
+  start: number
+  /** The next heading's start, or the block's end. */
+  end: number
+  lines: MarkdownLine[]
+}
+
+export type LocatedBlock = {
+  innerStart: number
+  innerEnd: number
+  lines: MarkdownLine[]
+  open: boolean
+  sections: Section[]
+  rules: RuleLine[]
+}
+
+export const HEADING_RE = /^#{1,2}[ \t]/
+const HEADING_KINDS = new Map<string, SectionKind>([
+  [ALWAYS_HEADING, 'always'],
+  [LEGACY_ALWAYS_HEADING, 'always'],
+  [REPOSITORIES_HEADING, 'repositories'],
+  [RULES_HEADING, 'rules'],
+  [DOCS_HEADING, 'docs']
+])
+
+export function locateBlock(text: string): LocatedBlock | null {
+  const split = splitFrontmatter(text)
+  if (!split) {
+    return null
+  }
+  const bodyStart = split.opening.length + split.yaml.length + split.closing.length
+  const block = locateMarkedBlock(split.body, 'html-comment', GENERATED_BLOCK_LABEL)
+  if (!block.ok || 'none' in block) {
+    return null
+  }
+  const innerStart = bodyStart + block.innerStart
+  const innerEnd = bodyStart + block.innerEnd
+  const scan = scanMarkdownLines(text, innerStart, innerEnd)
+  const sections: Section[] = []
+  let current: Section = {
+    kind: 'preamble',
+    heading: null,
+    start: innerStart,
+    end: innerEnd,
+    lines: []
+  }
+  for (const line of scan.lines) {
+    if (line.live && HEADING_RE.test(line.text)) {
+      current.end = line.start
+      sections.push(current)
+      current = {
+        kind: HEADING_KINDS.get(line.text.trimEnd()) ?? 'other',
+        heading: line,
+        start: line.start,
+        end: innerEnd,
+        lines: []
+      }
+    } else {
+      current.lines.push(line)
+    }
+  }
+  sections.push(current)
+  return {
+    innerStart,
+    innerEnd,
+    lines: scan.lines,
+    open: scan.open,
+    sections,
+    rules: ruleLinesOf(scan.lines)
+  }
+}
+
+/** The saved rule lines of the instructions: Every task (and the older Always) bullets, and Docs bullets. */
+export function instructionRuleLines(
+  text: string
+): { always: RuleLine[]; docs: RuleLine[] } | null {
+  const block = locateBlock(text)
+  if (!block) {
+    return null
+  }
+  const inKind = (kind: SectionKind): RuleLine[] =>
+    block.rules.filter((rule) =>
+      block.sections.some(
+        (section) =>
+          section.kind === kind && rule.start >= section.start && rule.start < section.end
+      )
+    )
+  return { always: inKind('always'), docs: inKind('docs') }
+}
+
+/** The lines Aurox generates in the block, as {@link renderWorkspaceInstructionsBody} gives them. */
+export type GeneratedSections = {
+  /** The `Team docs:` line, null when the settings have none. */
+  team: string | null
+  /** The Repositories section: heading, blank line, bullets, blank line. */
+  repositories: string[]
+  /** The Rules section; empty when no rule file is linked. */
+  rules: string[]
+}
+
+export function generatedSections(lines: readonly string[]): GeneratedSections {
+  const sectionAt = (heading: string): string[] => {
+    const start = lines.indexOf(heading)
+    if (start === -1) {
+      return []
+    }
+    const next = lines.findIndex((line, index) => index > start && HEADING_RE.test(line))
+    return lines.slice(start, next === -1 ? undefined : next)
+  }
+  return {
+    team: lines.find((line) => line.startsWith('Team docs:')) ?? null,
+    repositories: sectionAt(REPOSITORIES_HEADING),
+    rules: sectionAt(RULES_HEADING)
+  }
+}

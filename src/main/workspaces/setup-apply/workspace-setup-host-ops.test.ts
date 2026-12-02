@@ -25,6 +25,7 @@ import { classifyIgnoredRepos } from '../../../shared/workflow/workspace-setup-i
 import type { WorkspaceSetupDraft } from '../../../shared/workflow/workspace-setup-draft'
 import { agentsMdBlock } from '../../../shared/workspace-kit/workspace-managed-blocks'
 import { getDiskBaselineSignature } from '../../../shared/file-write/disk-baseline-signature'
+import type { WorkspaceFileEdit } from '../../../shared/workspace-kit/workspace-file-edit'
 import { runWorkspaceSetupHostOp } from './workspace-setup-host-ops'
 
 const roots: string[] = []
@@ -350,50 +351,63 @@ describe('workspace setup host ops', () => {
     ).resolves.toEqual({ status: 'conflict', reason: 'baseline' })
     expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toBe('# Team, edited elsewhere\n')
   })
-  it('edits saved rule lines on disk, fenced to the text read, and deletes a file left empty', async () => {
+  it('splices saved rule lines on disk, fenced to the text read, and deletes a file left owned-empty', async () => {
     const root = tempRoot()
     const dir = join(root, '.workspace', 'rules')
     mkdirSync(dir, { recursive: true })
     const text = '---\nwhen: When coding\n---\n\nKeep this prose.\n- one\n- two\n'
     writeFileSync(join(dir, 'a.md'), text)
-    const run = (
-      edit: { changes: { from: string; nth: number; text: string | null }[] },
-      signature = text
-    ) =>
+    const one = text.indexOf('- one')
+    const run = (path: string, signature: string, edit: WorkspaceFileEdit) =>
       runWorkspaceSetupHostOp(root, root, {
         op: 'edit-file',
-        path: '.workspace/rules/a.md',
-        edit: { type: 'rule-lines', edit: { ...edit, append: [] } },
+        path,
+        edit,
         expect: { kind: 'signature', signature: getDiskBaselineSignature(signature) }
       })
+    const splice = (start: number, end: number, was: string, text: string): WorkspaceFileEdit => ({
+      type: 'splice-file',
+      splices: [{ start, end, was, text }]
+    })
     // Edited since the rerun read it: refused, nothing written.
     await expect(
-      run({ changes: [{ from: '- one', nth: 0, text: null }] }, 'older text')
-    ).resolves.toEqual({
-      status: 'conflict',
-      reason: 'baseline'
-    })
+      run('.workspace/rules/a.md', 'older text', splice(one, one + 5, '- one', '- uno'))
+    ).resolves.toEqual({ status: 'conflict', reason: 'baseline' })
     expect(readFileSync(join(dir, 'a.md'), 'utf8')).toBe(text)
-    await expect(run({ changes: [{ from: '- one', nth: 0, text: 'uno' }] })).resolves.toEqual({
+    // A range that no longer holds what was planned is refused, never applied elsewhere.
+    await expect(
+      run('.workspace/rules/a.md', text, splice(one, one + 5, '- two', '- uno'))
+    ).rejects.toThrow(/no longer holds/)
+    expect(readFileSync(join(dir, 'a.md'), 'utf8')).toBe(text)
+    await expect(
+      run('.workspace/rules/a.md', text, splice(one, one + 5, '- one', '- uno'))
+    ).resolves.toEqual({ status: 'written' })
+    expect(readFileSync(join(dir, 'a.md'), 'utf8')).toBe(text.replace('- one', '- uno'))
+    // Only Aurox's own frontmatter is left: the file goes away.
+    const only = '---\nwhen: When testing\n---\n\n- only\n'
+    writeFileSync(join(dir, 'b.md'), only)
+    const at = only.indexOf('- only')
+    const cut: WorkspaceFileEdit = {
+      type: 'splice-file',
+      splices: [{ start: at, end: only.length, was: '- only\n', text: '' }],
+      deleteWhenOwnedEmpty: true
+    }
+    await expect(run('.workspace/rules/b.md', only, cut)).resolves.toEqual({ status: 'written' })
+    expect(existsSync(join(dir, 'b.md'))).toBe(false)
+    // A member's comment in the frontmatter is not Aurox's: the file stays, minus the lines.
+    const noted = '---\n# keep me\nwhen: When testing\n---\n\n- only\n'
+    writeFileSync(join(dir, 'c.md'), noted)
+    const cutNoted: WorkspaceFileEdit = {
+      type: 'splice-file',
+      splices: [{ start: noted.indexOf('- only'), end: noted.length, was: '- only\n', text: '' }],
+      deleteWhenOwnedEmpty: true
+    }
+    await expect(run('.workspace/rules/c.md', noted, cutNoted)).resolves.toEqual({
       status: 'written'
     })
-    const edited = '---\nwhen: When coding\n---\n\nKeep this prose.\n- uno\n- two\n'
-    expect(readFileSync(join(dir, 'a.md'), 'utf8')).toBe(edited)
-    // The prose stays, so the file does.
-    writeFileSync(join(dir, 'b.md'), '---\nwhen: When testing\n---\n\n- only\n')
-    const only = '---\nwhen: When testing\n---\n\n- only\n'
-    await expect(
-      runWorkspaceSetupHostOp(root, root, {
-        op: 'edit-file',
-        path: '.workspace/rules/b.md',
-        edit: {
-          type: 'rule-lines',
-          edit: { changes: [{ from: '- only', nth: 0, text: null }], append: [] }
-        },
-        expect: { kind: 'signature', signature: getDiskBaselineSignature(only) }
-      })
-    ).resolves.toEqual({ status: 'written' })
-    expect(existsSync(join(dir, 'b.md'))).toBe(false)
+    expect(readFileSync(join(dir, 'c.md'), 'utf8')).toBe(
+      '---\n# keep me\nwhen: When testing\n---\n\n'
+    )
     expect(existsSync(join(dir, 'a.md'))).toBe(true)
   })
 })

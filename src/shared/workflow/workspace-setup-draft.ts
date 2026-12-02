@@ -88,7 +88,8 @@ export type WorkspaceSetupRuleDecision = {
 
 /**
  * Where a saved rule is written: a bullet of the instructions' Every task or Docs section, or of a `rules/` file.
- * `line` is the line as written and `nth` which of the identical lines in that place it is.
+ * `start`/`end` are the line's exact offsets in the file it was read from (Apply splices that range and nothing
+ * else); `line` is the line as written and `nth` which of the identical lines in that place it is (identity only).
  */
 export type WorkspaceSavedRuleAnchor = {
   place: 'always' | 'docs' | 'rule'
@@ -96,6 +97,8 @@ export type WorkspaceSavedRuleAnchor = {
   file?: string
   line: string
   nth: number
+  start: number
+  end: number
 }
 
 export type WorkspaceSetupRuleField =
@@ -161,6 +164,8 @@ export type WorkspaceSetupDraft = {
     alwaysLines?: string[]
     /** The `when` the member set for a rule file, by folded file name: no agent row overrides it. */
     fileWhen?: Record<string, string>
+    /** The saved rules are more than the pane holds: shown read-only, never edited from a cut list. */
+    savedReadOnly?: boolean
   }
   docs: {
     /** Null is Skip (the default). `externalFolder` is the only path allowed outside the root. */

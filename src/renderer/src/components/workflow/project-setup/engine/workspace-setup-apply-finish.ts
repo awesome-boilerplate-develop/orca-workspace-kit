@@ -44,9 +44,15 @@ export function stopForAttention(workspaceKey: string, runId: string): void {
 /** What the run intended `.workspace/instructions.md` to hold (its config), from the reviewed instructions row. */
 export function intendedConfig(run: WorkspaceSetupApplyRun): unknown {
   const row = run.tasks.find((task) => task.id === 'instructions')
-  return row?.op.type === 'edit-file' && row.op.edit.type === 'instructions'
-    ? row.op.edit.update.config
-    : null
+  if (row?.op.type !== 'edit-file') {
+    return null
+  }
+  const { edit } = row.op
+  return edit.type === 'instructions'
+    ? edit.update.config
+    : edit.type === 'splice-file'
+      ? (edit.intendedConfig ?? null)
+      : null
 }
 /**
  * Complete only if the pinned root's `.workspace/instructions.md` holds exactly the reviewed config and nothing was

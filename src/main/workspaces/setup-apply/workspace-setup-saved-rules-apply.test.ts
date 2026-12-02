@@ -25,6 +25,8 @@ import {
 } from '../../../shared/workflow/workspace-setup-plan'
 import type { WorkspaceSetupApplyTask } from '../../../shared/workflow/workspace-setup-plan'
 import { savedWorkspaceDraft } from '../../../shared/workflow/workspace-setup-saved-rules'
+import { rulesDraftSchema } from '../../../shared/workflow/workspace-setup-rules-schema'
+import type { WorkspaceFileEdit } from '../../../shared/workspace-kit/workspace-file-edit'
 import { deleteManagedTextFile } from './workspace-setup-containment'
 import { runWorkspaceSetupHostOp } from './workspace-setup-host-ops'
 
@@ -116,6 +118,8 @@ type Run = {
 }
 
 type RunOptions = {
+  /** Runs after the pane is seeded and before the plan is built: an outside editor saving in between. */
+  mutateBeforePlan?: () => void
   /** Rows the member skips when they would otherwise stop the run. */
   skip?: string[]
   /** Runs right before a row, to write what an outside editor would. */
@@ -130,6 +134,7 @@ async function rerun(
 ): Promise<Run & { draft: WorkspaceSetupDraft }> {
   const { draft: seeded, ruleSignatures } = seed(root)
   const draft = edits(seeded).reduce(applyMemberDraftEdit, seeded)
+  options.mutateBeforePlan?.()
   const facts = await runWorkspaceSetupHostOp(root, root, workspaceSetupInspectRequest(draft))
   const ruleDir = join(root, '.workspace', 'rules')
   const existingRules = readdirSync(ruleDir).flatMap((file) => {
@@ -148,10 +153,10 @@ async function rerun(
     instructionsBaseline: getDiskBaselineSignature(read(root, '.workspace/instructions.md')),
     ruleFileBaselines: ruleSignatures
   })
-  expect(plan.problems).toEqual([])
   const status = new Map<string, 'done' | 'skipped' | 'failed'>()
   let failure: string | null = null
-  for (const task of plan.tasks) {
+  // A plan with a problem is never applied: Apply stops before writing anything.
+  for (const task of plan.problems.length > 0 ? [] : plan.tasks) {
     if (!task.changed) {
       status.set(task.id, 'done')
       continue
@@ -226,6 +231,11 @@ describe('rerun against a real folder', () => {
       run.plan.tasks.filter((task) => task.changed && task.target.startsWith('.workspace/'))
     ).toEqual([])
     expect(read(root, '.workspace/instructions.md')).toBe(before)
+    // Apply ends by checking the file holds the reviewed config, so the splice row must carry it.
+    const instructions = run.plan.tasks.find((task) => task.id === 'instructions')
+    expect(instructions?.op).toMatchObject({
+      edit: { type: 'splice-file', intendedConfig: { kind: 'multi-repo' } }
+    })
   })
 
   it('changes only the edited Every task line and keeps the member headings, prose, spacing and line endings', async () => {
@@ -373,21 +383,21 @@ describe('rerun against a real folder', () => {
 })
 
 describe('deleting a rule file', () => {
-  const ruleLinesDelete = (text: string) => ({
-    type: 'rule-lines' as const,
-    edit: { changes: [{ from: text, nth: 0, text: null }], append: [] }
+  const cutOnly = (text: string): WorkspaceFileEdit => ({
+    type: 'splice-file',
+    splices: [{ start: text.indexOf('- Only'), end: text.length, was: '- Only\n', text: '' }],
+    deleteWhenOwnedEmpty: true
   })
 
   it('needs the state the edits started from, and refuses another', async () => {
-    const root = writeWorkspace({
-      'git.md': ['---', 'when: When committing', '---', '', '- Only', ''].join('\n')
-    })
+    const text = ['---', 'when: When committing', '---', '', '- Only', ''].join('\n')
+    const root = writeWorkspace({ 'git.md': text })
     const path = '.workspace/rules/git.md'
     const run = (expectation?: { kind: 'signature'; signature: string }) =>
       runWorkspaceSetupHostOp(root, root, {
         op: 'edit-file',
         path,
-        edit: ruleLinesDelete('- Only'),
+        edit: cutOnly(text),
         expect: expectation
       })
     await expect(run()).rejects.toThrow('known state')
@@ -403,7 +413,7 @@ describe('deleting a rule file', () => {
     expect(existsSync(join(root, path))).toBe(false)
   })
 
-  it('puts a file back when it changed after it was read, and leaves nothing behind', async () => {
+  it('leaves a file that changed after it was read, and nothing beside it', async () => {
     const root = writeWorkspace({ 'git.md': GIT })
     const absolute = join(root, '.workspace/rules/git.md')
     const result = await deleteManagedTextFile(absolute, 'git.md', `${GIT}stale\n`)
@@ -431,5 +441,247 @@ describe('deleting a rule file', () => {
       'not a regular file'
     )
     expect(readFileSync(join(outside, 'secret.md'), 'utf8')).toBe('x')
+  })
+})
+
+const unsafe = (path: string): string =>
+  `${path} has content Aurox can't edit safely - edit it by hand or undo the change`
+
+describe('the saved-rules writer fails closed', () => {
+  it('shows saved rules read-only, never cut, when there are more than the pane holds', async () => {
+    // Review 2: 502 rendered lines and thousands of prose lines used to rewrite the file; 501 bullets lost the last one.
+    const bullets = Array.from({ length: 501 }, (_, index) => `- Rule number ${index}`)
+    const prose = Array.from({ length: 8100 }, (_, index) => `Member prose line ${index}`)
+    const root = writeWorkspace({ 'git.md': GIT }, [...bullets, ...prose])
+    const before = read(root, '.workspace/instructions.md')
+    const { draft } = seed(root)
+    expect(draft.rules.savedReadOnly).toBe(true)
+    expect(draft.rules.decisions.filter((row) => row.saved?.place === 'always')).toEqual([])
+    // The stored draft keeps the flag through the session schema, with no line cut.
+    expect(rulesDraftSchema().parse(draft.rules).savedReadOnly).toBe(true)
+    const run = await rerun(root, () => [])
+    expect(run.plan.problems).toEqual([])
+    expect(
+      run.plan.tasks.filter((task) => task.changed && task.target.startsWith('.workspace/'))
+    ).toEqual([])
+    expect(read(root, '.workspace/instructions.md')).toBe(before)
+    expect(before.split('\n').filter((line) => line.startsWith('- Rule number'))).toHaveLength(501)
+  })
+
+  it('removes the real bullet, not the identical line in a code fence above it', async () => {
+    const text = [
+      '---',
+      'when: When committing',
+      '---',
+      '',
+      '```md',
+      '- same',
+      '```',
+      '',
+      '- same',
+      '- other',
+      ''
+    ].join('\n')
+    const root = writeWorkspace({ 'git.md': text })
+    const run = await rerun(root, (draft) => [
+      {
+        kind: 'rule',
+        id: draft.rules.decisions.find((row) => row.title === 'same')?.id ?? '',
+        patch: REMOVE
+      }
+    ])
+    expect(run.failure).toBeNull()
+    expect(read(root, '.workspace/rules/git.md')).toBe(
+      ['---', 'when: When committing', '---', '', '```md', '- same', '```', '', '- other', ''].join(
+        '\n'
+      )
+    )
+  })
+
+  it('removes the real Every task bullet, not the identical line in a code fence or comment around it', async () => {
+    const always = [
+      '```md',
+      '- same',
+      '```',
+      '<!--',
+      '- same',
+      '-->',
+      '- same',
+      '- Keep diffs small'
+    ]
+    const root = writeWorkspace({ 'git.md': GIT }, always)
+    const before = read(root, '.workspace/instructions.md')
+    const run = await rerun(root, (draft) => [
+      {
+        kind: 'rule',
+        id: draft.rules.decisions.find((row) => row.title === 'same')?.id ?? '',
+        patch: REMOVE
+      }
+    ])
+    expect(run.failure).toBeNull()
+    expect(read(root, '.workspace/instructions.md')).toBe(before.replace('-->\n- same\n', '-->\n'))
+  })
+
+  it('refuses edited text that would change how the file reads, writing nothing', async () => {
+    const root = writeWorkspace({ 'git.md': GIT, 'testing.md': TESTING })
+    const before = read(root, '.workspace/rules/git.md')
+    const run = await rerun(root, (draft) => [
+      {
+        kind: 'rule',
+        id: rowId(draft, 'Never push to main'),
+        patch: { title: 'Never push <!-- to main' }
+      }
+    ])
+    expect(run.plan.problems).toEqual([
+      { field: 'rules.git.md', message: unsafe('.workspace/rules/git.md') }
+    ])
+    expect(read(root, '.workspace/rules/git.md')).toBe(before)
+  })
+
+  it('refuses a removal that would orphan a nested note, and a file whose rows moved since they were read', async () => {
+    const nested = [
+      '---',
+      'when: When committing',
+      '---',
+      '',
+      '- Parent',
+      '  - Child note',
+      ''
+    ].join('\n')
+    const root = writeWorkspace({ 'git.md': nested })
+    const run = await rerun(root, (draft) => [
+      { kind: 'rule', id: rowId(draft, 'Parent'), patch: REMOVE }
+    ])
+    expect(run.plan.problems.map((problem) => problem.message)).toEqual([
+      unsafe('.workspace/rules/git.md')
+    ])
+    expect(read(root, '.workspace/rules/git.md')).toBe(nested)
+    // The file changed after the pane read it: its rows no longer sit where they were.
+    const root2 = writeWorkspace({ 'git.md': GIT })
+    const stale = await rerun(
+      root2,
+      (draft) => [{ kind: 'rule', id: rowId(draft, 'Never push to main'), patch: REMOVE }],
+      {
+        mutateBeforePlan: () =>
+          writeFileSync(join(root2, '.workspace/rules/git.md'), `# New heading\n\n${GIT}`)
+      }
+    )
+    expect(stale.plan.problems.map((problem) => problem.message)).toContain(
+      unsafe('.workspace/rules/git.md')
+    )
+    expect(read(root2, '.workspace/rules/git.md')).toBe(`# New heading\n\n${GIT}`)
+  })
+
+  it('keeps a file and its link when what is left is not exactly what Aurox wrote', async () => {
+    for (const [name, text] of [
+      ['frontmatter key', '---\nwhen: When testing\nowner: me\n---\n\n- Only\n'],
+      ['frontmatter comment', '---\n# mine\nwhen: When testing\n---\n\n- Only\n'],
+      ['html comment', '---\nwhen: When testing\n---\n\n<!-- mine -->\n- Only\n'],
+      ['prose', '---\nwhen: When testing\n---\n\nSome notes.\n- Only\n']
+    ]) {
+      const root = writeWorkspace({ 'testing.md': text })
+      const run = await rerun(root, (draft) => [
+        { kind: 'rule', id: rowId(draft, 'Only'), patch: REMOVE }
+      ])
+      expect(run.failure, name).toBeNull()
+      expect(read(root, '.workspace/rules/testing.md'), name).toBe(text.replace('- Only\n', ''))
+      expect(read(root, '.workspace/instructions.md'), name).toContain('(rules/testing.md)')
+    }
+  })
+
+  it('adds a moved rule to a file that had the same text removed in the same Apply, and never duplicates a surviving one', async () => {
+    const other = [
+      '---',
+      'when: When testing',
+      '---',
+      '',
+      '- Never push to main',
+      '- Run the unit tests',
+      ''
+    ].join('\n')
+    const root = writeWorkspace({ 'git.md': GIT, 'testing.md': other })
+    const run = await rerun(root, (draft) => [
+      {
+        kind: 'rule',
+        id:
+          draft.rules.decisions.find(
+            (row) => row.ruleFile === 'git.md' && row.title === 'Never push to main'
+          )?.id ?? '',
+        patch: { action: 'move-to-rules', ruleFile: 'testing.md' }
+      },
+      {
+        kind: 'rule',
+        id:
+          draft.rules.decisions.find(
+            (row) => row.ruleFile === 'testing.md' && row.title === 'Never push to main'
+          )?.id ?? '',
+        patch: REMOVE
+      }
+    ])
+    expect(run.failure).toBeNull()
+    // The moved line replaces the removed one: it is in the destination once, and gone from the source.
+    expect(read(root, '.workspace/rules/testing.md')).toBe(
+      [
+        '---',
+        'when: When testing',
+        '---',
+        '',
+        '- Run the unit tests',
+        '- Never push to main',
+        ''
+      ].join('\n')
+    )
+    expect(read(root, '.workspace/rules/git.md')).not.toContain('Never push to main')
+    // A surviving identical line in the destination is not repeated, and the source line still goes.
+    const root2 = writeWorkspace({ 'git.md': GIT, 'testing.md': other })
+    const kept = await rerun(root2, (draft) => [
+      {
+        kind: 'rule',
+        id:
+          draft.rules.decisions.find(
+            (row) => row.ruleFile === 'git.md' && row.title === 'Never push to main'
+          )?.id ?? '',
+        patch: { action: 'move-to-rules', ruleFile: 'testing.md' }
+      }
+    ])
+    expect(kept.failure).toBeNull()
+    expect(read(root2, '.workspace/rules/testing.md')).toBe(other)
+    expect(read(root2, '.workspace/rules/git.md')).not.toContain('Never push to main')
+  })
+
+  it('refuses to replace a generated section the member changed, and leaves an untouched one alone', async () => {
+    const edited = (text: string) =>
+      text.replace('— When committing', '— When committing (my note)')
+    const root = writeWorkspace({ 'git.md': GIT }, ['- Answer in Vietnamese'], edited)
+    const before = read(root, '.workspace/instructions.md')
+    const untouched = await rerun(root, () => [])
+    expect(untouched.plan.problems).toEqual([])
+    expect(read(root, '.workspace/instructions.md')).toBe(before)
+    // A move inside the existing files changes no link, so the member's note is not in the way.
+    const inFile = await rerun(root, (draft) => [
+      {
+        kind: 'rule',
+        id: rowId(draft, 'Answer in Vietnamese'),
+        patch: { title: 'Answer in English' }
+      }
+    ])
+    expect(inFile.failure).toBeNull()
+    expect(read(root, '.workspace/instructions.md')).toBe(
+      before.replace('Answer in Vietnamese', 'Answer in English')
+    )
+    // A new rule file needs a new link in that section, which no longer reads as Aurox wrote it.
+    const root2 = writeWorkspace({ 'git.md': GIT }, ['- Answer in Vietnamese'], edited)
+    const changed = await rerun(root2, (draft) => [
+      {
+        kind: 'rule',
+        id: rowId(draft, 'Answer in Vietnamese'),
+        patch: { action: 'move-to-rules', ruleFile: 'review.md', when: 'When reviewing' }
+      }
+    ])
+    expect(changed.plan.problems.map((problem) => problem.message)).toEqual([
+      unsafe('.workspace/instructions.md')
+    ])
+    expect(read(root2, '.workspace/instructions.md')).toBe(before)
+    expect(existsSync(join(root2, '.workspace/rules/review.md'))).toBe(false)
   })
 })

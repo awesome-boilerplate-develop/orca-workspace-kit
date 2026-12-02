@@ -1,6 +1,5 @@
 // Draft + host facts → ordered Apply tasks (add-workspace spec 3.9). Pure: the host reads, the runner writes.
 import { applyWorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
-import { renderWorkspaceInstructionsBody } from '../workspace-kit/workspace-instructions-body'
 import { WORKSPACE_ROOT_REPO_PATH } from '../workspace-kit/workspace-instructions-config'
 import {
   AGENTS_MD_FILE,
@@ -20,7 +19,7 @@ import {
 import type { WorkspaceSetupDraft, WorkspaceSetupDraftRepo } from './workspace-setup-draft'
 import { includedDraftRepos, workspaceConfigFromDraft } from './workspace-setup-draft'
 import { ruleFileError } from '../workspace-kit/workspace-repo-folder'
-import { activeRuleFiles, checkDraft, rulesForBody } from './workspace-setup-draft-checks'
+import { activeRuleFiles, checkDraft } from './workspace-setup-draft-checks'
 import type { WorkspaceSetupCloneTarget } from './workspace-setup-draft-checks'
 import { instructionsTasks } from './workspace-setup-instructions-tasks'
 import {
@@ -29,12 +28,7 @@ import {
   ruleFileTasks,
   savedRuleLineTasks
 } from './workspace-setup-file-tasks'
-import {
-  savedAlwaysLinesAfter,
-  savedDocLinksAfter,
-  savedRuleFileNames
-} from './workspace-setup-saved-rules'
-import { ruleTableOutputs } from './workspace-setup-rule-outputs'
+import { savedRuleFileNames } from './workspace-setup-saved-rules'
 import { personalDocsTask, skeletonTask } from './workspace-setup-folder-tasks'
 import { hostProblems } from './workspace-setup-host-problems'
 import { orcaIgnoredRepoPaths } from './workspace-setup-ignore-lines'
@@ -239,24 +233,13 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
     })
   }
 
-  const table = ruleTableOutputs(draft)
   const lineTasks = savedRuleLineTasks(input, problems)
-  let generatedLines: string[] | null = null
-  try {
-    generatedLines = renderWorkspaceInstructionsBody({
-      workspaceName: input.workspaceName,
-      config,
-      rules: rulesForBody(draft, input.existingRules, lineTasks.deleted),
-      docLinks: [...savedDocLinksAfter(draft), ...table.docLinks],
-      alwaysLines: [...savedAlwaysLinesAfter(draft), ...table.alwaysLines]
-    })
-  } catch (error) {
-    problems.push({
-      field: 'docs',
-      message: error instanceof Error ? error.message : String(error)
-    })
-  }
-  const { first, cleanup, patched } = instructionsTasks(input, config, generatedLines)
+  const { first, cleanup, patched, ready } = instructionsTasks(
+    input,
+    config,
+    lineTasks.deleted,
+    problems
+  )
   if (
     patched &&
     (first.changed || cleanup?.changed) &&
@@ -301,7 +284,7 @@ export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): Workspa
     tasks: input.settingsScope ? scopeToSettingsChanges(tasks, input.settingsScope, draft) : tasks,
     config,
     instructionsPreview:
-      problems.length === 0 && generatedLines !== null ? (cleanup?.preview ?? first.preview) : null,
+      problems.length === 0 && ready ? (cleanup?.preview ?? first.preview) : null,
     problems
   }
 }

@@ -82,7 +82,7 @@ export type WorkspaceSetupHostFacts = {
   claude: { files: WorkspaceSetupClaudeFileFact[]; version: string | null }
   /** The host serves `append-rule-lines`; absent from hosts that predate it (they would replace the whole file). */
   appendRuleLines?: boolean
-  /** The host serves the `rule-lines` edit (a rerun's per-line rule edits); absent from hosts that predate it. */
+  /** The host serves the `splice-file` edit (a rerun's exact-range rule edits); absent from hosts that predate it. */
   ruleLineEdits?: boolean
 }
 
@@ -178,8 +178,7 @@ export const WorkspaceFileEditSchema = lazyZodSchema(() =>
       type: z.literal('instructions'),
       update: z.object({
         config: z.unknown(),
-        generatedLines: z.array(z.string()).max(2000),
-        patchFrom: z.array(z.string()).max(2000).optional()
+        generatedLines: z.array(z.string()).max(2000)
       })
     }),
     z.object({
@@ -188,23 +187,21 @@ export const WorkspaceFileEditSchema = lazyZodSchema(() =>
       rule: z.object({ when: z.string().max(2000), content: z.string().max(256 * 1024) }).strict()
     }),
     z.object({
-      type: z.literal('rule-lines'),
-      edit: z
-        .object({
-          changes: z
-            .array(
-              z
-                .object({
-                  from: z.string().max(4000),
-                  nth: z.number().int().min(0).max(10_000),
-                  text: z.string().max(4000).nullable()
-                })
-                .strict()
-            )
-            .max(2000),
-          append: z.array(z.string().max(4000)).max(2000)
-        })
-        .strict()
+      type: z.literal('splice-file'),
+      splices: z
+        .array(
+          z
+            .object({
+              start: z.number().int().min(0),
+              end: z.number().int().min(0),
+              was: z.string().max(256 * 1024),
+              text: z.string().max(256 * 1024)
+            })
+            .strict()
+        )
+        .max(2000),
+      deleteWhenOwnedEmpty: z.boolean().optional(),
+      intendedConfig: z.unknown().optional()
     })
   ])
 )

@@ -22,6 +22,7 @@ export function rerunSkippedSteps(
   const skipped: WorkspaceSetupStepId[] = []
   const noRules =
     savedRuleFiles === 0 &&
+    !draft.rules.savedReadOnly &&
     !draft.rules.alwaysLines?.length &&
     draft.docs.links.length === 0 &&
     !draft.rules.decisions.some(isWrittenRule)

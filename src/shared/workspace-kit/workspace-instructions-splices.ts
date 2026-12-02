@@ -1,0 +1,215 @@
+// A rerun's edit of `.workspace/instructions.md` as exact byte-range splices: the Rules pane's lines in the Every task
+// and Docs sections are cut, replaced or added line by line, and the sections Aurox generates are replaced only while
+// they still read exactly as Aurox wrote them. Anything else is refused, never guessed at.
+import { isDeepEqual } from '../workflow/canonical-deep-equal'
+import { detectLineEnding } from './marked-block'
+import type { FileSplice } from './workspace-file-splices'
+import { applyFileSplices, rebaseFileSplices } from './workspace-file-splices'
+import { instructionsFrontmatterSplice, readWorkspaceInstructions } from './workspace-instructions'
+import type { GeneratedSections, LocatedBlock, SectionKind } from './workspace-instructions-blocks'
+import { instructionRuleLines, locateBlock } from './workspace-instructions-blocks'
+import {
+  addBullets,
+  sameLines,
+  sectionSplice,
+  teamSplice
+} from './workspace-instructions-section-splices'
+import type { WorkspaceInstructionsConfig } from './workspace-instructions-config'
+import type { RuleLine } from './workspace-rule-lines'
+import { ruleLineText, safeRuleLineEdit, withRuleLineText } from './workspace-rule-lines'
+
+export type InstructionsRowChange = {
+  place: 'always' | 'docs'
+  start: number
+  end: number
+  was: string
+  /** `null` removes the line. */
+  text: string | null
+}
+
+export type InstructionsEditInput = {
+  /** The text the member's edits started from. */
+  text: string
+  config: WorkspaceInstructionsConfig
+  rows: readonly InstructionsRowChange[]
+  /** New bullet lines for the Every task and Docs sections. */
+  alwaysAdds: readonly string[]
+  docAdds: readonly string[]
+  /** What Aurox renders from the file as it is: the generated sections must read exactly so to be replaced. */
+  before: GeneratedSections
+  /** The generated sections with the settings' changes (rule links added). */
+  after: GeneratedSections
+  /** The generated sections once removed rule files are gone too (their links dropped). */
+  final: GeneratedSections
+}
+
+export type InstructionsEditPlan =
+  | {
+      ok: true
+      /** Everything that adds or edits, planned against the file as read. */
+      add: FileSplice[]
+      /** Removals (and the link drops), for the file as `add` leaves it. */
+      remove: FileSplice[]
+    }
+  | { ok: false; reason: string }
+
+const refuse = (reason: string): { ok: false; reason: string } => ({ ok: false, reason })
+
+/** The rows' splices into `add` and `remove`, and which texts survive per place. */
+function rowSplices(
+  text: string,
+  block: LocatedBlock,
+  rows: readonly InstructionsRowChange[],
+  add: FileSplice[],
+  remove: FileSplice[]
+): { survivors: Record<'always' | 'docs', string[]> } | { reason: string } {
+  const byRange = new Map(block.rules.map((rule) => [`${rule.start}:${rule.end}`, rule]))
+  const placeOf = (rule: RuleLine): SectionKind | undefined =>
+    block.sections.find((section) => rule.start >= section.start && rule.start < section.end)?.kind
+  const changed = new Map<number, string | null>()
+  for (const row of rows) {
+    const line = byRange.get(`${row.start}:${row.end}`)
+    if (!line || line.raw !== row.was || placeOf(line) !== row.place || changed.has(line.start)) {
+      return { reason: 'a saved line moved or changed' }
+    }
+    if (row.text === null) {
+      if (line.continued) {
+        return { reason: 'a removed line has text under it' }
+      }
+      remove.push({
+        start: line.start,
+        end: line.next,
+        was: text.slice(line.start, line.next),
+        text: ''
+      })
+      changed.set(line.start, null)
+      continue
+    }
+    if (!safeRuleLineEdit(line.text, row.text)) {
+      return { reason: 'edited text would change how the file reads' }
+    }
+    const raw = withRuleLineText(line.raw, row.text)
+    changed.set(line.start, ruleLineText(raw))
+    if (raw !== line.raw) {
+      add.push({ start: line.start, end: line.end, was: line.raw, text: raw })
+    }
+  }
+  const survivors: Record<'always' | 'docs', string[]> = { always: [], docs: [] }
+  for (const rule of block.rules) {
+    const place = placeOf(rule)
+    const kept = changed.has(rule.start) ? changed.get(rule.start) : rule.text
+    if ((place === 'always' || place === 'docs') && typeof kept === 'string') {
+      survivors[place].push(kept)
+    }
+  }
+  return { survivors }
+}
+
+/**
+ * Splices for the instructions: the frontmatter patched, row lines edited, cut or added, and generated sections
+ * replaced. The result is read again and must hold the new config and exactly the planned rule lines.
+ */
+export function planInstructionsEdit(input: InstructionsEditInput): InstructionsEditPlan {
+  const { text } = input
+  const block = locateBlock(text)
+  const read = readWorkspaceInstructions(text)
+  if (!block || !read.ok) {
+    return refuse('the generated block does not read')
+  }
+  const eol = detectLineEnding(text)
+  const add: FileSplice[] = []
+  const remove: FileSplice[] = []
+  const frontmatter = instructionsFrontmatterSplice(text, input.config)
+  if (!frontmatter.ok) {
+    return refuse(`the frontmatter does not update (${frontmatter.error})`)
+  }
+  if (frontmatter.splice) {
+    add.push(frontmatter.splice)
+  }
+  const rows = rowSplices(text, block, input.rows, add, remove)
+  if ('reason' in rows) {
+    return refuse(rows.reason)
+  }
+  const fresh = (adds: readonly string[], place: 'always' | 'docs'): string[] => {
+    const present = new Set(rows.survivors[place])
+    return [...new Set(adds.map((line) => line.trim()))].filter(
+      (line) => line !== '' && !present.has(ruleLineText(line) ?? line)
+    )
+  }
+  const appended = { always: fresh(input.alwaysAdds, 'always'), docs: fresh(input.docAdds, 'docs') }
+  const edits: (FileSplice | null | { reason: string })[] = [
+    teamSplice(block, input.before.team, input.after.team, eol, text),
+    sectionSplice(
+      block,
+      'repositories',
+      input.before.repositories,
+      input.after.repositories,
+      eol,
+      text
+    ),
+    sectionSplice(block, 'rules', input.before.rules, input.after.rules, eol, text),
+    ...(['always', 'docs'] as const).map((place) =>
+      appended[place].length > 0 ? addBullets(text, block, place, appended[place], eol) : null
+    )
+  ]
+  for (const edit of edits) {
+    if (edit && 'reason' in edit) {
+      return refuse(edit.reason)
+    }
+    if (edit) {
+      add.push(edit)
+    }
+  }
+  if (block.open && (add.length > 0 || remove.length > 0)) {
+    return refuse('the block ends inside a code block or comment')
+  }
+  const first = applyFileSplices(text, add)
+  const moved = first === null ? null : rebaseFileSplices(remove, add)
+  if (first === null || moved === null) {
+    return refuse('the planned changes overlap')
+  }
+  // Dropping a removed rule file's link comes after the file is gone, over what the first pass wrote.
+  const late: FileSplice[] = []
+  const afterFirst = rulesLinkDrop(first, input)
+  if (afterFirst === 'refused') {
+    return refuse('the Rules section does not read as Aurox wrote it')
+  }
+  if (afterFirst) {
+    late.push(afterFirst)
+  }
+  const final = applyFileSplices(first, [...moved, ...late])
+  const expectedConfig = input.config
+  const written = final === null ? null : readWorkspaceInstructions(final)
+  const rules = final === null ? null : instructionRuleLines(final)
+  if (
+    final === null ||
+    !written?.ok ||
+    !isDeepEqual(written.config, expectedConfig) ||
+    !rules ||
+    rules.always.map((rule) => rule.text).join('\n') !==
+      [...rows.survivors.always, ...appended.always.map((line) => ruleLineText(line) ?? line)].join(
+        '\n'
+      ) ||
+    rules.docs.map((rule) => rule.text).join('\n') !==
+      [...rows.survivors.docs, ...appended.docs.map((line) => ruleLineText(line) ?? line)].join(
+        '\n'
+      )
+  ) {
+    return refuse('the planned file does not read back as planned')
+  }
+  return { ok: true, add, remove: [...moved, ...late] }
+}
+
+/** The splice, in the text after the first pass, that takes the links of removed rule files out of the Rules section. */
+function rulesLinkDrop(first: string, input: InstructionsEditInput): FileSplice | 'refused' | null {
+  if (sameLines(input.after.rules, input.final.rules)) {
+    return null
+  }
+  const block = locateBlock(first)
+  if (!block) {
+    return 'refused'
+  }
+  const eol = detectLineEnding(first)
+  const result = sectionSplice(block, 'rules', input.after.rules, input.final.rules, eol, first)
+  return result && 'reason' in result ? 'refused' : result
+}

@@ -3,9 +3,9 @@ const FENCE_RE = /^ {0,3}(`{3,}|~{3,})/
 const CLOSING_FENCE_RE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/
 
 /** Feed lines in order; returns true for fence lines and lines inside a fenced code block. */
-export function createCodeFenceTracker(): (line: string) => boolean {
+export function createCodeFenceTracker(): ((line: string) => boolean) & { isOpen: () => boolean } {
   let open: string | null = null
-  return (line) => {
+  const track = (line: string): boolean => {
     if (open) {
       const closing = CLOSING_FENCE_RE.exec(line)?.[1]
       if (closing && closing[0] === open[0] && closing.length >= open.length) {
@@ -20,4 +20,5 @@ export function createCodeFenceTracker(): (line: string) => boolean {
     }
     return false
   }
+  return Object.assign(track, { isOpen: () => open !== null })
 }

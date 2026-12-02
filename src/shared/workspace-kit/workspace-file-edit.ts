@@ -3,17 +3,26 @@ import { upsertMarkedBlock } from './marked-block'
 import type { WorkspaceInstructionsUpdate } from './workspace-instructions'
 import { writeWorkspaceInstructions } from './workspace-instructions'
 import type { WorkspaceRuleFile } from './workspace-rule-file'
-import { writeWorkspaceRuleFile } from './workspace-rule-file'
-import type { RuleLinesEdit } from './workspace-rule-lines'
-import { editWorkspaceRuleFileLines } from './workspace-rule-lines'
+import { isOwnedEmptyRuleFile, writeWorkspaceRuleFile } from './workspace-rule-file'
+import type { FileSplice } from './workspace-file-splices'
+import { applyFileSplices } from './workspace-file-splices'
 
 /** A serializable change to one workspace file; Apply re-runs it on the file's text read just before writing. */
 export type WorkspaceFileEdit =
   | { type: 'marked-block'; block: MarkedBlockSpec }
   | { type: 'instructions'; update: WorkspaceInstructionsUpdate }
   | { type: 'rule-file'; rule: WorkspaceRuleFile }
-  /** Edits, removes or adds individual rule lines of a file there; `deleted` when nothing of it is left. */
-  | { type: 'rule-lines'; edit: RuleLinesEdit }
+  /**
+   * Exact byte ranges replaced in a file there (planned against the text the member's edits started from); the file
+   * goes away only when `deleteWhenOwnedEmpty` and what is left is exactly Aurox's own empty rule file.
+   */
+  | {
+      type: 'splice-file'
+      splices: FileSplice[]
+      deleteWhenOwnedEmpty?: boolean
+      /** The instructions' config these splices leave in the file: what Apply checks the file holds when it ends. */
+      intendedConfig?: unknown
+    }
 
 export type WorkspaceFileEditResult =
   | { ok: true; text: string; changed: boolean; deleted?: boolean }
@@ -35,10 +44,22 @@ export function applyWorkspaceFileEdit(
       const result = writeWorkspaceRuleFile(existing, edit.rule)
       return result.ok ? { ok: true, text: result.text, changed: result.text !== existing } : result
     }
-    case 'rule-lines':
+    case 'splice-file': {
       // A file a rerun edits is there; one gone since is a conflict the host reports, not a file to create.
-      return existing === null
-        ? { ok: false, error: 'missing-file' }
-        : editWorkspaceRuleFileLines(existing, edit.edit)
+      if (existing === null) {
+        return { ok: false, error: 'missing-file' }
+      }
+      const text = applyFileSplices(existing, edit.splices)
+      if (text === null) {
+        return {
+          ok: false,
+          error: 'stale-edit',
+          detail: 'the file no longer holds the planned lines'
+        }
+      }
+      return edit.deleteWhenOwnedEmpty && isOwnedEmptyRuleFile(text)
+        ? { ok: true, text: '', changed: true, deleted: true }
+        : { ok: true, text, changed: text !== existing }
+    }
   }
 }

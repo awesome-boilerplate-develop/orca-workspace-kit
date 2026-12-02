@@ -1,24 +1,41 @@
-// The instructions rows of a rerun or the settings page: Apply patches the lines the Rules pane and the settings
-// changed in the file's generated block and leaves every other byte alone (an unchanged block is not rewritten).
+// The instructions rows. A first setup writes the generated block whole. A rerun or the settings page splices exact
+// byte ranges instead: the Rules pane's lines and the sections Aurox generates change, every other byte stays, and a file
+// whose parts do not read as Aurox wrote them is refused (nothing is written).
+import { getDiskBaselineSignature } from '../file-write/disk-baseline-signature'
 import { readWorkspaceInstructions } from '../workspace-kit/workspace-instructions'
 import type { WorkspaceRuleLink } from '../workspace-kit/workspace-instructions-body'
 import { renderWorkspaceInstructionsBody } from '../workspace-kit/workspace-instructions-body'
 import type { WorkspaceInstructionsConfig } from '../workspace-kit/workspace-instructions-config'
-import { diffBlockLines, withBlockLineAdditions } from '../workspace-kit/workspace-block-line-patch'
-import { getDiskBaselineSignature } from '../file-write/disk-baseline-signature'
+import { generatedSections } from '../workspace-kit/workspace-instructions-blocks'
+import { planInstructionsEdit } from '../workspace-kit/workspace-instructions-splices'
 import { WORKSPACE_INSTRUCTIONS_PATH } from '../workspace-kit/workspace-managed-blocks'
-import { chainedTo, factsAfterWrite, fileTask } from './workspace-setup-file-tasks'
-import type { WorkspaceSetupApplyTask, WorkspaceSetupPlanInput } from './workspace-setup-plan-types'
+import { rulesForBody } from './workspace-setup-draft-checks'
+import { ruleTableOutputs } from './workspace-setup-rule-outputs'
+import { savedRuleChanges } from './workspace-setup-saved-rules'
+import {
+  chainedTo,
+  factsAfterWrite,
+  fileTask,
+  unsafeFileProblem
+} from './workspace-setup-file-tasks'
+import type {
+  WorkspaceSetupApplyTask,
+  WorkspaceSetupPlanInput,
+  WorkspaceSetupPlanProblem
+} from './workspace-setup-plan-types'
 
 export type InstructionsTasks = {
-  /** The write patches the file's block (a host that predates that would rewrite it whole). */
+  /** The write splices the file's own lines (a host that predates that would rewrite it whole). */
   patched: boolean
   first: WorkspaceSetupApplyTask
   /** Drops the lines the table removed or moved away and the links of deleted files, after the rule rows ran. */
   cleanup: WorkspaceSetupApplyTask | null
+  /** The text is complete: the instructions rendered and the rerun's edit was accepted. */
+  ready: boolean
 }
 
-/** What regenerating the block from what the file holds now gives: the baseline a change is measured from. */
+type RenderInput = Parameters<typeof renderWorkspaceInstructionsBody>[0]
+
 function blockAsSaved(input: WorkspaceSetupPlanInput): string[] | null {
   const text = input.facts.files[WORKSPACE_INSTRUCTIONS_PATH]?.text
   const parsed = text ? readWorkspaceInstructions(text) : null
@@ -41,41 +58,136 @@ function blockAsSaved(input: WorkspaceSetupPlanInput): string[] | null {
   }
 }
 
+function render(
+  input: WorkspaceSetupPlanInput,
+  rest: Omit<RenderInput, 'workspaceName'>
+): string[] {
+  return renderWorkspaceInstructionsBody({ workspaceName: input.workspaceName, ...rest })
+}
+
 export function instructionsTasks(
   input: WorkspaceSetupPlanInput,
   config: WorkspaceInstructionsConfig,
-  generated: string[] | null
+  deleted: ReadonlySet<string>,
+  problems: WorkspaceSetupPlanProblem[]
 ): InstructionsTasks {
   const path = WORKSPACE_INSTRUCTIONS_PATH
+  const { draft } = input
+  const common = { label: path, path, facts: input.facts, skippable: false }
   const baseline = input.instructionsBaseline ?? null
-  const before = generated && baseline ? blockAsSaved(input) : null
-  const diff = before && generated ? diffBlockLines(before, generated) : null
-  const mid = before && diff ? withBlockLineAdditions(before, diff) : null
-  const cleaning = diff !== null && mid !== null && diff.removed.size > 0
-  const common = { id: 'instructions', label: path, path, facts: input.facts, skippable: false }
+  const text = input.facts.files[path]?.text ?? null
+  const read = text === null ? null : readWorkspaceInstructions(text)
+  const table = ruleTableOutputs(draft)
+  const docAdds = table.docLinks.flatMap((link) => ('line' in link ? [link.line] : []))
+  if (baseline === null || text === null || !read?.ok || read.generatedLines === null) {
+    let generated: string[] | null = null
+    try {
+      const known = new Set((draft.rules.alwaysLines ?? []).map((line) => line.trim()))
+      const knownDocs = new Set(
+        draft.docs.links.flatMap((link) => ('line' in link ? [link.line.trim()] : []))
+      )
+      generated = render(input, {
+        config,
+        rules: rulesForBody(draft, input.existingRules, deleted),
+        docLinks: [
+          ...draft.docs.links,
+          ...table.docLinks.filter((link) => !('line' in link) || !knownDocs.has(link.line.trim()))
+        ],
+        alwaysLines: [
+          ...(draft.rules.alwaysLines ?? []),
+          ...table.alwaysLines.filter((line) => !known.has(line.trim()))
+        ]
+      })
+    } catch (error) {
+      problems.push({
+        field: 'docs',
+        message: error instanceof Error ? error.message : String(error)
+      })
+    }
+    const first = fileTask({
+      ...common,
+      id: 'instructions',
+      edit: { type: 'instructions', update: { config, generatedLines: generated ?? [] } }
+    })
+    return { patched: false, first, cleanup: null, ready: generated !== null }
+  }
+  let sections: ReturnType<typeof generatedSections>[] = []
+  try {
+    const before = blockAsSaved(input)
+    if (before === null) {
+      throw new Error('The instructions do not render.')
+    }
+    const draftRules = (gone: ReadonlySet<string>) =>
+      generatedSections(
+        render(input, {
+          config,
+          rules: rulesForBody(draft, input.existingRules, gone),
+          docLinks: [],
+          alwaysLines: []
+        })
+      )
+    sections = [generatedSections(before), draftRules(new Set()), draftRules(deleted)]
+  } catch (error) {
+    problems.push({
+      field: 'docs',
+      message: error instanceof Error ? error.message : String(error)
+    })
+    return {
+      patched: true,
+      first: fileTask({
+        ...common,
+        id: 'instructions',
+        edit: { type: 'splice-file', splices: [], intendedConfig: config }
+      }),
+      cleanup: null,
+      ready: false
+    }
+  }
+  const [before, after, final] = sections
+  const plan = planInstructionsEdit({
+    text,
+    config,
+    rows: savedRuleChanges(draft).instructions,
+    alwaysAdds: table.alwaysLines,
+    docAdds,
+    before,
+    after,
+    final
+  })
+  if (!plan.ok) {
+    problems.push(unsafeFileProblem('instructions', path))
+    return {
+      patched: true,
+      first: fileTask({
+        ...common,
+        id: 'instructions',
+        edit: { type: 'splice-file', splices: [], intendedConfig: config }
+      }),
+      cleanup: null,
+      ready: false
+    }
+  }
   const first = fileTask({
     ...common,
-    edit: {
-      type: 'instructions',
-      update: {
-        config,
-        generatedLines: (cleaning ? mid : generated) ?? [],
-        ...(before && diff ? { patchFrom: before } : {})
-      }
-    }
+    id: 'instructions',
+    edit: { type: 'splice-file', splices: plan.add, intendedConfig: config }
   })
   const firstTask = chainedTo(first, baseline, first.preview)
-  if (!cleaning || !generated) {
-    return { patched: before !== null && diff !== null, first: firstTask, cleanup: null }
+  if (plan.remove.length === 0) {
+    return { patched: true, first: firstTask, cleanup: null, ready: true }
   }
-  const held = first.preview !== null && first.changed ? first.preview : null
-  const file = input.facts.files[path]
+  const held = first.preview !== null && first.changed ? first.preview : text
   const cleanup = fileTask({
     ...common,
     id: 'instructions-cleanup',
-    edit: { type: 'instructions', update: { config, generatedLines: generated, patchFrom: mid } },
-    facts: factsAfterWrite(input.facts, path, held ?? file?.text ?? null)
+    edit: { type: 'splice-file', splices: plan.remove, intendedConfig: config },
+    facts: factsAfterWrite(input.facts, path, held)
   })
-  const expected = held === null ? baseline : getDiskBaselineSignature(held)
-  return { patched: true, first: firstTask, cleanup: chainedTo(cleanup, expected, cleanup.preview) }
+  const expected = first.changed ? getDiskBaselineSignature(held) : baseline
+  return {
+    patched: true,
+    first: firstTask,
+    cleanup: chainedTo(cleanup, expected, cleanup.preview),
+    ready: true
+  }
 }

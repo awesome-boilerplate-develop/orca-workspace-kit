@@ -131,14 +131,13 @@ async function editFile(
     throw new WorkspaceSetupRefusal(`${relative} is not a regular file.`)
   }
   const existing = target.existing ? await readLosslessText(target.absolute) : null
-  if (edit.type === 'rule-lines' && existing === null) {
+  if (edit.type === 'splice-file' && existing === null) {
     // Gone already (a retry after the delete landed) is done; lines to add have no file to go to.
-    return edit.edit.append.length === 0
+    return edit.splices.every((splice) => splice.text === '')
       ? { status: 'unchanged' }
       : { status: 'conflict', reason: 'missing' }
   }
-  // A retry after the write landed: the file is the planned result, so no anchor is read again (a duplicate line
-  // would be taken for the one already removed).
+  // A retry after the write landed: the file is the planned result, so its ranges are not applied a second time.
   if (
     existing !== null &&
     expect?.kind === 'signature' &&

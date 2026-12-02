@@ -1,7 +1,6 @@
 import type { Stats } from 'node:fs'
-import { randomUUID } from 'node:crypto'
-import { lstat, mkdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
+import { lstat, mkdir, readFile, realpath, stat, unlink, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { workspaceRelativePathError } from '../../../shared/workspace-kit/workspace-relative-path'
 import { getDiskBaselineSignature } from '../../../shared/file-write/disk-baseline-signature'
 import { writeLocalTextFileWithDiskPrecondition } from '../../filesystem/local-file-io/local-disk-write-precondition'
@@ -168,61 +167,32 @@ export async function writeManagedTextFile(
 }
 
 /**
- * Deletes a managed file only while it is still the text just read. The entry is first renamed aside (atomic, in its own
- * folder), then checked there: the same file as seen, a plain single-link file, the same text. Anything else is put back
- * and reported, so a save that landed after the read is never lost to the unlink. Links and non-files are refused like a
- * write would.
+ * Deletes a managed file only while it is still the text just read: re-read and compared right before the unlink. Links,
+ * non-files and files with other hard links are refused like a write would.
  */
 export async function deleteManagedTextFile(
   absolute: string,
   shown: string,
   existing: string
 ): Promise<ManagedWriteResult> {
-  const before = await lstatOrNull(absolute)
-  if (!before) {
+  const stats = await lstatOrNull(absolute)
+  if (!stats) {
     return { status: 'conflict', reason: 'missing' }
   }
-  if (before.isSymbolicLink() || !before.isFile()) {
+  if (stats.isSymbolicLink() || !stats.isFile()) {
     throw new WorkspaceSetupRefusal(`${shown} is not a regular file; setup does not follow links.`)
   }
-  if (before.nlink > 1) {
+  if (stats.nlink > 1) {
     throw new WorkspaceSetupRefusal(
       `${shown} has other hard links; setup does not delete through them.`
     )
   }
-  const aside = join(dirname(absolute), `.${basename(absolute)}.${randomUUID()}.orca-delete`)
-  try {
-    await rename(absolute, aside)
-  } catch (error) {
-    if (errnoCode(error) === 'ENOENT') {
-      return { status: 'conflict', reason: 'missing' }
-    }
-    throw error
-  }
-  const moved = await lstatOrNull(aside)
-  const sameFile =
-    moved !== null &&
-    moved.isFile() &&
-    !moved.isSymbolicLink() &&
-    moved.nlink === 1 &&
-    (before.ino === 0 || (moved.ino === before.ino && moved.dev === before.dev))
-  const unchanged =
-    sameFile &&
-    getDiskBaselineSignature(await readFile(aside, 'utf8')) === getDiskBaselineSignature(existing)
-  if (!unchanged) {
-    await putBack(aside, absolute, shown)
+  if (
+    getDiskBaselineSignature(await readFile(absolute, 'utf8')) !==
+    getDiskBaselineSignature(existing)
+  ) {
     return { status: 'conflict', reason: 'changed' }
   }
-  await unlink(aside)
+  await unlink(absolute)
   return { status: 'written' }
-}
-
-async function putBack(aside: string, absolute: string, shown: string): Promise<void> {
-  if ((await lstatOrNull(absolute)) === null) {
-    await rename(aside, absolute)
-    return
-  }
-  throw new WorkspaceSetupRefusal(
-    `${shown} changed while it was being deleted and a new file took its place; the earlier one is kept next to it as ${basename(aside)}.`
-  )
 }

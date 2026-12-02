@@ -31927,6 +31927,7 @@
         "docPath": "Path of the doc, from the workspace root",
         "docSave": "Link",
         "paneSkipped": "Step skipped · nothing is written",
+        "savedReadOnly": "This workspace has more saved rules than Aurox can edit here, so they are shown read-only and left as they are. Edit them by hand in .workspace/.",
         "paneHeld": "Waiting for you",
         "paneHeldSub": "Not written unless you add them: suggestions you did not ask for, or a possible repeat of a rule you changed",
         "addHeld": "Add “{{rule}}”",

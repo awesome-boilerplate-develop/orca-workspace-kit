@@ -36,7 +36,9 @@ export function rulesDraftSchema() {
             place: z.enum(['always', 'docs', 'rule']),
             file: z.string().max(255).optional(),
             line: z.string().max(4000),
-            nth: z.number().int().min(0)
+            nth: z.number().int().min(0),
+            start: z.number().int().min(0),
+            end: z.number().int().min(0)
           })
           .optional()
       })
@@ -52,10 +54,9 @@ export function rulesDraftSchema() {
         })
       )
       .max(64),
-    alwaysLines: z
-      .array(z.string().transform(clampTo(2000)))
-      .transform((lines) => lines.slice(0, 500))
-      .optional(),
+    // Never cut: a saved line that does not fit makes the pane read-only instead (savedWorkspaceDraft).
+    alwaysLines: z.array(z.string()).optional(),
+    savedReadOnly: z.boolean().optional(),
     fileWhen: z.record(z.string(), z.string().transform(clampTo(MAX_RULE_WHEN_CHARS))).optional()
   })
 }

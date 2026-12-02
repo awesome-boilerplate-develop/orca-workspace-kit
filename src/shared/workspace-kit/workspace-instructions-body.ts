@@ -33,14 +33,14 @@ export type WorkspaceInstructionsBodyInput = {
   alwaysLines?: readonly string[]
 }
 
-const PERSONAL_DOCS_LINE =
+export const PERSONAL_DOCS_LINE =
   'Personal docs: [.personal-docs/](../.personal-docs/) — stories, analysis, plans, NOW.md, evidence'
-const ALWAYS_HEADING = '## Every task'
+export const ALWAYS_HEADING = '## Every task'
 /** The section's heading before the Rules pane (3.5); read so older files keep their lines. */
-const LEGACY_ALWAYS_HEADING = '## Always'
-const REPOSITORIES_HEADING = '## Repositories'
-const RULES_HEADING = '## Rules — open the file when the situation matches'
-const DOCS_HEADING = '## Docs — open when the situation matches'
+export const LEGACY_ALWAYS_HEADING = '## Always'
+export const REPOSITORIES_HEADING = '## Repositories'
+export const RULES_HEADING = '## Rules — open the file when the situation matches'
+export const DOCS_HEADING = '## Docs — open when the situation matches'
 const SECTION_END_RE = /^#{1,2}[ \t]/
 const LINK_START_RE = /^\s*[-*+]\s+\[(?:\\.|[^\]\\])*\]\(/
 

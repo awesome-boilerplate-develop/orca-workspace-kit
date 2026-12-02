@@ -3,6 +3,7 @@ import type { Document } from 'yaml'
 import { detectLineEnding } from './marked-block'
 import { splitFrontmatter } from './markdown-frontmatter-split'
 import { oneLine } from './workspace-instructions-body'
+import { readRuleFile } from './workspace-rule-lines'
 
 export type WorkspaceRuleFile = {
   /** The one line `instructions.md` shows so agents know when to open the rule. */
@@ -12,7 +13,12 @@ export type WorkspaceRuleFile = {
   addLines?: boolean
 }
 
-export type WorkspaceRuleFileError = 'missing-frontmatter' | 'missing-when' | 'invalid-yaml'
+export type WorkspaceRuleFileError =
+  | 'missing-frontmatter'
+  | 'missing-when'
+  | 'invalid-yaml'
+  /** Added lines would land inside a code block or comment the file leaves open, where they do not read. */
+  | 'unterminated-markdown'
 
 export type WorkspaceRuleFileReadResult =
   | ({ ok: true } & WorkspaceRuleFile)
@@ -69,6 +75,9 @@ export function writeWorkspaceRuleFile(
     // A closing fence at the end of the file has no line break: added lines start on their own line.
     const body = split.body === '' && !head.endsWith('\n') ? eol : split.body
     const next = withLines(body, rule.content, eol)
+    if (next !== body && readRuleFile(head + next)?.open) {
+      return { ok: false, error: 'unterminated-markdown' }
+    }
     return { ok: true, text: next === body ? existing : head + next }
   }
   // A block scalar's range swallows its last line break; put one back.
@@ -88,6 +97,22 @@ export function writeWorkspaceRuleFile(
       ? split.body
       : `${separator ?? eol}${rule.content}`
   return { ok: true, text: split.opening + yaml + split.closing + body }
+}
+
+/** Whether the text is only what Aurox writes for a rule file with no rules: its own frontmatter and blank lines. */
+export function isOwnedEmptyRuleFile(text: string): boolean {
+  const split = splitFrontmatter(text)
+  if (!split || split.body.trim() !== '') {
+    return false
+  }
+  const lf = (value: string): string => value.replace(/\r\n/g, '\n')
+  const found = locateWhen(lf(split.yaml))
+  return (
+    found.ok &&
+    lf(split.opening) === '---\n' &&
+    /^---\n?$/.test(lf(split.closing)) &&
+    lf(split.yaml) === `when: ${yamlScalar(found.when.value)}\n`
+  )
 }
 
 /** The body with each non-blank line of `content` it lacks appended, in order. */

@@ -561,7 +561,7 @@ describe('setup chat plans → Project Setup draft: member edits always win', ()
         ruleFile: null,
         included: false,
         removed: true,
-        saved: { place: 'always', line: '- Never push to main', nth: 0 }
+        saved: { place: 'always', line: '- Never push to main', nth: 0, start: 0, end: 20 }
       }
     ]
     const repeat = (id: string) => ({

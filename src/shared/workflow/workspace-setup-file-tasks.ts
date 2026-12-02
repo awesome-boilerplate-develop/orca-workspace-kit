@@ -15,7 +15,8 @@ import type {
 } from './workspace-setup-plan-types'
 import { activeRuleFiles } from './workspace-setup-draft-checks'
 import { foldWorkspacePath, ruleFileError } from '../workspace-kit/workspace-repo-folder'
-import { reanchoredRuleRemovals, ruleFileLinePasses } from './workspace-setup-saved-rules'
+import { savedRuleChanges } from './workspace-setup-saved-rules'
+import { planRuleFileEdit } from '../workspace-kit/workspace-rule-file-splices'
 import type { WorkspaceSetupRuleFile } from './workspace-setup-draft'
 import type { WorkspaceRuleFile } from '../workspace-kit/workspace-rule-file'
 import { getDiskBaselineSignature } from '../file-write/disk-baseline-signature'
@@ -225,6 +226,14 @@ export function chainedTo(
   }
 }
 
+/** The refusal shown at Review when a file has content the saved-rules writer cannot edit without guessing. */
+export function unsafeFileProblem(field: string, path: string): WorkspaceSetupPlanProblem {
+  return {
+    field,
+    message: `${path} has content Aurox can't edit safely - edit it by hand or undo the change`
+  }
+}
+
 export function savedRuleLineTasks(
   input: WorkspaceSetupPlanInput,
   problems: WorkspaceSetupPlanProblem[]
@@ -233,27 +242,35 @@ export function savedRuleLineTasks(
   const removes: WorkspaceSetupApplyTask[] = []
   const deleted = new Set<string>()
   const edited = new Set<string>()
-  const passes = ruleFileLinePasses(input.draft)
-  if (passes.length > 0 && !input.facts.ruleLineEdits) {
+  const files = savedRuleChanges(input.draft).files.filter(
+    ({ changes, append }) => changes.length > 0 || append.length > 0
+  )
+  if (files.length > 0 && !input.facts.ruleLineEdits) {
     problems.push({
       field: 'host',
       message:
         'Orca on this workspace’s host is too old to edit saved rules line by line. Update Orca there.'
     })
   }
-  for (const { file, add, remove } of passes) {
+  for (const { file, changes, append } of files) {
     const path = `${WORKSPACE_RULES_DIR}/${file}`
     const baseline = input.ruleFileBaselines?.[foldWorkspacePath(file)] ?? null
     const base = input.facts.files[path]?.text ?? null
     edited.add(`rule:${file}`)
+    const plan = base === null ? null : planRuleFileEdit(base, changes, append)
+    if (base !== null && plan?.ok !== true) {
+      problems.push(unsafeFileProblem(`rules.${file}`, path))
+      continue
+    }
+    const splices = plan?.ok ? plan : { add: [], remove: [], deletes: false }
     let held = base
     let expected = baseline
-    if (add) {
+    if (splices.add.length > 0 || base === null) {
       const task = fileTask({
         id: `rule:${file}`,
         label: path,
         path,
-        edit: { type: 'rule-lines', edit: add },
+        edit: { type: 'splice-file', splices: splices.add },
         facts: input.facts,
         skippable: true
       })
@@ -263,12 +280,13 @@ export function savedRuleLineTasks(
         expected = getDiskBaselineSignature(task.preview)
       }
     }
-    if (!remove) {
+    if (splices.remove.length === 0) {
       continue
     }
     const edit = {
-      type: 'rule-lines' as const,
-      edit: base !== null && held !== null ? reanchoredRuleRemovals(base, held, remove) : remove
+      type: 'splice-file' as const,
+      splices: splices.remove,
+      ...(splices.deletes ? { deleteWhenOwnedEmpty: true } : {})
     }
     const task = fileTask({
       id: `rule-remove:${file}`,

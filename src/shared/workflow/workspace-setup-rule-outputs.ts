@@ -86,10 +86,9 @@ export function ruleTableOutputs(draft: WorkspaceSetupDraft): RuleTableOutputs {
   const unplaced: WorkspaceSetupRuleDecision[] = []
   let skillMerges = 0
   let leftOut = 0
-  const knownAlways = new Set((draft.rules.alwaysLines ?? []).map((line) => line.trim()))
-  const knownDocs = new Set(
-    draft.docs.links.flatMap((link) => ('line' in link ? [link.line.trim()] : []))
-  )
+  // Lines are repeated here only once; what the files hold already is checked against what survives the edit.
+  const knownAlways = new Set<string>()
+  const knownDocs = new Set<string>()
   for (const decision of draft.rules.decisions) {
     if (!isWrittenRule(decision)) {
       leftOut += decision.removed === true ? 0 : 1

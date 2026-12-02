@@ -362,32 +362,42 @@ describe('saved rules on a rerun', () => {
     expect(after.get('.workspace/rules/git.md')).toBe(before.get('.workspace/rules/git.md'))
   })
 
-  it('keeps a file whose last rule line went when the member wrote anything else in it', () => {
-    const { draft, ruleSignatures, before } = (() => {
-      const disk = diskOf(FILES_ON_DISK)
-      return { ...seed(disk), before: disk }
-    })()
-    const gitRows = draft.rules.decisions.filter((row) => row.ruleFile === 'git.md')
+  it('refuses a file whose removed rule line has a nested note under it, writing nothing for it', () => {
+    const before = diskOf(FILES_ON_DISK)
+    const { draft, ruleSignatures } = seed(before)
+    const next = edited(draft, {
+      kind: 'rule',
+      id: rowId(draft, 'Write commit messages in English'),
+      patch: REMOVE
+    })
+    const plan = planFor(before, next, ruleSignatures)
+    expect(plan.problems).toEqual([
+      {
+        field: 'rules.git.md',
+        message:
+          ".workspace/rules/git.md has content Aurox can't edit safely - edit it by hand or undo the change"
+      }
+    ])
+    expect(plan.tasks.some((task) => task.target === '.workspace/rules/git.md')).toBe(false)
+  })
+
+  it('keeps a file with the member own text and frontmatter keys when its rule lines go', () => {
+    const before = diskOf(FILES_ON_DISK)
+    const { draft, ruleSignatures } = seed(before)
     const next = edited(
       draft,
-      ...gitRows.map((row): WorkspaceSetupMemberEdit => ({
-        kind: 'rule',
-        id: row.id,
-        patch: REMOVE
-      }))
+      ...['Commit as author luanlt15', 'Never push to main'].map(
+        (title): WorkspaceSetupMemberEdit => ({
+          kind: 'rule',
+          id: rowId(draft, title),
+          patch: REMOVE
+        })
+      )
     )
     const after = applyPlan(planFor(before, next, ruleSignatures), before, next)
-    const git = after.get('.workspace/rules/git.md') ?? ''
-    // The sub-note under a removed rule is the member's own line and stays.
-    expect(git).toBe(
-      GIT_RULE.replace('- Commit as author luanlt15\n', '')
-        .replace('* Never push to main\n', '')
-        .replace('- Write commit messages in English\n', '')
+    expect(after.get('.workspace/rules/git.md')).toBe(
+      GIT_RULE.replace('- Commit as author luanlt15\n', '').replace('* Never push to main\n', '')
     )
-    expect(git).toContain('Read this before every commit.')
-    expect(git).toContain('owner: platform-team')
-    expect(git).toContain('- not a rule, inside a code fence')
-    expect(after.get('.workspace/instructions.md')).toContain('(rules/git.md)')
   })
 
   it('removes and edits saved Every task and doc link lines without touching other lines', () => {

@@ -1,16 +1,13 @@
 // A rerun's saved rules (spec 3.5, "Update with wizard"): the bullets already in the workspace become rows of the
-// Rules table, and Apply writes the table back to exactly those lines. Pure; the renderer reads the files, the plan
-// builder and the host's `rule-lines` edit do the rest.
-import type { WorkspaceDocLink } from '../workspace-kit/workspace-instructions-body'
+// Rules table, each anchored to its exact offsets in the file it was read from, and Apply writes the table back as
+// splices of exactly those ranges. Pure; the renderer reads the files, the plan builder and the host's `splice-file`
+// edit do the rest.
 import { foldWorkspacePath, ruleFileError } from '../workspace-kit/workspace-repo-folder'
-import { splitFrontmatter } from '../workspace-kit/markdown-frontmatter-split'
 import { readWorkspaceRuleFile } from '../workspace-kit/workspace-rule-file'
-import {
-  readRuleLines,
-  ruleLineText,
-  withRuleLineText,
-  type RuleLinesEdit
-} from '../workspace-kit/workspace-rule-lines'
+import { instructionRuleLines } from '../workspace-kit/workspace-instructions-blocks'
+import type { InstructionsRowChange } from '../workspace-kit/workspace-instructions-splices'
+import { ruleLineText, readRuleFile, type RuleLine } from '../workspace-kit/workspace-rule-lines'
+import type { RuleLineChange } from '../workspace-kit/workspace-rule-file-splices'
 import { getDiskBaselineSignature } from '../file-write/disk-baseline-signature'
 import { readWorkspaceInstructions } from '../workspace-kit/workspace-instructions'
 import {
@@ -25,18 +22,21 @@ import { alwaysRuleTarget, ruleFileWhen, ruleTableOutputs } from './workspace-se
 export type SavedRuleFileText = { file: string; text: string }
 
 export type SavedRuleSources = {
-  /** The instructions' Every task lines, as written. */
-  alwaysLines: readonly string[]
-  /** The instructions' Docs section lines. */
-  docLinks: readonly WorkspaceDocLink[]
+  /** The text of `.workspace/instructions.md`. */
+  instructionsText: string
   /** The `.workspace/rules/` files, each with the text read from disk. */
   ruleFiles: readonly SavedRuleFileText[]
 }
 
-function ruleRowText(raw: string): string | null {
-  const text = ruleLineText(raw)
+/** More saved rules than this are shown read-only: the Rules pane never holds a part of a file's rules. */
+export const MAX_SAVED_RULE_ROWS = 500
+const MAX_SAVED_LINE_CHARS = 4000
+
+function ruleRowText(line: RuleLine): string | null {
   // A longer bullet cannot be edited as a row without being cut; it stays a line nobody touches.
-  return text !== null && text.length <= MAX_RULE_TEXT_CHARS ? text : null
+  return line.text.length <= MAX_RULE_TEXT_CHARS && line.raw.length <= MAX_SAVED_LINE_CHARS
+    ? line.text
+    : null
 }
 
 function savedRow(
@@ -55,16 +55,34 @@ function savedRow(
   }
 }
 
+const anchorOf = (
+  place: WorkspaceSavedRuleAnchor['place'],
+  line: RuleLine,
+  file?: string
+): WorkspaceSavedRuleAnchor => ({
+  place,
+  ...(file === undefined ? {} : { file }),
+  line: line.raw,
+  nth: line.nth,
+  start: line.start,
+  end: line.end
+})
+
 /**
  * Every bullet saved in the workspace as a row: Every task lines, each rule line of each `rules/` file (rows carry the
- * file's `when`), then doc links. Lines that are not top-level bullets are not rows and are never touched.
+ * file's `when`), then doc links. Lines that are not top-level bullets are not rows and are never touched. `readOnly`
+ * when there are more rows than the pane holds: then no row is made, so none can be edited from a cut list.
  */
-export function savedRuleDecisions(sources: SavedRuleSources): WorkspaceSetupRuleDecision[] {
+export function savedRuleDecisions(sources: SavedRuleSources): {
+  rows: WorkspaceSetupRuleDecision[]
+  readOnly: boolean
+} {
   const rows: WorkspaceSetupRuleDecision[] = []
-  sources.alwaysLines.forEach((line, index) => {
+  const instructions = instructionRuleLines(sources.instructionsText)
+  instructions?.always.forEach((line, index) => {
     const text = ruleRowText(line)
     if (text !== null) {
-      rows.push(savedRow(`saved:always:${index}`, text, { place: 'always', line, nth: 0 }))
+      rows.push(savedRow(`saved:always:${index}`, text, anchorOf('always', line)))
     }
   })
   // Names that differ only by case are one file to the draft (and on some disks): neither is edited, so no edit can land on
@@ -79,32 +97,29 @@ export function savedRuleDecisions(sources: SavedRuleSources): WorkspaceSetupRul
     .sort((a, b) => a.file.localeCompare(b.file))
   for (const { file, text } of files) {
     const rule = readWorkspaceRuleFile(text)
-    const body = splitFrontmatter(text)?.body
-    if (!rule.ok || body === undefined || ruleFileError(file) !== null) {
+    const read = readRuleFile(text)
+    if (!rule.ok || !read || ruleFileError(file) !== null) {
       continue
     }
-    readRuleLines(body).forEach((line, index) => {
-      const lineText = ruleRowText(line.raw)
+    read.rules.forEach((line, index) => {
+      const lineText = ruleRowText(line)
       if (lineText !== null) {
         rows.push({
-          ...savedRow(`saved:rule:${file}:${index}`, lineText, {
-            place: 'rule',
-            file,
-            line: line.raw,
-            nth: line.nth
-          }),
+          ...savedRow(`saved:rule:${file}:${index}`, lineText, anchorOf('rule', line, file)),
           when: rule.when
         })
       }
     })
   }
-  sources.docLinks.forEach((link, index) => {
-    const text = 'line' in link ? ruleRowText(link.line) : null
-    if (text !== null && 'line' in link) {
-      rows.push(savedRow(`saved:docs:${index}`, text, { place: 'docs', line: link.line, nth: 0 }))
+  instructions?.docs.forEach((line, index) => {
+    const text = ruleRowText(line)
+    if (text !== null) {
+      rows.push(savedRow(`saved:docs:${index}`, text, anchorOf('docs', line)))
     }
   })
-  return rows
+  return rows.length > MAX_SAVED_RULE_ROWS
+    ? { rows: [], readOnly: true }
+    : { rows, readOnly: false }
 }
 
 type Destination = { kind: 'dropped' | 'kept' | 'always' | 'docs' } | { kind: 'rule'; file: string }
@@ -141,165 +156,72 @@ const savedRows = (
   place: WorkspaceSavedRuleAnchor['place']
 ): WorkspaceSetupRuleDecision[] => draft.rules.decisions.filter((row) => row.saved?.place === place)
 
-const sameAnchor = (a: WorkspaceSavedRuleAnchor, place: string, line: string, nth: number) =>
-  a.place === place && a.line === line && a.nth === nth
+export type SavedRuleFileChanges = {
+  file: string
+  changes: RuleLineChange[]
+  /** Bullet lines added at the end, unless a surviving line has their text. */
+  append: string[]
+}
+
+export type SavedRuleChanges = {
+  /** Every task and Docs lines edited or removed. */
+  instructions: InstructionsRowChange[]
+  /** One entry per saved rule file the table has rows of (changes may be empty). */
+  files: SavedRuleFileChanges[]
+}
 
 /**
- * A section's saved lines after the table's changes, in their order: untouched lines as written, an edited bullet with
- * its marker kept, removed and moved-away ones gone. New rows are added after these (ruleTableOutputs).
+ * What the table changes in the saved files, as exact line ranges: a row edited in place keeps its range with new
+ * text, a removed or moved-away row is cut. Rows moved or added into a saved rule file ride as appended lines. A row the
+ * table does not write (unticked, bound for a skill, a file without a `when` yet) keeps its line as it is.
  */
-function sectionLinesAfter<T>(
-  draft: WorkspaceSetupDraft,
-  place: 'always' | 'docs',
-  items: readonly T[],
-  lineOf: (item: T) => string,
-  withText: (item: T, text: string) => T
-): T[] {
-  const rows = savedRows(draft, place)
-  return items.flatMap((item) => {
-    const row = rows.find((candidate) =>
-      candidate.saved ? sameAnchor(candidate.saved, place, lineOf(item), 0) : false
-    )
-    if (!row) {
-      return [item]
+export function savedRuleChanges(draft: WorkspaceSetupDraft): SavedRuleChanges {
+  if (draft.rules.skipped) {
+    return { instructions: [], files: [] }
+  }
+  const instructions: InstructionsRowChange[] = []
+  const files = new Map<string, SavedRuleFileChanges>()
+  for (const row of savedRows(draft, 'rule')) {
+    const file = row.saved?.file
+    if (file !== undefined && !files.has(foldWorkspacePath(file))) {
+      files.set(foldWorkspacePath(file), { file, changes: [], append: [] })
+    }
+  }
+  for (const row of draft.rules.decisions) {
+    const anchor = row.saved
+    if (!anchor) {
+      continue
     }
     const destination = destinationOf(draft, row)
     if (destination.kind === 'kept') {
-      return [item]
-    }
-    if (destination.kind !== place) {
-      return []
-    }
-    return [row.title === ruleLineText(lineOf(item)) ? item : withText(item, row.title)]
-  })
-}
-
-/** The instructions' Every task lines the table leaves in place (edited ones changed), before any new row. */
-export function savedAlwaysLinesAfter(draft: WorkspaceSetupDraft): string[] {
-  if (draft.rules.skipped) {
-    return [...(draft.rules.alwaysLines ?? [])]
-  }
-  return sectionLinesAfter(
-    draft,
-    'always',
-    draft.rules.alwaysLines ?? [],
-    (line) => line,
-    (line, text) => withRuleLineText(line, text)
-  )
-}
-
-/** The instructions' Docs lines the table leaves in place (edited ones changed), before any new row. */
-export function savedDocLinksAfter(draft: WorkspaceSetupDraft): WorkspaceDocLink[] {
-  if (draft.rules.skipped) {
-    return [...draft.docs.links]
-  }
-  return sectionLinesAfter(
-    draft,
-    'docs',
-    draft.docs.links,
-    (link) => ('line' in link ? link.line : ''),
-    (link, text) =>
-      'line' in link ? { line: withRuleLineText(link.line, text), target: null } : link
-  )
-}
-
-export type RuleFileLineEdit = { file: string; edit: RuleLinesEdit }
-
-/**
- * Per saved rule file the table touches: its rows' line changes, and the lines of rows moved or added into it (they
- * go at the end). Files with nothing to change are left out; every file here is edited line by line, never replaced.
- */
-export function ruleFileLineEdits(draft: WorkspaceSetupDraft): RuleFileLineEdit[] {
-  if (draft.rules.skipped) {
-    return []
-  }
-  const anchored = savedRows(draft, 'rule').filter((row) => row.saved?.file !== undefined)
-  const files = new Map<string, { file: string; edit: RuleLinesEdit }>()
-  for (const row of anchored) {
-    const file = row.saved?.file ?? ''
-    const key = foldWorkspacePath(file)
-    if (!files.has(key)) {
-      files.set(key, { file, edit: { changes: [], append: [] } })
-    }
-  }
-  const added = new Map(
-    ruleTableOutputs(draft).files.map((rule) => [foldWorkspacePath(rule.file), rule] as const)
-  )
-  for (const row of anchored) {
-    const anchor = row.saved
-    if (!anchor || anchor.file === undefined) {
       continue
     }
-    const target = files.get(foldWorkspacePath(anchor.file))
-    const destination = destinationOf(draft, row)
     const staying =
-      destination.kind === 'rule' &&
-      foldWorkspacePath(destination.file) === foldWorkspacePath(anchor.file)
-    if (destination.kind === 'kept' || (staying && row.title === ruleLineText(anchor.line))) {
+      destination.kind === 'rule'
+        ? anchor.place === 'rule' &&
+          foldWorkspacePath(destination.file) === foldWorkspacePath(anchor.file ?? '')
+        : destination.kind === anchor.place
+    if (staying && row.title === ruleLineText(anchor.line)) {
       continue
     }
-    target?.edit.changes.push({
-      from: anchor.line,
-      nth: anchor.nth,
+    const change = {
+      start: anchor.start,
+      end: anchor.end,
+      was: anchor.line,
       text: staying ? row.title : null
-    })
-  }
-  for (const [key, target] of files) {
-    const rule = added.get(key)
-    if (rule) {
-      target.edit.append.push(...rule.content.split('\n').filter((line) => line !== ''))
+    }
+    if (anchor.place === 'rule') {
+      files.get(foldWorkspacePath(anchor.file ?? ''))?.changes.push(change)
+    } else {
+      instructions.push({ place: anchor.place, ...change })
     }
   }
-  return [...files.values()].filter(({ edit }) => edit.changes.length > 0 || edit.append.length > 0)
-}
-
-export type RuleFileLinePasses = {
-  file: string
-  /** Lines edited in place and lines added: nothing is lost if this is all that lands. */
-  add: RuleLinesEdit | null
-  /** Lines removed, written only once every add has landed. */
-  remove: RuleLinesEdit | null
-}
-
-/** {@link ruleFileLineEdits} split so no line leaves a file before the lines that replace it are written. */
-export function ruleFileLinePasses(draft: WorkspaceSetupDraft): RuleFileLinePasses[] {
-  return ruleFileLineEdits(draft).map(({ file, edit }) => {
-    const add: RuleLinesEdit = {
-      changes: edit.changes.filter((change) => change.text !== null),
-      append: edit.append
-    }
-    const remove: RuleLinesEdit = {
-      changes: edit.changes.filter((change) => change.text === null),
-      append: []
-    }
-    return {
-      file,
-      add: add.changes.length > 0 || add.append.length > 0 ? add : null,
-      remove: remove.changes.length > 0 ? remove : null
-    }
-  })
-}
-
-/**
- * Removals planned against `base`, re-anchored to the same rule lines of `later` (the file after its edits and
- * additions): duplicates are counted again there, so an edited twin cannot send a removal to the other one.
- */
-export function reanchoredRuleRemovals(
-  base: string,
-  later: string,
-  removals: RuleLinesEdit
-): RuleLinesEdit {
-  const lines = (text: string) => readRuleLines(splitFrontmatter(text)?.body ?? '')
-  const was = lines(base)
-  const now = lines(later)
-  return {
-    append: [],
-    changes: removals.changes.flatMap((change) => {
-      const at = was.findIndex((line) => line.raw === change.from && line.nth === change.nth)
-      const target = at === -1 ? undefined : now[at]
-      return target ? [{ from: target.raw, nth: target.nth, text: null }] : []
-    })
+  for (const rule of ruleTableOutputs(draft).files) {
+    files
+      .get(foldWorkspacePath(rule.file))
+      ?.append.push(...rule.content.split('\n').filter((line) => line !== ''))
   }
+  return { instructions, files: [...files.values()] }
 }
 
 /** Folded names of every saved rule file with rows (their text is needed to plan the edit). */
@@ -326,19 +248,22 @@ export function savedWorkspaceDraft(
   if (!parsed.ok) {
     return null
   }
+  const { rows: decisions, readOnly: tooMany } = savedRuleDecisions({ instructionsText, ruleFiles })
+  const readOnly =
+    tooMany ||
+    parsed.alwaysLines.length > MAX_SAVED_RULE_ROWS ||
+    parsed.alwaysLines.some((line) => line.length > MAX_SAVED_LINE_CHARS)
   const base = draftFromWorkspaceConfig(parsed.config, {
     docLinks: parsed.docLinks,
     rules: [],
-    alwaysLines: parsed.alwaysLines
-  })
-  const decisions = savedRuleDecisions({
-    alwaysLines: parsed.alwaysLines,
-    docLinks: parsed.docLinks,
-    ruleFiles
+    alwaysLines: readOnly ? [] : parsed.alwaysLines
   })
   const signed = new Set(decisions.flatMap((row) => (row.saved?.file ? [row.saved.file] : [])))
   return {
-    draft: { ...base, rules: { ...base.rules, decisions } },
+    draft: {
+      ...base,
+      rules: { ...base.rules, decisions, ...(readOnly ? { savedReadOnly: true } : {}) }
+    },
     ruleSignatures: Object.fromEntries(
       ruleFiles
         .filter((rule) => signed.has(rule.file))
