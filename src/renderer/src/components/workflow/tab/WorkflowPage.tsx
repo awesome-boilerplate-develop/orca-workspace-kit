@@ -39,8 +39,8 @@ export function WorkflowPage({
           {subtitle ? (
             <p
               className={cn(
-                'select-text break-all text-xs text-muted-foreground',
-                subtitleIsPath && 'font-mono'
+                'select-text break-words text-xs text-muted-foreground',
+                subtitleIsPath && 'break-all font-mono'
               )}
             >
               {subtitle}

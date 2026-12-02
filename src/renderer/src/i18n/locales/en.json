@@ -32013,7 +32013,11 @@
         "ruleLeftOut_one": "{{count}} suggestion left out",
         "ruleLeftOut_other": "{{count}} suggestions left out",
         "ruleSkills": "{{count}} skill merges not written yet",
-        "ruleEveryTask": "{{count}} every-task"
+        "ruleEveryTask": "{{count}} every-task",
+        "ruleSaved_one": "{{count}} saved rule file, {{everyTask}} saved every-task",
+        "ruleSaved_other": "{{count}} saved rule files, {{everyTask}} saved every-task",
+        "ruleSavedNothingNew": "{{saved}} · nothing new",
+        "ruleSavedAndNew": "{{saved}} · new: {{added}}"
       },
       "start": {
         "scan": "Scan",
@@ -32109,7 +32113,8 @@
           "defaultAgent": "default agent",
           "teamDocs": "team docs",
           "claudeImport": "Claude import",
-          "pasted": "pasted clone URLs"
+          "pasted": "pasted clone URLs",
+          "language": "language"
         },
         "conflicts": "These settings changed both here and in the file: {{settings}}. Keep yours, or use the file’s?",
         "incompatible": "{{file}} now describes another kind of workspace, so your changes no longer apply to it.",

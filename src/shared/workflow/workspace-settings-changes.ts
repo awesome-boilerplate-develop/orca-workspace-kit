@@ -15,6 +15,7 @@ import { WORKSPACE_SKELETON_DIRS } from '../workspace-kit/workspace-managed-bloc
 export type WorkspaceSettingsChange =
   | { kind: 'agent' }
   | { kind: 'default-agent' }
+  | { kind: 'language' }
   | { kind: 'repo'; path: string }
   | { kind: 'team-docs' }
   | { kind: 'rule-file'; file: string }
@@ -46,6 +47,8 @@ function settingValue(draft: WorkspaceSetupDraft, change: WorkspaceSettingsChang
       return workspaceConfigFromDraft(draft).setupAgent ?? null
     case 'default-agent':
       return workspaceConfigFromDraft(draft).defaultAgent
+    case 'language':
+      return workspaceConfigFromDraft(draft).language ?? null
     case 'repo':
       return repoSetting(findRepo(draft, change.path))
     case 'team-docs':
@@ -78,6 +81,7 @@ export function workspaceSettingsChanges(
   const candidates: WorkspaceSettingsChange[] = [
     { kind: 'agent' },
     { kind: 'default-agent' },
+    { kind: 'language' },
     ...[...repoPaths.values()].map((path) => ({ kind: 'repo' as const, path })),
     { kind: 'team-docs' },
     ...[...ruleFiles.values()].map((file) => ({ kind: 'rule-file' as const, file })),
@@ -124,6 +128,7 @@ function rowsFor(
       return []
     case 'agent':
     case 'default-agent':
+    case 'language':
       return ['instructions']
   }
 }
@@ -168,6 +173,10 @@ function withSetting(
         ...next,
         agent: withDefaultAgent(next.agent, workspaceConfigFromDraft(mine).defaultAgent)
       }
+    case 'language': {
+      const { language: _theirs, ...rest } = next
+      return mine.language ? { ...rest, language: mine.language } : rest
+    }
     case 'repo': {
       const row = findRepo(mine, change.path)
       const rest = next.repos.filter(

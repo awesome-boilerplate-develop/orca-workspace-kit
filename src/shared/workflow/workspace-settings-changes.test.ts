@@ -10,6 +10,7 @@ import type { WorkspaceSetupDraft } from './workspace-setup-draft'
 import type { WorkspaceInstructionsConfig } from '../workspace-kit/workspace-instructions-config'
 import {
   rebaseWorkspaceSettingsDraft,
+  scopeToSettingsChanges,
   workspaceSettingsChanges
 } from './workspace-settings-changes'
 
@@ -120,5 +121,27 @@ describe('settings round trip', () => {
       const draft = draftFromWorkspaceConfig(config, { docLinks: [], rules: [] })
       expect(workspaceConfigFromDraft(draft)).toEqual(config)
     }
+  })
+})
+
+describe('settings language', () => {
+  it('counts a language-only edit as a change that Apply writes to the instructions', () => {
+    const base = {
+      ...saved({ api: ['implementation'] }, 'codex'),
+      language: { prompt: 'en', files: 'en' }
+    }
+    const edited = applyMemberDraftEdit(base, {
+      kind: 'language',
+      language: { prompt: 'vi', files: 'en' }
+    })
+
+    expect(workspaceSettingsChanges(base, base)).toEqual([])
+    expect(workspaceSettingsChanges(base, edited)).toEqual([{ kind: 'language' }])
+    expect(workspaceConfigFromDraft(edited).language).toEqual({ prompt: 'vi', files: 'en' })
+
+    const task = { id: 'instructions', changed: true }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only `id` and `changed` are read.
+    const scoped = scopeToSettingsChanges([task as never], base, edited)
+    expect(scoped[0]?.changed).toBe(true)
   })
 })

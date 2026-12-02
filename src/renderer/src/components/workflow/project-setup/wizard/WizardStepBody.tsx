@@ -202,6 +202,8 @@ export function WizardStepBody({
       return (
         <ReviewSummary
           draft={draft}
+          root={context.root}
+          rerun={session.settingsBaseline != null}
           skippedStepIds={session.wizard.skippedStepIds}
           plan={context.plan}
           pending={planPending}

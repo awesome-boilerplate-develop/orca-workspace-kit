@@ -15,6 +15,8 @@ function useChangeLabel(): (change: WorkspaceSettingsChange) => string {
         return t('workflow.setup.settings.change.agent', 'Setup AI')
       case 'default-agent':
         return t('workflow.setup.settings.change.defaultAgent', 'default agent')
+      case 'language':
+        return t('workflow.setup.settings.change.language', 'language')
       case 'repo':
         return change.path
       case 'team-docs':
