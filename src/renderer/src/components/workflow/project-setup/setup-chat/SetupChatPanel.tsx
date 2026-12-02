@@ -22,6 +22,7 @@ import {
   workspaceSetupChatAvailability
 } from '../setup-session/workspace-setup-chat'
 import { clearRefusal } from '../setup-session/workspace-setup-chat-context'
+import { editPendingDescription } from '../setup-session/workspace-setup-session-patch'
 import {
   confirmQueuedRulesDelivered,
   resetQueuedRulesAfterDismiss,
@@ -155,8 +156,14 @@ function ChatPanel({
       }
       return startWorkspaceSetupChat(workspaceKey)
     })
-  // Start's chat begins only on Describe with … (3.2); the text stays in the session until a launch takes it.
-  const describe = (): void => run('start', () => startWorkspaceSetupChat(workspaceKey))
+  // Start's chat begins only with the composer's first message (3.2); the text stays in the session until a launch takes it.
+  const describe = (text: string): Promise<boolean> => {
+    editPendingDescription(workspaceKey, text)
+    setBusy('start')
+    return startWorkspaceSetupChat(workspaceKey)
+      .then((result) => result.ok || result.refusal.reason === 'manual-delivery')
+      .finally(() => setBusy(null))
+  }
   const dismiss = (): void => {
     clearRefusal(workspaceKey)
     resetQueuedRulesAfterDismiss(workspaceKey)
@@ -295,7 +302,8 @@ function ChatPanel({
         {idle ? (
           <SetupChatDescribe
             workspaceKey={workspaceKey}
-            value={session.pendingDescription ?? ''}
+            session={session}
+            agent={agent}
             agentLabel={agentLabel}
             primary={scannedRepos(session).length === 0}
             busy={busy === 'start'}
@@ -337,7 +345,8 @@ function ChatPanel({
             view={view}
             agentLabel={agentLabel}
             organize={organize}
-            composer={!showSurface || view.chat?.surface === 'terminal'}
+            agent={agent}
+            composer={!showSurface}
           />
         </div>
       ) : null}

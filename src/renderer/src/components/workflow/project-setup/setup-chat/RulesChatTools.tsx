@@ -1,19 +1,19 @@
 import type React from 'react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
+import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import {
   setupChatMemberCopy,
   type SetupChatMemberCopyKey
 } from '../../../../../../shared/workspace-kit/setup-chat-member-copy'
-import { AddRuleField } from '../sections/AddRuleField'
 import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
 import { sendWorkspaceSetupChat } from '../setup-session/workspace-setup-chat'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
 import { sendMemberRules } from '../setup-session/workspace-setup-chat-queued-rules'
 import { SetupChatDraftState } from './SetupChatDraftState'
-import { capitalizeSentenceStarts } from '../setup-copy-sentences'
+import { SetupChatComposer } from './SetupChatComposer'
 
 /** Sends the member's words in the Rules chat (starting it with the rules prompt when none runs). */
 export function sendRulesChatMessage(workspaceKey: string, text: string): Promise<boolean> {
@@ -25,13 +25,14 @@ export function sendRulesChatMessage(workspaceKey: string, text: string): Promis
 
 /**
  * The Rules chat's tools under the transcript (3.5): a rule plan's problems with Ask … to fix, the prompt chips in the
- * Prompt language, and a composer while no native chat composer is on screen (before the chat starts, or a terminal
- * agent). Questions are asked in the chat itself.
+ * Prompt language, and Orca's chat composer before the chat starts (its first message starts it with the picked
+ * model). Once a session runs, its own composer or terminal is the only input. Questions are asked in the chat itself.
  */
 export function RulesChatTools({
   workspaceKey,
   session,
   view,
+  agent,
   agentLabel,
   organize,
   composer
@@ -39,10 +40,11 @@ export function RulesChatTools({
   workspaceKey: string
   session: WorkspaceSetupSession
   view: WorkspaceSetupChatView
+  agent: TuiAgent | null
   agentLabel: string
   /** Multi-repo with an AGENTS.md: Organize my AGENTS.md is offered first. */
   organize: boolean
-  /** Shows the field for the member's own words (no native composer here). */
+  /** Shows the pre-launch composer: true only while no session surface is on screen. */
   composer: boolean
 }): React.JSX.Element {
   const t = useTranslate()
@@ -58,6 +60,10 @@ export function RulesChatTools({
     'addNoPushMain',
     'addConventionalCommits'
   ]
+  const sendMessage = useCallback(
+    (text: string) => sendRulesChatMessage(workspaceKey, text),
+    [workspaceKey]
+  )
   const send = (key: SetupChatMemberCopyKey): void => {
     setSending(true)
     void sendRulesChatMessage(workspaceKey, setupChatMemberCopy(language, key)).finally(() =>
@@ -105,21 +111,13 @@ export function RulesChatTools({
         ))}
       </div>
       {composer ? (
-        <AddRuleField
-          label={t('workflow.setup.rules.messageAgent', 'Message {{agent}}', { agent: agentLabel })}
-          placeholder={t(
-            'workflow.setup.rules.composerPlaceholder',
-            'Tell {{agent}} a rule, e.g. “branches are named feat/<name>”',
-            { agent: agentLabel }
-          )}
-          hint={capitalizeSentenceStarts(
-            t(
-              'workflow.setup.rules.composerHint',
-              '{{agent}} places the rule in the right file. Nothing is written until Apply.',
-              { agent: agentLabel }
-            )
-          )}
-          onSubmit={(text) => sendRulesChatMessage(workspaceKey, text)}
+        <SetupChatComposer
+          workspaceKey={workspaceKey}
+          session={session}
+          agent={agent}
+          purpose="rules"
+          busy={sending || working}
+          onSend={sendMessage}
         />
       ) : null}
     </div>

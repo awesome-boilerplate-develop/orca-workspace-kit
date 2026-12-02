@@ -31923,9 +31923,6 @@
         "undo": "Undo",
         "editManually": "Edit manually",
         "promptChips": "Prompts",
-        "messageAgent": "Message {{agent}}",
-        "composerPlaceholder": "Tell {{agent}} a rule, e.g. “branches are named feat/<name>”",
-        "composerHint": "{{agent}} places the rule in the right file. Nothing is written until Apply.",
         "customTooLong": "A rule file name holds at most {{max}} characters.",
         "docMissing": "No file at {{path}} in this workspace.",
         "docPath": "Path of the doc, from the workspace root",
@@ -32123,16 +32120,11 @@
         "reloadFailed": "Orca could not read the settings file.",
         "undoGone": "Undo is no longer available: the settings changed since.",
         "rereadFailed": "Settings applied, but Orca could not read the file back. Retry before editing again.",
-        "rulesChatHint": "Opens the Rules step with your words queued for {{agent}}."
+        "rulesChatHint": "Open the Rules chat to talk to {{agent}}, or pick a prompt to queue it there.",
+        "openRulesChat": "Open Rules chat"
       },
       "addRule": {
-        "contentMissing": "Write the rule first.",
-        "label": "Add a rule",
-        "placeholder": "e.g. Run pnpm lint in the repository you changed",
-        "hint": "Opens the Rules step with your words queued for the setup chat, which decides where the rule goes.",
-        "tooLong": "A rule for the setup chat holds at most {{max}} characters, and at most {{count}} wait at once.",
-        "overLimit": "A rule holds at most {{max}} characters.",
-        "add": "Add"
+        "tooLong": "A rule for the setup chat holds at most {{max}} characters, and at most {{count}} wait at once."
       },
       "discardHandoverDescription": "The answers you changed here are discarded. The unsaved changes from the settings page come back there.",
       "chat": {
@@ -32200,9 +32192,7 @@
         "answersSentPlan": "Sent. {{agent}} updates the plan; review it when it is ready.",
         "describeOverLimit": "Keep it under {{max}} characters.",
         "describeLead": "Tell {{agent}} which repositories to clone, their roles, and where team docs live — or continue and fill the table yourself.",
-        "describePlaceholder": "e.g. Clone github.com/acme/api (backend) and github.com/acme/web (frontend); team docs are in api/docs",
         "describeWith": "Describe with {{agent}}",
-        "describeHint": "Starts {{agent}} at the workspace root. Nothing is cloned or written until you apply.",
         "planChanged": "The plan changed before your answers were sent. Review the new questions.",
         "planChangedHint": "Nothing was sent to {{agent}}.",
         "planChangedAnswers": "The plan changed before your answers were sent — review the new questions.",

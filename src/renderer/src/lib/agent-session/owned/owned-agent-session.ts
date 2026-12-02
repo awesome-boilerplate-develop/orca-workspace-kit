@@ -32,6 +32,8 @@ export type OwnedAgentSessionLaunchArgs = {
   surface?: OwnedAgentSessionSurface
   /** First message of a chat, submitted once the agent is ready. A terminal never gets it typed: the owner shows it. */
   prompt?: string
+  /** The chat's first model and reasoning (option id to encoded value), as the launch picker's choice is passed. */
+  chatSessionOptions?: Readonly<Record<string, string>>
   /** Leave out D9's instructions line (the owner's prompt is about writing those instructions). */
   withoutWorkspaceInstructionsLine?: true
 }
@@ -112,6 +114,9 @@ function launchHidden(
       ? { prompt: args.prompt, promptDelivery: 'submit-after-ready' }
       : {}),
     ...(args.withoutWorkspaceInstructionsLine ? { withoutWorkspaceInstructionsLine: true } : {}),
+    ...(surface === 'chat' && args.chatSessionOptions
+      ? { chatSessionOptions: args.chatSessionOptions }
+      : {}),
     activate: false,
     launchSource: 'unknown'
   })

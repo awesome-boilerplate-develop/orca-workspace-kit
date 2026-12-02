@@ -167,6 +167,8 @@ export type WorkspaceSetupSession = {
   setupAnswers?: WorkspaceSetupChatAnswers | null
   /** Describe with … text not yet given to a launched agent (3.2): kept for Retry, sign-in and Change AI. */
   pendingDescription?: string | null
+  /** The model and reasoning picked in the composer before the chat starts (3.2), for that agent's first launch. */
+  pendingLaunchOptions?: { agent: string; options: Record<string, string> } | null
   /** Null until the member starts the setup chat. */
   chat: WorkspaceSetupChat | null
   updatedAt: number

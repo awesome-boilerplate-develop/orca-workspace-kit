@@ -108,6 +108,15 @@ export function workspaceSetupChatAvailability(
   return hostRefusal ? { action: 'start', reason: hostRefusal } : null
 }
 
+/** The composer's model and reasoning apply to the agent they were picked for. */
+export function pickedLaunchOptions(
+  session: WorkspaceSetupSession,
+  agent: TuiAgent
+): Record<string, string> | undefined {
+  const picked = session.pendingLaunchOptions
+  return picked?.agent === agent ? picked.options : undefined
+}
+
 export function setupPromptInput({ session, root }: SetupChatContext): SetupPlanPromptInput {
   return {
     kind: session.draft.kind,

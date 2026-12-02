@@ -35,6 +35,7 @@ export async function launchWorkspaceSetupSession(args: {
   agent: TuiAgent
   prompt?: string
   surface?: OwnedAgentSessionSurface
+  chatSessionOptions?: Readonly<Record<string, string>> | undefined
 }): Promise<OwnedAgentSessionLaunch> {
   const root = selectWorkflowWorkspaceRoot(
     useAppStore.getState(),
@@ -52,7 +53,8 @@ export async function launchWorkspaceSetupSession(args: {
     ...(args.prompt ? { prompt: args.prompt } : {}),
     // Setup writes `.workspace/instructions.md`; it may not exist yet (D9 does not apply).
     withoutWorkspaceInstructionsLine: true,
-    ...(args.surface ? { surface: args.surface } : {})
+    ...(args.surface ? { surface: args.surface } : {}),
+    ...(args.chatSessionOptions ? { chatSessionOptions: args.chatSessionOptions } : {})
   })
 }
 

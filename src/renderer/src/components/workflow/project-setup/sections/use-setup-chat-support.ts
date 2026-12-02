@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { recomputeOn } from '@/lib/recompute-on'
 import { useAppViewExternalStore } from '@/store/retained-views/app-state-view'
 import {
   ownedAgentSessionChatSupport,
@@ -28,12 +29,16 @@ export function useSetupChatSupportOf(
   agents: readonly TuiAgent[] | null
 ): ReadonlyMap<TuiAgent, OwnedAgentSessionChatSupport> {
   const [agentsVersion, capabilities] = useChatSupportFacts()
+  // The versions stand for host facts read outside React state: a change rereads them.
   return useMemo(
     () =>
-      new Map(
-        (agents ?? []).map((agent) => [agent, ownedAgentSessionChatSupport(agent, worktreeId)])
+      recomputeOn(
+        [agentsVersion, capabilities],
+        () =>
+          new Map(
+            (agents ?? []).map((agent) => [agent, ownedAgentSessionChatSupport(agent, worktreeId)])
+          )
       ),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the versions stand for host facts read outside React state.
     [agents, worktreeId, agentsVersion, capabilities]
   )
 }

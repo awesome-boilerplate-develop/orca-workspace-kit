@@ -145,6 +145,7 @@ export function SettingsGroups({
         onEdit={onEdit}
         onOrganize={single ? null : () => void openWizard('rules')}
         onAddRule={(text) => openWizard('rules', text)}
+        onOpenRulesChat={() => void openWizard('rules')}
       />
       <SettingsGroup title={t('workflow.setup.docs', 'Docs')}>
         <PersonalDocsRow view={view} />

@@ -1,5 +1,5 @@
 import type React from 'react'
-import { Sparkles } from 'lucide-react'
+import { MessageSquare, Sparkles } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -10,7 +10,6 @@ import type { WorkflowWorkspaceView } from '../../tab/workflow-workspace-view'
 import { RULES_DIR, type WorkspaceRuleSummary } from '../../workspace-kit/workspace-kit-snapshot'
 import { RetryButton, WarningText } from '../../workspace-kit/WorkspaceKitStatus'
 import { WorkspaceRootFileButton } from '../WorkspaceRootFileButton'
-import { AddRuleField } from '../sections/AddRuleField'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
 import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
 import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
@@ -53,8 +52,8 @@ function RuleDescription({ rule }: { rule: WorkspaceRuleSummary }): React.JSX.El
 
 /**
  * Rules on the settings page (3.11): the rule files agents read, each with its `when` line and Open; rule files the
- * guided setup added and Apply has yet to write; then the Rules step's two panes: prompt chips and the add-rule field
- * (both open the wizard's Rules step with the words queued for the chat) beside what Apply will write.
+ * guided setup added and Apply has yet to write; then the Rules step's two panes: prompt chips (queued for the chat in
+ * the wizard's Rules step) and Open Rules chat, beside what Apply will write.
  */
 export function SettingsRulesGroup({
   view,
@@ -64,7 +63,8 @@ export function SettingsRulesGroup({
   agentLabel,
   onEdit,
   onOrganize,
-  onAddRule
+  onAddRule,
+  onOpenRulesChat
 }: {
   view: WorkflowWorkspaceView
   draft: WorkspaceSetupDraft
@@ -74,6 +74,8 @@ export function SettingsRulesGroup({
   onEdit: (edit: WorkspaceSetupMemberEdit) => void
   onOrganize: (() => void) | null
   onAddRule: (text: string) => Promise<boolean>
+  /** Opens the wizard's Rules step with nothing queued. */
+  onOpenRulesChat: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const language = workspaceSetupResolvedLanguage(draft).prompt
@@ -162,7 +164,7 @@ export function SettingsRulesGroup({
               <p className="text-xs text-muted-foreground">
                 {t(
                   'workflow.setup.settings.rulesChatHint',
-                  'Opens the Rules step with your words queued for {{agent}}.',
+                  'Open the Rules chat to talk to {{agent}}, or pick a prompt to queue it there.',
                   { agent: agentLabel }
                 )}
               </p>
@@ -179,7 +181,18 @@ export function SettingsRulesGroup({
                   </Button>
                 ))}
               </div>
-              <AddRuleField agentLabel={agentLabel} onSubmit={onAddRule} />
+              <div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={onOpenRulesChat}
+                  data-setup-open-rules-chat
+                >
+                  <MessageSquare aria-hidden />
+                  {t('workflow.setup.settings.openRulesChat', 'Open Rules chat')}
+                </Button>
+              </div>
             </div>
           }
           result={

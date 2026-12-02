@@ -95,6 +95,8 @@ export type NativeChatComposerProps = {
   structuredTransport?: NativeChatStructuredComposerTransport
   /** Compose against the source checkout until the new workspace and session exist. */
   workspacePending?: true
+  /** No branch and workspace footer under the field, for a composer that is not tied to a checkout's branch. */
+  withoutWorkspaceFooter?: true
   /** The first prompt in an agent's launch panel: one line that grows, Attach as its only control,
    *  no /resume, the launch workspace's skills, and a draft kept in memory until the launch. */
   launchPrompt?: { placeholder: string; onEmptySubmit: () => void }

@@ -42,6 +42,7 @@ import {
   hasLiveSession,
   ownerOf,
   refuse,
+  pickedLaunchOptions,
   rulesPromptInput,
   setupPromptInput,
   workspaceSetupChatAvailability,
@@ -98,7 +99,8 @@ async function launchAndRecord(
     workspaceKey,
     executionHostId: context.root.executionHostId,
     agent,
-    prompt
+    prompt,
+    chatSessionOptions: pickedLaunchOptions(context.session, agent)
   })
   if (!launch.ok) {
     return refuse(workspaceKey, {
