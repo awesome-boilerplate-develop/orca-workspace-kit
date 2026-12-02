@@ -31911,7 +31911,6 @@
         "suggestedBy": "Suggested by {{agent}}",
         "paneLegend": "✦ suggested by {{agent}} · × removes",
         "undo": "Undo",
-        "hideManual": "Hide manual edit",
         "editManually": "Edit manually",
         "promptChips": "Prompts",
         "messageAgent": "Message {{agent}}",
@@ -31928,7 +31927,8 @@
         "paneHeld": "Waiting for you",
         "paneHeldSub": "Not written unless you add them: suggestions you did not ask for, or a possible repeat of a rule you changed",
         "addHeld": "Add “{{rule}}”",
-        "paneAgentsMdKept": "Stays in AGENTS.md · not written by setup"
+        "paneAgentsMdKept": "Stays in AGENTS.md · not written by setup",
+        "doneEditing": "Done editing"
       },
       "task": {
         "unchanged": "Unchanged",

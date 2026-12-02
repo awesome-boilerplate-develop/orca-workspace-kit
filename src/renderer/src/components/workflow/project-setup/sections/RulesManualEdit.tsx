@@ -1,7 +1,7 @@
 import type React from 'react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
   SelectContent,
@@ -17,7 +17,7 @@ import {
 } from '../../../../../../shared/workflow/workspace-setup-draft'
 import { foldWorkspacePath } from '../../../../../../shared/workspace-kit/workspace-repo-folder'
 import { groupKindOf } from './rule-table-groups'
-import { blurOnEnter, RuleFileName, RuleFileWhen, useRulesFieldText } from './RulesTableFields'
+import { RuleFileName, RuleFileWhen, useRulesFieldText } from './RulesTableFields'
 import { AddRuleRow, CustomFileForm, DocLinkForm, rulesPath } from './RulesManualForms'
 
 /** Where a row goes, as the destination select names it. */
@@ -51,7 +51,7 @@ function destinationValue(
   }
 }
 
-/** A rule's text; a change lands on blur or Enter, an empty one goes back. */
+/** A rule's text, shown in full (it grows with its lines); a change lands on blur or Enter, an empty one goes back. */
 function RuleTextField({
   row,
   onText
@@ -61,27 +61,41 @@ function RuleTextField({
 }): React.JSX.Element {
   const t = useTranslate()
   const field = useRulesFieldText(row.title, `rule-text:${row.id}`)
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (element) {
+      element.style.height = 'auto'
+      element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`
+    }
+  }, [field.text])
   return (
-    <Input
+    <Textarea
+      ref={ref}
+      rows={1}
       value={field.text}
       maxLength={MAX_RULE_TEXT_CHARS}
-      density="compact"
-      className="min-w-56 flex-1"
+      className="min-h-9 resize-none overflow-hidden"
       aria-label={t('workflow.setup.rules.ruleText', 'Rule text')}
-      onChange={(event) => field.setText(event.target.value)}
+      onChange={(event) => field.setText(event.target.value.replace(/\s*\n\s*/g, ' '))}
       onBlur={() =>
         field.text.trim() && field.text.trim() !== row.title
           ? onText(field.text.trim())
           : field.reset()
       }
-      onKeyDown={blurOnEnter}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          event.currentTarget.blur()
+        }
+      }}
       data-setup-rule-text
     />
   )
 }
 
 /**
- * Edit manually (3.5): each row's text and its destination by file name; Let … choose asks the agent to place it,
+ * Edit manually (3.5), shown in place of the preview list: each rule's text in full with its file select underneath; Let … choose asks the agent to place it,
  * Custom file makes a new rule file with its `when`, Link to a doc points at an existing document. Add writes a new
  * rule directly (the way forward for a terminal agent). Rule files' names and `when` lines are edited below.
  */
@@ -137,7 +151,7 @@ export function RulesManualEdit({
     }
   }
   return (
-    <div className="flex flex-col gap-3 border-t border-border pt-3" data-setup-rules-manual>
+    <div className="flex flex-col gap-3" data-setup-rules-manual>
       <p className="text-xs text-muted-foreground">
         {t(
           'workflow.setup.rules.manualHint',
@@ -145,21 +159,25 @@ export function RulesManualEdit({
         )}
       </p>
       {rows.length > 0 ? (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-2.5">
           {rows.map((row) => {
             const current = destinationValue(row, kind, canonical)
             const open = form?.id === row.id ? form.kind : null
             return (
-              <li key={row.id} className="flex flex-col gap-2" data-setup-rule-manual={row.id}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <RuleTextField row={row} onText={(text) => onText(row, text)} />
+              <li
+                key={row.id}
+                className="flex flex-col gap-1.5 border-b border-border pb-2 last:border-b-0"
+                data-setup-rule-manual={row.id}
+              >
+                <RuleTextField row={row} onText={(text) => onText(row, text)} />
+                <div className="flex items-center gap-2">
                   <Select
                     value={open === 'custom' ? CUSTOM_VALUE : open === 'doc' ? DOC_VALUE : current}
                     onValueChange={(value) => choose(row, value)}
                   >
                     <SelectTrigger
                       size="sm"
-                      className="w-52"
+                      className="min-w-0 flex-1"
                       data-setup-rule-destination
                       aria-label={t('workflow.setup.rules.actionFor', 'Where “{{rule}}” goes', {
                         rule: row.title
@@ -205,6 +223,17 @@ export function RulesManualEdit({
                       </SelectItem>
                     </SelectContent>
                   </Select>
+                  {row.origin === 'suggested' ? (
+                    <span
+                      className="shrink-0 text-xs text-muted-foreground"
+                      title={t('workflow.setup.rules.suggestedBy', 'Suggested by {{agent}}', {
+                        agent: agentLabel
+                      })}
+                      data-setup-rule-suggested
+                    >
+                      ✦
+                    </span>
+                  ) : null}
                 </div>
                 {open === 'custom' ? (
                   <CustomFileForm

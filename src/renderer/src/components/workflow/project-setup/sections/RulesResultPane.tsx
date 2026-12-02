@@ -119,6 +119,21 @@ export function RulesResultPane({
     ''
 
   const paneRef = useRef<HTMLElement>(null)
+  const manualToggleRef = useRef<HTMLButtonElement>(null)
+  // Opening the editor lands on its first field, closing it on the button that opened it.
+  const [focusTarget, setFocusTarget] = useState<'editor' | 'toggle' | null>(null)
+  useEffect(() => {
+    if (focusTarget === 'editor') {
+      paneRef.current
+        ?.querySelector<HTMLElement>(
+          '[data-setup-rules-manual] textarea, [data-setup-rules-manual-add-text]'
+        )
+        ?.focus()
+    } else if (focusTarget === 'toggle') {
+      manualToggleRef.current?.focus()
+    }
+    setFocusTarget(null)
+  }, [focusTarget])
   const { edit, remove, undo, moveTo } = useRulesPaneActions({
     paneRef,
     undoKey,
@@ -249,7 +264,7 @@ export function RulesResultPane({
         )}
         aria-live="polite"
       >
-        {groups.length === 0 && held.length === 0 ? (
+        {!manual && groups.length === 0 && held.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground" data-setup-rules-empty>
             {t(
               'workflow.setup.rules.paneEmpty',
@@ -258,7 +273,7 @@ export function RulesResultPane({
             )}
           </p>
         ) : null}
-        {groups.map((group) => {
+        {(manual ? [] : groups).map((group) => {
           const title = groupTitle(group)
           return (
             <div
@@ -291,7 +306,7 @@ export function RulesResultPane({
             </div>
           )
         })}
-        {held.length > 0 ? (
+        {!manual && held.length > 0 ? (
           <div
             className="flex flex-col gap-1 rounded-md border border-dashed border-border p-2"
             data-setup-rule-group="held"
@@ -380,12 +395,16 @@ export function RulesResultPane({
           type="button"
           size="xs"
           variant="ghost"
+          ref={manualToggleRef}
           aria-expanded={manual}
-          onClick={() => setManual(!manual)}
+          onClick={() => {
+            setManual(!manual)
+            setFocusTarget(manual ? 'toggle' : 'editor')
+          }}
           data-setup-rules-manual-toggle
         >
           {manual
-            ? t('workflow.setup.rules.hideManual', 'Hide manual edit')
+            ? t('workflow.setup.rules.doneEditing', 'Done editing')
             : t('workflow.setup.rules.editManually', 'Edit manually')}
         </Button>
       </footer>
