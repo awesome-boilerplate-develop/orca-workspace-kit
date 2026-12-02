@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useAppStore } from '@/store'
+import { getAgentCatalog, type AgentCatalogEntry } from '@/lib/agent-catalog/agent-catalog'
 import {
   useDetectedAgents,
   type AgentDetectionTarget
@@ -7,6 +8,7 @@ import {
 import { CLIENT_PLATFORM } from '@/lib/workspace/creation/new-workspace'
 import { getRepoRoutingConnectionId } from '../../../../../../shared/execution-host/execution-host'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
+import { isTuiAgentEnabled } from '../../../../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { WorkspaceSetupRoot } from '../engine/workspace-setup-root'
 import {
@@ -31,6 +33,8 @@ export type WorkspaceSetupAgents = {
   /** Enabled agents found on the root's host, Orca's default first; null until the first probe answers. */
   agents: WorkspaceSetupAgent[] | null
   orcaDefault: TuiAgent | null
+  /** Enabled catalog agents the host lacks, for the install list; empty until the first probe answers. */
+  notInstalled: AgentCatalogEntry[]
   checking: boolean
   /** Check again: probes the host's PATH and its sign-in anew. */
   refresh: () => void
@@ -105,6 +109,18 @@ export function useWorkspaceSetupAgents(
       return { id, signIn, usable: signIn !== 'signed-out' }
     })
   }, [accounts.snapshot, detectedIds, orcaDefault])
+  const disabledAgents = useAppStore((s) => s.settings?.disabledTuiAgents)
+  const notInstalled = useMemo(() => {
+    if (!detectedIds) {
+      return []
+    }
+    return getAgentCatalog().filter(
+      (entry) =>
+        !NOT_A_SETUP_AI.has(entry.id) &&
+        !detectedIds.includes(entry.id) &&
+        isTuiAgentEnabled(entry.id, disabledAgents)
+    )
+  }, [detectedIds, disabledAgents])
   const detectionRefresh = detection.refresh
   const accountsRefresh = accounts.refresh
   const refresh = useCallback(() => {
@@ -114,6 +130,7 @@ export function useWorkspaceSetupAgents(
   return {
     agents,
     orcaDefault,
+    notInstalled,
     checking: detection.isLoading || detection.isRefreshing,
     refresh,
     hostPlatform,

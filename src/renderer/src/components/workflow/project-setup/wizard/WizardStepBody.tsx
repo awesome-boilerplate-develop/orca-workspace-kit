@@ -203,7 +203,6 @@ export function WizardStepBody({
           plan={context.plan}
           pending={planPending}
           onChange={onGoTo}
-          onEdit={onEdit}
         />
       )
   }

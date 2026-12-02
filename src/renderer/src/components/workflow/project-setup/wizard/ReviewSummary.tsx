@@ -13,11 +13,9 @@ import type {
   WorkspaceSetupApplyTask,
   WorkspaceSetupPlan
 } from '../../../../../../shared/workflow/workspace-setup-plan'
-import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
 import type { WorkspaceSetupStepId } from '../../../../../../shared/workflow/workspace-setup-session'
 import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { workspaceSetupStepLabel } from '@/store/slices/ui/ui-slice-workspace-setup-actions'
-import { WorkspaceDefaultAgentSwitch } from '../sections/AgentSection'
 import { TaskChangeBadge } from '../sections/SetupFilePreview'
 
 type SummaryLine = { stepId: WorkspaceSetupStepId; text: string }
@@ -195,14 +193,13 @@ function PlannedTask({
   )
 }
 
-/** 3.9 Review: one line per section with Change, the default-agent switch again, then every task Apply runs. */
+/** 3.9 Review: one line per section with Change, then every task Apply runs. */
 export function ReviewSummary({
   draft,
   skippedStepIds,
   plan,
   pending,
-  onChange,
-  onEdit
+  onChange
 }: {
   draft: WorkspaceSetupDraft
   skippedStepIds: readonly WorkspaceSetupStepId[]
@@ -210,7 +207,6 @@ export function ReviewSummary({
   /** The list below is from the previous answers; a read for the current ones is running. */
   pending: boolean
   onChange: (stepId: WorkspaceSetupStepId) => void
-  onEdit: (edit: WorkspaceSetupMemberEdit) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const agentId = draft.agent.agentId
@@ -229,7 +225,6 @@ export function ReviewSummary({
               {t('workflow.setup.review.change', 'Change')}
             </Button>
           </div>
-          <WorkspaceDefaultAgentSwitch value={draft.agent} onEdit={onEdit} />
         </li>
         {summaryLines(draft, skippedStepIds, plan, t).map((line) => (
           <li

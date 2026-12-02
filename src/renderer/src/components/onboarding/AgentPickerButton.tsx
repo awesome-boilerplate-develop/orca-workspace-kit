@@ -28,25 +28,28 @@ export function AgentPickerButton({
   agent,
   selected,
   detail,
-  onClick
+  className,
+  ...buttonProps
 }: {
   agent: AgentCatalogEntry
   selected: boolean
   /** Muted second line, e.g. where the agent opens. */
   detail?: React.ReactNode
-  onClick: () => void
-}) {
+} & Omit<React.ComponentProps<'button'>, 'detail'>) {
+  // Inside a radio group the group's role carries the checked state instead of a toggle's aria-pressed.
+  const asRadio = buttonProps.role === 'radio'
   return (
     <button
       type="button"
-      aria-pressed={selected}
+      aria-pressed={asRadio ? undefined : selected}
       title={agent.label}
       className={cn(
         'flex min-h-[54px] min-w-0 items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        selected ? 'border-foreground/60 bg-accent' : 'border-border hover:bg-accent/60'
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
+        selected ? 'border-foreground/60 bg-accent' : 'border-border hover:bg-accent/60',
+        className
       )}
-      onClick={onClick}
+      {...buttonProps}
     >
       <span className="grid size-7 shrink-0 place-items-center rounded-md bg-muted text-foreground">
         <AgentIcon agent={agent.id} size={16} />
