@@ -27,13 +27,18 @@ function activateRoot(root: WorkflowWorkspaceRoot): boolean {
   return !('refused' in outcome)
 }
 
-/** Shows `.personal-docs/` in the right sidebar Explorer of the workspace root. */
+/** Shows `.personal-docs/` open in the right sidebar Explorer of the workspace root. */
 export function revealPersonalDocs(root: WorkflowWorkspaceRoot): void {
-  if (activateRoot(root)) {
-    useAppStore
-      .getState()
-      .revealInExplorer(root.rootWorktreeId, joinPath(root.rootPath, PERSONAL_DOCS_DIR))
+  if (!activateRoot(root)) {
+    return
   }
+  const store = useAppStore.getState()
+  const folder = joinPath(root.rootPath, PERSONAL_DOCS_DIR)
+  // A reveal only selects its target; the folder itself must be expanded to show the docs.
+  if (!store.expandedDirs[root.rootWorktreeId]?.has(folder)) {
+    store.toggleDir(root.rootWorktreeId, folder)
+  }
+  store.revealInExplorer(root.rootWorktreeId, folder)
 }
 
 /** Project Docs from the menu: reveal the folder when it is one; otherwise the screen explains, nothing is created. */
