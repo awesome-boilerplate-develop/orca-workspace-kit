@@ -37,6 +37,7 @@ import { SetupChatDescribe } from './SetupChatDescribe'
 import { scannedRepos } from '../wizard/StartStep'
 import { RulesChatTools } from './RulesChatTools'
 import { QueuedRules } from './QueuedRules'
+import { capitalizeSentenceStarts } from '../setup-copy-sentences'
 
 /** Claude Code and Codex run in Orca's native chat; any other agent runs its terminal UI, not verified here yet. */
 function untested(surface: 'chat' | 'terminal' | null, agent: TuiAgent | null): boolean {
@@ -178,9 +179,11 @@ function ChatPanel({
   const rulesStatus =
     rules && view.chat && !refusal
       ? working
-        ? t('workflow.setup.chat.rulesUpdating', '{{agent}} is updating rules…', {
-            agent: agentLabel
-          })
+        ? capitalizeSentenceStarts(
+            t('workflow.setup.chat.rulesUpdating', '{{agent}} is updating rules…', {
+              agent: agentLabel
+            })
+          )
         : view.phase === 'idle' || view.phase === 'needs-input'
           ? t('workflow.setup.chat.waitingForYou', 'Waiting for you')
           : null
@@ -284,10 +287,12 @@ function ChatPanel({
         ) : null}
         {rules ? (
           <p className="text-xs text-muted-foreground">
-            {t(
-              'workflow.setup.chat.rulesLead',
-              'Say a rule in your own words, or ask for suggestions. {{agent}} places it in the right file.',
-              { agent: agentLabel }
+            {capitalizeSentenceStarts(
+              t(
+                'workflow.setup.chat.rulesLead',
+                'Say a rule in your own words, or ask for suggestions. {{agent}} places it in the right file.',
+                { agent: agentLabel }
+              )
             )}
           </p>
         ) : null}

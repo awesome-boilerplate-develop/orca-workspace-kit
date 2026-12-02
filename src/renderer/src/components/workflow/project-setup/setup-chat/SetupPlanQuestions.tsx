@@ -13,6 +13,7 @@ import {
 } from '../setup-session/workspace-setup-chat-answers'
 import type { WorkspaceSetupReviewExpected } from '../setup-session/workspace-setup-chat-review'
 import { SendAnswersRow } from './SendAnswersRow'
+import { capitalizeSentenceStarts } from '../setup-copy-sentences'
 
 /** Answer ids are positions: a rewritten plan is another draft (its own key), never a renumbered one. */
 export function setupQuestionId(index: number): string {
@@ -175,15 +176,19 @@ export function SetupPlanQuestions({
         errorId={errorId}
         sentText={
           open.length > 0
-            ? t(
-                'workflow.setup.chat.answersSentSome',
-                'Sent. {{agent}} updates the plan; the questions left can go out too.',
-                { agent: agentLabel }
+            ? capitalizeSentenceStarts(
+                t(
+                  'workflow.setup.chat.answersSentSome',
+                  'Sent. {{agent}} updates the plan; the questions left can go out too.',
+                  { agent: agentLabel }
+                )
               )
-            : t(
-                'workflow.setup.chat.answersSentPlan',
-                'Sent. {{agent}} updates the plan; review it when it is ready.',
-                { agent: agentLabel }
+            : capitalizeSentenceStarts(
+                t(
+                  'workflow.setup.chat.answersSentPlan',
+                  'Sent. {{agent}} updates the plan; review it when it is ready.',
+                  { agent: agentLabel }
+                )
               )
         }
         agentLabel={agentLabel}

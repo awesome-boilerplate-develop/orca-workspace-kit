@@ -2,6 +2,7 @@
 import type { Translate } from '@/i18n/use-translate'
 import type { WorkspaceSetupChatRefusal } from '@/store/slices/ui/ui-slice-workspace-setup-actions'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
+import { capitalizeSentenceStarts } from '../setup-copy-sentences'
 
 export type SetupChatRefusalCopy = {
   text: string
@@ -59,7 +60,9 @@ export function setupChatRefusalCopy(
         ...base,
         retry: true,
         signIn: signInAware,
-        text: t('workflow.setup.chat.notSignedIn', '{{agent}} is not signed in.', { agent }),
+        text: capitalizeSentenceStarts(
+          t('workflow.setup.chat.notSignedIn', '{{agent}} is not signed in.', { agent })
+        ),
         hint: t('workflow.setup.chat.signInThenRetry', 'Sign in, then Retry. Or Change AI.')
       }
     case 'launch-failed':
@@ -72,7 +75,9 @@ export function setupChatRefusalCopy(
         retry: true,
         signIn: signInAware && refusal.reason === 'launch-failed',
         text: withDetail(
-          t('workflow.setup.chat.launchFailed', '{{agent}} could not start.', { agent }),
+          capitalizeSentenceStarts(
+            t('workflow.setup.chat.launchFailed', '{{agent}} could not start.', { agent })
+          ),
           refusal.message
         ),
         hint:
@@ -168,21 +173,23 @@ export function setupChatPhaseText(
     case 'starting':
       // A terminal agent may never report status: say what is known instead of an endless "Starting".
       return view.chat.surface === 'terminal'
-        ? t(
-            'workflow.setup.chat.terminalAgent',
-            '{{agent}} runs in its terminal below. Orca reads the plan file each time it changes.',
-            { agent }
+        ? capitalizeSentenceStarts(
+            t(
+              'workflow.setup.chat.terminalAgent',
+              '{{agent}} runs in its terminal below. Orca reads the plan file each time it changes.',
+              { agent }
+            )
           )
         : t('workflow.setup.chat.starting', 'Starting {{agent}}…', { agent })
     case 'working':
-      return t('workflow.setup.chat.working', '{{agent}} is working…', { agent })
+      return capitalizeSentenceStarts(
+        t('workflow.setup.chat.working', '{{agent}} is working…', { agent })
+      )
     case 'needs-input':
-      return t(
-        'workflow.setup.chat.needsInput',
-        '{{agent}} is waiting for your answer in the chat.',
-        {
+      return capitalizeSentenceStarts(
+        t('workflow.setup.chat.needsInput', '{{agent}} is waiting for your answer in the chat.', {
           agent
-        }
+        })
       )
     case 'idle':
       return t('workflow.setup.chat.waiting', 'Waiting for you.')

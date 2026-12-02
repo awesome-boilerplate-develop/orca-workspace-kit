@@ -9,6 +9,7 @@ import {
   queuedRulesSendInFlight,
   sendQueuedSetupChatRules
 } from '../setup-session/workspace-setup-chat-queued-rules'
+import { capitalizeSentenceStarts } from '../setup-copy-sentences'
 
 /**
  * Rules the member queued on the settings page (3.11), shown until the setup chat accepts them. A native chat takes
@@ -58,10 +59,12 @@ export function QueuedRules({
               { agent: agentLabel }
             )
           : terminal
-            ? t(
-                'workflow.setup.rules.queuedTerminal',
-                '{{agent}} runs in a terminal: send these rules when it is ready for a message.',
-                { agent: agentLabel }
+            ? capitalizeSentenceStarts(
+                t(
+                  'workflow.setup.rules.queuedTerminal',
+                  '{{agent}} runs in a terminal: send these rules when it is ready for a message.',
+                  { agent: agentLabel }
+                )
               )
             : t(
                 'workflow.setup.rules.queuedAuto',

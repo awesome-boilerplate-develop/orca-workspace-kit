@@ -13,6 +13,7 @@ import { sendWorkspaceSetupChat } from '../setup-session/workspace-setup-chat'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
 import { sendMemberRules } from '../setup-session/workspace-setup-chat-queued-rules'
 import { SetupChatDraftState } from './SetupChatDraftState'
+import { capitalizeSentenceStarts } from '../setup-copy-sentences'
 
 /** Sends the member's words in the Rules chat (starting it with the rules prompt when none runs). */
 export function sendRulesChatMessage(workspaceKey: string, text: string): Promise<boolean> {
@@ -111,10 +112,12 @@ export function RulesChatTools({
             'Tell {{agent}} a rule, e.g. “branches are named feat/<name>”',
             { agent: agentLabel }
           )}
-          hint={t(
-            'workflow.setup.rules.composerHint',
-            '{{agent}} places the rule in the right file. Nothing is written until Apply.',
-            { agent: agentLabel }
+          hint={capitalizeSentenceStarts(
+            t(
+              'workflow.setup.rules.composerHint',
+              '{{agent}} places the rule in the right file. Nothing is written until Apply.',
+              { agent: agentLabel }
+            )
           )}
           onSubmit={(text) => sendRulesChatMessage(workspaceKey, text)}
         />

@@ -136,7 +136,7 @@ export type WorkspaceSetupSession = {
     /** Steps the member reached; the rail only opens these. */
     reachedStepIds: WorkspaceSetupStepId[]
     skippedStepIds: WorkspaceSetupStepId[]
-    /** The member's own rail choice for this setup; absent means the rail follows the step (collapsed on chat steps). */
+    /** The member's own rail toggle for this setup; absent means the rail is open. */
     railCollapsed?: boolean
   }
   apply: WorkspaceSetupApplyRun | null

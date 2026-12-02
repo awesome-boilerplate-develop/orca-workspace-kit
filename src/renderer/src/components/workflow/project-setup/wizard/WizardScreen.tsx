@@ -61,8 +61,6 @@ import {
 
 type ApplyRefusal = WizardAlert
 
-const WIZARD_RAIL_COLLAPSED_STEPS: ReadonlySet<WorkspaceSetupStepId> = new Set(['start', 'rules'])
-
 /** One open session: rail, step, alerts, footer and keyboard (3.10). */
 export function WizardScreen({
   view,
@@ -90,8 +88,8 @@ export function WizardScreen({
       ? session.wizard.stepId
       : steps[0]
   const index = steps.indexOf(stepId)
-  // The chat steps give their width to the panes; the member's own toggle wins for the rest of this setup.
-  const railCollapsed = session.wizard.railCollapsed ?? WIZARD_RAIL_COLLAPSED_STEPS.has(stepId)
+  // The rail is open on every step; it collapses only by the member's toggle, kept for the rest of this setup.
+  const railCollapsed = session.wizard.railCollapsed === true
   const plan = useWorkspaceSetupPlan(key, root, session, {
     enabled: run === null,
     recordClaudeFacts: true

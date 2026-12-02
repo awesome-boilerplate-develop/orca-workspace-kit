@@ -18,6 +18,7 @@ import { readWorkspaceSetupDrafts } from '../setup-session/workspace-setup-draft
 import { selectWorkspaceSetupSession } from '../engine/workspace-setup-root'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
 import { setupChatTurnOver } from '../setup-chat/use-setup-chat-lifecycle'
+import { capitalizeSentenceStarts } from '../setup-copy-sentences'
 
 /**
  * `mid-turn`: Rules while the agent still writes; `invalid`, `too-large`, `unreadable`: the latest plan on disk
@@ -134,9 +135,11 @@ export function planContinueAlert(
   const skip = { label: translate('workflow.setup.skipStep', 'Skip step'), run: args.onSkip }
   if (reason === 'mid-turn') {
     return {
-      text: translate('workflow.setup.rules.stillUpdating', '{{agent}} is still updating rules…', {
-        agent
-      }),
+      text: capitalizeSentenceStarts(
+        translate('workflow.setup.rules.stillUpdating', '{{agent}} is still updating rules…', {
+          agent
+        })
+      ),
       details: [],
       actions: [withCurrent]
     }
@@ -145,10 +148,12 @@ export function planContinueAlert(
   const way = stepId === 'rules' ? skip : withCurrent
   if (reason === 'superseded') {
     return {
-      text: translate(
-        'workflow.setup.chat.planKeptChanging',
-        '{{agent}} kept changing the plan while Orca read it. Wait a moment, then Retry.',
-        { agent }
+      text: capitalizeSentenceStarts(
+        translate(
+          'workflow.setup.chat.planKeptChanging',
+          '{{agent}} kept changing the plan while Orca read it. Wait a moment, then Retry.',
+          { agent }
+        )
       ),
       details: [],
       actions: [retry]
@@ -156,10 +161,12 @@ export function planContinueAlert(
   }
   if (reason === 'too-large') {
     return {
-      text: translate(
-        'workflow.setup.chat.planTooLargeContinue',
-        '{{agent}}’s plan file is too large for Orca to read, so it isn’t used. Ask {{agent}} to fix it, or go on without it.',
-        { agent }
+      text: capitalizeSentenceStarts(
+        translate(
+          'workflow.setup.chat.planTooLargeContinue',
+          '{{agent}}’s plan file is too large for Orca to read, so it isn’t used. Ask {{agent}} to fix it, or go on without it.',
+          { agent }
+        )
       ),
       details: [],
       actions: [fix, way]
@@ -178,10 +185,12 @@ export function planContinueAlert(
   }
   if (stepId === 'start') {
     return {
-      text: translate(
-        'workflow.setup.start.planInvalid',
-        '{{agent}}’s setup plan has problems, so it isn’t used. Ask {{agent}} to fix it, or continue without it.',
-        { agent }
+      text: capitalizeSentenceStarts(
+        translate(
+          'workflow.setup.start.planInvalid',
+          '{{agent}}’s setup plan has problems, so it isn’t used. Ask {{agent}} to fix it, or continue without it.',
+          { agent }
+        )
       ),
       details: [],
       actions: [fix, withCurrent]
@@ -193,10 +202,12 @@ export function planContinueAlert(
     written !== null &&
     written.files.length + written.alwaysLines.length + written.docLinks.length > 0
   return {
-    text: translate(
-      'workflow.setup.rules.planInvalid',
-      '{{agent}}’s rule plan has problems, so it isn’t in the table. Ask {{agent}} to fix it, or Skip step to set up without rules.',
-      { agent }
+    text: capitalizeSentenceStarts(
+      translate(
+        'workflow.setup.rules.planInvalid',
+        '{{agent}}’s rule plan has problems, so it isn’t in the table. Ask {{agent}} to fix it, or Skip step to set up without rules.',
+        { agent }
+      )
     ),
     details: [],
     actions: hasTable ? [fix, withCurrent, skip] : [fix, skip]
