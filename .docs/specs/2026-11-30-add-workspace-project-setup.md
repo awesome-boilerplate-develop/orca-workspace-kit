@@ -59,11 +59,13 @@ Chung cho cả hai:
 
 ### 3.1 Choose AI
 
-- Liệt kê các agent phát hiện được trên host, trừ agent bị tắt trong Orca. Agent mặc định của Orca được chọn sẵn, có nhãn **Orca default**.
-- Orca chỉ biết trạng thái đăng nhập của Claude và Codex, nên agent khác ghi **detected**, không ghi "signed in". Agent đã biết là chưa đăng nhập thì có nút **Sign in…** và không chọn được.
-- **Bắt buộc có agent.** Không có agent nào dùng được thì bước này hiện **hướng dẫn cài đặt** thay cho danh sách: lệnh cài Claude Code và Codex theo hệ điều hành của host (có nút Copy), nút **Open terminal at root** để chạy lệnh, link **Orca Agent Settings** để bật agent đã cài, và nút **Check again** quét lại. Bấm Continue khi chưa có agent thì hiện lý do ở đầu màn: _"Install and sign in to at least one coding agent, then Check again."_ Workspace trên remote host thì hướng dẫn cài trên host đó.
-- Agent đã cài nhưng chưa đăng nhập: nút **Sign in…** mở luồng đăng nhập của Orca; đăng nhập xong thì chọn được.
-- Công tắc **Also use … as this workspace's default agent**. Mặc định tắt: `defaultAgent: inherit`.
+**Chỉ chọn AI chạy chat setup cho workspace này** (chốt 2026-12-02; mockup bản 16: https://claude.ai/artifact/T4h8NZH2GF1zuDvEGYydAc → Choose AI). Bước này không đổi agent hay cài đặt agent của Orca (bật/tắt, agent mặc định của Orca, quyền…).
+
+- **Tự dò** agent đã cài trên host của workspace bằng phần dò sẵn có của Orca (cùng nguồn với Settings > Agents và onboarding), có **↻ Refresh**. Agent bị tắt trong Orca thì không hiện.
+- **Detected on this computer**: lưới thẻ theo kiểu onboarding của Orca (icon, tên, phiên bản, trạng thái đăng nhập, Chat hay Terminal); thẻ đang chọn có ✓. Chọn sẵn agent mặc định của Orca nếu dùng được. Orca chỉ biết đăng nhập của Claude và Codex: biết chắc chưa đăng nhập thì không chọn được và có **Sign in…** (luồng đăng nhập của Orca trên đúng host); không rõ thì vẫn chọn được. Agent khác ghi _detected_, chạy Terminal thì có nhãn _untested_.
+- **Not installed — install one ▸** (đóng sẵn): danh sách agent chưa cài với lệnh cài và **Install**, dùng trình cài sẵn có của Orca; cài xong thì tự dò lại. Không có agent nào dùng được thì phần này mở sẵn và là đường chính; Continue khi chưa có agent thì báo ở đầu màn.
+- Workspace trên remote host: dò và cài trên host đó.
+- Công tắc "Also use … as this workspace's default agent" **chuyển sang trang cấu hình** (nhóm Agent); bước này chỉ còn chọn AI cho setup.
 - Nút **Change AI** trong khung chat ở Start và Rules đưa về bước này.
 
 ### 3.2 Start (chỉ workspace nhiều repo)
