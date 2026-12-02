@@ -33,6 +33,8 @@ export function SavedRulesReadOnlyNotice({
         return t('workflow.setup.rules.lockedTask', 'task box')
       case 'case-collision':
         return t('workflow.setup.rules.lockedCollision', 'file name differs only by case')
+      case 'unreadable':
+        return t('workflow.setup.rules.lockedUnreadable', 'Markdown structure not readable here')
       case 'too-long':
         return t('workflow.setup.rules.lockedLong', 'too long')
       case 'indented':
@@ -42,11 +44,13 @@ export function SavedRulesReadOnlyNotice({
     }
   }
   const where = (row: SavedReadOnlyRule): string =>
-    row.place === 'always'
-      ? t('workflow.setup.rules.readOnlyEveryTask', 'Every task')
-      : row.place === 'docs'
-        ? t('workflow.setup.rules.readOnlyDocs', 'Docs')
-        : (row.file ?? '')
+    row.reason === 'unreadable'
+      ? (row.file ?? '')
+      : row.place === 'always'
+        ? t('workflow.setup.rules.readOnlyEveryTask', 'Every task')
+        : row.place === 'docs'
+          ? t('workflow.setup.rules.readOnlyDocs', 'Docs')
+          : (row.file ?? '')
   return (
     <div
       className="border-b border-theme-accent/20 px-4 py-2 text-xs text-status-warning-text"

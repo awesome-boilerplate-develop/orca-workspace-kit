@@ -19,8 +19,7 @@ import { activateWorkspaceTab, captureWorkspaceNavigation } from './workspace-ta
 import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { selectWorkflowItem } from '../tab/workflow-tab-open'
 import { resolveWorkspaceSetupRoot } from '../project-setup/engine/workspace-setup-root'
-import { workspaceSetupPathExists } from '../project-setup/engine/workspace-setup-plan-inputs'
-import { ensureGuidedWorkspaceSetup } from '../project-setup/engine/workspace-setup-start'
+import { workspaceSetupPathExists } from '../project-setup/engine/workspace-setup-path-presence'
 
 /** A folder picked for the + button, on the host that will own the new workspace. */
 export type WorkspaceFolderPick = { path: string; runtimeEnvironmentId: string | null }
@@ -190,6 +189,9 @@ async function prepareGuidedSetup(workspaceKey: string): Promise<boolean | null>
     return false
   }
   useAppStore.getState().setWorkspaceInstructionsPresence(workspaceKey, false)
+  // On demand: the Setup planner and Markdown parser load only when a workspace needs setup.
+  const { ensureGuidedWorkspaceSetup } =
+    await import('../project-setup/engine/workspace-setup-start')
   const session = await ensureGuidedWorkspaceSetup(workspaceKey)
   return session !== null
 }

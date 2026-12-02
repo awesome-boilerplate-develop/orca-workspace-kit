@@ -1,6 +1,7 @@
 // Reading the saved workspace's bullets for the Rules table: each plain one-line bullet becomes a row anchored to its
 // exact offsets; every other saved bullet (more than one line, inline HTML, a task box, a file whose name collides by
 // case, too long) is listed read-only with its reason and is never touched.
+import { readWorkspaceInstructions } from '../workspace-kit/workspace-instructions'
 import { instructionRuleLines } from '../workspace-kit/workspace-instructions-blocks'
 import { readWorkspaceRuleFile } from '../workspace-kit/workspace-rule-file'
 import { readRuleFile, type RuleLine } from '../workspace-kit/workspace-rule-lines'
@@ -99,6 +100,11 @@ function lines(
 function savedLinesOf(sources: SavedRuleSources): SavedLine[] {
   const found: SavedLine[] = []
   const instructions = instructionRuleLines(sources.instructionsText)
+  const hasBlock = readWorkspaceInstructions(sources.instructionsText)
+  if (!instructions && hasBlock.ok && hasBlock.generatedLines !== null) {
+    // The generated block's markers are not standalone Markdown blocks: nothing in the file is edited.
+    found.push({ place: 'always', file: 'instructions.md', text: '', locked: 'unreadable' })
+  }
   if (instructions) {
     found.push(
       ...lines('always', { rules: instructions.always, locked: instructions.lockedAlways }, {})
@@ -114,7 +120,11 @@ function savedLinesOf(sources: SavedRuleSources): SavedLine[] {
   for (const { file, text } of files) {
     const rule = readWorkspaceRuleFile(text)
     const read = readRuleFile(text)
-    if (!rule.ok || !read || ruleFileError(file) !== null) {
+    if (!rule.ok || ruleFileError(file) !== null) {
+      continue
+    }
+    if (!read) {
+      found.push({ place: 'rule', file, text: '', locked: 'unreadable' })
       continue
     }
     const collides = foldedCount.get(foldWorkspacePath(file)) !== 1

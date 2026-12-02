@@ -3,7 +3,7 @@ import { useAppStore } from '@/store'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { resolveWorkspaceSetupRoot } from '../project-setup/engine/workspace-setup-root'
-import { workspaceSetupPathExists } from '../project-setup/engine/workspace-setup-plan-inputs'
+import { workspaceSetupPathExists } from '../project-setup/engine/workspace-setup-path-presence'
 
 /** Focus re-probes are skipped this soon after one: each costs a request per tab on a remote host. */
 const MIN_PROBE_INTERVAL_MS = 10_000

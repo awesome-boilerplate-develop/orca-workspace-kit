@@ -1,7 +1,3 @@
-import {
-  isMissingRuntimePathError,
-  statRuntimePath
-} from '@/runtime/files/metadata/runtime-file-metadata-client'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
 import type { WorkspaceSetupHostFacts } from '../../../../../../shared/workflow/workspace-setup-host-ops'
 import type {
@@ -18,7 +14,6 @@ import { readWorkspaceRules } from '../../workspace-kit/workspace-kit-snapshot'
 import {
   callWorkspaceSetupHostOp,
   registeredChildRepoPaths,
-  workspaceSetupPath,
   WorkspaceSetupHostOutdatedError,
   workspaceSetupHostOutdated,
   workspaceSetupHostSupport,
@@ -106,20 +101,4 @@ export async function loadWorkspaceSetupPlan(
   session: WorkspaceSetupPlanSession
 ): Promise<WorkspaceSetupPlan> {
   return buildWorkspaceSetupPlan(await readWorkspaceSetupPlanInput(root, session))
-}
-
-/** Read-only: whether a root-relative path exists on the host; throws when the host cannot answer. */
-export async function workspaceSetupPathExists(
-  root: WorkspaceSetupRoot,
-  path: string
-): Promise<boolean> {
-  try {
-    await statRuntimePath(root.files, workspaceSetupPath(root, path))
-    return true
-  } catch (error) {
-    if (isMissingRuntimePathError(error)) {
-      return false
-    }
-    throw error
-  }
 }

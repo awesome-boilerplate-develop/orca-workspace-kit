@@ -1,7 +1,7 @@
 // A rerun's edit of `.workspace/instructions.md` as exact byte-range splices: the Rules pane's lines in the Every task
 // and Docs sections are cut, replaced or added line by line, and the sections Aurox generates are replaced only while
 // they still read exactly as Aurox wrote them. Anything else is refused, never guessed at.
-import { isDeepEqual } from '../workflow/canonical-deep-equal'
+import { sameWorkspaceConfig } from './workspace-instructions-owned-keys'
 import { detectLineEnding } from './marked-block'
 import type { FileSplice } from './workspace-file-splices'
 import { applyFileSplices, rebaseFileSplices } from './workspace-file-splices'
@@ -209,7 +209,7 @@ export function planInstructionsEdit(input: InstructionsEditInput): Instructions
     final === null ||
     !sameMemberUnits(block, locateBlock(final)) ||
     !written?.ok ||
-    !isDeepEqual(written.config, expectedConfig) ||
+    !sameWorkspaceConfig(written.config, expectedConfig) ||
     !rules ||
     rules.always.map((rule) => rule.text).join('\n') !==
       [...rows.survivors.always, ...appended.always.map((line) => ruleLineText(line) ?? line)].join(

@@ -19,7 +19,7 @@ import {
   WORKSPACE_RULES_DIR as RULES_DIR
 } from '../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { readMarkedBlock } from '../../../../../shared/workspace-kit/marked-block'
-import { readWorkspaceRuleFile } from '../../../../../shared/workspace-kit/workspace-rule-file'
+import { readWorkspaceRuleFile } from '../../../../../shared/workspace-kit/workspace-rule-file-when'
 import type { WorkspaceInstructionsStatus } from '../../../../../shared/workflow/workspace-setup-state'
 import type { SavedRuleFileText } from '../../../../../shared/workflow/workspace-setup-saved-rule-rows'
 

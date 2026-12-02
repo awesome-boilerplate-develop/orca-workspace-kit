@@ -31934,6 +31934,7 @@
         "lockedHtml": "has HTML or a comment",
         "lockedTask": "task box",
         "lockedCollision": "file name differs only by case",
+        "lockedUnreadable": "Markdown structure not readable here",
         "lockedLong": "too long",
         "readOnlyEveryTask": "Every task",
         "readOnlyDocs": "Docs",

@@ -210,7 +210,12 @@ function singleRepoTask(input: WorkspaceSetupPlanInput): WorkspaceSetupApplyTask
  * Both then add the 3.8 `@AGENTS.md` import when approved. Removing `.workspace/setup/` drafts is not a row: it runs
  * only once the run is known complete (D5).
  */
-export function buildWorkspaceSetupPlan(input: WorkspaceSetupPlanInput): WorkspaceSetupPlan {
+export function buildWorkspaceSetupPlan(planInput: WorkspaceSetupPlanInput): WorkspaceSetupPlan {
+  // A hand-named file the generated links cannot name (`local:notes.md`) stays out of them and keeps its bytes.
+  const input = {
+    ...planInput,
+    existingRules: planInput.existingRules.filter((rule) => ruleFileError(rule.file) === null)
+  }
   const { draft, facts } = input
   const { problems, repoPaths, teamClone } = checkDraft(draft)
   problems.unshift(...hostProblems(input))

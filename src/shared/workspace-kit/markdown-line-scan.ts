@@ -1,10 +1,9 @@
 import type { ListItem, Nodes, Parents, Root } from 'mdast'
-import remarkGfm from 'remark-gfm'
-import remarkParse from 'remark-parse'
-import { unified } from 'unified'
+import { markdownStructureParser } from './markdown-structure-plugins'
 
-// What a saved Markdown range holds, read by the same parser the Markdown renderer uses (remark with GFM, source
-// positions). Aurox edits only a top-level bullet that is exactly one plain line; everything else is left alone.
+// What a saved Markdown range holds, read by the parser the Markdown preview uses (remark with the plugins that shape
+// block structure, source positions), over the whole file so definitions, raw HTML and math outside the range count.
+// Aurox edits only a top-level bullet that is exactly one plain line; everything else is left alone.
 
 export type MarkdownLine = {
   /** Offset of the line's first character. */
@@ -39,13 +38,17 @@ export type MarkdownUnit = {
   locked: boolean
 }
 
+/** A top-level block of the whole text, anywhere in it. */
+export type TopLevelBlock = { type: string; start: number; end: number }
+
 export type MarkdownScan = {
+  blocks: TopLevelBlock[]
+  /** A top-level block begins before the range or ends after it: the range is not a whole run of blocks. */
+  straddles: boolean
   lines: MarkdownLine[]
   items: BulletItem[]
   units: MarkdownUnit[]
 }
-
-const parser = unified().use(remarkParse).use(remarkGfm)
 
 function splitLines(text: string, from: number, to: number): MarkdownLine[] {
   const lines: MarkdownLine[] = []
@@ -66,13 +69,17 @@ const isParent = (node: Nodes): node is Parents => 'children' in node
 
 const BLOCK_CONTAINERS = new Set(['root', 'listItem', 'blockquote', 'footnoteDefinition'])
 
-/** Code, and HTML that stands as a block (an `html` inside a paragraph is inline and stays with its line). */
+/** Code, display math, and HTML that stands as a block (an `html` inside a paragraph is inline and stays with its line). */
 function collectOpaque(node: Nodes, found: Nodes[]): void {
   if (!isParent(node)) {
     return
   }
   for (const child of node.children) {
-    if (child.type === 'code' || (child.type === 'html' && BLOCK_CONTAINERS.has(node.type))) {
+    if (
+      child.type === 'code' ||
+      child.type === 'math' ||
+      (child.type === 'html' && BLOCK_CONTAINERS.has(node.type))
+    ) {
       found.push(child)
     } else {
       collectOpaque(child, found)
@@ -108,35 +115,45 @@ function lockedReason(
   return end > line.end ? 'multi-line' : null
 }
 
-/** The parser's view of `text[from, to)`: lines with live state, top-level bullets, and top-level units. */
+/** The parser's view of `text[from, to)` within the whole text: lines with live state, top-level bullets and units. */
 export function scanMarkdown(text: string, from = 0, to = text.length): MarkdownScan {
   const lines = splitLines(text, from, to)
-  const tree: Root = parser.parse(text.slice(from, to))
-  const at = (offset: number | undefined): number => from + (offset ?? 0)
+  const tree: Root = markdownStructureParser.parse(text)
+  const offset = (value: number | undefined): number => value ?? 0
   const opaque: Nodes[] = []
   collectOpaque(tree, opaque)
   for (const node of opaque) {
-    const start = at(node.position?.start.offset)
-    const end = at(node.position?.end.offset)
+    const start = offset(node.position?.start.offset)
+    const end = offset(node.position?.end.offset)
     for (const line of lines) {
       if (line.start < end && line.next > start) {
         line.live = false
       }
     }
   }
-  const lineAt = (offset: number): number => {
-    const found = lines.findIndex((line) => offset >= line.start && offset < line.next)
+  const lineAt = (position: number): number => {
+    const found = lines.findIndex((line) => position >= line.start && position < line.next)
     return found === -1 ? lines.length - 1 : found
   }
   const items: BulletItem[] = []
   const units: MarkdownUnit[] = []
+  let straddles = false
+  const blocks: TopLevelBlock[] = []
   for (const child of tree.children) {
-    const start = at(child.position?.start.offset)
-    const end = at(child.position?.end.offset)
+    const start = offset(child.position?.start.offset)
+    const end = offset(child.position?.end.offset)
+    blocks.push({ type: child.type, start, end })
+    if (end <= from || start >= to) {
+      continue
+    }
+    if (start < from || end > to) {
+      straddles = true
+      continue
+    }
     if (child.type === 'list' && !child.ordered) {
       for (const item of child.children) {
-        const itemStart = at(item.position?.start.offset)
-        const itemEnd = at(item.position?.end.offset)
+        const itemStart = offset(item.position?.start.offset)
+        const itemEnd = offset(item.position?.end.offset)
         const index = lineAt(itemStart)
         const locked = lockedReason(item, lines[index], itemStart, itemEnd)
         items.push({ line: index, start: itemStart, end: itemEnd, locked })
@@ -158,5 +175,5 @@ export function scanMarkdown(text: string, from = 0, to = text.length): Markdown
       locked: false
     })
   }
-  return { lines, items, units }
+  return { straddles, blocks, lines, items, units }
 }

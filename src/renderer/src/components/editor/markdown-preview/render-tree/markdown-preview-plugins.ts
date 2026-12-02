@@ -6,9 +6,7 @@ import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import rehypeSlug from 'rehype-slug'
 import remarkBreaks from 'remark-breaks'
 import remarkCjkFriendly from 'remark-cjk-friendly/parseOnly'
-import remarkFrontmatter from 'remark-frontmatter'
-import remarkGfm from 'remark-gfm'
-import remarkMath from 'remark-math'
+import { MARKDOWN_STRUCTURE_PLUGINS } from '../../../../../../shared/workspace-kit/markdown-structure-plugins'
 import { remarkMarkdownDocLinks } from '../../markdown/documents/markdown-doc-links'
 import { GITHUB_CALLOUT_SANITIZE_ATTRIBUTE } from '../../../../../../shared/github/markdown/github-callouts'
 import { remarkGitHubCallouts } from '@/lib/markdown/remark-github-callouts'
@@ -64,13 +62,11 @@ const markdownPreviewSanitizeSchema = {
 
 type MarkdownPluginList = NonNullable<ReactMarkdownOptions['remarkPlugins']>
 export const MARKDOWN_REMARK_PLUGINS: MarkdownPluginList = [
-  remarkGfm,
+  ...MARKDOWN_STRUCTURE_PLUGINS,
   remarkAutolinkLiteralProseBoundary,
   remarkCjkFriendly,
   remarkGitHubCallouts,
   remarkBreaks,
-  remarkFrontmatter,
-  remarkMath,
   remarkMarkdownDocLinks
 ]
 export const MARKDOWN_REHYPE_NORMALIZATION_PLUGINS: MarkdownPluginList = [

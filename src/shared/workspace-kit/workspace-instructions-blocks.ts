@@ -1,7 +1,7 @@
 // Where the parts of `.workspace/instructions.md`'s generated block sit: its sections by heading, and the saved rule
 // lines of Every task and Docs with exact offsets. Only live Markdown counts (not code fences or HTML comments).
 import { locateMarkedBlock } from './marked-block'
-import type { MarkdownLine, MarkdownUnit } from './markdown-line-scan'
+import type { MarkdownLine, MarkdownUnit, TopLevelBlock } from './markdown-line-scan'
 import { scanMarkdown } from './markdown-line-scan'
 import { splitFrontmatter } from './markdown-frontmatter-split'
 import { GENERATED_BLOCK_LABEL } from './workspace-instructions'
@@ -46,6 +46,26 @@ const HEADING_KINDS = new Map<string, SectionKind>([
   [DOCS_HEADING, 'docs']
 ])
 
+/** Whether the begin and end marker lines are each a whole top-level HTML block of the full document. */
+function markersStandalone(
+  text: string,
+  blocks: readonly TopLevelBlock[],
+  innerStart: number,
+  innerEnd: number
+): boolean {
+  const lineEnd = (from: number): number => {
+    const newline = text.indexOf('\n', from)
+    const end = newline === -1 ? text.length : newline
+    return end > from && text[end - 1] === '\r' ? end - 1 : end
+  }
+  const beginStart = text.lastIndexOf('\n', Math.max(innerStart - 2, 0)) + 1
+  const marker = (start: number): boolean =>
+    blocks.some(
+      (block) => block.type === 'html' && block.start === start && block.end === lineEnd(start)
+    )
+  return marker(beginStart) && marker(innerEnd)
+}
+
 export function locateBlock(text: string): LocatedBlock | null {
   const split = splitFrontmatter(text)
   if (!split) {
@@ -59,6 +79,9 @@ export function locateBlock(text: string): LocatedBlock | null {
   const innerStart = bodyStart + block.innerStart
   const innerEnd = bodyStart + block.innerEnd
   const scan = scanMarkdown(text, innerStart, innerEnd)
+  if (scan.straddles || !markersStandalone(text, scan.blocks, innerStart, innerEnd)) {
+    return null
+  }
   const sections: Section[] = []
   let current: Section = {
     kind: 'preamble',

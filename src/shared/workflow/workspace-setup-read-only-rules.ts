@@ -1,7 +1,12 @@
 import type { LockedReason } from '../workspace-kit/markdown-line-scan'
 
 /** Why a saved bullet is listed read-only instead of being a row. */
-export type SavedLockReason = LockedReason | 'too-long' | 'case-collision' | 'over-limit'
+export type SavedLockReason =
+  | LockedReason
+  | 'too-long'
+  | 'case-collision'
+  | 'over-limit'
+  | 'unreadable'
 
 /** A saved bullet listed read-only: where it lives, its text (cut short) and why it is not a row. */
 export type SavedReadOnlyRule = {

@@ -1,27 +1,29 @@
 import { isAlias, isMap, isScalar, isSeq, visit } from 'yaml'
 import type { Document, Node, YAMLSeq } from 'yaml'
 import { isDeepEqual } from '../workflow/canonical-deep-equal'
+import type { YamlPath } from './workspace-instructions-owned-keys'
+import { ownedKeysAt } from './workspace-instructions-owned-keys'
 
 // Patching a parsed frontmatter document to a new config: only the changed nodes change, so style and comments stay.
-
-type YamlPath = (string | number)[]
 
 export function patchValue(doc: Document, path: YamlPath, before: unknown, after: unknown): void {
   if (isDeepEqual(before, after)) {
     return
   }
+  const current = path.length === 0 ? doc.contents : doc.getIn(path, true)
   if (after === undefined) {
-    doc.deleteIn(path)
+    deleteOwned(doc, path)
     return
   }
-  const current = path.length === 0 ? doc.contents : doc.getIn(path, true)
-  if (isPlainObject(before) && isPlainObject(after) && isMap(current)) {
+  // Into the map that is there: keys the member added under an owned key stay.
+  if (isPlainObject(after) && isMap(current)) {
+    const was = isPlainObject(before) ? before : {}
     for (const key of Object.keys(after)) {
-      patchValue(doc, [...path, key], before[key], after[key])
+      patchValue(doc, [...path, key], was[key], after[key])
     }
-    for (const key of Object.keys(before)) {
+    for (const key of Object.keys(was)) {
       if (!(key in after)) {
-        doc.deleteIn([...path, key])
+        deleteOwned(doc, [...path, key])
       }
     }
     return
@@ -48,9 +50,44 @@ export function patchValue(doc: Document, path: YamlPath, before: unknown, after
   if (containsAlias(current)) {
     throw new Error('YAML aliases block a safe update')
   }
+  if (hasUnknownChildren(current, path)) {
+    throw new Error(`the member's own keys under ${path.join('.')} would be replaced`)
+  }
   const node = doc.createNode(after)
   flowScalarSequences(node)
   doc.setIn(path, node)
+}
+
+/** Removes the owned part of the value at `path`; keys the member added under it stay, and so does their map. */
+function deleteOwned(doc: Document, path: YamlPath): void {
+  const current = doc.getIn(path, true)
+  const owned = ownedKeysAt(path)
+  if (isMap(current) && owned !== null) {
+    for (const pair of current.items.slice()) {
+      const key = isScalar(pair.key) ? String(pair.key.value) : null
+      if (key !== null && owned.has(key)) {
+        deleteOwned(doc, [...path, key])
+      }
+    }
+    if (current.items.length > 0) {
+      return
+    }
+  }
+  doc.deleteIn(path)
+}
+
+function hasUnknownChildren(node: unknown, path: YamlPath): boolean {
+  if (isSeq(node)) {
+    return node.items.some((item, index) => hasUnknownChildren(item, [...path, index]))
+  }
+  const owned = isMap(node) ? ownedKeysAt(path) : null
+  if (!isMap(node) || owned === null) {
+    return false
+  }
+  return node.items.some((pair) => {
+    const key = isScalar(pair.key) ? String(pair.key.value) : null
+    return key === null || !owned.has(key) || hasUnknownChildren(pair.value, [...path, key])
+  })
 }
 
 function containsAlias(node: unknown): boolean {

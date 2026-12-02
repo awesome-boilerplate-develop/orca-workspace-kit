@@ -70,6 +70,9 @@ export function readRuleFile(text: string): RuleFileRead | null {
   }
   const bodyStart = split.opening.length + split.yaml.length + split.closing.length
   const scan = scanMarkdown(text, bodyStart)
+  if (scan.straddles) {
+    return null
+  }
   return { bodyStart, ...ruleLinesOf(scan), units: scan.units }
 }
 

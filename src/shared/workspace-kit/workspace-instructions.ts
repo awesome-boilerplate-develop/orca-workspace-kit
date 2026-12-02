@@ -9,9 +9,9 @@ import {
   validateWorkspaceInstructionsConfig,
   WORKSPACE_INSTRUCTIONS_KEY_ORDER
 } from './workspace-instructions-config'
-import { isDeepEqual } from '../workflow/canonical-deep-equal'
 import type { FileSplice } from './workspace-file-splices'
 import { flowScalarSequences, patchValue } from './workspace-frontmatter-patch'
+import { sameWorkspaceConfig } from './workspace-instructions-owned-keys'
 import { hasYamlAnchors, unownedFrontmatterChanged } from './workspace-frontmatter-unowned'
 
 export type WorkspaceInstructionsError =
@@ -154,7 +154,7 @@ export function patchedFrontmatterYaml(
   config: WorkspaceInstructionsConfig,
   eol: LineEnding
 ): { ok: true; yaml: string } | { ok: false; error: WorkspaceInstructionsError; detail?: string } {
-  if (isDeepEqual(parsed.config, config)) {
+  if (sameWorkspaceConfig(parsed.config, config)) {
     return { ok: true, yaml: yamlText }
   }
   if (hasYamlAnchors(parsed.doc)) {
@@ -173,7 +173,7 @@ export function patchedFrontmatterYaml(
   }
   // Anchors can carry an edit to other keys; refuse rather than write a different config.
   const written = parseFrontmatter(yaml)
-  if (!written.ok || !isDeepEqual(written.config, config)) {
+  if (!written.ok || !sameWorkspaceConfig(written.config, config)) {
     return {
       ok: false,
       error: 'invalid-yaml',

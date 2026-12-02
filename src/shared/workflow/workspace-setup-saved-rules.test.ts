@@ -249,6 +249,25 @@ describe('saved rules on a rerun', () => {
     expect(after).toEqual(before)
   })
 
+  it('plans no write for an untouched rerun whose frontmatter holds member keys under owned keys', () => {
+    const before = diskOf(FILES_ON_DISK)
+    const text = before.get('.workspace/instructions.md') ?? ''
+    before.set(
+      '.workspace/instructions.md',
+      text
+        .replace('docs:\n  team: null', 'docs:\n  team: null\n  memberOnly: keep')
+        .replace('workSource: null', 'language:\n  memberOnly: keep\nworkSource: null')
+    )
+    expect(before.get('.workspace/instructions.md')).toContain('language:\n  memberOnly: keep')
+    const { draft, ruleSignatures } = seed(before)
+    const plan = planFor(before, draft, ruleSignatures)
+    expect(plan.problems).toEqual([])
+    expect(
+      plan.tasks.filter((task) => task.changed && task.target.startsWith('.workspace/'))
+    ).toEqual([])
+    expect(applyPlan(plan, before, draft)).toEqual(before)
+  })
+
   it('removes one saved rule line and nothing else', () => {
     const { before, plan, after } = round((draft) => [
       { kind: 'rule', id: rowId(draft, 'Never push to main'), patch: REMOVE }
@@ -459,6 +478,15 @@ describe('saved rules on a rerun', () => {
     expect(Object.keys(seed(diskOf(FILES_ON_DISK)).ruleSignatures).sort()).toEqual(
       ['deploy.md', 'git.md', 'testing.md'].map(foldWorkspacePath)
     )
+  })
+
+  it('keeps a hand-named rule file the links cannot name out of an untouched rerun', () => {
+    const before = diskOf(FILES_ON_DISK)
+    before.set('.workspace/rules/local:notes.md', '---\nwhen: Notes\n---\n\n- A note\n')
+    const { draft, ruleSignatures } = seed(before)
+    const plan = planFor(before, draft, ruleSignatures)
+    expect(plan.problems).toEqual([])
+    expect(applyPlan(plan, before, draft)).toEqual(before)
   })
 
   it('shows rule files whose names differ only by case read-only, and an untouched rerun keeps both and their links', () => {

@@ -4,7 +4,7 @@ import { translate } from '@/i18n/i18n'
 import { readWorkspaceInstructions } from '../../../../../../shared/workspace-kit/workspace-instructions'
 import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import type { WorkspaceSetupApplyRun } from '../../../../../../shared/workflow/workspace-setup-session'
-import { isDeepEqual } from '../../../../../../shared/workflow/canonical-deep-equal'
+import { sameWorkspaceConfig } from '../../../../../../shared/workspace-kit/workspace-instructions-owned-keys'
 import { selectWorkflowItem } from '../../tab/workflow-tab-open'
 import { readWorkspaceRootText } from '../../workspace-kit/workspace-kit-snapshot'
 import { removeSessionSetupDrafts, setupDraftsLeftMessage } from './workspace-setup-drafts-cleanup'
@@ -72,7 +72,7 @@ export async function finish(workspaceKey: string, run: WorkspaceSetupApplyRun):
     ).catch(() => null)
     const parsed = read?.kind === 'text' ? readWorkspaceInstructions(read.text) : null
     present = read ? read.kind === 'text' : null
-    complete = parsed?.ok === true && isDeepEqual(parsed.config, intendedConfig(run))
+    complete = parsed?.ok === true && sameWorkspaceConfig(parsed.config, intendedConfig(run))
   }
   if (!still()) {
     return

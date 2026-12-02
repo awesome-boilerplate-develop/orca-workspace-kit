@@ -1,6 +1,7 @@
 import { isAlias, isMap, isNode, isScalar, parseDocument, visit } from 'yaml'
 import type { Document } from 'yaml'
 import { isDeepEqual } from '../workflow/canonical-deep-equal'
+import { unknownPart } from './workspace-instructions-owned-keys'
 
 function valuesOf(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -41,7 +42,10 @@ export function unownedFrontmatterChanged(
   const wasValues = valuesOf(was.toJS())
   const nowValues = valuesOf(now.toJS())
   for (const key of new Set([...Object.keys(wasValues), ...Object.keys(nowValues)])) {
-    if (!ownedKeys.has(key) && !isDeepEqual(wasValues[key], nowValues[key])) {
+    const rest = ownedKeys.has(key)
+      ? [unknownPart(wasValues[key], [key]), unknownPart(nowValues[key], [key])]
+      : [wasValues[key], nowValues[key]]
+    if (!isDeepEqual(rest[0], rest[1])) {
       return true
     }
   }
