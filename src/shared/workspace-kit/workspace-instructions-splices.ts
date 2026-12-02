@@ -17,12 +17,7 @@ import {
 import type { LiveRuleRequirement } from './workspace-live-rule-requirement'
 import type { WorkspaceInstructionsConfig } from './workspace-instructions-config'
 import type { RuleLine } from './workspace-rule-lines'
-import {
-  hasUnownedInline,
-  ruleLineText,
-  safeRuleLineEdit,
-  withRuleLineText
-} from './workspace-rule-lines'
+import { ruleLineText, safeRuleLineEdit, withRuleLineText } from './workspace-rule-lines'
 
 export type InstructionsRowChange = {
   place: 'always' | 'docs'
@@ -80,13 +75,7 @@ function rowSplices(
     if (!line || line.raw !== row.was || placeOf(line) !== row.place || changed.has(line.start)) {
       return { reason: 'a saved line moved or changed' }
     }
-    if (hasUnownedInline(line.raw)) {
-      return { reason: 'a saved line carries an inline comment or tag' }
-    }
     if (row.text === null) {
-      if (line.continued) {
-        return { reason: 'a removed line has text under it' }
-      }
       remove.push({
         start: line.start,
         end: line.next,
@@ -114,6 +103,33 @@ function rowSplices(
     }
   }
   return { survivors }
+}
+
+/**
+ * What the member owns in the block as the parser reads it: every piece of the member's own sections, and in Every
+ * task and Docs the pieces that are not rule rows (prose, locked bullets). Edits leave these exactly as they were.
+ */
+function memberUnits(block: LocatedBlock | null): string[] | null {
+  if (!block) {
+    return null
+  }
+  return block.units.flatMap((unit) => {
+    const kind = block.sections.find(
+      (section) => unit.start >= section.start && unit.start < section.end
+    )?.kind
+    const kept =
+      kind === 'other' ||
+      ((kind === 'always' || kind === 'docs') &&
+        !unit.text.startsWith('heading:') &&
+        (!unit.bullet || unit.locked))
+    return kept ? [unit.text] : []
+  })
+}
+
+function sameMemberUnits(before: LocatedBlock, after: LocatedBlock | null): boolean {
+  const was = memberUnits(before)
+  const now = memberUnits(after)
+  return was !== null && now !== null && was.join('\u0000') === now.join('\u0000')
 }
 
 /**
@@ -171,9 +187,6 @@ export function planInstructionsEdit(input: InstructionsEditInput): Instructions
       add.push(edit)
     }
   }
-  if (block.open && (add.length > 0 || remove.length > 0)) {
-    return refuse('the block ends inside a code block or comment')
-  }
   const first = applyFileSplices(text, add)
   const moved = first === null ? null : rebaseFileSplices(remove, add)
   if (first === null || moved === null) {
@@ -194,6 +207,7 @@ export function planInstructionsEdit(input: InstructionsEditInput): Instructions
   const rules = final === null ? null : instructionRuleLines(final)
   if (
     final === null ||
+    !sameMemberUnits(block, locateBlock(final)) ||
     !written?.ok ||
     !isDeepEqual(written.config, expectedConfig) ||
     !rules ||

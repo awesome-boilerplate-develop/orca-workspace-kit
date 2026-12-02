@@ -41,40 +41,11 @@ export function savedFileKey(anchor: NonNullable<WorkspaceSetupRuleDecision['sav
   return anchor.place === 'rule' ? foldWorkspacePath(anchor.file ?? '') : 'instructions'
 }
 
-const lineKey = (row: WorkspaceSetupRuleDecision): string | null =>
-  row.saved
-    ? [row.saved.place, foldWorkspacePath(row.saved.file ?? ''), row.saved.line].join('\u0000')
-    : null
-
-const countOf = (rules: WorkspaceSetupDraft['rules'], key: string | null): number =>
-  rules.decisions.filter((row) => lineKey(row) === key).length
-
-/**
- * Whether the member's edit of a saved rule can follow its line into a file that changed on disk meanwhile. Only a
- * text edit of a line that is the same rule once in the old and the new file qualifies: removing or moving a rule, or an
- * edit of a line the file repeats, could land on another copy (say, one an earlier run just moved in).
- */
-function followsChangedFile(
-  edit: WorkspaceSetupRuleDecision,
-  before: WorkspaceSetupRuleDecision | undefined,
-  base: WorkspaceSetupDraft['rules'],
-  theirs: WorkspaceSetupDraft['rules']
-): boolean {
-  const key = lineKey(edit)
-  return (
-    before !== undefined &&
-    edit.removed !== true &&
-    edit.action === before.action &&
-    edit.ruleFile === before.ruleFile &&
-    countOf(base, key) === 1 &&
-    countOf(theirs, key) === 1
-  )
-}
-
 /**
  * The member's rule edits on top of the file's current rules: a saved rule is found again by its line; one whose line
  * is gone from the file drops its edit, and rules the member added stay. `changed`: files (see {@link savedFileKey})
- * that differ on disk from what the edits started from; edits there that cannot follow safely are dropped, and counted.
+ * the stopped run touched or that differ on disk from what the edits started from. Their rows are read again from the
+ * disk and the edits on them are dropped (counted), never replayed by text. Rules the member added stay.
  */
 export function rebaseRulesEdits(
   base: WorkspaceSetupDraft['rules'],
@@ -96,11 +67,7 @@ export function rebaseRulesEdits(
     if (!edit || (before && sameRow(edit, before))) {
       return row
     }
-    if (
-      row.saved &&
-      changed.has(savedFileKey(row.saved)) &&
-      !followsChangedFile(edit, before, base, theirs)
-    ) {
+    if (row.saved && changed.has(savedFileKey(row.saved))) {
       dropped += 1
       return row
     }

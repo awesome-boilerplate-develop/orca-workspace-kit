@@ -85,14 +85,14 @@ export function writeWorkspaceRuleFile(
     const head = split.opening + split.yaml + split.closing
     // A closing fence at the end of the file has no line break: added lines start on their own line.
     const body = split.body === '' && !head.endsWith('\n') ? eol : split.body
-    const next = withLines(body, rule.content, eol)
-    if (
-      next !== body &&
-      (readRuleFile(head + next)?.open || !readsAllBullets(head + next, rule.content))
-    ) {
-      return unreadable
+    const { next, added } = withLines(body, rule.content, eol)
+    if (added.length === 0) {
+      return { ok: true, text: existing }
     }
-    return { ok: true, text: next === body ? existing : head + next }
+    const text = head + next
+    return appendReads(existing, text, added) && readsAllBullets(text, rule.content)
+      ? { ok: true, text }
+      : unreadable
   }
   // A block scalar's range swallows its last line break; put one back.
   const replaced = split.yaml.slice(current.start, current.end)
@@ -129,8 +129,26 @@ export function isOwnedEmptyRuleFile(text: string): boolean {
   )
 }
 
+/** Whether the parser reads `after` as `before` plus the added bullets, and nothing else changed (no block swallowed them). */
+function appendReads(before: string, after: string, added: readonly string[]): boolean {
+  const was = readRuleFile(before)
+  const now = readRuleFile(after)
+  const bullets = added.map((line) => line.trim())
+  if (!was || !now) {
+    return false
+  }
+  // Lines that are not bullets are the member's prose to place; only bullets are verified.
+  if (bullets.some((line) => ruleLineText(line) === null)) {
+    return true
+  }
+  return (
+    now.units.map((unit) => unit.text).join('\u0000') ===
+    [...was.units.map((unit) => unit.text), ...bullets].join('\u0000')
+  )
+}
+
 /** The body with each non-blank line of `content` it lacks appended, in order. */
-function withLines(body: string, content: string, eol: string): string {
+function withLines(body: string, content: string, eol: string): { next: string; added: string[] } {
   const present = new Set(
     readRuleFile(`---\nwhen: x\n---\n${body}`)?.rules.map((rule) => rule.raw.trim())
   )
@@ -138,10 +156,10 @@ function withLines(body: string, content: string, eol: string): string {
     .split(/\r?\n/)
     .filter((line) => line.trim() !== '' && !present.has(line.trim()))
   if (added.length === 0) {
-    return body
+    return { next: body, added }
   }
   const base = body === '' || /\r?\n$/.test(body) ? body : body + eol
-  return base + added.map((line) => line + eol).join('')
+  return { next: base + added.map((line) => line + eol).join(''), added }
 }
 
 function locateWhen(yaml: string): WhenLookup {

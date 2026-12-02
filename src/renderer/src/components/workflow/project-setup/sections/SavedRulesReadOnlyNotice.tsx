@@ -15,11 +15,32 @@ function keyedRows(rows: readonly SavedReadOnlyRule[]): { key: string; row: Save
 
 /** The saved rules are more than the pane holds, so they stay in their files, unedited; new rules can still be added. */
 export function SavedRulesReadOnlyNotice({
-  rows
+  rows,
+  overLimit
 }: {
   rows?: readonly SavedReadOnlyRule[]
+  overLimit: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const why = (row: SavedReadOnlyRule): string => {
+    switch (row.reason) {
+      case 'multi-line':
+      case 'compound':
+        return t('workflow.setup.rules.lockedCompound', 'more than one line')
+      case 'inline-html':
+        return t('workflow.setup.rules.lockedHtml', 'has HTML or a comment')
+      case 'task':
+        return t('workflow.setup.rules.lockedTask', 'task box')
+      case 'case-collision':
+        return t('workflow.setup.rules.lockedCollision', 'file name differs only by case')
+      case 'too-long':
+        return t('workflow.setup.rules.lockedLong', 'too long')
+      case 'indented':
+      case 'over-limit':
+      case undefined:
+        return ''
+    }
+  }
   const where = (row: SavedReadOnlyRule): string =>
     row.place === 'always'
       ? t('workflow.setup.rules.readOnlyEveryTask', 'Every task')
@@ -32,10 +53,15 @@ export function SavedRulesReadOnlyNotice({
       data-setup-rules-readonly
     >
       <p>
-        {t(
-          'workflow.setup.rules.savedReadOnly',
-          'This workspace has more saved rules than Aurox can edit here, so they are shown read-only and left as they are. Edit them by hand in .workspace/.'
-        )}
+        {overLimit
+          ? t(
+              'workflow.setup.rules.savedReadOnly',
+              'This workspace has more saved rules than Aurox can edit here, so they are shown read-only and left as they are. Edit them by hand in .workspace/.'
+            )
+          : t(
+              'workflow.setup.rules.savedLocked',
+              'These saved rules are left as they are: Aurox cannot edit them safely here. Edit them by hand in .workspace/.'
+            )}
       </p>
       {rows && rows.length > 0 ? (
         <ul
@@ -46,6 +72,7 @@ export function SavedRulesReadOnlyNotice({
             <li key={key} className="flex gap-2">
               <span className="shrink-0 text-foreground/70">{where(row)}</span>
               <span className="min-w-0 break-words">{row.text}</span>
+              {why(row) ? <span className="shrink-0 text-foreground/50">({why(row)})</span> : null}
             </li>
           ))}
         </ul>

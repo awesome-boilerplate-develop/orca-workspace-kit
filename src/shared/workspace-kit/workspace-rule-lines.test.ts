@@ -34,7 +34,7 @@ function run(
 }
 
 describe('rule lines read with exact offsets', () => {
-  it('reads only top-level bullets outside code fences and HTML comments', () => {
+  it('reads only top-level one-line bullets, and locks the ones that are more than that', () => {
     const text = [
       '---',
       'when: x',
@@ -53,18 +53,24 @@ describe('rule lines read with exact offsets', () => {
       '1. numbered',
       '* two',
       '- one',
+      '- with <b>tag</b>',
+      '- wrapped',
+      'lazy continuation',
       ''
     ].join('\n')
     const read = readRuleFile(text)
     expect(
       read?.rules.map((rule) => [rule.raw, rule.nth, text.slice(rule.start, rule.end)])
     ).toEqual([
-      ['- one', 0, '- one'],
       ['* two', 0, '* two'],
-      ['- one', 1, '- one']
+      ['- one', 0, '- one']
     ])
-    expect(read?.rules[0].continued).toBe(true)
-    expect(read?.rules[1].continued).toBe(false)
+    expect(read?.locked.map((line) => [line.raw, line.reason])).toEqual([
+      ['- one', 'compound'],
+      ['- inside the second comment', 'multi-line'],
+      ['- with <b>tag</b>', 'inline-html'],
+      ['- wrapped', 'multi-line']
+    ])
   })
 })
 
@@ -84,7 +90,7 @@ describe('planning a rule file edit', () => {
     expect(run(text, [{ at: 0, text: null }])).toBe(`${HEAD}\`\`\`\n- same\n\`\`\`\n\n`)
   })
 
-  it('refuses a range that is not a saved line, and a removal that would orphan text under it', () => {
+  it('refuses a range that is not a saved line, and never offers a bullet with text under it', () => {
     const text = `${HEAD}- a\n  - under a\n- b\n`
     const stale = planRuleFileEdit(text, [{ start: 0, end: 4, was: '---\n', text: null }], [])
     expect(stale.ok).toBe(false)
@@ -92,20 +98,29 @@ describe('planning a rule file edit', () => {
     const other = `${HEAD}- b\n`
     const same = ranges(`${HEAD}- a\n`)[0]
     expect(planRuleFileEdit(other, [{ ...same, text: null }], []).ok).toBe(false)
-    expect(run(text, [{ at: 0, text: null }])).toEqual({
-      refused: 'a removed line has text under it'
-    })
-    expect(run(text, [{ at: 0, text: 'a, edited' }])).toBe(`${HEAD}- a, edited\n  - under a\n- b\n`)
+    // `- a` has a nested list, so it is locked: only `- b` is a row.
+    expect(ranges(text)).toHaveLength(1)
+    const locked = readRuleFile(text)?.locked[0]
+    expect(
+      planRuleFileEdit(
+        text,
+        [{ start: locked?.start ?? 0, end: (locked?.start ?? 0) + 3, was: '- a', text: null }],
+        []
+      ).ok
+    ).toBe(false)
   })
 
   it('refuses edited or added text that would change how the file reads', () => {
     const text = `${HEAD}- a\n- b\n`
-    expect(run(text, [{ at: 0, text: 'a <!-- hidden' }])).toMatchObject({
+    // Text that opens an HTML block, hides a rule behind a tag, or ends up empty is not a plain line.
+    expect(run(text, [{ at: 0, text: '<!-- hidden' }])).toMatchObject({
       refused: expect.any(String)
     })
-    expect(run(text, [{ at: 0, text: '--> a' }])).toMatchObject({ refused: expect.any(String) })
+    expect(run(text, [{ at: 0, text: 'a <b>bold</b>' }])).toMatchObject({
+      refused: expect.any(String)
+    })
     expect(run(text, [{ at: 0, text: '   ' }])).toMatchObject({ refused: expect.any(String) })
-    expect(run(text, [], ['- c <!-- hidden'])).toMatchObject({ refused: expect.any(String) })
+    expect(run(text, [], ['- <pre>'])).toMatchObject({ refused: expect.any(String) })
     expect(run(`${text}\`\`\`\nunclosed\n`, [], ['- c'])).toMatchObject({
       refused: expect.any(String)
     })
@@ -148,31 +163,38 @@ describe('adding lines to a rule file by content', () => {
   })
 })
 
-describe('raw HTML blocks and inline constructs Aurox does not own', () => {
-  it('reads no rule inside a raw HTML block, and refuses the file for appends while one is open', () => {
-    const read = (body: string) => readRuleFile(`${HEAD}${body}`)
-    expect(read('<pre>\n- example\n</pre>\n- real\n')?.rules.map((r) => r.raw)).toEqual(['- real'])
-    expect(read('<details>\n- example\n\n- after blank\n')?.rules.map((r) => r.raw)).toEqual([
+describe('what the parser reads as structure, not heuristics', () => {
+  const rows = (body: string) => readRuleFile(`${HEAD}${body}`)
+
+  it('reads no rule inside a raw HTML block, wherever it starts or ends', () => {
+    expect(rows('<pre>\n- example\n</pre>\n- real\n')?.rules.map((r) => r.raw)).toEqual(['- real'])
+    // An unrelated end tag does not close <pre>; a thematic break does not hide a custom-tag block.
+    expect(rows('<pre>\n</style>\n- Example\n</pre>\n')?.rules).toEqual([])
+    expect(rows('---\n<custom>\n- Example\n</custom>\n')?.rules).toEqual([])
+    expect(rows('<details>\n- example\n\n- after blank\n')?.rules.map((r) => r.raw)).toEqual([
       '- after blank'
     ])
-    expect(read('<pre>\n- example\n')).toMatchObject({ open: true, rules: [] })
   })
 
-  it('refuses removing a line that has text under it, even after blank lines', () => {
-    const text = `${HEAD}- Keep it\n\n  Member note\n`
-    expect(run(text, [{ at: 0, text: null }])).toEqual({
-      refused: 'a removed line has text under it'
-    })
+  it('never offers a bullet followed by indented or lazy continuation text, so none is orphaned', () => {
+    for (const body of ['- Keep it\n\n  Member note\n', '- Keep it\nMember continuation\n']) {
+      expect(rows(body)?.rules).toEqual([])
+      expect(rows(body)?.locked).toHaveLength(1)
+      expect(run(`${HEAD}${body}`, [])).toBe(`${HEAD}${body}`)
+    }
   })
 
-  it('refuses cutting or editing a line with an inline comment or tag, so no member note goes with it', () => {
+  it('locks a line with an inline comment or tag, so its member note is never cut', () => {
     const text = `${HEAD}- Keep it <!-- member note -->\n`
-    expect(run(text, [{ at: 0, text: null }])).toEqual({
-      refused: 'a saved line carries an inline comment or tag'
-    })
-    expect(run(`${HEAD}- Keep <b>it</b>\n`, [{ at: 0, text: 'Keep that' }])).toMatchObject({
-      refused: expect.any(String)
-    })
-    expect(run(`${HEAD}- See <https://a.example/x>\n`, [{ at: 0, text: null }])).toBe(HEAD)
+    expect(rows('- Keep it <!-- member note -->\n')?.locked.map((l) => l.reason)).toEqual([
+      'inline-html'
+    ])
+    expect(readRuleFile(text)?.rules).toEqual([])
+    expect(rows('- See <https://a.example/x>\n')?.rules).toHaveLength(1)
+  })
+
+  it('refuses a removal that would turn the text before it into a heading', () => {
+    const text = `${HEAD}Intro\n- a\n---\n`
+    expect(run(text, [{ at: 0, text: null }])).toMatchObject({ refused: expect.any(String) })
   })
 })

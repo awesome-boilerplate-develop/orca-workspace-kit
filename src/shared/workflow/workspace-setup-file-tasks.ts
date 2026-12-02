@@ -1,4 +1,5 @@
 // Apply tasks that edit one root file, previewed against the text the host read for Review.
+import { caseCollisionProblem } from './workspace-setup-rule-name-collisions'
 import { checkClaudeAgentsImport } from '../workspace-kit/claude-agents-import'
 import { claudeCheckInput } from './workspace-setup-host-ops'
 import type { WorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
@@ -163,6 +164,11 @@ export function ruleFileTasks(
   const tasks: WorkspaceSetupApplyTask[] = []
   tasks.push(...lineEdits.adds)
   for (const rule of activeRuleFiles(input.draft)) {
+    const clash = caseCollisionProblem(rule.file, input.existingRules)
+    if (clash) {
+      problems.push(clash)
+      continue
+    }
     // A saved file is edited line by line (its new lines ride in that edit), never replaced or appended to whole.
     if (ruleFileError(rule.file) || lineEdits.edited.has(`rule:${rule.file}`)) {
       continue

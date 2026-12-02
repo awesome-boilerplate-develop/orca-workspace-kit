@@ -261,6 +261,7 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
       .object({
         instructionsSignature: z.string().max(256),
         ruleSignatures: z.record(z.string().max(255), z.string().max(256)).optional(),
+        touchedFiles: z.array(z.string().max(255)).max(1000).optional(),
         draft: draftSchema
       })
       .nullable()

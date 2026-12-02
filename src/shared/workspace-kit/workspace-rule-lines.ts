@@ -1,11 +1,11 @@
 import { splitFrontmatter } from './markdown-frontmatter-split'
-import type { MarkdownLine } from './markdown-line-scan'
-import { scanMarkdownLines } from './markdown-line-scan'
+import type { LockedReason, MarkdownScan, MarkdownUnit } from './markdown-line-scan'
+import { scanMarkdown } from './markdown-line-scan'
 import { oneLine } from './workspace-instructions-body'
 
-// The rule lines Aurox reads back (a `.workspace/rules/` body, the instructions' Every task and Docs sections):
-// top-level bullets outside code fences and HTML comments, each with its exact offsets in the file. Every other line
-// is the member's and is never touched.
+// The rule lines Aurox reads back (a `.workspace/rules/` body, the instructions' Every task and Docs sections): top-level
+// bullets that the Markdown parser reads as exactly one plain line, each with its exact offsets in the file. A bullet
+// that is anything more (a paragraph under it, a nested list, inline HTML) is a locked line: shown, never touched.
 const RULE_LINE_RE = /^([-*+][ \t]+)(\S.*)$/
 
 export type RuleLine = {
@@ -20,9 +20,10 @@ export type RuleLine = {
   text: string
   /** Which of the identical rule lines of the file this is (0 is the first); identity across reads, never an anchor. */
   nth: number
-  /** An indented line follows, even past blank lines (a nested bullet, a wrapped paragraph): taking the line out would orphan it. */
-  continued: boolean
 }
+
+/** A saved bullet that is more than one plain line: left as it is, with the reason it cannot be edited. */
+export type LockedRuleLine = { start: number; raw: string; text: string; reason: LockedReason }
 
 export function ruleLineText(raw: string): string | null {
   return RULE_LINE_RE.exec(raw)?.[2].trimEnd() ?? null
@@ -34,38 +35,31 @@ export function withRuleLineText(raw: string, text: string): string {
   return `${marker}${oneLine(text)}`
 }
 
-/** The rule lines among scanned lines, in order. */
-export function ruleLinesOf(lines: readonly MarkdownLine[]): RuleLine[] {
+/** The editable rule lines and the locked bullets among a scan's top-level bullets, in order. */
+export function ruleLinesOf(scan: MarkdownScan): { rules: RuleLine[]; locked: LockedRuleLine[] } {
   const seen = new Map<string, number>()
-  const found: RuleLine[] = []
-  lines.forEach((line, index) => {
-    const text = line.live ? ruleLineText(line.text) : null
-    if (text === null) {
-      return
+  const rules: RuleLine[] = []
+  const locked: LockedRuleLine[] = []
+  for (const item of scan.items) {
+    const line = scan.lines[item.line]
+    const text = ruleLineText(line.text) ?? ''
+    if (item.locked !== null || ruleLineText(line.text) === null) {
+      locked.push({ start: line.start, raw: line.text, text, reason: item.locked ?? 'compound' })
+      continue
     }
     const nth = seen.get(line.text) ?? 0
     seen.set(line.text, nth + 1)
-    const after = lines.slice(index + 1).find((next) => next.text.trim() !== '')
-    const continued = after !== undefined && /^[ \t]+\S/.test(after.text)
-    found.push({
-      start: line.start,
-      end: line.end,
-      next: line.next,
-      raw: line.text,
-      text,
-      nth,
-      continued
-    })
-  })
-  return found
+    rules.push({ start: line.start, end: line.end, next: line.next, raw: line.text, text, nth })
+  }
+  return { rules, locked }
 }
 
 export type RuleFileRead = {
   /** Offset where the body starts (after the frontmatter). */
   bodyStart: number
   rules: RuleLine[]
-  /** The file ends inside a code fence or HTML comment. */
-  open: boolean
+  locked: LockedRuleLine[]
+  units: MarkdownUnit[]
 }
 
 /** A rule file's rule lines, or null when it has no frontmatter. */
@@ -75,22 +69,27 @@ export function readRuleFile(text: string): RuleFileRead | null {
     return null
   }
   const bodyStart = split.opening.length + split.yaml.length + split.closing.length
-  const scan = scanMarkdownLines(text, bodyStart)
-  return { bodyStart, rules: ruleLinesOf(scan.lines), open: scan.open }
+  const scan = scanMarkdown(text, bodyStart)
+  return { bodyStart, ...ruleLinesOf(scan), units: scan.units }
 }
 
-const INLINE_HTML_RE = new RegExp(
-  String.raw`<!--|-->|<\?|<![A-Za-z]|<\/?[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][\w:.-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>\x60]+))?)*\s*\/?>`
-)
-
-/** Whether a rule line carries an inline comment or HTML tag: Aurox does not own those, so it never cuts or rewrites the line. */
-export function hasUnownedInline(raw: string): boolean {
-  return INLINE_HTML_RE.test(raw)
+/**
+ * The units the body must have after an edit: `changed` maps the start of a bullet to its new line (null cuts it), and
+ * `added` are bullet lines appended. Everything else must come back exactly as it was, or the edit is refused.
+ */
+export function expectedUnits(
+  units: readonly MarkdownUnit[],
+  changed: ReadonlyMap<number, string | null>,
+  added: readonly string[]
+): string[] {
+  const kept = units.flatMap((unit) => {
+    const next = unit.bullet ? changed.get(unit.start) : undefined
+    return next === undefined ? [unit.text] : next === null ? [] : [next]
+  })
+  return [...kept, ...added]
 }
 
-const commentMarkers = (text: string): string => text.match(/<!--|-->/g)?.join('') ?? ''
-
-/** Whether `next` can replace the bullet text `previous` without changing how the file's Markdown parses. */
-export function safeRuleLineEdit(previous: string, next: string): boolean {
-  return oneLine(next) !== '' && commentMarkers(next) === commentMarkers(previous)
+/** Whether `next` can replace the bullet text `previous`: the edit's own result is checked against the parser. */
+export function safeRuleLineEdit(_previous: string, next: string): boolean {
+  return oneLine(next) !== ''
 }

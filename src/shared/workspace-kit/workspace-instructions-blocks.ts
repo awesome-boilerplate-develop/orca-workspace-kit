@@ -1,8 +1,8 @@
 // Where the parts of `.workspace/instructions.md`'s generated block sit: its sections by heading, and the saved rule
 // lines of Every task and Docs with exact offsets. Only live Markdown counts (not code fences or HTML comments).
 import { locateMarkedBlock } from './marked-block'
-import type { MarkdownLine } from './markdown-line-scan'
-import { scanMarkdownLines } from './markdown-line-scan'
+import type { MarkdownLine, MarkdownUnit } from './markdown-line-scan'
+import { scanMarkdown } from './markdown-line-scan'
 import { splitFrontmatter } from './markdown-frontmatter-split'
 import { GENERATED_BLOCK_LABEL } from './workspace-instructions'
 import {
@@ -12,7 +12,7 @@ import {
   REPOSITORIES_HEADING,
   RULES_HEADING
 } from './workspace-instructions-body'
-import type { RuleLine } from './workspace-rule-lines'
+import type { LockedRuleLine, RuleLine } from './workspace-rule-lines'
 import { ruleLinesOf } from './workspace-rule-lines'
 
 export type SectionKind = 'preamble' | 'always' | 'repositories' | 'rules' | 'docs' | 'other'
@@ -31,9 +31,10 @@ export type LocatedBlock = {
   innerStart: number
   innerEnd: number
   lines: MarkdownLine[]
-  open: boolean
   sections: Section[]
   rules: RuleLine[]
+  locked: LockedRuleLine[]
+  units: MarkdownUnit[]
 }
 
 export const HEADING_RE = /^#{1,2}[ \t]/
@@ -57,7 +58,7 @@ export function locateBlock(text: string): LocatedBlock | null {
   }
   const innerStart = bodyStart + block.innerStart
   const innerEnd = bodyStart + block.innerEnd
-  const scan = scanMarkdownLines(text, innerStart, innerEnd)
+  const scan = scanMarkdown(text, innerStart, innerEnd)
   const sections: Section[] = []
   let current: Section = {
     kind: 'preamble',
@@ -86,28 +87,36 @@ export function locateBlock(text: string): LocatedBlock | null {
     innerStart,
     innerEnd,
     lines: scan.lines,
-    open: scan.open,
     sections,
-    rules: ruleLinesOf(scan.lines)
+    ...ruleLinesOf(scan),
+    units: scan.units
   }
 }
 
 /** The saved rule lines of the instructions: Every task (and the older Always) bullets, and Docs bullets. */
-export function instructionRuleLines(
-  text: string
-): { always: RuleLine[]; docs: RuleLine[] } | null {
+export function instructionRuleLines(text: string): {
+  always: RuleLine[]
+  docs: RuleLine[]
+  lockedAlways: LockedRuleLine[]
+  lockedDocs: LockedRuleLine[]
+} | null {
   const block = locateBlock(text)
   if (!block) {
     return null
   }
-  const inKind = (kind: SectionKind): RuleLine[] =>
-    block.rules.filter((rule) =>
+  const inKind = <T extends { start: number }>(lines: readonly T[], kind: SectionKind): T[] =>
+    lines.filter((line) =>
       block.sections.some(
         (section) =>
-          section.kind === kind && rule.start >= section.start && rule.start < section.end
+          section.kind === kind && line.start >= section.start && line.start < section.end
       )
     )
-  return { always: inKind('always'), docs: inKind('docs') }
+  return {
+    always: inKind(block.rules, 'always'),
+    docs: inKind(block.rules, 'docs'),
+    lockedAlways: inKind(block.locked, 'always'),
+    lockedDocs: inKind(block.locked, 'docs')
+  }
 }
 
 /** The lines Aurox generates in the block, as {@link renderWorkspaceInstructionsBody} gives them. */

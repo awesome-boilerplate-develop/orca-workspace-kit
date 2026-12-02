@@ -16,6 +16,7 @@ import {
 import {
   createWorkspaceSetupSession,
   type WorkspaceSettingsBaseline,
+  filesTouchedByRun,
   type WorkspaceSetupSession
 } from '../../../../../../shared/workflow/workspace-setup-session'
 import { checkClaudeAgentsImport } from '../../../../../../shared/workspace-kit/claude-agents-import'
@@ -177,12 +178,12 @@ export async function restoreWorkspaceSettings(
   return true
 }
 
-/** The files (instructions, folded rule names) whose text differs between what the edits started from and `fresh`. */
+/** The files (instructions, folded rule names) a stopped run touched or whose text differs between what the edits started from and `fresh`. */
 export function changedSettingsFiles(
   baseline: WorkspaceSettingsBaseline,
   fresh: WorkspaceSettingsBaseline
 ): Set<string> {
-  const changed = new Set<string>()
+  const changed = new Set<string>(baseline.touchedFiles ?? [])
   if (baseline.instructionsSignature !== fresh.instructionsSignature) {
     changed.add('instructions')
   }
@@ -194,6 +195,15 @@ export function changedSettingsFiles(
     }
   }
   return changed
+}
+
+function noteRunRuleChanges(): void {
+  toast.info(
+    translate(
+      'workflow.setup.settings.runRuleChanges',
+      'Some rule changes were applied; check the rules again before applying.'
+    )
+  )
 }
 
 function noteDroppedRuleEdits(count: number): void {
@@ -296,24 +306,32 @@ export async function returnToWorkspaceSettings(workspaceKey: string): Promise<b
     handover: null,
     wizard: createWorkspaceSetupSession(session.rootPath, session.draft, 'settings').wizard
   }
+  const baseline = session.settingsBaseline
+  const touched = filesTouchedByRun(session.apply)
+  const withTouched = baseline ? { ...baseline, touchedFiles: touched } : null
   const rebased =
-    fresh && session.settingsBaseline
+    fresh && withTouched
       ? rebaseWorkspaceSettingsDraft(
-          session.settingsBaseline.draft,
+          withTouched.draft,
           session.draft,
           fresh.draft,
           'mine',
-          changedSettingsFiles(session.settingsBaseline, fresh)
+          changedSettingsFiles(withTouched, fresh)
         )
       : null
-  const clean = fresh && rebased?.kind === 'merged' && rebased.conflicts.length === 0
-  if (clean) {
-    noteDroppedRuleEdits(rebased.droppedRuleEdits)
+  const clean =
+    fresh &&
+    rebased?.kind === 'merged' &&
+    rebased.conflicts.every((conflict) => conflict.kind === 'rules')
+  if (clean && (rebased.droppedRuleEdits > 0 || touched.some((file) => file !== 'instructions'))) {
+    noteRunRuleChanges()
   }
   store().transitionWorkspaceSetupSession(
     workspaceKey,
     session,
-    clean ? { ...stopped, draft: rebased.draft, settingsBaseline: fresh } : stopped
+    clean
+      ? { ...stopped, draft: rebased.draft, settingsBaseline: fresh }
+      : { ...stopped, ...(withTouched ? { settingsBaseline: withTouched } : {}) }
   )
   dropIfUnchanged(workspaceKey)
   return true

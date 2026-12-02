@@ -1,4 +1,5 @@
-import { isMap, isScalar, parseDocument } from 'yaml'
+import { isAlias, isMap, isNode, isScalar, parseDocument, visit } from 'yaml'
+import type { Document } from 'yaml'
 import { isDeepEqual } from '../workflow/canonical-deep-equal'
 
 function valuesOf(value: unknown): Record<string, unknown> {
@@ -8,6 +9,19 @@ function valuesOf(value: unknown): Record<string, unknown> {
 }
 
 const lf = (text: string): string => text.replace(/\r\n/g, '\n')
+
+/** Whether the YAML uses an anchor or alias anywhere: a change to one node can then change another key's value. */
+export function hasYamlAnchors(doc: Document): boolean {
+  let found = false
+  visit(doc, (_key, node) => {
+    if (isAlias(node) || (isNode(node) && node.anchor)) {
+      found = true
+      return visit.BREAK
+    }
+    return undefined
+  })
+  return found
+}
 
 /**
  * Whether patching the frontmatter changed a key Aurox does not own: its resolved value (an alias to a patched anchor

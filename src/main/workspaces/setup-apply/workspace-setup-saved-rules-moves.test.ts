@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { getDiskBaselineSignature } from '../../../shared/file-write/disk-baseline-signature'
@@ -86,44 +86,96 @@ describe('review 3: moves, inline constructs and Markdown blocks', () => {
     }
   })
 
-  it('refuses to remove or edit a line that carries an inline comment, keeping the file and its note', async () => {
+  it('shows a bullet with an inline comment read-only, so its note is never cut', async () => {
     const note = [
       '---',
       'when: When committing',
       '---',
       '',
       '- Keep it <!-- member note -->',
+      '- Other',
       ''
     ].join('\n')
     const root = writeWorkspace({ 'git.md': note })
-    const removed = await rerun(root, (draft) => [
-      { kind: 'rule', id: rowId(draft, 'Keep it <!-- member note -->'), patch: REMOVE }
+    expect(seed(root).draft.rules.savedReadOnlyRows).toContainEqual(
+      expect.objectContaining({ text: 'Keep it <!-- member note -->', reason: 'inline-html' })
+    )
+    const run = await rerun(root, (draft) => [
+      { kind: 'rule', id: rowId(draft, 'Other'), patch: REMOVE }
     ])
-    expect(removed.plan.problems.map((problem) => problem.field)).toEqual(['rules.git.md'])
-    expect(read(root, '.workspace/rules/git.md')).toBe(note)
-    const edited = await rerun(root, (draft) => [
-      {
-        kind: 'rule',
-        id: rowId(draft, 'Keep it <!-- member note -->'),
-        patch: { title: 'Keep it twice' }
-      }
-    ])
-    expect(edited.plan.problems.map((problem) => problem.field)).toEqual(['rules.git.md'])
-    expect(read(root, '.workspace/rules/git.md')).toBe(note)
-  })
-
-  it('adds a moved rule as a live line to a file whose only copy of the text sits in a closed code fence', async () => {
-    const fenced = '---\nwhen: When testing\n---\n\n```\n- Never push to main\n```\n'
-    const root = writeWorkspace({ 'git.md': GIT, 'testing.md': fenced })
-    const run = await rerun(root, (draft) => [move(draft, 'Never push to main', 'testing.md')])
     expect(run.failure).toBeNull()
-    expect(read(root, '.workspace/rules/testing.md')).toBe(`${fenced}- Never push to main\n`)
-    expect(read(root, '.workspace/rules/git.md')).not.toContain('- Never push to main')
+    expect(read(root, '.workspace/rules/git.md')).toBe(note.replace('- Other\n', ''))
   })
 
-  it('does not move a rule into a new file where its edited text would not read as a rule', async () => {
+  it('keeps the source when the destination still has the bullet but is no longer a valid rule file', async () => {
+    const root = writeWorkspace({ 'git.md': GIT, 'testing.md': SAME })
+    const gitBefore = read(root, '.workspace/rules/git.md')
+    const run = await rerun(root, (draft) => [move(draft, 'Never push to main', 'testing.md')], {
+      before: {
+        'rule-remove:git.md': () =>
+          writeFileSync(
+            join(root, '.workspace/rules/testing.md'),
+            '---\nowner: me\n---\n\n- Never push to main\n'
+          )
+      }
+    })
+    expect(run.failure).toBe('rule-remove:git.md: conflict destination')
+    expect(read(root, '.workspace/rules/git.md')).toBe(gitBefore)
+  })
+
+  it('keeps the source when the instructions config became invalid before the removal', async () => {
     const root = writeWorkspace({ 'git.md': GIT })
     const gitBefore = read(root, '.workspace/rules/git.md')
+    const instructions = read(root, '.workspace/instructions.md')
+    const result = await runWorkspaceSetupHostOp(root, root, {
+      op: 'edit-file',
+      path: '.workspace/rules/git.md',
+      edit: {
+        type: 'splice-file',
+        splices: [
+          {
+            start: GIT.indexOf('- Never'),
+            end: GIT.length,
+            was: '- Never push to main\n',
+            text: ''
+          }
+        ],
+        requires: [
+          { path: '.workspace/instructions.md', place: 'always', text: 'Keep diffs small' }
+        ]
+      }
+    })
+    expect(instructions).toContain('- Keep diffs small')
+    expect(result).toMatchObject({ status: 'written' })
+    writeFileSync(join(root, '.workspace/rules/git.md'), gitBefore)
+    writeFileSync(
+      join(root, '.workspace/instructions.md'),
+      instructions.replace('kind: multi-repo', 'kind: nonsense')
+    )
+    const refused = await runWorkspaceSetupHostOp(root, root, {
+      op: 'edit-file',
+      path: '.workspace/rules/git.md',
+      edit: {
+        type: 'splice-file',
+        splices: [
+          {
+            start: GIT.indexOf('- Never'),
+            end: GIT.length,
+            was: '- Never push to main\n',
+            text: ''
+          }
+        ],
+        requires: [
+          { path: '.workspace/instructions.md', place: 'always', text: 'Keep diffs small' }
+        ]
+      }
+    })
+    expect(refused).toEqual({ status: 'conflict', reason: 'destination' })
+    expect(read(root, '.workspace/rules/git.md')).toBe(gitBefore)
+  })
+
+  it('moves a rule whose edited text opens a comment into a new file that reads it back', async () => {
+    const root = writeWorkspace({ 'git.md': GIT })
     const run = await rerun(root, (draft) => [
       {
         kind: 'rule',
@@ -136,9 +188,18 @@ describe('review 3: moves, inline constructs and Markdown blocks', () => {
         }
       }
     ])
-    expect(run.failure).toMatch(/^rule:fresh\.md: refused/)
-    expect(existsSync(join(root, '.workspace/rules/fresh.md'))).toBe(false)
-    expect(read(root, '.workspace/rules/git.md')).toBe(gitBefore)
+    expect(run.failure).toBeNull()
+    expect(read(root, '.workspace/rules/fresh.md')).toContain('- Keep it <!--\n')
+    expect(read(root, '.workspace/rules/git.md')).not.toContain('Never push to main')
+  })
+
+  it('adds a moved rule as a live line to a file whose only copy of the text sits in a closed code fence', async () => {
+    const fenced = '---\nwhen: When testing\n---\n\n```\n- Never push to main\n```\n'
+    const root = writeWorkspace({ 'git.md': GIT, 'testing.md': fenced })
+    const run = await rerun(root, (draft) => [move(draft, 'Never push to main', 'testing.md')])
+    expect(run.failure).toBeNull()
+    expect(read(root, '.workspace/rules/testing.md')).toBe(`${fenced}- Never push to main\n`)
+    expect(read(root, '.workspace/rules/git.md')).not.toContain('- Never push to main')
   })
 
   it('treats a bullet inside a raw HTML block as an example, not a rule, and never removes it', async () => {
@@ -166,7 +227,7 @@ describe('review 3: moves, inline constructs and Markdown blocks', () => {
     expect(read(root, '.workspace/rules/git.md')).toContain('<pre>\n- Keep it\n</pre>')
   })
 
-  it('refuses to remove a bullet that has an indented paragraph under it after a blank line', async () => {
+  it('shows a bullet with an indented paragraph after a blank line read-only', async () => {
     const wrapped = [
       '---',
       'when: When committing',
@@ -175,13 +236,15 @@ describe('review 3: moves, inline constructs and Markdown blocks', () => {
       '- Keep it',
       '',
       '  Member note',
+      '- Other',
       ''
     ].join('\n')
     const root = writeWorkspace({ 'git.md': wrapped })
+    expect(seed(root).draft.rules.decisions.some((row) => row.title === 'Keep it')).toBe(false)
     const run = await rerun(root, (draft) => [
-      { kind: 'rule', id: rowId(draft, 'Keep it'), patch: REMOVE }
+      { kind: 'rule', id: rowId(draft, 'Other'), patch: REMOVE }
     ])
-    expect(run.plan.problems.map((problem) => problem.field)).toEqual(['rules.git.md'])
-    expect(read(root, '.workspace/rules/git.md')).toBe(wrapped)
+    expect(run.failure).toBeNull()
+    expect(read(root, '.workspace/rules/git.md')).toBe(wrapped.replace('- Other\n', ''))
   })
 })

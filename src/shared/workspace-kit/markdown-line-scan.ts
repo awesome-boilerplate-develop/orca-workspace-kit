@@ -1,4 +1,10 @@
-import { createCodeFenceTracker } from './markdown-code-fence'
+import type { ListItem, Nodes, Parents, Root } from 'mdast'
+import remarkGfm from 'remark-gfm'
+import remarkParse from 'remark-parse'
+import { unified } from 'unified'
+
+// What a saved Markdown range holds, read by the same parser the Markdown renderer uses (remark with GFM, source
+// positions). Aurox edits only a top-level bullet that is exactly one plain line; everything else is left alone.
 
 export type MarkdownLine = {
   /** Offset of the line's first character. */
@@ -8,62 +14,41 @@ export type MarkdownLine = {
   /** Offset of the next line's start. */
   next: number
   text: string
-  /** Outside code fences, HTML comments and raw HTML blocks: the line's Markdown structure is real. */
+  /** Outside code and HTML blocks: the line's Markdown structure is real. */
   live: boolean
 }
 
-export type MarkdownLineScan = {
+export type LockedReason = 'multi-line' | 'compound' | 'inline-html' | 'task' | 'indented'
+
+/** A top-level bullet of the range, with whether it is one plain line Aurox can edit or cut. */
+export type BulletItem = {
+  line: number
+  /** Whole item source range: the editable ones are exactly one line. */
+  start: number
+  end: number
+  locked: LockedReason | null
+}
+
+/** A top-level piece of the range as the parser sees it: its type and exact source, bullets one unit each. */
+export type MarkdownUnit = {
+  start: number
+  end: number
+  text: string
+  bullet: boolean
+  /** A bullet that is more than one plain line. */
+  locked: boolean
+}
+
+export type MarkdownScan = {
   lines: MarkdownLine[]
-  /** The range ends inside a code fence, an HTML comment or a raw HTML block, so a line appended there would not read. */
-  open: boolean
+  items: BulletItem[]
+  units: MarkdownUnit[]
 }
 
-/** Whether a line that starts in comment state `open` ends inside an HTML comment (`<!-- … -->` may repeat). */
-function endsInComment(text: string, open: boolean): boolean {
-  let inside = open
-  let at = 0
-  for (;;) {
-    const next = text.indexOf(inside ? '-->' : '<!--', at)
-    if (next === -1) {
-      return inside
-    }
-    at = next + (inside ? 3 : 4)
-    inside = !inside
-  }
-}
+const parser = unified().use(remarkParse).use(remarkGfm)
 
-const BLOCK_TAGS =
-  'address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul'
-const ATTRIBUTE = String.raw`\s+[A-Za-z_:][\w:.-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>\x60]+))?`
-const COMPLETE_TAG = String.raw`<[A-Za-z][A-Za-z0-9-]*(?:${ATTRIBUTE})*\s*/?>|</[A-Za-z][A-Za-z0-9-]*\s*>`
-
-/** CommonMark HTML blocks; `end` null: the block runs to the next blank line. `plain`: cannot interrupt a paragraph. */
-const HTML_BLOCKS: { start: RegExp; end: RegExp | null; plain?: boolean }[] = [
-  {
-    start: /^ {0,3}<(?:script|pre|style|textarea)(?:\s|>|$)/i,
-    end: /<\/(?:script|pre|style|textarea)>/i
-  },
-  { start: /^ {0,3}<\?/, end: /\?>/ },
-  { start: /^ {0,3}<!\[CDATA\[/, end: /\]\]>/ },
-  { start: /^ {0,3}<![A-Za-z]/, end: />/ },
-  { start: new RegExp(String.raw`^ {0,3}</?(?:${BLOCK_TAGS})(?:\s|/?>|$)`, 'i'), end: null },
-  { start: new RegExp(String.raw`^ {0,3}(?:${COMPLETE_TAG})\s*$`), end: null, plain: true }
-]
-
-type HtmlBlock = { end: RegExp | null }
-
-function htmlBlockStart(line: string, afterBlank: boolean): HtmlBlock | null {
-  const block = HTML_BLOCKS.find(({ start, plain }) => start.test(line) && (!plain || afterBlank))
-  return block ? { end: block.end } : null
-}
-
-/** The lines of `text[from, to)` with their exact offsets and whether each is live Markdown. */
-export function scanMarkdownLines(text: string, from = 0, to = text.length): MarkdownLineScan {
+function splitLines(text: string, from: number, to: number): MarkdownLine[] {
   const lines: MarkdownLine[] = []
-  const inFence = createCodeFenceTracker()
-  let comment = false
-  let html: HtmlBlock | null = null
-  let afterBlank = true
   let start = from
   while (start < to) {
     const newline = text.indexOf('\n', start)
@@ -71,25 +56,107 @@ export function scanMarkdownLines(text: string, from = 0, to = text.length): Mar
     const next = hasBreak ? newline + 1 : to
     const breakAt = hasBreak ? newline : to
     const end = hasBreak && breakAt > start && text[breakAt - 1] === '\r' ? breakAt - 1 : breakAt
-    const line = text.slice(start, end)
-    let live = false
-    const blank = line.trim() === ''
-    if (comment) {
-      comment = endsInComment(line, true)
-    } else if (html) {
-      html = (html.end ? html.end.test(line) : blank) ? null : html
-    } else if (!inFence(line)) {
-      html = htmlBlockStart(line, afterBlank)
-      if (html) {
-        html = html.end?.test(line) ? null : html
-      } else {
-        comment = endsInComment(line, false)
-        live = !comment
-      }
-    }
-    afterBlank = blank
-    lines.push({ start, end, next, text: line, live })
+    lines.push({ start, end, next, text: text.slice(start, end), live: true })
     start = next
   }
-  return { lines, open: comment || html !== null || inFence.isOpen() }
+  return lines
+}
+
+const isParent = (node: Nodes): node is Parents => 'children' in node
+
+const BLOCK_CONTAINERS = new Set(['root', 'listItem', 'blockquote', 'footnoteDefinition'])
+
+/** Code, and HTML that stands as a block (an `html` inside a paragraph is inline and stays with its line). */
+function collectOpaque(node: Nodes, found: Nodes[]): void {
+  if (!isParent(node)) {
+    return
+  }
+  for (const child of node.children) {
+    if (child.type === 'code' || (child.type === 'html' && BLOCK_CONTAINERS.has(node.type))) {
+      found.push(child)
+    } else {
+      collectOpaque(child, found)
+    }
+  }
+}
+
+const UNOWNED_INLINE = new Set(['html', 'footnoteReference', 'linkReference', 'imageReference'])
+
+function hasUnownedInline(node: Nodes): boolean {
+  return UNOWNED_INLINE.has(node.type) || (isParent(node) && node.children.some(hasUnownedInline))
+}
+
+function lockedReason(
+  item: ListItem,
+  line: MarkdownLine,
+  start: number,
+  end: number
+): LockedReason | null {
+  const [only, ...rest] = item.children
+  if (start !== line.start) {
+    return 'indented'
+  }
+  if (item.checked !== null && item.checked !== undefined) {
+    return 'task'
+  }
+  if (only?.type !== 'paragraph' || rest.length > 0) {
+    return 'compound'
+  }
+  if (only.children.some(hasUnownedInline)) {
+    return 'inline-html'
+  }
+  return end > line.end ? 'multi-line' : null
+}
+
+/** The parser's view of `text[from, to)`: lines with live state, top-level bullets, and top-level units. */
+export function scanMarkdown(text: string, from = 0, to = text.length): MarkdownScan {
+  const lines = splitLines(text, from, to)
+  const tree: Root = parser.parse(text.slice(from, to))
+  const at = (offset: number | undefined): number => from + (offset ?? 0)
+  const opaque: Nodes[] = []
+  collectOpaque(tree, opaque)
+  for (const node of opaque) {
+    const start = at(node.position?.start.offset)
+    const end = at(node.position?.end.offset)
+    for (const line of lines) {
+      if (line.start < end && line.next > start) {
+        line.live = false
+      }
+    }
+  }
+  const lineAt = (offset: number): number => {
+    const found = lines.findIndex((line) => offset >= line.start && offset < line.next)
+    return found === -1 ? lines.length - 1 : found
+  }
+  const items: BulletItem[] = []
+  const units: MarkdownUnit[] = []
+  for (const child of tree.children) {
+    const start = at(child.position?.start.offset)
+    const end = at(child.position?.end.offset)
+    if (child.type === 'list' && !child.ordered) {
+      for (const item of child.children) {
+        const itemStart = at(item.position?.start.offset)
+        const itemEnd = at(item.position?.end.offset)
+        const index = lineAt(itemStart)
+        const locked = lockedReason(item, lines[index], itemStart, itemEnd)
+        items.push({ line: index, start: itemStart, end: itemEnd, locked })
+        units.push({
+          start: itemStart,
+          end: itemEnd,
+          text: text.slice(itemStart, itemEnd),
+          bullet: true,
+          locked: locked !== null
+        })
+      }
+      continue
+    }
+    units.push({
+      start,
+      end,
+      text: `${child.type}:${text.slice(start, end)}`,
+      bullet: false,
+      locked: false
+    })
+  }
+  return { lines, items, units }
 }

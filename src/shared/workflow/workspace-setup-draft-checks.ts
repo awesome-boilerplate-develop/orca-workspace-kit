@@ -247,16 +247,16 @@ export function rulesForBody(
   /** Folded names of saved rule files Apply deletes: their link leaves the instructions. */
   deleted: ReadonlySet<string> = new Set()
 ): WorkspaceRuleLink[] {
+  // Existing files keep their exact names: two that differ only by case stay two links, as they are on disk.
   const byFile = new Map(
     existing
       .filter((rule) => !deleted.has(foldWorkspacePath(rule.file)))
-      .map((rule) => [foldWorkspacePath(rule.file), rule])
+      .map((rule) => [rule.file, rule])
   )
   for (const rule of activeRuleFiles(draft)) {
-    const key = foldWorkspacePath(rule.file)
     // Lines added to a file already there leave its `when` as it is.
-    if (!ruleFileError(rule.file) && !(rule.addLines && byFile.has(key))) {
-      byFile.set(key, { file: rule.file, when: rule.when })
+    if (!ruleFileError(rule.file) && !(rule.addLines && byFile.has(rule.file))) {
+      byFile.set(rule.file, { file: rule.file, when: rule.when })
     }
   }
   return [...byFile.values()].sort((a, b) => a.file.localeCompare(b.file))

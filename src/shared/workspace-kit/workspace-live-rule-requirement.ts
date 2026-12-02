@@ -1,7 +1,9 @@
 import { instructionRuleLines } from './workspace-instructions-blocks'
+import { readWorkspaceInstructions } from './workspace-instructions'
+import { readWorkspaceRuleFile } from './workspace-rule-file'
 import { readRuleFile } from './workspace-rule-lines'
 
-/** A moved rule's new place: the removal of its old line runs only while this file still holds it as a live rule line. */
+/** A moved rule's new place: the removal of its old line runs only while that place still holds it. */
 export type LiveRuleRequirement = {
   /** Workspace-relative path of the file that must hold the rule. */
   path: string
@@ -10,8 +12,23 @@ export type LiveRuleRequirement = {
   text: string
 }
 
-/** Whether `text` (a rule file, or the instructions) has `rule` as a Markdown-live top-level bullet in its place. */
-export function holdsLiveRule(text: string, place: LiveRuleRequirement['place'], rule: string) {
-  const lines = place === 'rule' ? readRuleFile(text)?.rules : instructionRuleLines(text)?.[place]
-  return lines?.some((line) => line.text === rule) ?? false
+/**
+ * Whether `text` is still a file the app accepts (a rule file with its `when`, or instructions whose config reads and
+ * whose generated block is found) and holds `rule` as an editable top-level bullet in its place.
+ */
+export function holdsLiveRule(
+  text: string,
+  place: LiveRuleRequirement['place'],
+  rule: string
+): boolean {
+  if (place === 'rule') {
+    return (
+      readWorkspaceRuleFile(text).ok &&
+      (readRuleFile(text)?.rules.some((line) => line.text === rule) ?? false)
+    )
+  }
+  return (
+    readWorkspaceInstructions(text).ok &&
+    (instructionRuleLines(text)?.[place].some((line) => line.text === rule) ?? false)
+  )
 }

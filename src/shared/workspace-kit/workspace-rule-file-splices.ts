@@ -4,7 +4,7 @@ import { applyFileSplices, rebaseFileSplices } from './workspace-file-splices'
 import { isOwnedEmptyRuleFile } from './workspace-rule-file'
 import type { LiveRuleRequirement } from './workspace-live-rule-requirement'
 import {
-  hasUnownedInline,
+  expectedUnits,
   readRuleFile,
   ruleLineText,
   safeRuleLineEdit,
@@ -56,18 +56,13 @@ export function planRuleFileEdit(
   const add: FileSplice[] = []
   const remove: FileSplice[] = []
   const changed = new Map<number, string | null>()
+  const lineChanges = new Map<number, string | null>()
   for (const change of changes) {
     const line = byRange.get(`${change.start}:${change.end}`)
     if (!line || line.raw !== change.was || changed.has(line.start)) {
       return refuse('a saved line moved or changed')
     }
-    if (hasUnownedInline(line.raw)) {
-      return refuse('a saved line carries an inline comment or tag')
-    }
     if (change.text === null) {
-      if (line.continued) {
-        return refuse('a removed line has text under it')
-      }
       remove.push({
         start: line.start,
         end: line.next,
@@ -75,6 +70,7 @@ export function planRuleFileEdit(
         text: ''
       })
       changed.set(line.start, null)
+      lineChanges.set(line.start, null)
       continue
     }
     if (!safeRuleLineEdit(line.text, change.text)) {
@@ -82,6 +78,7 @@ export function planRuleFileEdit(
     }
     const raw = withRuleLineText(line.raw, change.text)
     changed.set(line.start, ruleLineText(raw))
+    lineChanges.set(line.start, raw)
     if (raw !== line.raw) {
       add.push({ start: line.start, end: line.end, was: line.raw, text: raw })
     }
@@ -95,9 +92,6 @@ export function planRuleFileEdit(
     (line) => line !== '' && !present.has(ruleLineText(line) ?? line)
   )
   if (added.length > 0) {
-    if (read.open) {
-      return refuse('the file ends inside a code block or comment')
-    }
     const eol = detectLineEnding(existing)
     const lead = existing.length > 0 && !existing.endsWith('\n') ? eol : ''
     add.push({
@@ -112,13 +106,14 @@ export function planRuleFileEdit(
   const last = first === null || moved === null ? null : applyFileSplices(first, moved)
   const result = last === null ? null : readRuleFile(last)
   const expected = [...survivors, ...added.map((line) => ruleLineText(line) ?? line)]
+  const units = expectedUnits(read.units, lineChanges, added)
   if (
     last === null ||
     moved === null ||
     !result ||
-    result.open !== read.open ||
     result.rules.map((rule) => rule.text).join('\n') !== expected.join('\n') ||
-    result.rules.length !== expected.length
+    result.rules.length !== expected.length ||
+    result.units.map((unit) => unit.text).join('\u0000') !== units.join('\u0000')
   ) {
     return refuse('the planned file does not read back as planned')
   }

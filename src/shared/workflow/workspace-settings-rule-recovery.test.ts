@@ -4,6 +4,11 @@ import { renderWorkspaceInstructionsBody } from '../workspace-kit/workspace-inst
 import { applyMemberDraftEdit } from './workspace-setup-member-edits'
 import { savedWorkspaceDraft } from './workspace-setup-saved-rules'
 import { rebaseWorkspaceSettingsDraft } from './workspace-settings-changes'
+import {
+  filesTouchedByRun,
+  type WorkspaceSetupApplyTaskState,
+  type WorkspaceSetupApplyTaskStatus
+} from './workspace-setup-session'
 
 const CONFIG = {
   schemaVersion: 1 as const,
@@ -66,20 +71,48 @@ describe('rule edits carried over a file that changed on disk', () => {
     expect(rebased.kind === 'merged' ? rebased.droppedRuleEdits : 0).toBeGreaterThan(0)
   })
 
-  it('keeps a text edit of a rule the file still holds once, and drops one of a repeated line', () => {
+  it('drops an edit on a touched file even when its bytes match what the edit started from', () => {
     const edited = applyMemberDraftEdit(base, {
       kind: 'rule',
       id: rowIn(base, 'b.md')?.id ?? '',
       patch: { title: 'Keep it short' }
     })
-    const unique = rebaseWorkspaceSettingsDraft(base, edited, base, 'mine', new Set(['b.md']))
+    const rebased = rebaseWorkspaceSettingsDraft(base, edited, base, 'mine', new Set(['b.md']))
+    expect(rebased.kind === 'merged' && rebased.droppedRuleEdits).toBe(1)
     expect(
-      unique.kind === 'merged' && unique.draft.rules.decisions.map((row) => row.title)
-    ).toContain('Keep it short')
-    const twice = saved({ 'b.md': rule('B', ['- Keep it', '- Keep it']) })
-    const repeated = rebaseWorkspaceSettingsDraft(base, edited, twice, 'mine', new Set(['b.md']))
-    expect(
-      repeated.kind === 'merged' && repeated.draft.rules.decisions.map((row) => row.title)
+      rebased.kind === 'merged' && rebased.draft.rules.decisions.map((row) => row.title)
     ).not.toContain('Keep it short')
+  })
+
+  it('keeps an edit on a file the run did not touch', () => {
+    const edited = applyMemberDraftEdit(base, {
+      kind: 'rule',
+      id: rowIn(base, 'b.md')?.id ?? '',
+      patch: { title: 'Keep it short' }
+    })
+    const rebased = rebaseWorkspaceSettingsDraft(base, edited, base, 'mine', new Set(['a.md']))
+    expect(
+      rebased.kind === 'merged' && rebased.draft.rules.decisions.map((row) => row.title)
+    ).toContain('Keep it short')
+  })
+})
+
+describe('files a stopped run touched', () => {
+  it('names the instructions and rule files of rows that ran or failed, not rows that never started', () => {
+    const task = (target: string, status: WorkspaceSetupApplyTaskStatus, changed?: boolean) => ({
+      target,
+      status,
+      changed
+    })
+    const run = {
+      tasks: [
+        task('.workspace/instructions.md', 'done'),
+        task('.workspace/rules/Git.md', 'failed'),
+        task('.workspace/rules/b.md', 'pending'),
+        task('.workspace/rules/c.md', 'done', false),
+        task('AGENTS.md', 'done')
+      ]
+    } satisfies { tasks: Pick<WorkspaceSetupApplyTaskState, 'target' | 'status' | 'changed'>[] }
+    expect(filesTouchedByRun(run).sort()).toEqual(['git.md', 'instructions'])
   })
 })

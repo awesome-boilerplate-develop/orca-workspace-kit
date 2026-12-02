@@ -208,7 +208,12 @@ export function RulesResultPane({
     />
   ) : null
   const alwaysGroup = groups.find((group) => group.kind === 'always')
-  const empty = groups.length === 0 && held.length === 0 && !adding
+  const empty =
+    groups.length === 0 &&
+    held.length === 0 &&
+    !adding &&
+    !rules.savedReadOnly &&
+    !rules.savedReadOnlyRows?.length
 
   return (
     <section
@@ -254,7 +259,12 @@ export function RulesResultPane({
           )}
         </p>
       </header>
-      {rules.savedReadOnly ? <SavedRulesReadOnlyNotice rows={rules.savedReadOnlyRows} /> : null}
+      {rules.savedReadOnly || rules.savedReadOnlyRows?.length ? (
+        <SavedRulesReadOnlyNotice
+          rows={rules.savedReadOnlyRows}
+          overLimit={rules.savedReadOnly === true}
+        />
+      ) : null}
       <div
         className={cn(
           'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-3 scrollbar-sleek',

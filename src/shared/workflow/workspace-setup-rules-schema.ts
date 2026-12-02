@@ -66,6 +66,7 @@ export function rulesDraftSchema() {
         z.object({
           place: z.enum(['always', 'rule', 'docs']),
           file: z.string().max(255).optional(),
+          reason: z.string().max(40).optional(),
           text: z.string().transform(clampTo(MAX_READ_ONLY_DISPLAY_CHARS))
         })
       )

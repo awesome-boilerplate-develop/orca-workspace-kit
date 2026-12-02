@@ -66,8 +66,8 @@ const FILES_ON_DISK: Record<string, string> = {
 }
 
 const ALWAYS = [
-  '- Answer in Vietnamese',
   'A prose line the member wrote here',
+  '- Answer in Vietnamese',
   '- Keep diffs small'
 ]
 const DOCS = [
@@ -226,12 +226,18 @@ describe('saved rules on a rerun', () => {
       ['move-to-rules', 'deploy.md', 'Deploy from main only'],
       ['move-to-rules', 'git.md', 'Commit as author luanlt15'],
       ['move-to-rules', 'git.md', 'Never push to main'],
-      ['move-to-rules', 'git.md', 'Write commit messages in English'],
       ['move-to-rules', 'testing.md', 'Run the unit tests before pushing'],
       ['move-to-rules', 'testing.md', 'Run the unit tests before pushing'],
       ['doc-link', null, '[README](../README.md) — start here'],
       ['doc-link', null, '[wiki](https://wiki.example.com/a) — Team wiki']
     ])
+  })
+
+  it('shows a bullet with a nested note read-only with its reason, never as an editable row', () => {
+    const { draft } = seed(diskOf(FILES_ON_DISK))
+    expect(draft.rules.savedReadOnlyRows).toContainEqual(
+      expect.objectContaining({ text: 'Write commit messages in English', reason: 'compound' })
+    )
   })
 
   it('writes nothing when the pane is untouched', () => {
@@ -333,7 +339,7 @@ describe('saved rules on a rerun', () => {
       '---\nwhen: When reviewing\n---\n\n- Keep diffs small\n'
     )
     const instructions = after.get('.workspace/instructions.md') ?? ''
-    expect(instructions).toContain('- Answer in Vietnamese\nA prose line the member wrote here\n')
+    expect(instructions).toContain('A prose line the member wrote here\n- Answer in Vietnamese\n')
     expect(instructions).toContain('- Never push to main')
     expect(instructions).not.toContain('- Keep diffs small')
     expect(instructions).toContain('(rules/review.md)')
@@ -360,25 +366,6 @@ describe('saved rules on a rerun', () => {
     expect(instructions).toContain('(rules/git.md)')
     expect(instructions).toContain('(rules/testing.md)')
     expect(after.get('.workspace/rules/git.md')).toBe(before.get('.workspace/rules/git.md'))
-  })
-
-  it('refuses a file whose removed rule line has a nested note under it, writing nothing for it', () => {
-    const before = diskOf(FILES_ON_DISK)
-    const { draft, ruleSignatures } = seed(before)
-    const next = edited(draft, {
-      kind: 'rule',
-      id: rowId(draft, 'Write commit messages in English'),
-      patch: REMOVE
-    })
-    const plan = planFor(before, next, ruleSignatures)
-    expect(plan.problems).toEqual([
-      {
-        field: 'rules.git.md',
-        message:
-          ".workspace/rules/git.md has content Aurox can't edit safely - edit it by hand or undo the change"
-      }
-    ])
-    expect(plan.tasks.some((task) => task.target === '.workspace/rules/git.md')).toBe(false)
   })
 
   it('keeps a file with the member own text and frontmatter keys when its rule lines go', () => {
@@ -474,16 +461,20 @@ describe('saved rules on a rerun', () => {
     )
   })
 
-  it('makes no row of rule files whose names differ only by case, so no edit can land on the other file', () => {
-    const disk = diskOf({
-      ...FILES_ON_DISK,
-      'Git.md': GIT_RULE.replace('luanlt15', 'someone else')
-    })
-    const { draft, ruleSignatures } = seed(disk)
+  it('shows rule files whose names differ only by case read-only, and an untouched rerun keeps both and their links', () => {
+    const files = { ...FILES_ON_DISK, 'Git.md': GIT_RULE.replace('luanlt15', 'someone else') }
+    const before = diskOf(files)
+    const { draft, ruleSignatures } = seed(before)
     expect(draft.rules.decisions.some((row) => row.saved?.file?.toLowerCase() === 'git.md')).toBe(
       false
     )
     expect(Object.keys(ruleSignatures)).not.toContain('git.md')
     expect(draft.rules.decisions.some((row) => row.saved?.file === 'testing.md')).toBe(true)
+    expect(draft.rules.savedReadOnlyRows).toContainEqual(
+      expect.objectContaining({ text: 'Never push to main', reason: 'case-collision' })
+    )
+    const plan = planFor(before, draft, ruleSignatures)
+    expect(plan.problems).toEqual([])
+    expect(applyPlan(plan, before, draft)).toEqual(before)
   })
 })

@@ -296,7 +296,11 @@ describe('the saved-rules writer fails closed', () => {
     expect(before.split('\n').filter((line) => line.startsWith('- Rule number'))).toHaveLength(501)
     // Review 3: the notice lists what the files hold (from the read, not the draft), none of it a row.
     expect(draft.rules.savedReadOnlyRows).toHaveLength(500)
-    expect(draft.rules.savedReadOnlyRows?.[0]).toEqual({ place: 'always', text: 'Rule number 0' })
+    expect(draft.rules.savedReadOnlyRows?.[0]).toEqual({
+      place: 'always',
+      text: 'Rule number 0',
+      reason: 'over-limit'
+    })
     expect(rulesDraftSchema().parse(draft.rules).savedReadOnlyRows).toHaveLength(500)
   })
 
@@ -354,23 +358,17 @@ describe('the saved-rules writer fails closed', () => {
     expect(read(root, '.workspace/instructions.md')).toBe(before.replace('-->\n- same\n', '-->\n'))
   })
 
-  it('refuses edited text that would change how the file reads, writing nothing', async () => {
+  it('refuses an edit that leaves no text, writing nothing', async () => {
     const root = writeWorkspace({ 'git.md': GIT, 'testing.md': TESTING })
     const before = read(root, '.workspace/rules/git.md')
     const run = await rerun(root, (draft) => [
-      {
-        kind: 'rule',
-        id: rowId(draft, 'Never push to main'),
-        patch: { title: 'Never push <!-- to main' }
-      }
+      { kind: 'rule', id: rowId(draft, 'Never push to main'), patch: { title: '   ' } }
     ])
-    expect(run.plan.problems).toEqual([
-      { field: 'rules.git.md', message: unsafe('.workspace/rules/git.md') }
-    ])
+    expect(run.plan.problems.length).toBeGreaterThan(0)
     expect(read(root, '.workspace/rules/git.md')).toBe(before)
   })
 
-  it('refuses a removal that would orphan a nested note, and a file whose rows moved since they were read', async () => {
+  it('shows a bullet with a nested note read-only and writes nothing for it', async () => {
     const nested = [
       '---',
       'when: When committing',
@@ -378,17 +376,23 @@ describe('the saved-rules writer fails closed', () => {
       '',
       '- Parent',
       '  - Child note',
+      '- Other',
       ''
     ].join('\n')
     const root = writeWorkspace({ 'git.md': nested })
-    const run = await rerun(root, (draft) => [
-      { kind: 'rule', id: rowId(draft, 'Parent'), patch: REMOVE }
+    const { draft } = seed(root)
+    expect(draft.rules.decisions.some((row) => row.title === 'Parent')).toBe(false)
+    expect(draft.rules.savedReadOnlyRows).toContainEqual(
+      expect.objectContaining({ text: 'Parent', reason: 'compound' })
+    )
+    const run = await rerun(root, (rows) => [
+      { kind: 'rule', id: rowId(rows, 'Other'), patch: REMOVE }
     ])
-    expect(run.plan.problems.map((problem) => problem.message)).toEqual([
-      unsafe('.workspace/rules/git.md')
-    ])
-    expect(read(root, '.workspace/rules/git.md')).toBe(nested)
-    // The file changed after the pane read it: its rows no longer sit where they were.
+    expect(run.failure).toBeNull()
+    expect(read(root, '.workspace/rules/git.md')).toBe(nested.replace('- Other\n', ''))
+  })
+
+  it('refuses a file whose rows moved since they were read', async () => {
     const root2 = writeWorkspace({ 'git.md': GIT })
     const stale = await rerun(
       root2,

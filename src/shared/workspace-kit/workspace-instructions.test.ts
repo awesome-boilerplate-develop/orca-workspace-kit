@@ -321,8 +321,8 @@ describe('workspace instructions file', () => {
     expect(readWorkspaceInstructions(quoted)).toMatchObject({ error: 'duplicate-block' })
   })
 
-  it('keeps an aliased repo entry and its extra keys when another repo is added', () => {
-    const text = [
+  it('refuses any frontmatter edit when the YAML has an anchor or alias anywhere, even under a partly owned key', () => {
+    const aliased = [
       '---',
       'schemaVersion: 1',
       'kind: multi-repo',
@@ -330,26 +330,30 @@ describe('workspace instructions file', () => {
       '  shell: &shell',
       '    path: MCare21_Shell',
       '    roles: [implementation]',
-      '    pinned: true',
       'repos:',
       '  - *shell',
       '---',
       ''
     ].join('\n')
-    const config = read(text).config
-    const added = write(
-      text,
-      { ...config, repos: [...config.repos, { path: 'Web', roles: [] }] },
-      []
-    )
-    expect(frontmatterOf(added.text)).toContain('  - *shell\n')
-    expect(frontmatterOf(added.text)).toContain('    pinned: true\n')
-    expect(read(added.text).config.repos.map((repo) => repo.path)).toEqual(['MCare21_Shell', 'Web'])
-    const edited = writeWorkspaceInstructions(text, {
-      config: { ...config, repos: [{ path: 'MCare21_Shell', roles: ['reference'] }] },
-      generatedLines: []
-    })
-    expect(edited).toMatchObject({ ok: false, error: 'invalid-yaml' })
+    const config = read(aliased).config
+    expect(
+      writeWorkspaceInstructions(aliased, {
+        config: { ...config, repos: [...config.repos, { path: 'Web', roles: [] }] },
+        generatedLines: []
+      })
+    ).toMatchObject({ ok: false, error: 'invalid-yaml' })
+    // An alias under a key Aurox owns only in part (`docs`) still counts.
+    const nested =
+      '---\nschemaVersion: 1\nkind: multi-repo\nroles: &roles [a]\ndocs: {team: null, memberOptions: *roles}\n---\n'
+    const nestedConfig = read(nested).config
+    expect(
+      writeWorkspaceInstructions(nested, {
+        config: { ...nestedConfig, roles: ['b'] },
+        generatedLines: []
+      })
+    ).toMatchObject({ ok: false, error: 'invalid-yaml' })
+    // Nothing to change: the bytes stay, aliases or not.
+    expect(frontmatterOf(write(aliased, config, []).text)).toBe(frontmatterOf(aliased))
   })
 
   it('refuses to replace an aliased map rather than drop its extra keys', () => {

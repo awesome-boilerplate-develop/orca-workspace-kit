@@ -12,7 +12,7 @@ import {
 import { isDeepEqual } from '../workflow/canonical-deep-equal'
 import type { FileSplice } from './workspace-file-splices'
 import { flowScalarSequences, patchValue } from './workspace-frontmatter-patch'
-import { unownedFrontmatterChanged } from './workspace-frontmatter-unowned'
+import { hasYamlAnchors, unownedFrontmatterChanged } from './workspace-frontmatter-unowned'
 
 export type WorkspaceInstructionsError =
   | 'missing-frontmatter'
@@ -156,6 +156,13 @@ export function patchedFrontmatterYaml(
 ): { ok: true; yaml: string } | { ok: false; error: WorkspaceInstructionsError; detail?: string } {
   if (isDeepEqual(parsed.config, config)) {
     return { ok: true, yaml: yamlText }
+  }
+  if (hasYamlAnchors(parsed.doc)) {
+    return {
+      ok: false,
+      error: 'invalid-yaml',
+      detail: 'YAML anchors or aliases block a safe update'
+    }
   }
   let yaml: string
   try {

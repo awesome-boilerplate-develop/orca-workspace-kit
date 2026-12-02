@@ -21,7 +21,7 @@ import {
 import { readMarkedBlock } from '../../../../../shared/workspace-kit/marked-block'
 import { readWorkspaceRuleFile } from '../../../../../shared/workspace-kit/workspace-rule-file'
 import type { WorkspaceInstructionsStatus } from '../../../../../shared/workflow/workspace-setup-state'
-import type { SavedRuleFileText } from '../../../../../shared/workflow/workspace-setup-saved-rules'
+import type { SavedRuleFileText } from '../../../../../shared/workflow/workspace-setup-saved-rule-rows'
 
 export { GITIGNORE_FILE, LOCAL_EXCLUDE_FILE, PERSONAL_DOCS_DIR, RULES_DIR }
 /** Error code for an instructions file the host returned as binary. */

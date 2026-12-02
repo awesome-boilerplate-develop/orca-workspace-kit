@@ -4,6 +4,7 @@ import type { WorkspaceSetupProgress } from './workspace-setup-state'
 import type { WorkspaceSetupApplyOp } from './workspace-setup-plan-types'
 import type { SetupPlanMergeNote } from './workspace-setup-chat-plan'
 import type { SetupDraftBaseline, SetupDraftClaim } from './workspace-setup-chat-drafts'
+import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
 import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
 
 /** D18 Phase 1 rails. Work Source joins before Agent Instructions in Phase 5. */
@@ -211,6 +212,11 @@ export type WorkspaceSettingsBaseline = {
   instructionsSignature: string
   /** Signature of each saved rule file with rows the draft holds, by folded name; Apply's edit of it is fenced to it. */
   ruleSignatures?: Record<string, string>
+  /**
+   * Files (`instructions` or a folded rule file name) a stopped run touched: their saved rows are read again from the
+   * disk when the edits are re-based, whatever the signatures say.
+   */
+  touchedFiles?: string[]
   draft: WorkspaceSetupDraft
 }
 
@@ -339,4 +345,22 @@ export function interruptWorkspaceSetupRun(run: WorkspaceSetupApplyRun): Workspa
     ? run.attention
     : { taskId: null, message: 'Orca quit before setup finished. Apply again to check the result.' }
   return { ...run, background: true, tasks, state: 'needs-attention', attention }
+}
+
+/** The files a run wrote or may have written (done, failed or running rows that changed something). */
+export function filesTouchedByRun(run: {
+  tasks: readonly Pick<WorkspaceSetupApplyTaskState, 'target' | 'status' | 'changed'>[]
+}): string[] {
+  const touched = new Set<string>()
+  for (const task of run.tasks) {
+    if (task.changed === false || task.status === 'pending' || task.status === 'skipped') {
+      continue
+    }
+    if (task.target === '.workspace/instructions.md') {
+      touched.add('instructions')
+    } else if (task.target.startsWith('.workspace/rules/')) {
+      touched.add(foldWorkspacePath(task.target.slice('.workspace/rules/'.length)))
+    }
+  }
+  return [...touched]
 }
