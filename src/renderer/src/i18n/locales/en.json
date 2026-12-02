@@ -31929,7 +31929,7 @@
         "paneAgentsMdKept": "Stays in AGENTS.md · not written by setup",
         "doneEditing": "Done editing",
         "savedTo": "Saved to",
-        "savedToFile": "Saved to file"
+        "savedToFileFor": "Saved to file for: {{rule}}"
       },
       "task": {
         "unchanged": "Unchanged",

@@ -52,6 +52,14 @@ function destinationValue(
   }
 }
 
+const SPOKEN_RULE_CHARS = 60
+
+/** The start of a rule's text, enough for a screen reader to tell the rows' selects apart. */
+function spokenRuleName(title: string): string {
+  const text = title.trim()
+  return text.length > SPOKEN_RULE_CHARS ? `${text.slice(0, SPOKEN_RULE_CHARS).trimEnd()}…` : text
+}
+
 /** The chip's tone: every task = positive, a rules/ file = the pane's accent, a doc link or kept row = neutral. */
 function destinationTone(
   open: 'custom' | 'doc' | null,
@@ -202,7 +210,13 @@ export function RulesManualEdit({
                       className="min-w-0 max-w-full"
                       data-setup-rule-destination
                       data-setup-rule-tone={destinationTone(open, current)}
-                      aria-label={t('workflow.setup.rules.savedToFile', 'Saved to file')}
+                      aria-label={t(
+                        'workflow.setup.rules.savedToFileFor',
+                        'Saved to file for: {{rule}}',
+                        {
+                          rule: spokenRuleName(row.title)
+                        }
+                      )}
                     >
                       <FileText className="text-current" aria-hidden />
                       <SelectValue />
