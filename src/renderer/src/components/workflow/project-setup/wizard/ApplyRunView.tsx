@@ -10,6 +10,7 @@ import type {
   WorkspaceSetupApplyTaskState
 } from '../../../../../../shared/workflow/workspace-setup-session'
 import { INTERRUPTED_APPLY_ERROR } from '../../../../../../shared/workflow/workspace-setup-session'
+import { applyErrorMessage } from './apply-error-message'
 import { TaskChangeBadge } from '../sections/SetupFilePreview'
 import { setWorkspaceSetupRunOnScreen } from '../engine/workspace-setup-apply-state'
 
@@ -63,7 +64,7 @@ function RunRow({
   const error =
     task.error === INTERRUPTED_APPLY_ERROR
       ? t('workflow.setup.run.interrupted', 'Orca quit while this was running.')
-      : task.error
+      : task.error && applyErrorMessage(task.error, t)
   return (
     <li
       data-setup-run-task={task.id}
@@ -81,8 +82,12 @@ function RunRow({
           </span>
         ) : null}
       </div>
-      {task.status === 'failed' && error ? (
-        <p className="text-xs text-destructive select-text">{error}</p>
+      {(task.status === 'failed' || task.status === 'skipped') && error ? (
+        <p
+          className={`text-xs select-text ${task.status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}`}
+        >
+          {error}
+        </p>
       ) : null}
       {current ? (
         <div className="flex flex-wrap items-center gap-2">

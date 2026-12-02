@@ -12,7 +12,6 @@ import { confirmUnsavedDiscard } from '@/store/slices/worktrees/teardown/removed
 import { repoMatchesHostIdentity } from '@/store/repos/repo-host-identity'
 import { workspaceTabOwnerForRepo } from '../menu/active-workflow-workspace'
 import { disposeWorkspaceSetupChat } from '../project-setup/setup-session/workspace-setup-session'
-import { forgetWorkspaceSetupDraftReads } from '../project-setup/setup-session/workspace-setup-draft-reader'
 import { selectActiveWorkspaceTabRepoId } from './workspace-tab-membership'
 import { activateWorkspaceTab, neighbourWorkspaceTab } from './workspace-tab-activation'
 import {
@@ -136,6 +135,9 @@ export async function removeWorkspaceFromOrca(
       toastRemoveFailed(stopped.message)
       return { status: 'not-stopped' }
     }
+    // On demand: the draft reader's plan parser (and the Markdown parser behind it) is not part of app startup.
+    const { forgetWorkspaceSetupDraftReads } =
+      await import('../project-setup/setup-session/workspace-setup-draft-reader')
     forgetWorkspaceSetupDraftReads(member.id)
   }
 

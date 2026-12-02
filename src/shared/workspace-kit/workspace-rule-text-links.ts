@@ -1,8 +1,9 @@
 import type { Nodes } from 'mdast'
+import { isPlainHtmlTag } from './markdown-line-scan'
 import { markdownStructureParser } from './markdown-structure-plugins'
 
 // A rule's text can name a place relative to the file it is in (a path, an image, a `#anchor`, a reference label,
-// raw HTML). Copied into another file it can name a different place, so such a rule is never moved between files.
+// raw HTML other than a plain tag). Copied into another file it can name a different place, so such a rule is never moved between files.
 
 const ABSOLUTE_URL_RE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i
 
@@ -12,7 +13,8 @@ function namesPlaceInFile(node: Nodes): boolean {
       return true
     }
   }
-  if (FILE_BOUND_TYPES.has(node.type)) {
+  // A plain tag such as <script> names no place; a comment or declaration is raw HTML the file's reader may hide.
+  if (FILE_BOUND_TYPES.has(node.type) && !(node.type === 'html' && isPlainHtmlTag(node.value))) {
     return true
   }
   return 'children' in node && node.children.some(namesPlaceInFile)

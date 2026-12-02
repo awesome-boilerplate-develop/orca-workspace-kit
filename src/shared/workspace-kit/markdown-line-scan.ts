@@ -87,9 +87,19 @@ function collectOpaque(node: Nodes, found: Nodes[]): void {
   }
 }
 
-const UNOWNED_INLINE = new Set(['html', 'footnoteReference', 'linkReference', 'imageReference'])
+const UNOWNED_INLINE = new Set(['footnoteReference', 'linkReference', 'imageReference'])
+
+// An open, close or self-closing element tag (CommonMark's grammar). It sits whole in its line and hides nothing: rules
+// such as `bun run <script>` stay editable. Comments, instructions, declarations and CDATA can swallow neighbours.
+const PLAIN_TAG_RE =
+  /^<\/?[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][\w:.-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)*\s*\/?>$/
+
+export const isPlainHtmlTag = (html: string): boolean => PLAIN_TAG_RE.test(html)
 
 function hasUnownedInline(node: Nodes): boolean {
+  if (node.type === 'html') {
+    return !isPlainHtmlTag(node.value)
+  }
   return UNOWNED_INLINE.has(node.type) || (isParent(node) && node.children.some(hasUnownedInline))
 }
 

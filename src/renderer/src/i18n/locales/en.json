@@ -31973,6 +31973,11 @@
         "failed": "Failed",
         "skipped": "Skipped",
         "interrupted": "Orca quit while this was running.",
+        "error": {
+          "leftAsIs": "Aurox left this file as it is: it has content Aurox can't change safely. The rest of setup went on.",
+          "missingWhen": "This rule file has no “when to apply” text, so Aurox didn't write it. Add it on the Rules step and try again.",
+          "changedOnDisk": "This file changed since Review, so Aurox left it as it is. Go back to Review and apply again."
+        },
         "retry": "Retry",
         "skip": "Skip",
         "required": "Required: the rest of setup depends on it.",

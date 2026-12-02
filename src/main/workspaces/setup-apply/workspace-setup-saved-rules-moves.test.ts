@@ -107,6 +107,38 @@ describe('review 3: moves, inline constructs and Markdown blocks', () => {
     expect(read(root, '.workspace/rules/git.md')).toBe(note.replace('- Other\n', ''))
   })
 
+  it('creates a rule file whose rules hold <placeholders>, then removes one of them on a rerun', async () => {
+    const root = writeWorkspace({})
+    const content = [
+      '- Use bun for install and scripts (bun install, bun run <script>); never npm, yarn or pnpm.',
+      '- Never push directly to main; create a feature/<short-name> branch and open a PR to main.',
+      ''
+    ].join('\n')
+    const created = await runWorkspaceSetupHostOp(root, root, {
+      op: 'edit-file',
+      path: '.workspace/rules/dev-workflow.md',
+      edit: { type: 'rule-file', rule: { when: 'When writing code', content } },
+      expect: { kind: 'absent' }
+    })
+    expect(created).toMatchObject({ status: 'written' })
+    const file = read(root, '.workspace/rules/dev-workflow.md')
+    expect(file).toBe(`---\nwhen: When writing code\n---\n\n${content}`)
+    const run = await rerun(root, (draft) => [
+      {
+        kind: 'rule',
+        id: rowId(
+          draft,
+          'Never push directly to main; create a feature/<short-name> branch and open a PR to main.'
+        ),
+        patch: REMOVE
+      }
+    ])
+    expect(run.failure).toBeNull()
+    expect(read(root, '.workspace/rules/dev-workflow.md')).toBe(
+      file.replace(`${content.split('\n')[1]}\n`, '')
+    )
+  })
+
   it('keeps the source when the destination still has the bullet but is no longer a valid rule file', async () => {
     const root = writeWorkspace({ 'git.md': GIT, 'testing.md': SAME })
     const gitBefore = read(root, '.workspace/rules/git.md')

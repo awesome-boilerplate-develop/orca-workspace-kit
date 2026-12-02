@@ -11,7 +11,7 @@ import { workspaceLanguagePromptName, type WorkspaceLanguage } from './workspace
 import { numberedAgentsMd } from './setup-chat-agents-md-excerpt'
 import { SETUP_CHAT_PROMPT_HEADER, setupChatMemberMarker } from './setup-chat-prompt-fold'
 
-export const SETUP_CHAT_PROMPT_VERSION = 2
+export const SETUP_CHAT_PROMPT_VERSION = 3
 
 export type SetupChatDraftKind = 'setup-plan' | 'rule-plan'
 
@@ -235,6 +235,7 @@ export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
     ...languageLines(input.language, 'each rule `text`, `when` line and `why`'),
     `- Put topic rules in the standard file names: ${STANDARD_RULE_FILES.join(', ')}. Use a file already in .workspace/rules/ when it covers the topic; make up a new short kebab-case name only when none fits.`,
     '- Write each rule as one short imperative sentence (e.g. "Commit as author luanlt15: set git user.name before committing").',
+    '- Each rule `text` is one plain line of Markdown text: wrap commands, paths, file names and placeholders in backticks (e.g. `bun run <script>`, `feature/<short-name>`); no HTML or HTML comments, no headings, no line breaks, no relative links or images (use a doc-link item or an absolute URL instead). The `when` line is plain text on one line too.',
     '- When the member leaves out something the rule needs (an email for a commit author, which branch, which command), add what you know and ask for the rest in your reply. Never guess.',
     '- `origin`: `chat` for a rule the member asked for, `agents-md` (with `sourceLine`, the line number above) for one taken from AGENTS.md, `suggested` for your own idea. Add `suggested` items only when the member asks for suggestions; ideas you have otherwise go in your chat reply only, never in the file.',
     '- Ask your questions in the chat reply, not in the file: leave `questions` out.',

@@ -17,6 +17,7 @@ import {
 import type { LiveRuleRequirement } from './workspace-live-rule-requirement'
 import type { WorkspaceInstructionsConfig } from './workspace-instructions-config'
 import type { RuleLine } from './workspace-rule-lines'
+import { normalizeBulletLine } from './workspace-rule-line-text'
 import { ruleLineText, safeRuleLineEdit, withRuleLineText } from './workspace-rule-lines'
 
 export type InstructionsRowChange = {
@@ -64,7 +65,8 @@ function rowSplices(
   block: LocatedBlock,
   rows: readonly InstructionsRowChange[],
   add: FileSplice[],
-  remove: FileSplice[]
+  remove: FileSplice[],
+  strong: boolean
 ): { survivors: Record<'always' | 'docs', string[]> } | { reason: string } {
   const byRange = new Map(block.rules.map((rule) => [`${rule.start}:${rule.end}`, rule]))
   const placeOf = (rule: RuleLine): SectionKind | undefined =>
@@ -88,7 +90,7 @@ function rowSplices(
     if (!safeRuleLineEdit(line.text, row.text)) {
       return { reason: 'edited text would change how the file reads' }
     }
-    const raw = withRuleLineText(line.raw, row.text)
+    const raw = withRuleLineText(line.raw, row.text, strong)
     changed.set(line.start, ruleLineText(raw))
     if (raw !== line.raw) {
       add.push({ start: line.start, end: line.end, was: line.raw, text: raw })
@@ -151,6 +153,16 @@ function changesNothing(input: InstructionsEditInput, saved: WorkspaceInstructio
  * replaced. The result is read again and must hold the new config and exactly the planned rule lines.
  */
 export function planInstructionsEdit(input: InstructionsEditInput): InstructionsEditPlan {
+  const plan = planWith(input, false)
+  // The file's own content can change how a lighter form reads: the strongest form of Aurox's lines is tried too.
+  if (plan.ok) {
+    return plan
+  }
+  const strong = planWith(input, true)
+  return strong.ok ? strong : plan
+}
+
+function planWith(input: InstructionsEditInput, strong: boolean): InstructionsEditPlan {
   const { text } = input
   const read = readWorkspaceInstructions(text)
   // Nothing to write: the file is not asked to be readable as a block.
@@ -171,13 +183,13 @@ export function planInstructionsEdit(input: InstructionsEditInput): Instructions
   if (frontmatter.splice) {
     add.push(frontmatter.splice)
   }
-  const rows = rowSplices(text, block, input.rows, add, remove)
+  const rows = rowSplices(text, block, input.rows, add, remove, strong)
   if ('reason' in rows) {
     return refuse(rows.reason)
   }
   const fresh = (adds: readonly string[], place: 'always' | 'docs'): string[] => {
     const present = new Set(rows.survivors[place])
-    return [...new Set(adds.map((line) => line.trim()))].filter(
+    return [...new Set(adds.map((line) => normalizeBulletLine(line.trim(), strong)))].filter(
       (line) => line !== '' && !present.has(ruleLineText(line) ?? line)
     )
   }

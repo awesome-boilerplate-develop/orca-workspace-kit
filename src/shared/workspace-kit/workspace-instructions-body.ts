@@ -3,6 +3,7 @@ import type {
   WorkspaceTeamDocs
 } from './workspace-instructions-config'
 import { WORKSPACE_ROOT_REPO_PATH } from './workspace-instructions-config'
+import { oneLine } from './workspace-one-line'
 import {
   assertWorkspaceRelativePath,
   workspaceRelativePathError,
@@ -131,11 +132,6 @@ export function readWorkspaceAlwaysLines(generatedLines: readonly string[]): str
   return lines
 }
 
-/** One Every task or Docs line for a rule from the Rules table. */
-export function ruleBulletLine(text: string): string {
-  return `- ${oneLine(text)}`
-}
-
 function renderDocLink(link: WorkspaceDocLink): string {
   if ('line' in link) {
     return link.line
@@ -239,11 +235,6 @@ function decodePath(path: string): string {
   } catch {
     return path
   }
-}
-
-/** Line breaks become spaces; other spacing is kept. */
-export function oneLine(value: string): string {
-  return value.replace(/[ \t]*\r?\n[ \t]*/g, ' ').trim()
 }
 
 function withDescription(item: string, description: string): string {

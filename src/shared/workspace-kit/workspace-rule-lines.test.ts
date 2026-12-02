@@ -53,7 +53,7 @@ describe('rule lines read with exact offsets', () => {
       '1. numbered',
       '* two',
       '- one',
-      '- with <b>tag</b>',
+      '- with <!-- note -->',
       '- wrapped',
       'lazy continuation',
       ''
@@ -68,7 +68,7 @@ describe('rule lines read with exact offsets', () => {
     expect(read?.locked.map((line) => [line.raw, line.reason])).toEqual([
       ['- one', 'compound'],
       ['- inside the second comment', 'multi-line'],
-      ['- with <b>tag</b>', 'inline-html'],
+      ['- with <!-- note -->', 'inline-html'],
       ['- wrapped', 'multi-line']
     ])
   })
@@ -110,17 +110,16 @@ describe('planning a rule file edit', () => {
     ).toBe(false)
   })
 
-  it('refuses edited or added text that would change how the file reads', () => {
+  it('writes edited or added text so it still reads as one live line, and refuses only what the file holds', () => {
     const text = `${HEAD}- a\n- b\n`
-    // Text that opens an HTML block, hides a rule behind a tag, or ends up empty is not a plain line.
-    expect(run(text, [{ at: 0, text: '<!-- hidden' }])).toMatchObject({
-      refused: expect.any(String)
-    })
-    expect(run(text, [{ at: 0, text: 'a <b>bold</b>' }])).toMatchObject({
-      refused: expect.any(String)
-    })
+    // Aurox's own text never refuses: a comment start, an opening block or a marker is neutralized.
+    expect(run(text, [{ at: 0, text: '<!-- hidden' }])).toBe(`${HEAD}- \\<!-- hidden\n- b\n`)
+    expect(run(text, [{ at: 0, text: 'a <!-- note -->' }])).toBe(
+      `${HEAD}- a \\<!-- note -->\n- b\n`
+    )
+    expect(run(text, [], ['- <pre>'])).toBe(`${HEAD}- a\n- b\n- \\<pre>\n`)
+    // No text at all is not a rule; a file that already leaves a code block open is the member's.
     expect(run(text, [{ at: 0, text: '   ' }])).toMatchObject({ refused: expect.any(String) })
-    expect(run(text, [], ['- <pre>'])).toMatchObject({ refused: expect.any(String) })
     expect(run(`${text}\`\`\`\nunclosed\n`, [], ['- c'])).toMatchObject({
       refused: expect.any(String)
     })
@@ -160,6 +159,58 @@ describe('adding lines to a rule file by content', () => {
       ok: false,
       error: 'unterminated-markdown'
     })
+  })
+})
+
+describe('rules with angle-bracket placeholders', () => {
+  const RULES = [
+    '- Use bun for install and scripts (bun install, bun run <script>); never npm, yarn or pnpm.',
+    '- Never push directly to main; create a feature/<short-name> branch and open a PR to main.',
+    '- Close tags like </file> and self-closing <br/> or <input type="text" disabled> read the same.'
+  ]
+
+  it('creates a rule file that reads back as live rows, and edits and removes them on a rerun', () => {
+    const created = writeWorkspaceRuleFile(null, { when: 'x', content: `${RULES.join('\n')}\n` })
+    if (!created.ok) {
+      throw new Error(created.error)
+    }
+    const read = readRuleFile(created.text)
+    expect(read?.rules.map((rule) => rule.raw)).toEqual(RULES)
+    expect(read?.locked).toEqual([])
+    expect(
+      run(created.text, [
+        { at: 0, text: 'Use bun; run <script> only through it.' },
+        { at: 1, text: null }
+      ])
+    ).toBe(
+      `${created.text
+        .replace(RULES[0], '- Use bun; run <script> only through it.')
+        .replace(`${RULES[1]}\n`, '')}`
+    )
+  })
+
+  it('adds placeholder lines to a file already there', () => {
+    const rule = { when: 'x', content: `${RULES[1]}\n`, addLines: true }
+    expect(writeWorkspaceRuleFile(`${HEAD}- a\n`, rule)).toEqual({
+      ok: true,
+      text: `${HEAD}- a\n${RULES[1]}\n`
+    })
+  })
+
+  it('still locks a comment, and a multi-line HTML block that a bullet opens', () => {
+    const comment = readRuleFile(`${HEAD}- Keep it <!-- note -->\n- Other <script>\n`)
+    expect(comment?.rules.map((rule) => rule.raw)).toEqual(['- Other <script>'])
+    expect(comment?.locked.map((line) => line.reason)).toEqual(['inline-html'])
+    const block = readRuleFile(`${HEAD}- <pre>\n  - inside\n  </pre>\n- After\n`)
+    expect(block?.rules.map((rule) => rule.raw)).toEqual(['- After'])
+    expect(block?.locked).toHaveLength(1)
+    for (const content of ['- <!-- note -->\n', '- <pre>\n- b\n']) {
+      const created = writeWorkspaceRuleFile(null, { when: 'x', content })
+      expect(created.ok).toBe(true)
+      const written = created.ok ? readRuleFile(created.text) : null
+      expect(written?.locked).toEqual([])
+      expect(written?.rules).toHaveLength(content.split('\n').length - 1)
+    }
   })
 })
 

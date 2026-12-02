@@ -1,7 +1,8 @@
 import { splitFrontmatter } from './markdown-frontmatter-split'
 import type { LockedReason, MarkdownScan, MarkdownUnit } from './markdown-line-scan'
 import { scanMarkdown } from './markdown-line-scan'
-import { oneLine } from './workspace-instructions-body'
+import { oneLine } from './workspace-one-line'
+import { ruleLineSource } from './workspace-rule-line-text'
 
 // The rule lines Aurox reads back (a `.workspace/rules/` body, the instructions' Every task and Docs sections): top-level
 // bullets that the Markdown parser reads as exactly one plain line, each with its exact offsets in the file. A bullet
@@ -29,10 +30,10 @@ export function ruleLineText(raw: string): string | null {
   return RULE_LINE_RE.exec(raw)?.[2].trimEnd() ?? null
 }
 
-/** `raw` with its bullet text replaced; the marker (`-`, `*`, `+`) stays. */
-export function withRuleLineText(raw: string, text: string): string {
+/** `raw` with its bullet text replaced, normalized to read as one live line; the marker (`-`, `*`, `+`) stays. */
+export function withRuleLineText(raw: string, text: string, strong = false): string {
   const marker = RULE_LINE_RE.exec(raw)?.[1] ?? '- '
-  return `${marker}${oneLine(text)}`
+  return `${marker}${ruleLineSource(text, strong)}`
 }
 
 /** The editable rule lines and the locked bullets among a scan's top-level bullets, in order. */

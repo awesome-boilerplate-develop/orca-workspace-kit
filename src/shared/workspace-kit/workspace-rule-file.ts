@@ -1,6 +1,7 @@
 import { detectLineEnding } from './marked-block'
 import { splitFrontmatter } from './markdown-frontmatter-split'
-import { oneLine } from './workspace-instructions-body'
+import { oneLine } from './workspace-one-line'
+import { normalizeBulletLines } from './workspace-rule-line-text'
 import type { WorkspaceRuleFile, WorkspaceRuleFileError } from './workspace-rule-file-when'
 import { locateWhen, yamlScalar } from './workspace-rule-file-when'
 import { readRuleFile, ruleLineText } from './workspace-rule-lines'
@@ -26,7 +27,10 @@ function readsAllBullets(text: string, content: string): boolean {
     .every((line) => ruleLineText(line.trim()) === null || live.has(line.trim()))
 }
 
-/** `existing === null` creates the file; otherwise only the `when` value and the content change. */
+/**
+ * `existing === null` creates the file; otherwise only the `when` value and the content change. The bullets Aurox adds
+ * are normalized so they read as live rule lines; a refusal is only about what the file already holds.
+ */
 export function writeWorkspaceRuleFile(
   existing: string | null,
   rule: WorkspaceRuleFile
@@ -36,8 +40,13 @@ export function writeWorkspaceRuleFile(
     return { ok: false, error: 'missing-when' }
   }
   if (existing === null) {
-    const text = `---\nwhen: ${yamlScalar(when)}\n---\n\n${rule.content}`
-    return readsAllBullets(text, rule.content) ? { ok: true, text } : unreadable
+    const written = (strong: boolean): WorkspaceRuleFileWriteResult => {
+      const content = normalizeBulletLines(rule.content, strong)
+      const text = `---\nwhen: ${yamlScalar(when)}\n---\n\n${content}`
+      return readsAllBullets(text, content) ? { ok: true, text } : unreadable
+    }
+    const light = written(false)
+    return light.ok ? light : written(true)
   }
   const split = splitFrontmatter(existing)
   if (!split) {
@@ -53,14 +62,18 @@ export function writeWorkspaceRuleFile(
     const head = split.opening + split.yaml + split.closing
     // A closing fence at the end of the file has no line break: added lines start on their own line.
     const body = split.body === '' && !head.endsWith('\n') ? eol : split.body
-    const { next, added } = withLines(body, rule.content, eol)
-    if (added.length === 0) {
-      return { ok: true, text: existing }
+    const added = (strong: boolean): WorkspaceRuleFileWriteResult | null => {
+      const content = normalizeBulletLines(rule.content, strong)
+      const lines = withLines(body, content, eol)
+      if (lines.added.length === 0) {
+        return { ok: true, text: existing }
+      }
+      const text = head + lines.next
+      return appendReads(existing, text, lines.added) && readsAllBullets(text, content)
+        ? { ok: true, text }
+        : null
     }
-    const text = head + next
-    return appendReads(existing, text, added) && readsAllBullets(text, rule.content)
-      ? { ok: true, text }
-      : unreadable
+    return added(false) ?? added(true) ?? unreadable
   }
   // A block scalar's range swallows its last line break; put one back.
   const replaced = split.yaml.slice(current.start, current.end)

@@ -27,6 +27,7 @@ import {
   setWorkspaceSetupApplyStarting
 } from './workspace-setup-apply-state'
 import { resolveWorkspaceSetupRoot } from './workspace-setup-root'
+import { isFileLeftAsIs } from '../wizard/apply-error-message'
 
 export type WorkspaceSetupApplyStart =
   | { ok: true }
@@ -289,7 +290,12 @@ async function runLoop(workspaceKey: string, runId: string): Promise<void> {
         await executeWorkspaceSetupTask(workspaceKey, root, run, row)
         updateTask(workspaceKey, runId, row.id, { status: 'done', error: null })
       } catch (error) {
-        updateTask(workspaceKey, runId, row.id, { status: 'failed', error: errorText(error) })
+        const message = errorText(error)
+        // A file Aurox cannot change safely stays as it is; the rest of setup goes on, and Apply reports it as skipped.
+        updateTask(workspaceKey, runId, row.id, {
+          status: row.skippable && isFileLeftAsIs(message) ? 'skipped' : 'failed',
+          error: message
+        })
       } finally {
         store().setWorkspaceSetupTaskLiveProgress(workspaceKey, row.id, null)
       }

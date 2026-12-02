@@ -1,7 +1,7 @@
 // The Rules table → what Apply writes (spec 3.5): `.workspace/rules/` files, the Always section and doc links of
 // `.workspace/instructions.md`. Pure; the plan builder, the runner and Review all read it from the same draft.
 import type { WorkspaceDocLink } from '../workspace-kit/workspace-instructions-body'
-import { ruleBulletLine } from '../workspace-kit/workspace-instructions-body'
+import { ruleBulletLine } from '../workspace-kit/workspace-rule-line-text'
 import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
 import type {
   WorkspaceSetupDraft,

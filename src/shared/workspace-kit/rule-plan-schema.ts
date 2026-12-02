@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { planId, planLine, planSchemaVersion } from './setup-chat-plan-fields'
 import { checkedString } from './workspace-instructions-config'
 import { foldWorkspacePath, ruleFileError } from './workspace-repo-folder'
+import { ruleTextProblem } from './workspace-rule-text-check'
 
 export const RULE_PLAN_KIND = 'rule-plan'
 /** Native chat question cards take at most 4 questions per prompt; the Rules step keeps the same cap. */
@@ -54,6 +55,10 @@ export function createRulePlanSchema() {
     })
     .strict()
     .superRefine((value, ctx) => {
+      const problem = ruleTextProblem(value.text)
+      if (problem !== null) {
+        ctx.addIssue({ code: 'custom', path: ['text'], message: `item ${value.id}: ${problem}` })
+      }
       if (value.decision === 'rule-file') {
         if (value.ruleFile === undefined) {
           ctx.addIssue({ code: 'custom', path: ['ruleFile'], message: 'rule-file needs ruleFile' })

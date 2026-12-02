@@ -3,6 +3,7 @@ import type { FileSplice } from './workspace-file-splices'
 import { applyFileSplices, rebaseFileSplices } from './workspace-file-splices'
 import { isOwnedEmptyRuleFile } from './workspace-rule-file'
 import type { LiveRuleRequirement } from './workspace-live-rule-requirement'
+import { normalizeBulletLine } from './workspace-rule-line-text'
 import {
   expectedUnits,
   readRuleFile,
@@ -46,6 +47,19 @@ export function planRuleFileEdit(
   changes: readonly RuleLineChange[],
   append: readonly string[]
 ): RuleFileEditPlan {
+  const plan = planWith(existing, changes, append, false)
+  // The file's own content can change how a lighter form reads: the strongest form of Aurox's lines is tried too.
+  return plan.ok ? plan : (firstOk(planWith(existing, changes, append, true)) ?? plan)
+}
+
+const firstOk = (plan: RuleFileEditPlan): RuleFileEditPlan | null => (plan.ok ? plan : null)
+
+function planWith(
+  existing: string,
+  changes: readonly RuleLineChange[],
+  append: readonly string[],
+  strong: boolean
+): RuleFileEditPlan {
   // Nothing to write: the file's readability is not asked.
   if (changes.length === 0 && append.length === 0) {
     return { ok: true, add: [], remove: [], deletes: false }
@@ -80,7 +94,7 @@ export function planRuleFileEdit(
     if (!safeRuleLineEdit(line.text, change.text)) {
       return refuse('edited text would change how the file reads')
     }
-    const raw = withRuleLineText(line.raw, change.text)
+    const raw = withRuleLineText(line.raw, change.text, strong)
     changed.set(line.start, ruleLineText(raw))
     lineChanges.set(line.start, raw)
     if (raw !== line.raw) {
@@ -92,7 +106,7 @@ export function planRuleFileEdit(
     return typeof text === 'string' ? [text] : []
   })
   const present = new Set(survivors)
-  const added = [...new Set(append.map((line) => line.trim()))].filter(
+  const added = [...new Set(append.map((line) => normalizeBulletLine(line.trim(), strong)))].filter(
     (line) => line !== '' && !present.has(ruleLineText(line) ?? line)
   )
   if (added.length > 0) {

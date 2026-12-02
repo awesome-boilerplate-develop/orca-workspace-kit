@@ -7,7 +7,7 @@ import type { InstructionsRowChange } from '../workspace-kit/workspace-instructi
 import { ruleLineText } from '../workspace-kit/workspace-rule-lines'
 import { ruleTextDependsOnItsFile } from '../workspace-kit/workspace-rule-text-links'
 import type { LiveRuleRequirement } from '../workspace-kit/workspace-live-rule-requirement'
-import { ruleBulletLine } from '../workspace-kit/workspace-instructions-body'
+import { ruleBulletLine } from '../workspace-kit/workspace-rule-line-text'
 import {
   WORKSPACE_INSTRUCTIONS_PATH,
   WORKSPACE_RULES_DIR
