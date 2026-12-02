@@ -15,6 +15,7 @@ import { ruleTableGroups, type GroupKind, type RuleTableGroup } from './rule-tab
 import { useFreshIds } from './RulesTableFields'
 import { RulesManualEdit } from './RulesManualEdit'
 import { rulesUndoDepth, subscribeRulesUndo } from './rules-pane-undo'
+import { useRulesManualFocus } from './use-rules-manual-focus'
 import { useRulesPaneActions } from './use-rules-pane-actions'
 
 const FLASH_MS = 900
@@ -119,21 +120,7 @@ export function RulesResultPane({
     ''
 
   const paneRef = useRef<HTMLElement>(null)
-  const manualToggleRef = useRef<HTMLButtonElement>(null)
-  // Opening the editor lands on its first field, closing it on the button that opened it.
-  const [focusTarget, setFocusTarget] = useState<'editor' | 'toggle' | null>(null)
-  useEffect(() => {
-    if (focusTarget === 'editor') {
-      paneRef.current
-        ?.querySelector<HTMLElement>(
-          '[data-setup-rules-manual] textarea, [data-setup-rules-manual-add-text]'
-        )
-        ?.focus()
-    } else if (focusTarget === 'toggle') {
-      manualToggleRef.current?.focus()
-    }
-    setFocusTarget(null)
-  }, [focusTarget])
+  const { scrollRef, toggleRef: manualToggleRef, beforeToggle } = useRulesManualFocus(paneRef)
   const { edit, remove, undo, moveTo } = useRulesPaneActions({
     paneRef,
     undoKey,
@@ -258,6 +245,7 @@ export function RulesResultPane({
         </p>
       </header>
       <div
+        ref={scrollRef}
         className={cn(
           'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 scrollbar-sleek',
           rules.skipped ? 'opacity-60' : ''
@@ -398,8 +386,8 @@ export function RulesResultPane({
           ref={manualToggleRef}
           aria-expanded={manual}
           onClick={() => {
+            beforeToggle(manual)
             setManual(!manual)
-            setFocusTarget(manual ? 'toggle' : 'editor')
           }}
           data-setup-rules-manual-toggle
         >
