@@ -90,3 +90,14 @@ TC-RULES-01 Thêm rule bằng tay (no chat) · TC-RULES-02 Sửa rule: Enter, Sh
 **Chuẩn bị:** `one-repo/`.
 **Các bước:** Thêm một rule every-task, hoàn tất setup, mở `AGENTS.md` và `.workspace/instructions.md`.
 **Kết quả mong đợi:** rule nằm ở phần **Always** của `.workspace/instructions.md`. `AGENTS.md` chỉ đổi do khối Aurox.
+
+### TC-RULES-16 Chữ chưa gửi trong chat Rules còn sau khi khởi động lại
+
+**Chuẩn bị:** AI đã đăng nhập; wizard ở bước **Rules**.
+**Các bước:**
+
+1. Gõ `Commits must mention the ticket number` vào khung chat. Đừng gửi.
+2. Thoát hẳn Aurox rồi mở lại, quay về đúng workspace và bước **Rules**.
+3. Gửi chữ đó, rồi khởi động lại lần nữa.
+   **Kết quả mong đợi:** sau bước 2 chữ vẫn nằm trong ô. Sau khi gửi, ô trống và chữ cũ không quay lại sau khi khởi động lại.
+   **Ghi chú:** ô **Describe** ở **Start** cũng hành xử như vậy.

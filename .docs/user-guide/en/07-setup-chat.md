@@ -41,6 +41,7 @@ Some agents have no chat panel. They run in a terminal below, and Aurox does not
 ## Tips and limits
 
 - Switching to another tab or workspace stops the chat; your answers are kept. When you cancel setup, Aurox stops the agent and removes its draft files.
+- Text you typed in the chat box but did not send, on **Start** or **Rules**, is kept if you quit and reopen Aurox. It is cleared once you send it.
 - A message you queue (a rule from the settings page, for example) is sent when the chat is ready.
 - The chat does not work for a workspace on a paired Aurox server yet.
 - Setup works without the chat: add repositories and sort rules by hand.

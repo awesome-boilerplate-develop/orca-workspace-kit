@@ -41,6 +41,7 @@ Một số agent không có khung chat. Chúng chạy trong terminal bên dướ
 ## Mẹo và giới hạn
 
 - Chuyển sang tab hoặc workspace khác thì chat dừng; câu trả lời của bạn được giữ. Khi bạn hủy setup, Aurox dừng agent và xóa các file nháp của nó.
+- Chữ bạn đã gõ trong khung chat nhưng chưa gửi, ở **Start** hoặc **Rules**, được giữ lại khi bạn thoát và mở lại Aurox. Gửi đi thì ô được xóa.
 - Tin nhắn bạn xếp hàng (ví dụ một rule từ trang cài đặt) được gửi khi chat sẵn sàng.
 - Chat chưa chạy được cho workspace nằm trên Aurox server đã ghép đôi.
 - Setup vẫn làm được khi không có chat: thêm repo và sắp xếp rule bằng tay.

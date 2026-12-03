@@ -4,7 +4,7 @@ Các case cho Phase 1 (Project Setup), viết theo cách người dùng thao tá
 
 1. [Thêm workspace và wizard](01-wizard.md): TC-WIZ-01 đến 16
 2. [Repositories](02-repositories.md): TC-REPO-01 đến 13
-3. [Rules](03-rules.md): TC-RULES-01 đến 15
+3. [Rules](03-rules.md): TC-RULES-01 đến 16
 4. [Docs](04-docs.md): TC-DOCS-01 đến 27
 5. [Agent Instructions](05-agent-instructions.md): TC-AGENTS-01 đến 13
 6. [Trang cài đặt và Update with wizard](06-settings-and-update.md): TC-SET-01 đến 20

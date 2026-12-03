@@ -90,3 +90,14 @@ TC-RULES-01 Add a rule by hand (no chat) · TC-RULES-02 Edit a rule: Enter, Shif
 **Setup:** `one-repo/`.
 **Steps:** Add an every-task rule, finish setup, open `AGENTS.md` and `.workspace/instructions.md`.
 **Expected:** the rule is in the **Always** part of `.workspace/instructions.md`. `AGENTS.md` only changed by the Aurox block.
+
+### TC-RULES-16 Unsent Rules chat text survives a restart
+
+**Setup:** a signed-in AI; wizard at **Rules**.
+**Steps:**
+
+1. Type `Commits must mention the ticket number` in the chat box. Do not send it.
+2. Quit Aurox completely and open it again, then return to the same workspace and the **Rules** step.
+3. Send the text, then restart again.
+   **Expected:** after step 2 the text is still in the box. After sending, the box is empty and the old text does not come back after the restart.
+   **Notes:** same behaviour for the **Describe** box on **Start**.
