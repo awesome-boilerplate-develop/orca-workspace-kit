@@ -1,0 +1,13 @@
+# Aurox manual test cases (English)
+
+Cases for Phase 1 (Project Setup), written as a user does them. Fixtures live in `/Volumes/Data/itsme/study/ai/owk-test-cases` (read its README for folders, URLs and branches; run `./reset-test-cases.sh` before a new build).
+
+1. [Add workspace and wizard](01-wizard.md): TC-WIZ-01 to 16
+2. [Repositories](02-repositories.md): TC-REPO-01 to 13
+3. [Rules](03-rules.md): TC-RULES-01 to 15
+4. [Docs](04-docs.md): TC-DOCS-01 to 27
+5. [Agent Instructions](05-agent-instructions.md): TC-AGENTS-01 to 13
+6. [Settings page and Update with wizard](06-settings-and-update.md): TC-SET-01 to 19
+7. [Setup chat](07-setup-chat.md): TC-CHAT-01 to 12
+
+Button, step and message names are in English, as the app shows them. The Vietnamese cases are in [../vi/](../vi/README.md); the guide is in [../../user-guide/en/](../../user-guide/en/README.md).
