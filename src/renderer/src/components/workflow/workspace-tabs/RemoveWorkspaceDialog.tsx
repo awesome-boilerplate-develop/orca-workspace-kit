@@ -86,7 +86,7 @@ function RemoveWorkspaceContent({
     >
       <DialogHeader>
         <DialogTitle>
-          {t('workflow.workspaceTabs.removeTitle', 'Remove {{name}} from Orca?', {
+          {t('workflow.workspaceTabs.removeTitle', 'Remove {{name}} from Aurox?', {
             name: plan.name
           })}
         </DialogTitle>
@@ -94,14 +94,14 @@ function RemoveWorkspaceContent({
           {childCount > 0
             ? t(
                 'workflow.workspaceTabs.removeWithChildren',
-                'The workspace and its {{count}} registered child repositories are removed from Orca.',
+                'The workspace and its {{count}} registered child repositories are removed from Aurox.',
                 {
                   count: childCount,
                   defaultValue_one:
-                    'The workspace and its {{count}} registered child repository are removed from Orca.'
+                    'The workspace and its {{count}} registered child repository are removed from Aurox.'
                 }
               )
-            : t('workflow.workspaceTabs.removeAlone', 'The workspace is removed from Orca.')}
+            : t('workflow.workspaceTabs.removeAlone', 'The workspace is removed from Aurox.')}
         </DialogDescription>
       </DialogHeader>
       {changed ? (
@@ -148,11 +148,11 @@ function RemoveWorkspaceContent({
           <li>
             {t(
               'workflow.workspaceTabs.removeKeepsWorktrees',
-              'Its {{count}} worktrees leave Orca’s list, but their folders stay on disk.',
+              'Its {{count}} worktrees leave Aurox’s list, but their folders stay on disk.',
               {
                 count: plan.linkedWorktreeCount,
                 defaultValue_one:
-                  'Its {{count}} worktree leaves Orca’s list, but its folder stays on disk.'
+                  'Its {{count}} worktree leaves Aurox’s list, but its folder stays on disk.'
               }
             )}
           </li>
@@ -160,7 +160,7 @@ function RemoveWorkspaceContent({
         <li>
           {t(
             'workflow.workspaceTabs.removeDeletesNothing',
-            'Nothing is deleted: files, worktree folders, .workspace/, .personal-docs/ and any virtual machine stay as they are. Add the folder again with + and Orca reads its configuration back.'
+            'Nothing is deleted: files, worktree folders, .workspace/, .personal-docs/ and any virtual machine stay as they are. Add the folder again with + and Aurox reads its configuration back.'
           )}
         </li>
       </ul>

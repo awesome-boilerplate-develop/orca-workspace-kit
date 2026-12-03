@@ -94,7 +94,7 @@ export function GuidedSetupWizard({
         className="flex h-full flex-col items-center justify-center gap-3 bg-editor-surface"
       >
         <p className="max-w-md text-center text-sm text-muted-foreground" role="alert">
-          {t('workflow.setup.startFailed', 'Orca could not start setup here: {{error}}', {
+          {t('workflow.setup.startFailed', 'Aurox could not start setup here: {{error}}', {
             error: startError
           })}
         </p>
@@ -150,7 +150,7 @@ export function GuidedSetupWizard({
           {starting || root ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
           {root
             ? t('workflow.setup.starting', 'Scanning the folder…')
-            : t('workflow.setup.apply.noRoot', 'Orca cannot reach this workspace’s folder.')}
+            : t('workflow.setup.apply.noRoot', 'Aurox cannot reach this workspace’s folder.')}
         </p>
       </div>
     )

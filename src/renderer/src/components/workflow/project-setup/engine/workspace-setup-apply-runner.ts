@@ -73,7 +73,7 @@ export async function startWorkspaceSetupApply(
         ok: false,
         message: translate(
           'workflow.setup.apply.noRoot',
-          'Orca cannot reach this workspace’s folder.'
+          'Aurox cannot reach this workspace’s folder.'
         )
       }
     }
@@ -151,7 +151,7 @@ export async function startWorkspaceSetupApply(
         ok: false,
         message: translate(
           'workflow.setup.apply.sessionChanged',
-          'Setup changed while Orca was reviewing it. Review again.'
+          'Setup changed while Aurox was reviewing it. Review again.'
         )
       }
     }

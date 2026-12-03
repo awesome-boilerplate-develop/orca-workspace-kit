@@ -46,10 +46,10 @@ export function defaultAgentSummary(
 ): string {
   if (defaultAgent === 'inherit') {
     return inherited
-      ? t('workflow.workspace.agentInheritNamed', "Orca's default · {{agent}}", {
+      ? t('workflow.workspace.agentInheritNamed', "Aurox's default · {{agent}}", {
           agent: TUI_AGENT_DISPLAY_NAMES[inherited]
         })
-      : t('workflow.workspace.agentInherit', "Orca's default")
+      : t('workflow.workspace.agentInherit', "Aurox's default")
   }
   return isTuiAgent(defaultAgent) ? TUI_AGENT_DISPLAY_NAMES[defaultAgent] : defaultAgent
 }

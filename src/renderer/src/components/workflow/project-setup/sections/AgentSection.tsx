@@ -90,7 +90,7 @@ export function AgentSection({
       <p className="text-sm text-muted-foreground">
         {t(
           'workflow.setup.ai.intro',
-          'Pick the AI that runs the setup chat for this workspace. Only this step uses it; your Orca agents and their settings stay as they are.'
+          'Pick the AI that runs the setup chat for this workspace. Only this step uses it; your Aurox agents and their settings stay as they are.'
         )}
       </p>
       <section className="flex flex-col gap-3">

@@ -66,11 +66,11 @@ export function StartStep({
         {repos.length > 0
           ? t(
               'workflow.setup.start.leadFoundOptIn',
-              'Orca scanned the folder first. Continue with what was found, or describe more to the setup chat; nothing is cloned or written until you apply.'
+              'Aurox scanned the folder first. Continue with what was found, or describe more to the setup chat; nothing is cloned or written until you apply.'
             )
           : t(
               'workflow.setup.start.leadEmptyOptIn',
-              'Orca scanned the folder first and found no repositories. Describe the workspace to the setup chat (links, branches, what each repository is for), or add clone URLs on the next step; nothing is cloned or written until you apply.'
+              'Aurox scanned the folder first and found no repositories. Describe the workspace to the setup chat (links, branches, what each repository is for), or add clone URLs on the next step; nothing is cloned or written until you apply.'
             )}
       </p>
       {/* The chat's plan and its open questions come first once there is a chat; the scan stays below. */}

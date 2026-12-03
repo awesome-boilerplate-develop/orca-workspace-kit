@@ -90,7 +90,7 @@ export function SetupPlanState({
         result.reason === 'superseded'
           ? t(
               'workflow.setup.chat.reviewSuperseded',
-              'The plan changed while Orca read it. Review it again.'
+              'The plan changed while Aurox read it. Review it again.'
             )
           : result.reason === 'invalid'
             ? t(

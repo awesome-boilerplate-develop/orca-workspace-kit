@@ -200,7 +200,7 @@ async function initRootGit(root: WorkspaceSetupRoot): Promise<void> {
     throw new Error(
       translate(
         'workflow.setup.apply.convertFailed',
-        'git init ran, but Orca could not switch this project to Git. Retry to try again.'
+        'git init ran, but Aurox could not switch this project to Git. Retry to try again.'
       )
     )
   }
@@ -317,7 +317,7 @@ async function registerRepos(
   }
   if (failed.length > 0) {
     throw new Error(
-      translate('workflow.setup.apply.registerFailed', 'Could not add {{paths}} to Orca.', {
+      translate('workflow.setup.apply.registerFailed', 'Could not add {{paths}} to Aurox.', {
         paths: failed.join(', ')
       })
     )

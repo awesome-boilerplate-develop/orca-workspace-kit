@@ -117,14 +117,14 @@ function summaryLines(
           text: gitInit
             ? t(
                 'workflow.setup.review.gitInit',
-                'git init (local, no remote) · Orca block in .gitignore'
+                'git init (local, no remote) · Aurox block in .gitignore'
               )
             : gitSwitch
               ? t(
                   'workflow.setup.review.gitSwitch',
-                  'Orca lists the root as a Git project · Orca block in .gitignore'
+                  'Aurox lists the root as a Git project · Aurox block in .gitignore'
                 )
-              : t('workflow.setup.review.gitBlock', 'Orca block in .gitignore')
+              : t('workflow.setup.review.gitBlock', 'Aurox block in .gitignore')
         },
     { stepId: 'rules', text: rulesText(draft, skipped, t) },
     { stepId: 'docs', text: teamDocsText(draft, t) },
@@ -278,7 +278,7 @@ export function ReviewSummary({
           </p>
         )}
         <p className="text-xs text-muted-foreground">
-          {t('workflow.setup.review.noCommit', 'Orca never commits or pushes.')}
+          {t('workflow.setup.review.noCommit', 'Aurox never commits or pushes.')}
         </p>
       </div>
     </div>

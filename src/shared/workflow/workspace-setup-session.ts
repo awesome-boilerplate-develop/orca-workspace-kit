@@ -343,7 +343,10 @@ export function interruptWorkspaceSetupRun(run: WorkspaceSetupApplyRun): Workspa
   // Even with every row finished, the readiness check after the last row never ran: never report success.
   const attention = tasks.some((task) => task.status === 'failed')
     ? run.attention
-    : { taskId: null, message: 'Orca quit before setup finished. Apply again to check the result.' }
+    : {
+        taskId: null,
+        message: 'Aurox quit before setup finished. Apply again to check the result.'
+      }
   return { ...run, background: true, tasks, state: 'needs-attention', attention }
 }
 

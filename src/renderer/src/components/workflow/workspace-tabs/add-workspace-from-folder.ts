@@ -44,7 +44,7 @@ async function workspaceFolderKind(pick: WorkspaceFolderPick): Promise<FolderKin
       detail ??
       translate(
         'workflow.workspaceTabs.addUnknown',
-        'Orca could not check whether this folder is a Git repository. Try again.'
+        'Aurox could not check whether this folder is a Git repository. Try again.'
       )
   })
   let hostTooOld = false
@@ -66,7 +66,7 @@ async function workspaceFolderKind(pick: WorkspaceFolderPick): Promise<FolderKin
       hostTooOld
         ? translate(
             'workflow.workspaceTabs.addHostTooOld',
-            'Orca on this host is too old to add workspaces. Update Orca there.'
+            'Aurox on this host is too old to add workspaces. Update Aurox there.'
           )
         : undefined
     )

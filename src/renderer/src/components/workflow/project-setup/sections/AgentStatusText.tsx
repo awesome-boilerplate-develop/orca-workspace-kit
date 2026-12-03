@@ -74,7 +74,7 @@ export function useDefaultAgentSwitchText(
           )
         : t(
             'workflow.setup.ai.defaultOff',
-            'Off: this workspace keeps Orca’s default agent (defaultAgent: inherit).'
+            'Off: this workspace keeps Aurox’s default agent (defaultAgent: inherit).'
           )
   }
 }

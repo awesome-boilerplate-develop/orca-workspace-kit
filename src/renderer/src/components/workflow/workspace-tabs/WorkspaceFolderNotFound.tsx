@@ -38,7 +38,7 @@ export function WorkspaceFolderNotFound({ repoId }: { repoId: string }): React.J
         <p className="text-sm text-muted-foreground">
           {t(
             'workflow.workspaceTabs.notFoundDescription',
-            '{{name}} was moved or deleted outside Orca. Locate the folder to keep this workspace’s tabs and settings.',
+            '{{name}} was moved or deleted outside Aurox. Locate the folder to keep this workspace’s tabs and settings.',
             { name: workspaceTabName(repo) }
           )}
         </p>

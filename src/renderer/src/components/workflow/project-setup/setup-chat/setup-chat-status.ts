@@ -37,7 +37,7 @@ export function setupChatRefusalCopy(
         ...base,
         text: t(
           'workflow.setup.chat.pairedServer',
-          'The setup chat cannot run in a workspace on a paired Orca server yet.'
+          'The setup chat cannot run in a workspace on a paired Aurox server yet.'
         ),
         hint: manual
       }
@@ -45,7 +45,7 @@ export function setupChatRefusalCopy(
       return {
         ...base,
         retry: true,
-        text: t('workflow.setup.apply.noRoot', 'Orca cannot reach this workspace’s folder.'),
+        text: t('workflow.setup.apply.noRoot', 'Aurox cannot reach this workspace’s folder.'),
         hint: manual
       }
     case 'no-agent':
@@ -106,7 +106,7 @@ export function setupChatRefusalCopy(
         text: withDetail(
           t(
             'workflow.setup.chat.stopUnconfirmed',
-            'Orca could not confirm that {{agent}} stopped.',
+            'Aurox could not confirm that {{agent}} stopped.',
             {
               agent
             }
@@ -122,7 +122,7 @@ export function setupChatRefusalCopy(
         restart: true,
         text: t(
           'workflow.setup.chat.manualDelivery',
-          'Orca does not type into {{agent}}’s terminal during setup. Paste this message into {{agent}} yourself.',
+          'Aurox does not type into {{agent}}’s terminal during setup. Paste this message into {{agent}} yourself.',
           { agent }
         ),
         hint: t(
@@ -176,7 +176,7 @@ export function setupChatPhaseText(
         ? capitalizeSentenceStarts(
             t(
               'workflow.setup.chat.terminalAgent',
-              '{{agent}} runs in its terminal below. Orca reads the plan file each time it changes.',
+              '{{agent}} runs in its terminal below. Aurox reads the plan file each time it changes.',
               { agent }
             )
           )

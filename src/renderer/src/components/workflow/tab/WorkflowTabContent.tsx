@@ -68,7 +68,10 @@ export function WorkflowTabContent({
         title={label}
         subtitle={
           sessionReady
-            ? t('workflow.tab.noWorkspace', 'This tab belongs to a workspace Orca no longer lists.')
+            ? t(
+                'workflow.tab.noWorkspace',
+                'This tab belongs to a workspace Aurox no longer lists.'
+              )
             : undefined
         }
       />

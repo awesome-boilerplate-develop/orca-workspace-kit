@@ -83,7 +83,7 @@ export function useSettingsApply(args: {
     }
     if (plan.status === 'error') {
       refuse(
-        t('workflow.setup.readFailed', 'Orca could not read this workspace: {{error}}', {
+        t('workflow.setup.readFailed', 'Aurox could not read this workspace: {{error}}', {
           error: plan.error ?? ''
         })
       )
@@ -106,7 +106,7 @@ export function useSettingsApply(args: {
       refuse(
         t(
           'workflow.setup.settings.stillChecking',
-          'Orca was still checking what your latest change writes. Check the list in the bar, then Apply changes again.'
+          'Aurox was still checking what your latest change writes. Check the list in the bar, then Apply changes again.'
         )
       )
       return

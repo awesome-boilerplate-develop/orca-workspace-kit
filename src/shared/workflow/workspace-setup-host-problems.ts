@@ -14,7 +14,7 @@ export function hostProblems(input: WorkspaceSetupPlanInput): WorkspaceSetupPlan
     problems.push({
       field: 'kind',
       message:
-        'Orca could not finish scanning this folder, so the workspace type is not known. Rescan, or choose multi-repo or single-repo.'
+        'Aurox could not finish scanning this folder, so the workspace type is not known. Rescan, or choose multi-repo or single-repo.'
     })
   }
   if (git.state === 'unavailable') {

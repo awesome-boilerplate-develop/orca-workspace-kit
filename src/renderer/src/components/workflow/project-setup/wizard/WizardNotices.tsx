@@ -41,7 +41,7 @@ export function WizardNotices({
       {readError ? (
         <div className="flex flex-wrap items-center gap-2">
           <WarningText>
-            {t('workflow.setup.readFailed', 'Orca could not read this workspace: {{error}}', {
+            {t('workflow.setup.readFailed', 'Aurox could not read this workspace: {{error}}', {
               error: readError
             })}
           </WarningText>

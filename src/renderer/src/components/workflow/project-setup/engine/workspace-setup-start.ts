@@ -247,7 +247,7 @@ async function cancelUnlocked(workspaceKey: string): Promise<WorkspaceSetupCance
   } else if (cancelled.draftFiles.length > 0) {
     leftOnDisk = translate(
       'workflow.setup.cancelUnreachable',
-      'Orca could not reach this workspace’s folder, so any setup drafts there were left as they are.'
+      'Aurox could not reach this workspace’s folder, so any setup drafts there were left as they are.'
     )
   }
   // A rerun the settings page handed over goes back to it with the settings edits it had, never dropped.

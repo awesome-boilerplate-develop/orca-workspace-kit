@@ -76,7 +76,7 @@ export const workspaceInstructionsConfigSchema = lazyZodSchema(() => {
       ),
       workSource: workSource.nullable().default(null),
       defaultAgent: z.string().default('inherit'),
-      // The AI chosen in Project Setup (3.1/3.11), kept even when `defaultAgent` inherits Orca's default.
+      // The AI chosen in Project Setup (3.1/3.11), kept even when `defaultAgent` inherits Aurox's default.
       setupAgent: z.string().optional(),
       roles: emptyAsDefault(z.array(z.string()).default([])),
       repos: emptyAsDefault(z.array(repo).default([]))

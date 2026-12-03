@@ -71,14 +71,14 @@ function checkAndEndLines(kind: SetupChatDraftKind, host: SetupChatPromptHost): 
     kind === 'setup-plan' && host.roles.length > 0 && encodeWorkspaceRoleList(host.roles) === null
   return [
     `- Check it with: ${setupChatCheckCommand(kind, host)}`,
-    '  The check only reads the file and never contacts Orca. Fix every field it reports and run it again until it prints ok.',
+    '  The check only reads the file and never contacts Aurox. Fix every field it reports and run it again until it prints ok.',
     ...(rolesOffCommand
       ? [
           "  This workspace's roles cannot be passed to the check, so it may report a role the schema above allows; keep those roles and fix the rest."
         ]
       : []),
-    '  If that command is missing or does not know `workspace-setup`, run the same check with the `orca` on your PATH. If neither works, say so in your reply: Orca checks the file again either way.',
-    '- When the check passes (or neither command can run), reply with a short summary (2-4 lines) and end your turn. Orca reads the file when your turn ends and shows it to the member for review.'
+    `  If that command is missing or does not know \`workspace-setup\`, run the same check with the \`${FORK_PRODUCT_IDENTITY.pathCommandName}\` on your PATH. If neither works, say so in your reply: ${FORK_PRODUCT_IDENTITY.productName} checks the file again either way.`,
+    '- When the check passes (or neither command can run), reply with a short summary (2-4 lines) and end your turn. Aurox reads the file when your turn ends and shows it to the member for review.'
   ]
 }
 
@@ -92,7 +92,7 @@ function languageLines(language: WorkspaceLanguage, writes: string): string[] {
   const files = workspaceLanguagePromptName(language.files)
   return [
     `- The member writes in ${prompt}. Write every chat reply and every question to the member in ${prompt}, whatever language these instructions are in.`,
-    `- Write ${writes} in ${files}. Orca's own headings, markers and JSON keys stay in English.`
+    `- Write ${writes} in ${files}. Aurox's own headings, markers and JSON keys stay in English.`
   ]
 }
 
@@ -123,7 +123,7 @@ function scanLines(scan: SetupPlanPromptInput['scan']): string[] {
     return facts.length > 0 ? `- ${path} (${facts.join(', ')})` : `- ${path}`
   })
   return [
-    "Orca's scan of the root (folders relative to it):",
+    "Aurox's scan of the root (folders relative to it):",
     ...(rows.length > 0 ? rows : ['- No Git repositories were found under the root.']),
     ...(scan.complete
       ? []
@@ -143,9 +143,9 @@ export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
     `${SETUP_CHAT_PROMPT_HEADER} setup-plan prompt v${SETUP_CHAT_PROMPT_VERSION}`,
     '',
     single
-      ? 'You are helping the member set up an Orca workspace that is a single Git repository: your current folder is that repository and the workspace root.'
-      : 'You are helping the member set up an Orca workspace: your current folder is the workspace root, a folder that holds several Git repositories.',
-    'Your job is a setup plan: which repositories the workspace holds, what each is for (roles), and where the team docs live if the member names them. The member reviews the plan in Orca; nothing is cloned or written until they approve it.',
+      ? 'You are helping the member set up an Aurox workspace that is a single Git repository: your current folder is that repository and the workspace root.'
+      : 'You are helping the member set up an Aurox workspace: your current folder is the workspace root, a folder that holds several Git repositories.',
+    'Your job is a setup plan: which repositories the workspace holds, what each is for (roles), and where the team docs live if the member names them. The member reviews the plan in Aurox; nothing is cloned or written until they approve it.',
     '',
     ...scanLines(input.scan),
     '',
@@ -194,7 +194,7 @@ export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
   return [
     `${SETUP_CHAT_PROMPT_HEADER} rule-plan prompt v${SETUP_CHAT_PROMPT_VERSION}`,
     '',
-    'You help the member write the agent rules of this workspace, in a chat. Each rule they say in their own words becomes one item of the rule plan; Orca shows the plan beside the chat as "Will be written on Apply".',
+    'You help the member write the agent rules of this workspace, in a chat. Each rule they say in their own words becomes one item of the rule plan; Aurox shows the plan beside the chat as "Will be written on Apply".',
     agentsMd
       ? 'This workspace has a root AGENTS.md: when the member asks to organize it, give every rule in it one decision.'
       : 'This workspace has no root AGENTS.md.',
@@ -220,7 +220,7 @@ export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
       : 'There are no rule files in .workspace/rules/ yet.',
     '',
     'Decisions:',
-    '- `always`: a rule for every task; Orca writes it in the "Every task" section of .workspace/instructions.md.',
+    '- `always`: a rule for every task; Aurox writes it in the "Every task" section of .workspace/instructions.md.',
     ...(single
       ? []
       : [
@@ -294,7 +294,7 @@ export function buildSetupChatFixMessage(
 ): string {
   const shown = issues.slice(0, MAX_FIX_ISSUES)
   return [
-    `Orca could not use ${SETUP_CHAT_DRAFT_PATHS[kind]}:`,
+    `Aurox could not use ${SETUP_CHAT_DRAFT_PATHS[kind]}:`,
     ...shown.map((issue) => `- ${issue.field}: ${inlineUntrusted(issue.message, 300)}`),
     ...(issues.length > shown.length ? [`- and ${issues.length - shown.length} more`] : []),
     'Fix the file.',

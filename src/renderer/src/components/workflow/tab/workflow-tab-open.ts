@@ -167,7 +167,7 @@ function notifyHostUnavailable(retry: () => void): void {
   toast.error(
     translate(
       'workflow.tab.hostUnavailable',
-      'Orca could not reach this workspace’s host to open the workflow screen.'
+      'Aurox could not reach this workspace’s host to open the workflow screen.'
     ),
     { action: { label: translate('workflow.workspace.retry', 'Retry'), onClick: retry } }
   )
@@ -201,7 +201,7 @@ export async function selectWorkflowItem(
         toast.error(
           translate(
             'workflow.tab.hostTooOld',
-            'Orca on this workspace’s host cannot show workflow screens. Update Orca there, or check the connection.'
+            'Aurox on this workspace’s host cannot show workflow screens. Update Aurox there, or check the connection.'
           )
         )
       }

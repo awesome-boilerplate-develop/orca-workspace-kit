@@ -151,7 +151,7 @@ export function planContinueAlert(
       text: capitalizeSentenceStarts(
         translate(
           'workflow.setup.chat.planKeptChanging',
-          '{{agent}} kept changing the plan while Orca read it. Wait a moment, then Retry.',
+          '{{agent}} kept changing the plan while Aurox read it. Wait a moment, then Retry.',
           { agent }
         )
       ),
@@ -164,7 +164,7 @@ export function planContinueAlert(
       text: capitalizeSentenceStarts(
         translate(
           'workflow.setup.chat.planTooLargeContinue',
-          '{{agent}}’s plan file is too large for Orca to read, so it isn’t used. Ask {{agent}} to fix it, or go on without it.',
+          '{{agent}}’s plan file is too large for Aurox to read, so it isn’t used. Ask {{agent}} to fix it, or go on without it.',
           { agent }
         )
       ),
@@ -176,7 +176,7 @@ export function planContinueAlert(
     return {
       text: translate(
         'workflow.setup.chat.planUnreadableContinue',
-        'Orca could not read {{agent}}’s plan file, so it isn’t used yet. Retry, or go on without it.',
+        'Aurox could not read {{agent}}’s plan file, so it isn’t used yet. Retry, or go on without it.',
         { agent }
       ),
       details: args.message ? [args.message] : [],

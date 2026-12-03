@@ -195,7 +195,7 @@ export function ruleFileTasks(
     if (append && !facts.appendRuleLines) {
       problems.push({
         field: 'host',
-        message: `Orca on this workspace’s host is too old to add rules to ${path} without replacing it. Update Orca there.`
+        message: `Aurox on this workspace’s host is too old to add rules to ${path} without replacing it. Update Aurox there.`
       })
     }
     tasks.push({ ...task, op: ruleFileOp(rule, absent || rule.intent === 'create', append) })
@@ -269,7 +269,7 @@ export function savedRuleLineTasks(
     problems.push({
       field: 'host',
       message:
-        'Orca on this workspace’s host is too old to edit saved rules line by line. Update Orca there.'
+        'Aurox on this workspace’s host is too old to edit saved rules line by line. Update Aurox there.'
     })
   }
   for (const { file, changes, append } of files) {

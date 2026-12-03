@@ -73,7 +73,7 @@ export function SendAnswersRow({
             : state === 'unconfirmed'
               ? t(
                   'workflow.setup.rules.answersUnconfirmed',
-                  'Orca could not confirm that {{agent}} received these answers. Send them again if they did not arrive.',
+                  'Aurox could not confirm that {{agent}} received these answers. Send them again if they did not arrive.',
                   { agent: agentLabel }
                 )
               : ''}

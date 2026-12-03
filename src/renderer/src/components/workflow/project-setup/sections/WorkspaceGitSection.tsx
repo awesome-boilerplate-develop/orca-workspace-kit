@@ -57,7 +57,7 @@ export function WorkspaceGitSection({
           <p className="text-sm text-muted-foreground">
             {t(
               'workflow.setup.git.initLead',
-              'Apply makes the root a local Git repository so Orca can track the workspace’s own files. It adds no remote and never commits.'
+              'Apply makes the root a local Git repository so Aurox can track the workspace’s own files. It adds no remote and never commits.'
             )}
           </p>
           <WarningText>
@@ -81,7 +81,7 @@ export function WorkspaceGitSection({
           <p className="text-sm">
             {t(
               'workflow.setup.git.ignoredOnDisk',
-              '{{ignored}} of {{total}} repositories on disk are already ignored by your own rules; Orca’s block below adds the rest and the {{clones}} to clone.',
+              '{{ignored}} of {{total}} repositories on disk are already ignored by your own rules; Aurox’s block below adds the rest and the {{clones}} to clone.',
               { ignored, total: onDisk.length, clones }
             )}
           </p>
@@ -100,7 +100,7 @@ export function WorkspaceGitSection({
         <WarningText>
           {t(
             'workflow.setup.git.missingFolders',
-            '.gitignore ignores folders that are not in the workspace now: {{folders}}. Orca leaves your rules as they are.',
+            '.gitignore ignores folders that are not in the workspace now: {{folders}}. Aurox leaves your rules as they are.',
             { folders: missingFolders.join(', ') }
           )}
         </WarningText>

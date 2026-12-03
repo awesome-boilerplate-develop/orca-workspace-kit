@@ -69,7 +69,7 @@ export function SettingsApplyBar({
         : state.kind === 'reread'
           ? t(
               'workflow.setup.settings.rereadFailed',
-              'Settings applied, but Orca could not read the file back. Retry before editing again.'
+              'Settings applied, but Aurox could not read the file back. Retry before editing again.'
             )
           : t(
               'workflow.setup.settings.stoppedKept',

@@ -43,7 +43,7 @@ export function QueuedRules({
     send?.state === 'unconfirmed'
       ? t(
           'workflow.setup.rules.queuedUnconfirmed',
-          'Orca could not confirm that {{agent}} received these rules. Send them again; {{agent}} is told not to add them twice.',
+          'Aurox could not confirm that {{agent}} received these rules. Send them again; {{agent}} is told not to add them twice.',
           { agent: agentLabel }
         )
       : send?.state === 'manual'

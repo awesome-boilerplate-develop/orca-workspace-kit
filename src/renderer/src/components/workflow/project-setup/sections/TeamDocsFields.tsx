@@ -181,7 +181,7 @@ export function RepoSourceFields({
             {currentBranch && currentBranch !== team.branch
               ? t(
                   'workflow.setup.docsStep.branchDiffers',
-                  '{{repo}} is on {{current}}. Orca does not switch branches; agents read what is checked out.',
+                  '{{repo}} is on {{current}}. Aurox does not switch branches; agents read what is checked out.',
                   {
                     repo: team.repo === WORKSPACE_ROOT_REPO_PATH ? context.root.name : team.repo,
                     current: currentBranch
@@ -189,7 +189,7 @@ export function RepoSourceFields({
                 )
               : t(
                   'workflow.setup.docsStep.branchNote',
-                  'Orca does not check out this branch; agents read what is checked out.'
+                  'Aurox does not check out this branch; agents read what is checked out.'
                 )}
           </WarningText>
         </div>

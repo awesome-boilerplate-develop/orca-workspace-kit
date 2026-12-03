@@ -181,7 +181,7 @@ export function useSettingsModel({
     void reread().then((fresh) => {
       if (!fresh) {
         toast.error(
-          t('workflow.setup.settings.reloadFailed', 'Orca could not read the settings file.')
+          t('workflow.setup.settings.reloadFailed', 'Aurox could not read the settings file.')
         )
         return
       }

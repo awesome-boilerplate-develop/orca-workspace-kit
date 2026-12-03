@@ -127,7 +127,7 @@ function multiRepoTasks(
     tasks.push({
       id: 'register-repos',
       kind: 'register',
-      label: 'Add the repositories to Orca',
+      label: 'Add the repositories to Aurox',
       target: WORKSPACE_ROOT_REPO_PATH,
       op: { type: 'register-repos', paths: registered },
       preview: null,
@@ -254,7 +254,7 @@ export function buildWorkspaceSetupPlan(planInput: WorkspaceSetupPlanInput): Wor
     problems.push({
       field: 'host',
       message:
-        'Orca on this workspace’s host is too old to update its instructions without rewriting them. Update Orca there.'
+        'Aurox on this workspace’s host is too old to update its instructions without rewriting them. Update Aurox there.'
     })
   }
   tasks.push(first)

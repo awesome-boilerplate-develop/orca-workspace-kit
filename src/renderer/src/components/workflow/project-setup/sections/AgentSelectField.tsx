@@ -92,7 +92,7 @@ export function AgentSelectField({
                   <AgentIcon agent={agent.id} size={14} />
                   {getAgentLabel(agent.id)}
                   {agent.id === orcaDefault
-                    ? ` · ${t('workflow.setup.ai.orcaDefault', 'Orca default')}`
+                    ? ` · ${t('workflow.setup.ai.orcaDefault', 'Aurox default')}`
                     : agent.signIn === 'signed-out'
                       ? ` · ${t('workflow.setup.ai.signedOut', 'Signed out')}`
                       : ''}

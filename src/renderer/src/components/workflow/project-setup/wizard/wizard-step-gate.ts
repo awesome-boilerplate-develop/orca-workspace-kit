@@ -108,13 +108,13 @@ function hostFactsBlocker(plan: StepGateInput['plan']): string | null {
   if (plan.status === 'pending') {
     return translate(
       'workflow.setup.gate.checking',
-      'Orca is still checking this folder on its host. Wait a moment, then Continue.'
+      'Aurox is still checking this folder on its host. Wait a moment, then Continue.'
     )
   }
   if (plan.status === 'error') {
     return translate(
       'workflow.setup.gate.readFailed',
-      'Orca could not read this workspace: {{error}} Retry, then Continue.',
+      'Aurox could not read this workspace: {{error}} Retry, then Continue.',
       { error: plan.error ?? '' }
     )
   }
@@ -175,7 +175,7 @@ export function workspaceSetupStepBlocker(
     if (agents === null) {
       return translate(
         'workflow.setup.gate.agentsLoading',
-        'Orca is still looking for coding agents on this host. Wait a moment, then Continue.'
+        'Aurox is still looking for coding agents on this host. Wait a moment, then Continue.'
       )
     }
     if (agents.length === 0) {
@@ -189,7 +189,7 @@ export function workspaceSetupStepBlocker(
     if (session.detection.status === 'inconclusive') {
       return translate(
         'workflow.setup.gate.kind',
-        'Orca could not finish scanning this folder, so the workspace type is not known. Rescan, or choose the type below.'
+        'Aurox could not finish scanning this folder, so the workspace type is not known. Rescan, or choose the type below.'
       )
     }
     return startNeedsRepository(problems)

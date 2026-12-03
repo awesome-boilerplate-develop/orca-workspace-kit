@@ -52,7 +52,7 @@ export function workspaceRepoFolderError(path: string, taken: readonly string[])
       isWindowsShortNameOf(top, entry)
   )
   if (reserved) {
-    return `${reserved} is Orca's`
+    return `${reserved} is Aurox's`
   }
   const overlap = taken.find(
     (other) => isInsideOrEqual(other, path) || isInsideOrEqual(path, other)

@@ -7,6 +7,6 @@ describe('which refused writes leave a file as it is and let setup go on', () =>
     expect(isFileLeftAsIs('AGENTS.md: unterminated-block (marker inside a code fence)')).toBe(true)
     expect(isFileLeftAsIs('.workspace/rules/git.md: missing-when')).toBe(false)
     expect(isFileLeftAsIs('.workspace/rules/git.md: stale-edit')).toBe(false)
-    expect(isFileLeftAsIs('Orca quit while this was running.')).toBe(false)
+    expect(isFileLeftAsIs('Aurox quit while this was running.')).toBe(false)
   })
 })

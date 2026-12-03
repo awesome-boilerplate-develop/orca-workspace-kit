@@ -2,6 +2,7 @@ import { access, mkdir, writeFile } from 'node:fs/promises'
 import { posix, win32 } from 'node:path'
 import { isWindowsAbsolutePathLike } from '../../../../shared/file-access/cross-platform-path'
 import { toHostFilesystemPath } from '../../../filesystem/host-tree-removal'
+import { FORK_PRODUCT_IDENTITY } from '../../../../shared/app-lifecycle/identity/fork-product-identity'
 
 // A sibling file in Orca's own `.orca-preparing/` folder: the checkout, its Git registration and lock stay as they were.
 const PRESERVED_SUFFIX = '.orca-preserved'
@@ -17,7 +18,7 @@ export async function markPreparationPreserved(preparedPath: string): Promise<vo
   await mkdir(toHostFilesystemPath(paths.dirname(marker)), { recursive: true })
   await writeFile(
     toHostFilesystemPath(marker),
-    'Orca kept this prepared checkout when its project was removed; Orca will not delete it.\n'
+    `${FORK_PRODUCT_IDENTITY.productName} kept this prepared checkout when its project was removed; ${FORK_PRODUCT_IDENTITY.productName} will not delete it.\n`
   )
 }
 

@@ -42,7 +42,7 @@ export function setupAgentIsTerminalOnly(
 }
 
 export type WorkspaceSetupAgents = {
-  /** Enabled agents found on the root's host, Orca's default first; null until the first probe answers. */
+  /** Enabled agents found on the root's host, Aurox's default first; null until the first probe answers. */
   agents: WorkspaceSetupAgent[] | null
   orcaDefault: TuiAgent | null
   /** Enabled catalog agents the host lacks, for the install list; empty until the first probe answers. */

@@ -42,7 +42,7 @@ function ClaudeCheck({
         <p className="text-sm">
           {t(
             'workflow.setup.claude.none',
-            'No CLAUDE.md here: AGENTS.md is all Claude Code needs. Orca does not create CLAUDE.md.'
+            'No CLAUDE.md here: AGENTS.md is all Claude Code needs. Aurox does not create CLAUDE.md.'
           )}
         </p>
       )
@@ -72,7 +72,7 @@ function ClaudeCheck({
             <p className="text-xs text-muted-foreground">
               {t(
                 'workflow.setup.claude.needsImport',
-                'Claude Code reads {{file}} instead of AGENTS.md here. Orca adds one import line in its own block; you approve it on Review.',
+                'Claude Code reads {{file}} instead of AGENTS.md here. Aurox adds one import line in its own block; you approve it on Review.',
                 { file: check.target }
               )}
             </p>
@@ -85,7 +85,7 @@ function ClaudeCheck({
         <WarningText>
           {t(
             'workflow.setup.claude.parentOnly',
-            'A CLAUDE.md in a parent folder does not import this workspace’s AGENTS.md. Orca does not write outside the workspace; add @AGENTS.md there yourself if Claude Code should read it.'
+            'A CLAUDE.md in a parent folder does not import this workspace’s AGENTS.md. Aurox does not write outside the workspace; add @AGENTS.md there yourself if Claude Code should read it.'
           )}
         </WarningText>
       )
@@ -130,7 +130,7 @@ export function AgentInstructionsSection(
       <p className="text-sm text-muted-foreground">
         {t(
           'workflow.setup.instructions.lead',
-          'Every agent opened at the root reads AGENTS.md, and Orca’s one-line block there sends it to .workspace/instructions.md first.'
+          'Every agent opened at the root reads AGENTS.md, and Aurox’s one-line block there sends it to .workspace/instructions.md first.'
         )}
       </p>
       {single ? (
@@ -138,11 +138,11 @@ export function AgentInstructionsSection(
           {agentsTask?.kind === 'create'
             ? t(
                 'workflow.setup.instructions.singleCreate',
-                'This repository has no AGENTS.md yet: Orca creates it, and the new file shows in git status.'
+                'This repository has no AGENTS.md yet: Aurox creates it, and the new file shows in git status.'
               )
             : t(
                 'workflow.setup.instructions.singleTracked',
-                'AGENTS.md is tracked by this repository; the Orca block shows in git status.'
+                'AGENTS.md is tracked by this repository; the Aurox block shows in git status.'
               )}
         </WarningText>
       ) : null}

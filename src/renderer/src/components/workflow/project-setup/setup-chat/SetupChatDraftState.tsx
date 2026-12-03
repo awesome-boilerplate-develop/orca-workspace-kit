@@ -65,10 +65,10 @@ export function SetupChatDraftState({
       >
         <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
         {read.status === 'too-large'
-          ? t('workflow.setup.chat.planTooLarge', 'The plan file is too large for Orca to read.')
+          ? t('workflow.setup.chat.planTooLarge', 'The plan file is too large for Aurox to read.')
           : t(
               'workflow.setup.chat.planUnreadable',
-              'Orca could not read the plan file: {{error}}',
+              'Aurox could not read the plan file: {{error}}',
               {
                 error: read.message ?? read.status
               }

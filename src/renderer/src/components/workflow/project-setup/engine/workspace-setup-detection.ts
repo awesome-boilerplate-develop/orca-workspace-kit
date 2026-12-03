@@ -46,7 +46,7 @@ export async function scanWorkspaceRepos(
       ok: false,
       message: translate(
         'workflow.setup.scanFailed',
-        'Orca could not scan this folder for repositories.'
+        'Aurox could not scan this folder for repositories.'
       )
     }
   }

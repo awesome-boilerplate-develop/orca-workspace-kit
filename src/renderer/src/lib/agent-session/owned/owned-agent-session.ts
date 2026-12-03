@@ -228,7 +228,7 @@ const SPAWN_SETTLE_WAIT_MS = 3_000
 function unconfirmed(detail?: string): OwnedAgentSessionStop {
   const message = translate(
     'workflow.tab.sessionStopUnconfirmed',
-    'Orca could not confirm the agent stopped.'
+    'Aurox could not confirm the agent stopped.'
   )
   return { ok: false, reason: 'unconfirmed', message: detail ? `${message} ${detail}` : message }
 }

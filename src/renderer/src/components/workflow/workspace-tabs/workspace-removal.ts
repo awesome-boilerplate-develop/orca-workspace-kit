@@ -46,7 +46,7 @@ async function flushUnsavedEdits(targets: readonly WorktreePurgeTarget[]): Promi
 
 function toastRemoveFailed(description: string | undefined): void {
   toast.error(
-    translate('workflow.workspaceTabs.removeFailed', 'The workspace was not removed from Orca'),
+    translate('workflow.workspaceTabs.removeFailed', 'The workspace was not removed from Aurox'),
     { description }
   )
 }
@@ -150,7 +150,7 @@ export async function removeWorkspaceFromOrca(
           reason,
           translate(
             'workflow.workspaceTabs.removePartial',
-            'Removed: {{removed}}. Still in Orca: {{remaining}}. Remove the workspace again to retry.',
+            'Removed: {{removed}}. Still in Aurox: {{remaining}}. Remove the workspace again to retry.',
             {
               removed: removed.length > 0 ? memberNames(removed) : '—',
               remaining: memberNames(remaining)
@@ -172,12 +172,12 @@ export async function removeWorkspaceFromOrca(
         change === 'moved'
           ? translate(
               'workflow.workspaceTabs.removeMemberMoved',
-              '{{name}} moved during removal, so Orca did not remove it.',
+              '{{name}} moved during removal, so Aurox did not remove it.',
               { name }
             )
           : translate(
               'workflow.workspaceTabs.removeMemberTabbed',
-              '{{name}} was opened as its own workspace during removal, so Orca did not remove it.',
+              '{{name}} was opened as its own workspace during removal, so Aurox did not remove it.',
               { name }
             )
       )

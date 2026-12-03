@@ -63,7 +63,7 @@ function RunRow({
   }
   const error =
     task.error === INTERRUPTED_APPLY_ERROR
-      ? t('workflow.setup.run.interrupted', 'Orca quit while this was running.')
+      ? t('workflow.setup.run.interrupted', 'Aurox quit while this was running.')
       : task.error && applyErrorMessage(task.error, t)
   return (
     <li

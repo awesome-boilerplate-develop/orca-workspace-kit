@@ -64,7 +64,7 @@ export function SetupFilePreview({
       {shown === null ? (
         <p className="text-xs text-muted-foreground">
           {emptyText ??
-            t('workflow.setup.preview.pending', 'Preview appears once Orca has read this folder.')}
+            t('workflow.setup.preview.pending', 'Preview appears once Aurox has read this folder.')}
         </p>
       ) : (
         <pre

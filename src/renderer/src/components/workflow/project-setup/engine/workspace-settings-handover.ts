@@ -42,7 +42,7 @@ export async function openGuidedSetupFromSettings(
       reason: 'unavailable',
       message: translate(
         'workflow.setup.apply.noRoot',
-        'Orca cannot reach this workspace’s folder.'
+        'Aurox cannot reach this workspace’s folder.'
       )
     }
   }

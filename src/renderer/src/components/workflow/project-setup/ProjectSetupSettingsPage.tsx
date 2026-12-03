@@ -132,7 +132,7 @@ export function ProjectSetupSettingsPage({
               <p className="text-sm text-muted-foreground">
                 {t(
                   'workflow.setup.settings.readFailed',
-                  'Orca could not read {{file}}: {{error}}',
+                  'Aurox could not read {{file}}: {{error}}',
                   {
                     file: WORKSPACE_INSTRUCTIONS_PATH,
                     error: seedState.error
@@ -148,7 +148,7 @@ export function ProjectSetupSettingsPage({
               {root ? <LoadingSpinner className="size-4" /> : null}
               {root
                 ? t('workflow.setup.settings.loading', 'Reading the workspace settings…')
-                : t('workflow.setup.apply.noRoot', 'Orca cannot reach this workspace’s folder.')}
+                : t('workflow.setup.apply.noRoot', 'Aurox cannot reach this workspace’s folder.')}
             </p>
           )}
         </WorkflowPage>

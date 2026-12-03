@@ -5,7 +5,7 @@ const SETUP_CHAT_PLAN_SCHEMA_VERSION = 1
 
 export function planSchemaVersion() {
   return z.literal(SETUP_CHAT_PLAN_SCHEMA_VERSION, {
-    error: `this Orca reads schemaVersion ${SETUP_CHAT_PLAN_SCHEMA_VERSION}`
+    error: `this Aurox reads schemaVersion ${SETUP_CHAT_PLAN_SCHEMA_VERSION}`
   })
 }
 

@@ -3,7 +3,7 @@ import { useAppStore } from '@/store'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import type { WorkspaceSetupAgents } from '../sections/use-workspace-setup-agents'
 
-/** P13: an untouched guided draft (no AI yet) takes Orca's default agent when it is detected and usable here. */
+/** P13: an untouched guided draft (no AI yet) takes Aurox's default agent when it is detected and usable here. */
 export function useDefaultAgentSeed(
   workspaceKey: string,
   session: Pick<WorkspaceSetupSession, 'mode' | 'draft'>,

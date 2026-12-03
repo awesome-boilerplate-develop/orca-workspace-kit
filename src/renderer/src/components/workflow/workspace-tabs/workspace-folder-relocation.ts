@@ -60,7 +60,7 @@ const RELOCATE_ERROR_COPY: Record<RepoRelocateError, () => string> = {
   'old-path-unavailable': () =>
     translate(
       'workflow.workspaceTabs.locateOldPathUnavailable',
-      'Orca cannot check the old folder (no permission, or its drive is not mounted). Fix that and try again.'
+      'Aurox cannot check the old folder (no permission, or its drive is not mounted). Fix that and try again.'
     ),
   'live-sessions': () =>
     translate(

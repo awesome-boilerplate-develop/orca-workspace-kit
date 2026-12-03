@@ -22,7 +22,7 @@ export function LocalFilesSection({
       <p className="text-sm text-muted-foreground">
         {t(
           'workflow.setup.local.lead',
-          'This repository belongs to your team. Orca lists its own folders in a Git exclude file that exists only on this machine, so teammates never see them.'
+          'This repository belongs to your team. Aurox lists its own folders in a Git exclude file that exists only on this machine, so teammates never see them.'
         )}
       </p>
       {problems.length > 0 ? (
@@ -41,7 +41,7 @@ export function LocalFilesSection({
       <p className="text-sm text-muted-foreground">
         {t(
           'workflow.setup.local.gitignoreKept',
-          'The repository’s .gitignore is not touched. AGENTS.md is the one tracked file Orca edits (Agent Instructions).'
+          'The repository’s .gitignore is not touched. AGENTS.md is the one tracked file Aurox edits (Agent Instructions).'
         )}
       </p>
     </div>

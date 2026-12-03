@@ -130,7 +130,7 @@ export function workspaceSetupHostOutdated(): WorkspaceSetupHostOutdatedError {
   return new WorkspaceSetupHostOutdatedError(
     translate(
       'workflow.setup.host.outdated',
-      'Orca on this workspace’s host is too old to apply setup. Update Orca there.'
+      'Aurox on this workspace’s host is too old to apply setup. Update Aurox there.'
     )
   )
 }

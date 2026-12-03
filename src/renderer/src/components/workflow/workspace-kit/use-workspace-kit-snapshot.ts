@@ -53,7 +53,7 @@ export function useWorkspaceKitSnapshot(
           unavailableSnapshot(
             translate(
               'workflow.workspace.hostUnresolved',
-              'Orca cannot reach the host of this workspace.'
+              'Aurox cannot reach the host of this workspace.'
             )
           )
         )

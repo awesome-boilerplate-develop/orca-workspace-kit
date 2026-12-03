@@ -53,7 +53,7 @@ export function SettingsGitGroup({
         <p className="text-xs text-muted-foreground">
           {t(
             'workflow.setup.settings.addRemoteHint',
-            'Orca does not add remotes yet. Add remote opens a terminal at the root; run:'
+            'Aurox does not add remotes yet. Add remote opens a terminal at the root; run:'
           )}{' '}
           <code className="font-mono">{ADD_REMOTE_COMMAND}</code>
         </p>

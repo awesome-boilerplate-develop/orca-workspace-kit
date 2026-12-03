@@ -55,7 +55,7 @@ export function createSetupPlanSchema(roles: readonly string[] = DEFAULT_WORKSPA
         ctx.addIssue({
           code: 'custom',
           path: ['branch'],
-          message: 'branch is only for source "clone"; Orca never checks out an existing repo'
+          message: 'branch is only for source "clone"; Aurox never checks out an existing repo'
         })
       }
       const duplicate = value.roles.find((name, index) => value.roles.indexOf(name) !== index)
@@ -76,7 +76,7 @@ export function createSetupPlanSchema(roles: readonly string[] = DEFAULT_WORKSPA
           (path) => (path === WORKSPACE_ROOT_REPO_PATH ? null : workspaceReadFolderError(path)),
           260
         ).describe('A repo of this plan or already in the workspace ("." for a single-repo root).'),
-        branch: branch.optional().describe('Expected branch; Orca warns, never checks out.'),
+        branch: branch.optional().describe('Expected branch; Aurox warns, never checks out.'),
         path: checkedString(workspaceReadFolderError, 260)
           .optional()
           .describe('Folder inside the repo.'),

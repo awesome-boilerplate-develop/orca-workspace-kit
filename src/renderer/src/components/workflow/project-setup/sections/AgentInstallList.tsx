@@ -194,11 +194,11 @@ export function AgentInstallList({
               {remoteHost
                 ? t(
                     'workflow.setup.ai.noneRemote',
-                    'Orca found no usable coding agent on this workspace’s host. Install one there, sign in, then refresh.'
+                    'Aurox found no usable coding agent on this workspace’s host. Install one there, sign in, then refresh.'
                   )
                 : t(
                     'workflow.setup.ai.none',
-                    'Orca found no usable coding agent on this computer. Install one, sign in, then refresh.'
+                    'Aurox found no usable coding agent on this computer. Install one, sign in, then refresh.'
                   )}
             </p>
           ) : null}
@@ -225,11 +225,11 @@ export function AgentInstallList({
           <p className="text-xs text-muted-foreground">
             {t(
               'workflow.setup.ai.installHint',
-              'Installing only adds the agent. Orca’s agent settings stay as they are; refresh to see it here.'
+              'Installing only adds the agent. Aurox’s agent settings stay as they are; refresh to see it here.'
             )}
             {settingsHost ? (
               <Button type="button" size="xs" variant="link" onClick={settings.onClick}>
-                {t('workflow.setup.ai.agentSettings', 'Orca Agent Settings')}
+                {t('workflow.setup.ai.agentSettings', 'Aurox Agent Settings')}
               </Button>
             ) : null}
           </p>
