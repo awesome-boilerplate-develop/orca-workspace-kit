@@ -1,0 +1,70 @@
+# Repositories
+
+## What it is for
+
+This step tells Aurox which repositories belong to the workspace and what each one is for. Agents use the **roles** to know where to change code, where to run checks and where to only read.
+
+It is the **Repositories** step in a multi-repo workspace, and the **Repository** step in a single-repo workspace.
+
+## When to use it
+
+- You set up a multi-repo workspace and want to check what Aurox found.
+- You need to add repositories that are not on disk yet (clone by URL).
+- You want to give a repository a different role.
+
+## Multi-repo: step by step
+
+1. Open **Repositories**. Aurox has already scanned the folder, so every repository it found is listed, with its path and a short hint such as "package.json suggests …" or "Found on disk; no signature file suggests a role."
+2. Read the status tag on each row:
+   - **Rule match**: the role matches what Aurox expects from the files it found.
+   - **Review**: check the role yourself.
+   - **Will clone**: not on disk yet; Apply clones it.
+   - **From chat**: it came from the setup chat.
+   - **Left out**: you switched it off.
+3. Set the roles. Click the role chips on a row. The default roles are **implementation**, **runtime-verification**, **automation** and **reference**. A repository can have several roles. If Aurox suggests a role, a link **Add <role>** appears.
+4. To leave a scanned repository out, switch **Include** off. Rows you added yourself have a trash button instead.
+5. Press **Rescan** after you add or remove folders outside Aurox.
+
+What you see: when you press **Continue**, Aurox checks every row. A problem is shown under the row it belongs to, and a message at the top says "Fix the repositories marked below."
+
+## Clone by URL
+
+Use **Add by clone URL** to add repositories that are not on disk.
+
+1. Paste one URL per line in the box. After the URL you can add a branch, separated by a space:
+
+   ```text
+   https://github.com/your-org/api.git
+   https://github.com/your-org/web.git  develop
+   ```
+
+2. You can also paste a branch page link, such as `https://github.com/your-org/api/tree/main`. Aurox takes the repository and the branch from it.
+3. Press **Add**. Each good line becomes a row tagged **Will clone**. Lines with a problem stay in the box with the reason (for example "web is already listed").
+4. To change a row, press **Edit**. You can change **Clone URL**, **Folder in the workspace** and **Branch (optional)**, then **Save** or **Cancel**.
+
+Good to know:
+
+- Each repository is cloned into a folder named after the URL (without `.git`).
+- If you press **Continue** with text still in the box, the valid lines are added for you.
+- A password or token inside a URL is removed from what Aurox saves. Use your normal Git sign-in instead.
+- Clone happens on **Apply**, not now. A clone that fails can be retried without cloning the finished ones again.
+- Pasted text is kept if you leave setup and come back.
+
+## Single repo
+
+The **Repository** step shows the repository, its branch (or "no branch") and its remote. If there is no remote it says "No remote: this history exists only on this disk." Give the repository a role (default **implementation**).
+
+If other repositories sit next to this one, Aurox suggests adding the parent folder as a multi-repo workspace with **+**.
+
+## Tips and limits
+
+- Repositories are found at any depth, even when the root is a Git repository that ignores them.
+- Repositories you add are registered in Aurox as normal projects, so you can use Source Control and pull requests per repository.
+- Aurox never writes files into a child repository. Only the repositories you choose to clone are created.
+
+## Common problems
+
+- **No repositories found.** Press **Rescan**, or add clone URLs.
+- **"The scan could not look into every folder."** The folder is very deep or has too many folders. Add the missing ones by hand.
+- **A repository is on disk now but not a repository.** Rescan or remove it from the list.
+- **A clone row says the folder is occupied.** Change **Folder in the workspace** with **Edit**.
