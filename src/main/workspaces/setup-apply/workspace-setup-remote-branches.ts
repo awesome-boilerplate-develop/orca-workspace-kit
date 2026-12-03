@@ -60,7 +60,7 @@ async function listRemoteBranches(
       .split('\n')
       .map((line) => (line.split('\t')[1]?.trim() ?? '').replace(/^refs\/heads\//, ''))
       .filter((name) => name !== '')
-    return names.length > 0 ? names : null
+    return names.length > 0 ? [...new Set(names)] : null
   } catch {
     // Offline, private without auth or a timeout: the caller keeps its simple guess; the error may echo the URL.
     return null
