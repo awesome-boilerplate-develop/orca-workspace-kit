@@ -57,7 +57,7 @@ Làm theo thứ tự; đánh `[x]` khi xong.
 - [ ] **2. Dùng thử Phase 1:** thêm workspace bằng `+` (folder trống, folder nhiều repo, repo đơn), đi hết Project Setup có chat, mở trang cấu hình, chuyển tab workspace, restart. Ghi lỗi và góp ý vào mục "Góp ý sau dùng thử" bên dưới.
 - [x] **3. Golden journey:** `tests/e2e/golden-journeys/golden-project-setup.spec.ts` (`pnpm test:e2e:project-setup-golden`), merge 2026-12-03 (bf76d6f55ec); kèm sửa lỗi thêm Team docs sau setup bị từ chối.
 - [x] **4. Dọn dẹp:** worktree worker Phase 1 đã xóa (chỉ còn `p1-user-guide` của bot tài liệu).
-- [ ] **5. Sửa giới hạn quan trọng** nếu dùng thử cho thấy cần (xem mục Đã xong · Phase 1): Locate cho workspace có repo con, gửi tự động cho agent chạy trong terminal. Đã xong: chữ gõ dở trong chat Rules giữ qua restart (bcacf0fac61). Rà mục "còn mở" 2026-12-03: thiếu báo lỗi khi quét repo hỏng trên folder thường, nút cho dòng lỗi đọc plan, đọc to tên bước và lỗi Rescan.
+- [ ] **5. Sửa giới hạn quan trọng** nếu dùng thử cho thấy cần (xem mục Đã xong · Phase 1): gửi tự động cho agent chạy trong terminal. Đã xong: chữ gõ dở trong chat Rules giữ qua restart (bcacf0fac61). Rà mục "còn mở" 2026-12-03 rồi sửa cùng ngày: báo lỗi quét có Reason, tối đa 20 repo, Retry/Ask to fix khi không đọc được plan, đọc to tên bước và lỗi Rescan (5cbb671b055); Locate dời luôn repo con (b7cda386614). Còn lại ở mục này: gửi tự động cho agent chạy trong terminal.
 - [ ] **6. Phase 2:** rà lại [spec Story và Analysis](specs/2026-11-30-story-analysis.md) theo góp ý dùng thử → lên plan → triển khai.
 - [ ] **7. Phase 3–5:** brainstorm từng phase sau khi phase trước đã triển khai. Phase 3 đang dừng ở câu 3.1 (draft plan tạo từ đâu).
 
