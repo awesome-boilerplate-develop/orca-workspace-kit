@@ -3,6 +3,7 @@
 // `applyMemberDraftEdit`, which records each edit; a plain spread of the draft would be invisible to the merge.
 import type { WorkspaceTeamDocs } from '../workspace-kit/workspace-instructions-config'
 import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
+import { restoreSettingsScope, type SettingsUndoScope } from './workspace-settings-undo'
 import {
   MAX_RULE_FILE_CHARS,
   MAX_RULE_TEXT_CHARS,
@@ -47,6 +48,8 @@ export type WorkspaceSetupMemberEdit =
   | { kind: 'pending-clone-urls'; text: string }
   /** Start / Repository (3.2): Prompt and File language. */
   | { kind: 'language'; language: NonNullable<WorkspaceSetupDraft['language']> }
+  /** Update mode (3.11): one step or Docs block goes back to the saved values (`saved`); nothing else changes. */
+  | { kind: 'restore-saved'; scope: SettingsUndoScope; saved: WorkspaceSetupDraft }
 
 function withFields<F extends string>(current: readonly F[] | undefined, added: readonly F[]): F[] {
   return [...new Set([...(current ?? []), ...added])]
@@ -240,6 +243,8 @@ export function applyMemberDraftEdit(
       return { ...draft, pendingCloneUrls: edit.text }
     case 'language':
       return { ...draft, language: edit.language }
+    case 'restore-saved':
+      return restoreSettingsScope(draft, edit.saved, edit.scope)
   }
 }
 

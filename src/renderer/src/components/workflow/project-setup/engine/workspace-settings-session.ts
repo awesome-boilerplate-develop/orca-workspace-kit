@@ -29,13 +29,12 @@ import { selectWorkspaceSetupSession } from './workspace-setup-start'
 const store = useAppStore.getState
 
 /** Bumped whenever a settings session starts or is discarded: an Undo from an older discard no longer applies. */
-const generations = new Map<string, number>()
+export const generations = new Map<string, number>()
 const bump = (workspaceKey: string): number => {
   const next = (generations.get(workspaceKey) ?? 0) + 1
   generations.set(workspaceKey, next)
   return next
 }
-
 function settingsSession(workspaceKey: string): WorkspaceSetupSession | null {
   const session = selectWorkspaceSetupSession(workspaceKey)
   return session?.mode === 'settings' ? session : null
@@ -60,7 +59,7 @@ function ensureSettingsSession(workspaceKey: string, seed: WorkspaceSettingsBase
 }
 
 /** Back to no session once every edit is undone: the file already says it all. */
-function dropIfUnchanged(workspaceKey: string): void {
+export function dropIfUnchanged(workspaceKey: string): void {
   const session = settingsSession(workspaceKey)
   const baseline = session?.settingsBaseline
   if (
