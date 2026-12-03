@@ -51,6 +51,7 @@ import { admitClone } from './workspace-setup-clone-admission'
 import { readSetupDraftsOnHost, removeSetupDrafts } from './workspace-setup-draft-files'
 import { claudeFiles, claudeVersion } from './workspace-setup-claude-files'
 import { assertWorkspaceSetupOpAllowed } from './workspace-setup-host-allowlist'
+import { readRemoteBranches } from './workspace-setup-remote-branches'
 
 async function inspect(
   root: string,
@@ -290,6 +291,8 @@ export async function runWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['op
         return readPathStates(root, request.paths)
       case 'repo-branches':
         return readRepoBranches(root, request.paths, options, request.remotes === true)
+      case 'remote-branches':
+        return readRemoteBranches(root, request.url, request.repo, options)
       case 'edit-file':
         return editFile(root, request.path, request.edit, request.expect)
       case 'ensure-dir':

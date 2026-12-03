@@ -9,7 +9,6 @@ import { includedDraftRepos } from '../../../../../../shared/workflow/workspace-
 import {
   emptyTeamDocsForMode,
   findRepoByRemoteUrl,
-  teamDocsAfterUrlEdit,
   teamDocsFormMode,
   teamDocsRepoCandidates,
   teamDocsUrlText,
@@ -22,6 +21,7 @@ import { workspaceRelativeSetupPath } from '../engine/workspace-setup-root'
 import type { WorkspaceSetupSectionContext } from './setup-section-props'
 import { isAbsoluteFolderInput, type TeamDocsFieldErrors } from './team-docs-fields'
 import { TextField } from './TeamDocsFields'
+import { useTeamDocsUrlEdit } from './team-docs-browse-link'
 
 type RepoTeamDocs = Extract<WorkspaceTeamDocs, { repo: string }>
 
@@ -152,6 +152,7 @@ function RepositoryUrlFields({
   const t = useTranslate()
   const single = context.draft.kind === 'single-repo'
   const candidates = teamDocsRepoCandidates(context.draft, context.facts?.git.remoteUrl ?? null)
+  const editUrl = useTeamDocsUrlEdit(docs, onChange, context.root, candidates)
   const typed = docs.url?.trim() ?? ''
   const listed = candidates.find((candidate) => candidate.path === docs.repo)
   // A legacy entry names its repo without a URL; a URL whose repo has no known origin still means that repo.
@@ -176,7 +177,7 @@ function RepositoryUrlFields({
           error={errors.url}
           mono
           placeholder={urlPlaceholder}
-          onChange={(url) => onChange(teamDocsAfterUrlEdit(docs, url, candidates))}
+          onChange={editUrl}
         />
       </div>
       {matched !== null || cloning ? (

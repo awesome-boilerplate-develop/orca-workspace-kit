@@ -4,6 +4,7 @@ import { normalizeGitRemoteUrl } from '../git/remotes/git-remote-identity'
 import { workspaceCloneUrlError } from '../workspace-kit/workspace-relative-path'
 import type { WorkspaceSetupDraft, WorkspaceSetupDraftRepo } from './workspace-setup-draft'
 import { sanitizeSetupUrl } from './workspace-setup-url'
+import { parseBrowseUrl, splitBrowseRef } from './workspace-setup-browse-url'
 import type { WorkspaceSetupMemberEdit } from './workspace-setup-member-edits'
 
 export type PastedCloneLines = {
@@ -41,7 +42,9 @@ export function parsePastedCloneLines(
     if (!rawUrl) {
       continue
     }
-    const url = sanitizeSetupUrl(rawUrl)
+    const link = parseBrowseUrl(rawUrl)
+    const url = link ? link.repoUrl : sanitizeSetupUrl(rawUrl)
+    const linkBranch = link ? splitBrowseRef(link, null).branch : null
     const urlError =
       rest.length > 0 ? 'one URL and an optional branch per line' : workspaceCloneUrlError(url)
     const folder = urlError ? null : cloneFolderName(url)
@@ -58,7 +61,7 @@ export function parsePastedCloneLines(
       path: folder,
       roles: ['implementation'],
       source: 'manual',
-      clone: { url, branch: branch ?? null },
+      clone: { url, branch: branch ?? linkBranch },
       branch: null,
       remoteUrl: null,
       ignoredByRoot: null,

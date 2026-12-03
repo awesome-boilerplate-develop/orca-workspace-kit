@@ -102,6 +102,11 @@ export type WorkspaceSetupHostOp =
    * each answer also carries the sanitized origin URL (an older host ignores the flag and answers branches only).
    */
   | { op: 'repo-branches'; paths: string[]; remotes?: boolean }
+  /**
+   * Read-only: a repository's branch names. `repo` (a workspace repo folder, `.` for the root) is read from its own
+   * refs without the network; any other repository, or one that gave none, is asked with `git ls-remote --heads`.
+   */
+  | { op: 'remote-branches'; url: string; repo?: string }
   | {
       op: 'edit-file'
       path: string
@@ -157,6 +162,8 @@ export type WorkspaceSetupHostOpResult = {
   'path-states': Record<string, WorkspaceSetupPathState>
   /** A branch name alone from a host that predates `remotes`, or when it was not asked for. */
   'repo-branches': Record<string, string | null | WorkspaceSetupRepoFact>
+  /** Null when the names could not be read (offline, no access, a host without Git). */
+  'remote-branches': { branches: string[] | null }
   'edit-file': WorkspaceSetupEditResult
   'ensure-dir': { created: boolean }
   'clone-admission': WorkspaceSetupCloneAdmission
@@ -261,6 +268,11 @@ export const WorkspaceSetupHostOpSchema = lazyZodSchema(() => {
       op: z.literal('repo-branches'),
       paths: z.array(z.string()).max(256),
       remotes: z.boolean().optional()
+    }),
+    z.object({
+      op: z.literal('remote-branches'),
+      url: z.string().max(2048),
+      repo: z.string().max(1024).optional()
     }),
     z.object({
       op: z.literal('edit-file'),

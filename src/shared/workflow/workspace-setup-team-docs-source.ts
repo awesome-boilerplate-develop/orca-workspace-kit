@@ -3,6 +3,7 @@
 import type { WorkspaceTeamDocs } from '../workspace-kit/workspace-instructions-config'
 import { WORKSPACE_ROOT_REPO_PATH } from '../workspace-kit/workspace-instructions-config'
 import { sameCloneOrigin } from '../workspace-kit/workspace-relative-path'
+import { parseBrowseUrl, splitBrowseRef } from './workspace-setup-browse-url'
 import { cloneFolderName } from './workspace-setup-clone-paste'
 import { draftTeamDocsEntries } from './workspace-setup-draft-checks'
 import type { WorkspaceSetupDraft } from './workspace-setup-draft'
@@ -64,14 +65,16 @@ export function teamDocsUrlText(
 
 /**
  * The entry after the member types `url`: a match names that repo (nothing to clone); otherwise the folder follows
- * the URL's repo name until the member names it, and a cleared URL clears a folder that followed it.
+ * the URL's repo name until the member names it, and a cleared URL clears a folder that followed it. A branch-page
+ * link keeps only its repository URL and fills Branch (and Folder, when the link has one) from its path.
  */
 export function teamDocsAfterUrlEdit(
   previous: RepoTeamDocs,
   url: string,
   repos: readonly TeamDocsRepoCandidate[]
 ): RepoTeamDocs {
-  const typed = url.trim()
+  const link = parseBrowseUrl(url)
+  const typed = link ? link.repoUrl : url.trim()
   const before = teamDocsUrlText(previous, repos)
   const followed =
     previous.repo === '' ||
@@ -79,7 +82,13 @@ export function teamDocsAfterUrlEdit(
     previous.repo === cloneFolderName(before)
   const matched = findRepoByRemoteUrl(typed, repos)
   const repo = matched ?? (followed ? (cloneFolderName(typed) ?? '') : previous.repo)
-  return { ...previous, repo, url: typed }
+  const named = link ? splitBrowseRef(link, null) : null
+  return {
+    ...previous,
+    repo,
+    url: typed,
+    ...(named ? { branch: named.branch, ...(named.folder ? { path: named.folder } : {}) } : {})
+  }
 }
 
 /** The entry a Local folder form holds once the member picks the Local folder radio. */
