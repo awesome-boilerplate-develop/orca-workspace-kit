@@ -1,5 +1,6 @@
 import { lstat, readFile, readdir, realpath, stat } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
+import { errnoCodeOf } from '../../shared/workflow/workspace-setup-scan-report'
 import type {
   NestedRepoCandidate,
   NestedRepoScanResult,
@@ -217,9 +218,7 @@ export async function scanNestedRepos(args: {
       if (unreadable.length < MAX_REPORTED_UNREADABLE_FOLDERS) {
         unreadable.push({
           path: currentFolder.path,
-          ...(typeof (error as { code?: unknown })?.code === 'string'
-            ? { code: (error as { code: string }).code }
-            : {}),
+          ...(errnoCodeOf(error) ? { code: errnoCodeOf(error) ?? undefined } : {}),
           message: error instanceof Error ? error.message : String(error)
         })
       }

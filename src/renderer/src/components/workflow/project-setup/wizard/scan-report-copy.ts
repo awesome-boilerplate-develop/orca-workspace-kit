@@ -23,7 +23,7 @@ export function failedReasonText(report: Report<'failed'>): string {
         'workflow.setup.scan.reasonDisk',
         'The disk holding this folder did not respond. Check that it is connected, then Rescan.'
       )
-    default:
+    case 'other':
       return translate(
         'workflow.setup.scan.reasonOther',
         'Aurox hit an unexpected error while reading the folder. Rescan; if it keeps failing, send the details below.'

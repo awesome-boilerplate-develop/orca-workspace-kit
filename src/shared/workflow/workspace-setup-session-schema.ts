@@ -254,7 +254,7 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
       .object({
         status: z.enum(['conclusive', 'inconclusive']),
         message: z.string().max(2000).nullable(),
-        report: scanReportSchema.nullable().optional().catch(null),
+        report: scanReportSchema().nullable().optional().catch(null),
         capKept: z.boolean().optional()
       })
       .default({ status: 'conclusive', message: null }),

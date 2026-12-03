@@ -4138,6 +4138,10 @@
         "paneRules_one": "{{count}} rule",
         "paneRules_other": "{{count}} rules"
       },
+      "scan": {
+        "reasonUnreadable_one": "{{count}} folder could not be read: {{names}}{{more}}. Rescan, or add it on the Repositories step.",
+        "reasonUnreadable_other": "{{count}} folders could not be read: {{names}}{{more}}. Rescan, or add them on the Repositories step."
+      },
       "settings": {
         "discarded_one": "Discarded {{count}} change",
         "discarded_other": "Discarded {{count}} changes",

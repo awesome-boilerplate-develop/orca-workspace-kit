@@ -22,31 +22,45 @@ export type WorkspaceScanReport =
 
 export type ScanErrorClass = 'permission' | 'missing' | 'disk' | 'other'
 
+const PERMISSION_CODES = new Set(['EPERM', 'EACCES'])
+const MISSING_CODES = new Set(['ENOENT', 'ENOTDIR'])
+const DISK_CODES = new Set([
+  'EIO',
+  'ETIMEDOUT',
+  'ENXIO',
+  'ENODEV',
+  'EHOSTDOWN',
+  'ENETDOWN',
+  'ENOTCONN'
+])
+
 export function classifyScanError(code: string | null): ScanErrorClass {
-  switch (code) {
-    case 'EPERM':
-    case 'EACCES':
-      return 'permission'
-    case 'ENOENT':
-    case 'ENOTDIR':
-      return 'missing'
-    case 'EIO':
-    case 'ETIMEDOUT':
-    case 'ENXIO':
-    case 'ENODEV':
-    case 'EHOSTDOWN':
-    case 'ENETDOWN':
-    case 'ENOTCONN':
-      return 'disk'
-    default:
-      return 'other'
+  if (code === null) {
+    return 'other'
   }
+  if (PERMISSION_CODES.has(code)) {
+    return 'permission'
+  }
+  if (MISSING_CODES.has(code)) {
+    return 'missing'
+  }
+  return DISK_CODES.has(code) ? 'disk' : 'other'
 }
 
-/** The leading `EACCES` of an error text such as "EACCES: permission denied, scandir '…'". */
+/** A Node system error's own `code`, when the thrown value carries one. */
+export function errnoCodeOf(error: unknown): string | null {
+  return typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof error.code === 'string'
+    ? error.code
+    : null
+}
+
+/** The code of a thrown error, else the leading `EACCES` of its text such as "EACCES: permission denied, scandir '…'". */
 export function scanErrorCodeOf(error: unknown): string | null {
-  const code = (error as { code?: unknown } | null)?.code
-  if (typeof code === 'string') {
+  const code = errnoCodeOf(error)
+  if (code !== null) {
     return code
   }
   const text = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
