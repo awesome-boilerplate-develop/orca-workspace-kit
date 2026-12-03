@@ -55,8 +55,8 @@ Làm theo thứ tự; đánh `[x]` khi xong.
 
 - [ ] **1. Push `dev`:** chờ bạn đồng ý (đang đi trước remote 18 commit).
 - [ ] **2. Dùng thử Phase 1:** thêm workspace bằng `+` (folder trống, folder nhiều repo, repo đơn), đi hết Project Setup có chat, mở trang cấu hình, chuyển tab workspace, restart. Ghi lỗi và góp ý vào mục "Góp ý sau dùng thử" bên dưới.
-- [ ] **3. Golden journey:** đưa hành trình chính (thêm workspace → setup → chuyển tab) vào `tests/e2e/golden-journeys`.
-- [ ] **4. Dọn dẹp:** xóa các worktree và terminal của worker Phase 1 (`p1-step*`) sau khi đã merge.
+- [x] **3. Golden journey:** `tests/e2e/golden-journeys/golden-project-setup.spec.ts` (`pnpm test:e2e:project-setup-golden`), merge 2026-12-03 (bf76d6f55ec); kèm sửa lỗi thêm Team docs sau setup bị từ chối.
+- [x] **4. Dọn dẹp:** worktree worker Phase 1 đã xóa (chỉ còn `p1-user-guide` của bot tài liệu).
 - [ ] **5. Sửa giới hạn quan trọng** nếu dùng thử cho thấy cần (xem mục Đã xong · Phase 1): Apply trên SSH, Locate cho remote và workspace có repo con, gửi tự động cho agent chạy trong terminal, lưu nháp câu trả lời Rules qua restart.
 - [ ] **6. Phase 2:** rà lại [spec Story và Analysis](specs/2026-11-30-story-analysis.md) theo góp ý dùng thử → lên plan → triển khai.
 - [ ] **7. Phase 3–5:** brainstorm từng phase sau khi phase trước đã triển khai. Phase 3 đang dừng ở câu 3.1 (draft plan tạo từ đâu).
