@@ -82,7 +82,9 @@ export function DocsSection({
     value.team && 'repo' in value.team && !isTeamDocsEmpty(value.team) ? value.team.repo : null
   // The repository that holds the whole-workspace docs is not offered again.
   const repos = includedDraftRepos(context.draft).filter((repo) => repo.path !== wholeRepo)
-  const wholeUndo = setupUndoCount(context.undo, context.draft, { kind: 'docs-whole' }) > 0
+  // One repository has no blocks to tell apart: the step's own button covers it.
+  const wholeUndo =
+    !single && setupUndoCount(context.undo, context.draft, { kind: 'docs-whole' }) > 0
   const wholeUndoName = t('workflow.setup.undo.wholeWorkspace', 'Whole workspace')
   const setRepoDocs = (path: string, docs: WorkspaceTeamDocs | undefined): void =>
     onEdit({ kind: 'repo', path, patch: { docs } })
@@ -119,10 +121,10 @@ export function DocsSection({
         </div>
         <div className="flex flex-col gap-4 rounded-lg border border-border px-4 py-3">
           <div className="flex flex-col gap-2">
-            {single && !wholeUndo ? null : (
+            {single ? null : (
               <div className="flex min-h-6 items-center justify-between gap-2">
                 <span className="text-sm font-semibold">
-                  {single ? null : t('workflow.setup.docsStep.whole', 'Whole workspace (optional)')}
+                  {t('workflow.setup.docsStep.whole', 'Whole workspace (optional)')}
                 </span>
                 {wholeUndo ? (
                   <BlockUndoButton
