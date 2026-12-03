@@ -103,3 +103,15 @@ TC-SET-01 Project Setup mở trang cài đặt · TC-SET-02 Sửa form không gh
 
 **Các bước:** Trên trang cài đặt của single repo sửa docs; bấm **Undo changes** ở **Docs**.
 **Kết quả mong đợi:** nhóm về giá trị đã lưu. Không có Undo cấp khối (chỉ có Undo của step).
+
+### TC-SET-20 Thêm, đổi và xóa Team docs toàn workspace sau khi setup
+
+**Chuẩn bị:** `multi-repo/` đã apply, **Team docs** để trống.
+**Các bước:**
+
+1. Mở trang cài đặt, vào **Docs**, điền form **Team docs** toàn workspace (repo `multi-repo-docs`, URL `https://github.com/awesome-boilerplate-develop/owk-test-multi-repo-docs.git`). Bấm **Apply changes**.
+2. Mở lại trang cài đặt, đổi branch của Team docs thành `main`. Bấm **Apply changes**.
+3. Xóa trống form Team docs. Bấm **Apply changes**.
+
+**Kết quả mong đợi:** mỗi lần apply đều thành công, không bị từ chối. Sau bước 1, `.workspace/instructions.md` có một dòng Team docs cho repo docs. Sau bước 3 dòng đó biến mất và **Docs** hiện lại vòng "1/2".
+**Ghi chú:** trước đây việc này bị từ chối trên instructions đã lưu. Thử thêm một ghi chú riêng vào phần Docs của `instructions.md` rồi lặp lại bước 1: ghi chú vẫn còn. Nếu tự sửa tay dòng Team docs do Aurox tạo, Aurox vẫn coi là xung đột (TC-SET-17), không ghi đè âm thầm.

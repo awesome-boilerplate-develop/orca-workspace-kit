@@ -103,3 +103,15 @@ TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes 
 
 **Steps:** On the single-repo settings page edit docs; press **Undo changes** on **Docs**.
 **Expected:** the group returns to saved values. There is no block-level Undo (only the step's).
+
+### TC-SET-20 Add, change and remove whole-workspace Team docs after setup
+
+**Setup:** `multi-repo/` applied with **Team docs** left empty.
+**Steps:**
+
+1. Open the settings page, go to **Docs**, fill the whole-workspace **Team docs** form (repo `multi-repo-docs`, URL `https://github.com/awesome-boilerplate-develop/owk-test-multi-repo-docs.git`). Press **Apply changes**.
+2. Open the settings page again, change the branch of the Team docs to `main`. Press **Apply changes**.
+3. Clear the Team docs form. Press **Apply changes**.
+
+**Expected:** each apply succeeds; none is refused. After step 1, `.workspace/instructions.md` lists a Team docs line for the docs repository. After step 3 the line is gone and **Docs** shows the "1/2" ring again.
+**Notes:** this used to be refused on already saved instructions. Add a note of your own in the Docs part of `instructions.md` first and repeat step 1: the note stays. Edit the generated Team docs line by hand in the file: Aurox still treats it as a conflict (TC-SET-17) and does not overwrite it silently.
