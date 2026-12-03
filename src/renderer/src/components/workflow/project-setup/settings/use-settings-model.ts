@@ -260,7 +260,7 @@ export function useSettingsModel({
   const bar = settingsBarState({
     key,
     run,
-    hasSession: session !== null,
+    hasSession: session !== null && changes.length > 0,
     changeCount: changes.length,
     hostBlocked: problems.some((problem) => problem.field === 'host'),
     writes:

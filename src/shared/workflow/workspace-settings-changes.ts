@@ -108,6 +108,19 @@ export function workspaceSettingsChanges(
   )
 }
 
+/** No change against the saved settings, and no repository left ticked in Docs with a blank form (which is no change). */
+export function settingsDraftMatchesSaved(
+  saved: WorkspaceSetupDraft,
+  draft: WorkspaceSetupDraft
+): boolean {
+  return (
+    workspaceSettingsChanges(saved, draft).length === 0 &&
+    !draft.repos.some(
+      (row) => row.docs !== undefined && findRepo(saved, row.path)?.docs === undefined
+    )
+  )
+}
+
 /** Whether a repo row joined or left the workspace, or its clone intent changed (not just its roles). */
 function membershipChanged(
   scope: WorkspaceSetupDraft,

@@ -10,7 +10,7 @@ import { mergeScannedRepos } from '../../../../../../shared/workflow/workspace-s
 import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
 import {
   rebaseWorkspaceSettingsDraft,
-  workspaceSettingsChanges,
+  settingsDraftMatchesSaved,
   type WorkspaceSettingsChange
 } from '../../../../../../shared/workflow/workspace-settings-changes'
 import {
@@ -66,7 +66,7 @@ export function dropIfUnchanged(workspaceKey: string): void {
     session &&
     baseline &&
     session.apply === null &&
-    workspaceSettingsChanges(baseline.draft, session.draft).length === 0
+    settingsDraftMatchesSaved(baseline.draft, session.draft)
   ) {
     store().transitionWorkspaceSetupSession(workspaceKey, session, null)
   }
@@ -269,7 +269,7 @@ export function reloadWorkspaceSettings(
   store().transitionWorkspaceSetupSession(
     workspaceKey,
     session,
-    workspaceSettingsChanges(fresh.draft, rebased.draft).length === 0
+    settingsDraftMatchesSaved(fresh.draft, rebased.draft)
       ? null
       : { ...session, draft: rebased.draft, settingsBaseline: fresh }
   )
