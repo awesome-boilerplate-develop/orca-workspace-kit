@@ -60,7 +60,7 @@ export function LocateChildrenDialog({
           data-locate-children-dialog={blocked ? 'blocked' : 'confirm'}
         >
           <DialogHeader>
-            <DialogTitle className="break-all">
+            <DialogTitle className="wrap-anywhere">
               {blocked
                 ? t(
                     'workflow.workspaceTabs.locateChildrenBlockedTitle',
@@ -70,7 +70,7 @@ export function LocateChildrenDialog({
                     path: request.path
                   })}
             </DialogTitle>
-            <DialogDescription className="break-all">
+            <DialogDescription className="wrap-anywhere">
               {blocked
                 ? t(
                     'workflow.workspaceTabs.locateChildrenBlocked',
