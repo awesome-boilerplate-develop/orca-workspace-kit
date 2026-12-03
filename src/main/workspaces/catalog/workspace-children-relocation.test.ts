@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, rmSync } from 'node:fs'
-import { realpathSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -19,6 +18,7 @@ afterEach(() => {
 })
 
 function repo(id: string, path: string): Repo {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the code under test reads only id, path, displayName and kind.
   return { id, path, displayName: id, kind: 'git', badgeColor: '#000', addedAt: 0 } as Repo
 }
 
@@ -43,13 +43,13 @@ describe('workspace children relocation', () => {
       repo('sso', join(base, 'old', 'sso'))
     ]
     const plan = await planChildRelocation({ getRepos: () => repos }, root, join(base, 'new'))
-    expect(plan).not.toBe('unavailable')
-    expect((plan as Exclude<typeof plan, 'unavailable'>).map((c) => [c.repoId, c.problem])).toEqual(
-      [
-        ['api', null],
-        ['sso', 'not-a-repository']
-      ]
-    )
+    if (plan === 'unavailable') {
+      throw new Error('git unavailable')
+    }
+    expect(plan.map((c) => [c.repoId, c.problem])).toEqual([
+      ['api', null],
+      ['sso', 'not-a-repository']
+    ])
     expect(repos.map((r) => r.path)).toEqual([
       join(base, 'old'),
       join(base, 'old', 'api'),

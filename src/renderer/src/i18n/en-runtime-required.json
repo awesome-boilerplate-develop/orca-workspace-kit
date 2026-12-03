@@ -4168,6 +4168,10 @@
       "withoutReview_other": "{{count}} repositories without a pull request"
     },
     "workspaceTabs": {
+      "locateChildDifferent": "a different repository in the new folder",
+      "locateChildMissing": "not found in the new folder",
+      "locateChildNotRepo": "not a Git repository in the new folder",
+      "locateChildWorktrees": "has linked worktrees that still point at the old folder",
       "removeKeepsWorktrees_one": "Its {{count}} worktree leaves Aurox’s list, but its folder stays on disk.",
       "removeKeepsWorktrees_other": "Its {{count}} worktrees leave Aurox’s list, but their folders stay on disk.",
       "removeStopsSessions_one": "{{count}} running agent or terminal session is stopped.",
