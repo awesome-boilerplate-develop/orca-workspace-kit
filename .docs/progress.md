@@ -1,6 +1,6 @@
 # Tiến độ review và triển khai
 
-Cập nhật: 2026-11-30 · Quy trình trao đổi theo [notes.md](notes.md).
+Cập nhật: 2026-12-03 · Quy trình trao đổi theo [notes.md](notes.md).
 
 ## Về prototype
 
@@ -57,10 +57,11 @@ Làm theo thứ tự; đánh `[x]` khi xong.
 - [ ] **2. Dùng thử Phase 1:** thêm workspace bằng `+` (folder trống, folder nhiều repo, repo đơn), đi hết Project Setup có chat, mở trang cấu hình, chuyển tab workspace, restart. Ghi lỗi và góp ý vào mục "Góp ý sau dùng thử" bên dưới.
 - [x] **3. Golden journey:** `tests/e2e/golden-journeys/golden-project-setup.spec.ts` (`pnpm test:e2e:project-setup-golden`), merge 2026-12-03 (bf76d6f55ec); kèm sửa lỗi thêm Team docs sau setup bị từ chối.
 - [x] **4. Dọn dẹp:** worktree worker Phase 1 đã xóa (chỉ còn `p1-user-guide` của bot tài liệu).
-- [ ] **5. Sửa giới hạn quan trọng** nếu dùng thử cho thấy cần (xem mục Đã xong · Phase 1): Apply trên SSH, Locate cho remote và workspace có repo con, gửi tự động cho agent chạy trong terminal, lưu nháp câu trả lời Rules qua restart.
+- [ ] **5. Sửa giới hạn quan trọng** nếu dùng thử cho thấy cần (xem mục Đã xong · Phase 1): Locate cho workspace có repo con, gửi tự động cho agent chạy trong terminal, lưu nháp câu trả lời Rules qua restart.
 - [ ] **6. Phase 2:** rà lại [spec Story và Analysis](specs/2026-11-30-story-analysis.md) theo góp ý dùng thử → lên plan → triển khai.
 - [ ] **7. Phase 3–5:** brainstorm từng phase sau khi phase trước đã triển khai. Phase 3 đang dừng ở câu 3.1 (draft plan tạo từ đâu).
 
+- [ ] **Làm sau khi xong mọi phase · SSH và Orca server ghép đôi (chốt 2026-12-03):** rà và làm một lượt: Apply trên SSH, chat setup trên server ghép đôi, Locate cho remote, hai worktree trùng id trên hai host.
 - [ ] **Làm sau · Link về Orca gốc:** menu Help (GitHub, Discord, X, Docs, Changelog), Send Feedback, link `github.com/stablyai/orca` trên thẻ chia sẻ usage. Chưa có website/social của Aurox nên tạm giữ; xử lý khi Aurox có kênh riêng.
 
 ### Góp ý sau dùng thử
