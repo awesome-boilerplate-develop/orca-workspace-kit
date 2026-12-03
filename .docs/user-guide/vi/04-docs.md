@@ -1,0 +1,85 @@
+# Docs
+
+## Dùng để làm gì
+
+Bước **Docs** cho agent biết tài liệu nằm ở đâu:
+
+- **Personal docs**: luôn bật. Story, analysis, plan, NOW.md và evidence, lưu trên máy bạn trong `.personal-docs/`, ngoài Git của team.
+- **Team docs**: tùy chọn. Tài liệu chung của team. Agent chỉ **đọc**. Aurox không sửa và không đổi branch của chúng.
+
+## Khi nào dùng
+
+Đặt Team docs khi team bạn giữ spec, quyết định hoặc hướng dẫn trong một repo hay một folder mà agent nên đọc.
+
+## Bạn thấy gì
+
+Dưới **Team docs** (thẻ **Optional**) có một khối và một dòng tóm tắt: "No team docs: agents read only personal docs." hoặc "Team docs: whole workspace + 2 repositories. Read-only; Aurox never changes or checks them out."
+
+**Không có công tắc và không có ô bắt buộc.** Điền bất kỳ ô nào là có team docs. Để trống hết là không có (trong danh sách bước, **Docs** hiện **1/2**: Personal docs đã setup, Team docs chưa).
+
+Workspace multi-repo có hai phần:
+
+- **Whole workspace (optional)**: docs chung cho mọi repo.
+- **Docs per repository (optional)**: danh sách repo có ô tick. Agent chỉ đọc các docs này khi làm việc trong repo đó, cộng thêm docs chung. Repo đang chứa docs chung không xuất hiện lại trong danh sách.
+
+Workspace single repo chỉ có form whole workspace.
+
+## Một form, hai cách trỏ tới docs
+
+Mọi chỗ nhập dùng cùng một form với lựa chọn: **Repository URL** hoặc **Local folder**.
+
+### Repository URL
+
+1. Chọn **Repository URL**.
+2. Gõ hoặc dán **Repository URL**.
+3. Có thể điền **Branch (optional)** và **Folder inside the repository (optional)**.
+
+Aurox sẽ báo:
+
+- **Already in this workspace: <repo>. Nothing to clone.** URL khớp với repo bạn đã có. Aurox dùng luôn repo đó.
+- **Cloned on Apply into the folder below…** Repo mới. Dùng **Clone into** để chọn tên folder (mặc định là tên repo). Với multi-repo, Aurox thêm nó vào danh sách repo và khối trong `.gitignore`. Với single repo, folder được ghi vào file exclude local nên Git của bạn không thấy.
+- **<repo> is on <branch>. Aurox does not switch branches; agents read what is checked out.** Branch bạn gõ khác branch đang checkout. Aurox không tự checkout.
+- **Aurox does not check out this branch; agents read what is checked out.** Hiện khi chưa biết branch hiện tại.
+
+Với single repo, dán URL của chính repo đó nghĩa là docs nằm trong repo ("Already in this workspace: this repository.").
+
+### Dán link trang branch
+
+Copy link từ trình duyệt khi bạn đang xem một branch hoặc một folder (ví dụ `https://github.com/your-org/team-docs/tree/team/booking/teams/booking`) rồi dán vào **Repository URL**.
+
+- **Repository URL** thành địa chỉ repo, **Branch (optional)** thành `team/booking` và **Folder inside the repository (optional)** thành `teams/booking`.
+- Branch có dấu `/` được tách dựa trên tên branch thật của repo, lấy từ bản local hoặc từ server.
+- Nếu bạn **gõ tay** một link, Aurox giữ nguyên chữ cho tới khi bạn rời ô, rồi mới tách.
+
+### Local folder
+
+1. Chọn **Local folder**.
+2. Gõ đường dẫn vào **Docs folder**, hoặc bấm **Choose folder…** để chọn.
+3. Folder nằm trong workspace được lưu dạng tương đối.
+4. Folder nằm ngoài workspace được lưu dạng đường dẫn tuyệt đối và hiện: "This folder is outside the workspace. Agents may need permission to read it."
+
+Với remote host, **Choose folder…** mở hộp chọn folder của host đó.
+
+## Đổi qua lại giữa Repository URL và Local folder
+
+Khi đổi, những gì bạn đã gõ ở lựa chọn kia vẫn được giữ. Đổi lại là chữ của bạn còn nguyên. Chỉ lựa chọn đang chọn mới được lưu.
+
+## Docs per repository
+
+1. Tick một repo. Form của repo đó mở ngay bên dưới.
+2. Điền như hướng dẫn ở trên.
+3. Bỏ tick để xóa docs của repo. (Tick lại ngay sẽ ra form trống.)
+
+Mỗi repo đã tick sẽ có "· team docs:" ở dòng của nó trong `instructions.md`.
+
+## Mẹo và giới hạn
+
+- Ở giai đoạn này, Team docs chỉ đọc.
+- Nếu bạn mở workspace đã lưu từ trước khi có form này, nó hiện như docs "whole workspace" và không bị ghi lại trừ khi bạn sửa.
+- Apply ghi folder docs sắp clone vào luật ignore trước, rồi mới clone.
+
+## Vấn đề thường gặp
+
+- **Cảnh báo khác branch.** Chỉ là cảnh báo. Nếu cần branch đó, bạn tự checkout.
+- **Cảnh báo nằm ngoài workspace.** Hãy chắc là agent được phép đọc folder đó.
+- **Ô báo lỗi.** Thông báo nằm ngay dưới ô: sửa rồi bấm **Continue** lại.

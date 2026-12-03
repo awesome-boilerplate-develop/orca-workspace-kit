@@ -1,0 +1,13 @@
+# Hướng dẫn dùng Aurox (Tiếng Việt)
+
+Hướng dẫn cho developer thiết lập workspace trong Aurox. Hãy đọc các trang theo thứ tự này.
+
+1. [Thêm workspace và thiết lập](01-add-workspace-and-wizard.md): một repo hay nhiều repo, từng bước, Finish later, Cancel setup và Apply ghi gì.
+2. [Repositories](02-repositories.md): quét, role và clone bằng URL.
+3. [Rules](03-rules.md): sửa rule tại chỗ, pill file, Undo.
+4. [Docs](04-docs.md): personal docs và team docs.
+5. [Agent Instructions](05-agent-instructions.md): khối Aurox trong `AGENTS.md` và Claude Code.
+6. [Trang cài đặt và Update with wizard](06-settings-and-update.md): đổi workspace sau khi setup; Undo và Redo.
+7. [Setup chat](07-setup-chat.md): mô tả workspace cho AI.
+
+Tên nút, bước và thông báo giữ nguyên tiếng Anh, đúng như app hiển thị. Bản tiếng Anh nằm ở [../en/](../en/README.md). Test case thủ công nằm ở [../../test-cases/vi/](../../test-cases/vi/README.md).
