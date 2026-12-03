@@ -97,6 +97,8 @@ export type WorkspaceSetupHostOp =
       clones: WorkspaceSetupCloneRequest[]
     }
   | { op: 'path-states'; paths: string[] }
+  /** Read-only: the checked-out branch of each repo folder; null when detached, unborn or not a repo. */
+  | { op: 'repo-branches'; paths: string[] }
   | {
       op: 'edit-file'
       path: string
@@ -147,6 +149,7 @@ export type WorkspaceSetupEditResult =
 export type WorkspaceSetupHostOpResult = {
   inspect: WorkspaceSetupHostFacts
   'path-states': Record<string, WorkspaceSetupPathState>
+  'repo-branches': Record<string, string | null>
   'edit-file': WorkspaceSetupEditResult
   'ensure-dir': { created: boolean }
   'clone-admission': WorkspaceSetupCloneAdmission
@@ -247,6 +250,7 @@ export const WorkspaceSetupHostOpSchema = lazyZodSchema(() => {
       clones: z.array(z.object(clone)).max(256)
     }),
     z.object({ op: z.literal('path-states'), paths: z.array(z.string()).max(256) }),
+    z.object({ op: z.literal('repo-branches'), paths: z.array(z.string()).max(256) }),
     z.object({
       op: z.literal('edit-file'),
       path: z.string(),

@@ -41,6 +41,9 @@ import {
   folderState,
   gitText,
   pathState,
+  readCurrentBranch,
+  readPathStates,
+  readRepoBranches,
   readLosslessText,
   readSetupFile,
   samePath
@@ -72,7 +75,7 @@ async function inspect(
           ? {
               state: 'root',
               parentRoot: null,
-              branch: await gitText(root, ['rev-parse', '--abbrev-ref', 'HEAD'], options),
+              branch: await readCurrentBranch(root, options),
               remoteUrl: await gitText(
                 root,
                 ['config', '--get', 'remote.origin.url'],
@@ -288,13 +291,10 @@ export async function runWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['op
     switch (request.op) {
       case 'inspect':
         return inspect(root, request, options)
-      case 'path-states': {
-        const states: Record<string, WorkspaceSetupPathState> = {}
-        for (const relative of request.paths) {
-          states[relative] = await pathState(root, relative)
-        }
-        return states
-      }
+      case 'path-states':
+        return readPathStates(root, request.paths)
+      case 'repo-branches':
+        return readRepoBranches(root, request.paths, options)
       case 'edit-file':
         return editFile(root, request.path, request.edit, request.expect)
       case 'ensure-dir':

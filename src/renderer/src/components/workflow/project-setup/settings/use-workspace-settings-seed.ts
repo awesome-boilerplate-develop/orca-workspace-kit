@@ -14,6 +14,18 @@ export type WorkspaceSettingsSeedState = {
   replace: (seed: WorkspaceSettingsBaseline) => void
 }
 
+/** Same saved file and the same checked-out branches: nothing downstream needs to re-read. */
+function sameSeed(
+  current: WorkspaceSettingsBaseline | null,
+  next: WorkspaceSettingsBaseline
+): boolean {
+  return (
+    current?.instructionsSignature === next.instructionsSignature &&
+    current.draft.repos.length === next.draft.repos.length &&
+    current.draft.repos.every((repo, index) => repo.branch === next.draft.repos[index]?.branch)
+  )
+}
+
 /**
  * Reads `.workspace/instructions.md` into the settings draft on open, whenever `refreshKey` changes (a new snapshot,
  * the page shown again) and on `reload`. An unchanged file keeps the same seed object, so nothing downstream re-reads.
@@ -42,9 +54,7 @@ export function useWorkspaceSettingsSeed(
           }
           setError(read ? null : 'unreadable')
           if (read) {
-            setSeed((current) =>
-              current?.instructionsSignature === read.instructionsSignature ? current : read
-            )
+            setSeed((current) => (sameSeed(current, read) ? current : read))
           }
         },
         (failure: unknown) => {
@@ -60,9 +70,7 @@ export function useWorkspaceSettingsSeed(
   const reload = useCallback(() => setGeneration((value) => value + 1), [])
   const replace = useCallback((next: WorkspaceSettingsBaseline) => {
     setError(null)
-    setSeed((current) =>
-      current?.instructionsSignature === next.instructionsSignature ? current : next
-    )
+    setSeed((current) => (sameSeed(current, next) ? current : next))
   }, [])
   return { seed, error, reading, reload, replace }
 }

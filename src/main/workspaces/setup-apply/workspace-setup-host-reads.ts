@@ -30,6 +30,41 @@ export async function gitText(
     return null
   }
 }
+/** The checked-out branch name; a detached HEAD (`HEAD`) and an unborn branch are unknown, not a branch. */
+export async function readCurrentBranch(
+  cwd: string,
+  options: GitRuntimeOptions
+): Promise<string | null> {
+  const name = await gitText(cwd, ['rev-parse', '--abbrev-ref', 'HEAD'], options)
+  return name === 'HEAD' ? null : name
+}
+export async function readPathStates(
+  root: string,
+  paths: readonly string[]
+): Promise<Record<string, WorkspaceSetupPathState>> {
+  const states: Record<string, WorkspaceSetupPathState> = {}
+  for (const relative of paths) {
+    states[relative] = await pathState(root, relative)
+  }
+  return states
+}
+/** One read per repo folder, in parallel; a path that is not a repo on disk reads as unknown. */
+export async function readRepoBranches(
+  root: string,
+  paths: readonly string[],
+  options: GitRuntimeOptions
+): Promise<Record<string, string | null>> {
+  const entries = await Promise.all(
+    paths.map(async (relative) => {
+      if ((await pathState(root, relative)) !== 'git-repo') {
+        return [relative, null] as const
+      }
+      const { absolute } = await resolveContainedPath(root, relative, { targetMayBeRepo: true })
+      return [relative, await readCurrentBranch(absolute, options)] as const
+    })
+  )
+  return Object.fromEntries(entries)
+}
 export async function samePath(left: string, right: string): Promise<boolean> {
   const real = async (path: string) => realpath(path).catch(() => path)
   return (

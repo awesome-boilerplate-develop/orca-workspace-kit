@@ -6,7 +6,7 @@ import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import { claudeCheckInput } from '../../../../../../shared/workflow/workspace-setup-host-ops'
 import type { WorkspaceSetupHostFacts } from '../../../../../../shared/workflow/workspace-setup-host-ops'
-import { mergeScannedRepos } from '../../../../../../shared/workflow/workspace-setup-draft'
+import { mergeScannedRepos } from '../../../../../../shared/workflow/workspace-setup-scan-merge'
 import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
 import {
   rebaseWorkspaceSettingsDraft,

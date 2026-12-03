@@ -9,10 +9,22 @@ import { WORKSPACE_ROOT_REPO_PATH } from '../../../../../../shared/workspace-kit
 import { GITIGNORE_FILE } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { classifyIgnoredRepos } from '../../../../../../shared/workflow/workspace-setup-ignore-lines'
 import { readWorkspaceRootText } from '../../workspace-kit/workspace-kit-snapshot'
-import { workspaceRelativeSetupPath, type WorkspaceSetupRoot } from './workspace-setup-root'
+import {
+  callWorkspaceSetupHostOp,
+  workspaceRelativeSetupPath,
+  workspaceSetupHostSupport,
+  type WorkspaceSetupRoot
+} from './workspace-setup-root'
 
-/** A folder found by the scan, root-relative; `ignoredByRoot` only when the root is a Git repo that answered. */
-export type ScannedWorkspaceRepo = { path: string; ignoredByRoot: boolean | null }
+/**
+ * A folder found by the scan, root-relative; `ignoredByRoot` only when the root is a Git repo that answered.
+ * `branch`: its checked-out branch; null when detached or unborn, absent when the host could not say.
+ */
+export type ScannedWorkspaceRepo = {
+  path: string
+  ignoredByRoot: boolean | null
+  branch?: string | null
+}
 
 export type WorkspaceRepoScan =
   /** `truncated`: the scan stopped (repo cap, timeout), hit the depth limit, or could not read some folders. */
@@ -54,14 +66,35 @@ export async function scanWorkspaceRepos(
     const relative = workspaceRelativeSetupPath(root, candidate.path)
     return relative && relative !== WORKSPACE_ROOT_REPO_PATH ? [relative] : []
   })
+  const [ignored, branches] = await Promise.all([
+    withIgnoredByRoot(root, paths),
+    readRepoBranches(root, paths)
+  ])
   return {
     ok: true,
-    repos: await withIgnoredByRoot(root, paths),
+    repos: ignored.map((repo) =>
+      branches ? { ...repo, branch: branches[repo.path] ?? null } : repo
+    ),
     truncated:
       scan.truncated ||
       scan.timedOut ||
       scan.depthCapped === true ||
       (scan.unreadableFolders ?? 0) > 0
+  }
+}
+
+/** The host's own read of each child repo's branch; null when the host cannot answer (SSH, an older Aurox). */
+export async function readRepoBranches(
+  root: WorkspaceSetupRoot,
+  paths: string[]
+): Promise<Record<string, string | null> | null> {
+  if (paths.length === 0 || !workspaceSetupHostSupport(root).supported) {
+    return null
+  }
+  try {
+    return await callWorkspaceSetupHostOp(root, { op: 'repo-branches', paths })
+  } catch {
+    return null
   }
 }
 

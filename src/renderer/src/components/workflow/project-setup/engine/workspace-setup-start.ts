@@ -6,10 +6,10 @@ import type {
 } from '../../../../../../shared/workflow/workspace-setup-draft'
 import {
   createEmptyWorkspaceSetupDraft,
-  mergeScannedRepos,
   sanitizeWorkspaceSetupDraft,
   switchDraftKind
 } from '../../../../../../shared/workflow/workspace-setup-draft'
+import { mergeScannedRepos } from '../../../../../../shared/workflow/workspace-setup-scan-merge'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { createWorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { isWorkspaceSetupApplyRunning } from './workspace-setup-apply-runner'

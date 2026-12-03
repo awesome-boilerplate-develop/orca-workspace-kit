@@ -13,10 +13,8 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import {
-  createEmptyWorkspaceSetupDraft,
-  mergeScannedRepos
-} from '../../../shared/workflow/workspace-setup-draft'
+import { createEmptyWorkspaceSetupDraft } from '../../../shared/workflow/workspace-setup-draft'
+import { mergeScannedRepos } from '../../../shared/workflow/workspace-setup-scan-merge'
 import {
   buildWorkspaceSetupPlan,
   workspaceSetupInspectRequest
@@ -130,6 +128,33 @@ describe('workspace setup host ops', () => {
       })
     ).rejects.toThrow('hard links')
     expect(readFileSync(join(outside, 'shared.md'), 'utf8')).toBe('# shared\n')
+  })
+
+  it('reads each child repo’s branch, and a detached or unborn HEAD as unknown', async () => {
+    const root = tempRoot()
+    for (const name of ['docs', 'api', 'fresh']) {
+      mkdirSync(join(root, name))
+      git(join(root, name), 'init', '-q')
+    }
+    for (const name of ['docs', 'api']) {
+      git(join(root, name), 'commit', '--allow-empty', '-q', '-m', 'first')
+    }
+    git(join(root, 'docs'), 'checkout', '-q', '-b', 'team/booking')
+    git(join(root, 'api'), 'checkout', '-q', '--detach')
+    mkdirSync(join(root, 'plain'))
+
+    await expect(
+      runWorkspaceSetupHostOp(root, root, {
+        op: 'repo-branches',
+        paths: ['docs', 'api', 'fresh', 'plain', 'missing']
+      })
+    ).resolves.toEqual({
+      docs: 'team/booking',
+      api: null,
+      fresh: null,
+      plain: null,
+      missing: null
+    })
   })
 
   it('removes a claimed draft only while it is the file Orca read, and keeps everything else', async () => {

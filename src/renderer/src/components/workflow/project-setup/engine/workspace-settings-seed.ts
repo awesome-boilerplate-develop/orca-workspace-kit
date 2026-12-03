@@ -1,6 +1,9 @@
 import { getDiskBaselineSignature } from '../../../../../../shared/file-write/disk-baseline-signature'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
-import { sanitizeWorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
+import {
+  sanitizeWorkspaceSetupDraft,
+  type WorkspaceSetupDraft
+} from '../../../../../../shared/workflow/workspace-setup-draft'
 import { savedWorkspaceDraft } from '../../../../../../shared/workflow/workspace-setup-saved-rules'
 import { foldWorkspacePath } from '../../../../../../shared/workspace-kit/workspace-repo-folder'
 import type { WorkspaceSettingsBaseline } from '../../../../../../shared/workflow/workspace-setup-session'
@@ -13,6 +16,7 @@ import {
   readWorkspaceRootText,
   readWorkspaceRuleTexts
 } from '../../workspace-kit/workspace-kit-snapshot'
+import { readRepoBranches } from './workspace-setup-detection'
 import type { WorkspaceSetupRoot } from './workspace-setup-root'
 
 /**
@@ -33,7 +37,8 @@ export async function readWorkspaceSettingsSeed(
   if (!saved) {
     return null
   }
-  const { draft, ruleSignatures } = saved
+  const { ruleSignatures } = saved
+  const draft = await withRepoBranches(root, saved.draft)
   return {
     instructionsSignature: getDiskBaselineSignature(read.text),
     ruleSignatures,
@@ -43,6 +48,26 @@ export async function readWorkspaceSettingsSeed(
       workspaceGit: { ...draft.workspaceGit, rootHasGit: isGitRepoKind(root.repo) }
     })
   }
+}
+
+/** The saved repos' checked-out branches, so the Docs warning works on the page too; unknown stays null. */
+async function withRepoBranches(
+  root: WorkspaceSetupRoot,
+  draft: WorkspaceSetupDraft
+): Promise<WorkspaceSetupDraft> {
+  if (draft.kind !== 'multi-repo') {
+    return draft
+  }
+  const branches = await readRepoBranches(
+    root,
+    draft.repos.map((repo) => repo.path)
+  )
+  return branches
+    ? {
+        ...draft,
+        repos: draft.repos.map((repo) => ({ ...repo, branch: branches[repo.path] ?? null }))
+      }
+    : draft
 }
 
 /**
