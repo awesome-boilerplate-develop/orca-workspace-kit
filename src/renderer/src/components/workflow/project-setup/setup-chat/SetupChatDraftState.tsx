@@ -69,7 +69,7 @@ export function SetupChatDraftState({
         data-setup-chat-plan="unreadable"
       >
         <AlertTriangle className="size-4 shrink-0 text-destructive" aria-hidden />
-        <span className="min-w-0 flex-1 text-sm">
+        <span className="min-w-0 flex-1 text-sm break-words">
           {tooLarge
             ? t('workflow.setup.chat.planTooLarge', 'The plan file is too large for Aurox to read.')
             : t(
