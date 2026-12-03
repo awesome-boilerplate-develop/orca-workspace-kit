@@ -1,5 +1,6 @@
 // Settings page (3.11): what the member changed against the saved settings, which Apply rows those changes call
 // for, and how they carry over when `.workspace/instructions.md` changed on disk meanwhile (Reload).
+import { isTeamDocsEmpty } from '../workspace-kit/workspace-instructions-config'
 import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
 import { isDeepEqual } from './canonical-deep-equal'
 import type {
@@ -19,6 +20,8 @@ export type WorkspaceSettingsChange =
   | { kind: 'language' }
   | { kind: 'repo'; path: string }
   | { kind: 'team-docs' }
+  /** One repository's own team docs (3.6). */
+  | { kind: 'repo-docs'; path: string }
   | { kind: 'rule-file'; file: string }
   /** The Rules pane's rows (saved rules included): any edit, removal, move or new rule. */
   | { kind: 'rules' }
@@ -55,7 +58,12 @@ function settingValue(draft: WorkspaceSetupDraft, change: WorkspaceSettingsChang
     case 'repo':
       return repoSetting(findRepo(draft, change.path))
     case 'team-docs':
-      return draft.docs.team
+      // A blank form is no docs, so opening the Docs step and leaving it is not a change.
+      return isTeamDocsEmpty(draft.docs.team) ? null : draft.docs.team
+    case 'repo-docs': {
+      const row = findRepo(draft, change.path)
+      return row?.included && !isTeamDocsEmpty(row.docs) ? row.docs : null
+    }
     case 'rule-file':
       return findRule(draft, change.file) ?? null
     case 'rules':
@@ -89,6 +97,7 @@ export function workspaceSettingsChanges(
     { kind: 'language' },
     ...[...repoPaths.values()].map((path) => ({ kind: 'repo' as const, path })),
     { kind: 'team-docs' },
+    ...[...repoPaths.values()].map((path) => ({ kind: 'repo-docs' as const, path })),
     ...[...ruleFiles.values()].map((file) => ({ kind: 'rule-file' as const, file })),
     { kind: 'rules' },
     { kind: 'claude-import' },
@@ -116,6 +125,9 @@ function membershipChanged(
  */
 const INSTRUCTION_ROWS = ['instructions', 'instructions-cleanup']
 
+/** Stands for every team docs clone row (`clone-team-docs`, `clone-team-docs:<folder>`). */
+const TEAM_DOCS_CLONE_ROWS = 'clone-team-docs*'
+
 function rowsFor(
   change: WorkspaceSettingsChange,
   scope: WorkspaceSetupDraft,
@@ -127,7 +139,14 @@ function rowsFor(
         ? [...INSTRUCTION_ROWS, `clone:${change.path}`, 'register-repos', 'gitignore']
         : INSTRUCTION_ROWS
     case 'team-docs':
-      return [...INSTRUCTION_ROWS, 'clone-team-docs', 'register-repos', 'gitignore']
+    case 'repo-docs':
+      return [
+        ...INSTRUCTION_ROWS,
+        TEAM_DOCS_CLONE_ROWS,
+        'register-repos',
+        'gitignore',
+        'info-exclude'
+      ]
     case 'rule-file':
       return [...INSTRUCTION_ROWS, `rule:${change.file}`, `rule-remove:${change.file}`]
     case 'rules':
@@ -164,7 +183,12 @@ export function scopeToSettingsChanges(
     ...WORKSPACE_SKELETON_DIRS.map(workspaceSkeletonTaskId),
     ...workspaceSettingsChanges(scope, draft).flatMap((change) => rowsFor(change, scope, draft))
   ])
-  return tasks.map((task) => (allowed.has(task.id) ? task : { ...task, changed: false }))
+  const cloneRows = allowed.has(TEAM_DOCS_CLONE_ROWS)
+  return tasks.map((task) =>
+    allowed.has(task.id) || (cloneRows && task.id.startsWith('clone-team-docs'))
+      ? task
+      : { ...task, changed: false }
+  )
 }
 
 function withSetting(
@@ -213,6 +237,19 @@ function withSetting(
     }
     case 'team-docs':
       return { ...next, docs: { ...mine.docs, links: next.docs.links } }
+    case 'repo-docs': {
+      const docs = findRepo(mine, change.path)?.docs
+      return {
+        ...next,
+        repos: next.repos.map((row) => {
+          if (foldWorkspacePath(row.path) !== foldWorkspacePath(change.path)) {
+            return row
+          }
+          const { docs: _theirs, ...rest } = row
+          return docs ? { ...rest, docs } : rest
+        })
+      }
+    }
     case 'rule-file': {
       const rule = findRule(mine, change.file)
       const files = next.rules.files.filter(

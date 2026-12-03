@@ -1,13 +1,9 @@
 // Draft + host facts → ordered Apply tasks (add-workspace spec 3.9). Pure: the host reads, the runner writes.
-import { applyWorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
 import { WORKSPACE_ROOT_REPO_PATH } from '../workspace-kit/workspace-instructions-config'
 import {
   AGENTS_MD_FILE,
   agentsMdBlock,
   GITIGNORE_FILE,
-  LOCAL_EXCLUDE_FILE,
-  LOCAL_EXCLUDE_PATTERNS,
-  localExcludeBlock,
   PERSONAL_DOCS_DIR,
   PERSONAL_DOCS_STORIES_DIR,
   WORKSPACE_INSTRUCTIONS_PATH,
@@ -20,7 +16,8 @@ import type { WorkspaceSetupDraft, WorkspaceSetupDraftRepo } from './workspace-s
 import { includedDraftRepos, workspaceConfigFromDraft } from './workspace-setup-draft'
 import { ruleFileError } from '../workspace-kit/workspace-repo-folder'
 import { activeRuleFiles, checkDraft } from './workspace-setup-draft-checks'
-import type { WorkspaceSetupCloneTarget } from './workspace-setup-draft-checks'
+import type { WorkspaceTeamDocsCloneTarget } from './workspace-setup-draft-checks'
+import { cloneTask, singleRepoTasks, teamCloneTasks } from './workspace-setup-clone-tasks'
 import { instructionsTasks } from './workspace-setup-instructions-tasks'
 import {
   claudeImportTask,
@@ -46,14 +43,14 @@ export type * from './workspace-setup-plan-types'
 export function workspaceSetupInspectRequest(
   draft: WorkspaceSetupDraft
 ): Extract<WorkspaceSetupHostOp, { op: 'inspect' }> {
-  const { teamClone } = checkDraft(draft)
+  const { teamClones } = checkDraft(draft)
   const clones = [
     ...includedDraftRepos(draft).flatMap((repo) =>
       repo.clone && draft.kind === 'multi-repo'
         ? [{ path: repo.path, url: repo.clone.url, branch: repo.clone.branch }]
         : []
     ),
-    ...(teamClone ? [teamClone] : [])
+    ...teamClones.map(({ field: _field, ...clone }) => clone)
   ]
   return {
     op: 'inspect',
@@ -74,34 +71,10 @@ export function workspaceSetupInspectRequest(
   }
 }
 
-function cloneTask(
-  id: string,
-  label: string,
-  clone: WorkspaceSetupCloneTarget,
-  input: WorkspaceSetupPlanInput
-): WorkspaceSetupApplyTask {
-  const admission = input.facts.clones[clone.path]
-  return {
-    id,
-    kind: 'clone',
-    label,
-    target: clone.path,
-    op: { type: 'clone', ...clone },
-    preview: null,
-    changed: admission?.status !== 'reusable',
-    error: !admission
-      ? `${clone.path} was not inspected`
-      : admission.status === 'refused'
-        ? admission.reason
-        : null,
-    skippable: true
-  }
-}
-
 function multiRepoTasks(
   input: WorkspaceSetupPlanInput,
   repoPaths: readonly string[],
-  teamClone: WorkspaceSetupCloneTarget | null
+  teamClones: readonly WorkspaceTeamDocsCloneTarget[]
 ): WorkspaceSetupApplyTask[] {
   const { draft, facts } = input
   const tasks: WorkspaceSetupApplyTask[] = []
@@ -117,12 +90,8 @@ function multiRepoTasks(
       )
     }
   }
-  if (teamClone) {
-    tasks.push(
-      cloneTask('clone-team-docs', `Clone team docs into ${teamClone.path}`, teamClone, input)
-    )
-  }
-  const registered = [...repoPaths, ...(teamClone ? [teamClone.path] : [])]
+  tasks.push(...teamCloneTasks(input, teamClones))
+  const registered = [...repoPaths, ...teamClones.map((clone) => clone.path)]
   if (registered.length > 0) {
     tasks.push({
       id: 'register-repos',
@@ -175,7 +144,7 @@ function multiRepoTasks(
       path: GITIGNORE_FILE,
       edit: {
         type: 'marked-block',
-        block: workspaceGitignoreBlock(teamClone ? [...ignored, teamClone.path] : ignored)
+        block: workspaceGitignoreBlock([...ignored, ...teamClones.map((clone) => clone.path)])
       },
       facts,
       skippable: true
@@ -184,28 +153,9 @@ function multiRepoTasks(
   return tasks
 }
 
-function singleRepoTask(input: WorkspaceSetupPlanInput): WorkspaceSetupApplyTask {
-  const { exclude } = input.facts
-  const preview =
-    exclude.state === 'own'
-      ? applyWorkspaceFileEdit(exclude.text, { type: 'marked-block', block: localExcludeBlock() })
-      : null
-  return {
-    id: 'info-exclude',
-    kind: exclude.text === null ? 'create' : 'modify',
-    label: LOCAL_EXCLUDE_FILE,
-    target: exclude.path ?? LOCAL_EXCLUDE_FILE,
-    op: { type: 'info-exclude', patterns: [...LOCAL_EXCLUDE_PATTERNS] },
-    preview: preview?.ok ? preview.text : null,
-    changed: preview?.ok ? preview.changed : true,
-    error: preview && !preview.ok ? `${LOCAL_EXCLUDE_FILE}: ${preview.error}` : null,
-    skippable: false
-  }
-}
-
 /**
  * 3.9 order. Multi-repo: clone repos, clone team docs, register repos, `git init` + `.gitignore`, `.personal-docs/`
- * (+ `stories/`), instructions, rules (+ `.gitkeep`), `AGENTS.md`. Single-repo: `.git/info/exclude`, `.personal-docs/`
+ * (+ `stories/`), instructions, rules (+ `.gitkeep`), `AGENTS.md`. Single-repo: `.git/info/exclude`, team docs clones, `.personal-docs/`
  * (+ `stories/`), `.workspace/` (+ `rules/.gitkeep`), `AGENTS.md`.
  * Both then add the 3.8 `@AGENTS.md` import when approved. Removing `.workspace/setup/` drafts is not a row: it runs
  * only once the run is known complete (D5).
@@ -217,25 +167,27 @@ export function buildWorkspaceSetupPlan(planInput: WorkspaceSetupPlanInput): Wor
     existingRules: planInput.existingRules.filter((rule) => ruleFileError(rule.file) === null)
   }
   const { draft, facts } = input
-  const { problems, repoPaths, teamClone } = checkDraft(draft, input.savedDraft)
+  const { problems, repoPaths, teamClones } = checkDraft(draft, input.savedDraft)
   problems.unshift(...hostProblems(input))
   const config = workspaceConfigFromDraft(draft)
   const tasks: WorkspaceSetupApplyTask[] =
     draft.kind === 'multi-repo'
-      ? multiRepoTasks(input, repoPaths, teamClone)
-      : [singleRepoTask(input)]
+      ? multiRepoTasks(input, repoPaths, teamClones)
+      : singleRepoTasks(input, teamClones)
   tasks.push(personalDocsTask(input))
   // The member's own `.personal-docs` repository is theirs to lay out: setup never writes inside it (D3).
   if (facts.paths[PERSONAL_DOCS_DIR] !== 'git-repo') {
     tasks.push(skeletonTask(input, PERSONAL_DOCS_STORIES_DIR))
   }
   // An occupied team-docs destination is the Docs step's to fix (the folder field), not a row to fail at Apply.
-  const teamAdmission = teamClone ? facts.clones[teamClone.path] : undefined
-  if (teamClone && teamAdmission?.status === 'refused') {
-    problems.push({
-      field: 'docs.team.repo',
-      message: `${teamClone.path}: ${teamAdmission.reason}`
-    })
+  for (const teamClone of teamClones) {
+    const admission = facts.clones[teamClone.path]
+    if (admission?.status === 'refused') {
+      problems.push({
+        field: `${teamClone.field}.repo`,
+        message: `${teamClone.path}: ${admission.reason}`
+      })
+    }
   }
 
   const lineTasks = savedRuleLineTasks(input, problems)

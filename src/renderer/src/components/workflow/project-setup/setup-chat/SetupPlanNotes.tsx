@@ -22,6 +22,11 @@ function patchText(t: Translate, patch: RepoPatch): string {
         : t('workflow.setup.notes.noClone', 'no clone')
     )
   }
+  if (patch.docs) {
+    parts.push(
+      t('workflow.setup.notes.repoDocs', 'team docs {{docs}}', { docs: teamText(patch.docs) })
+    )
+  }
   if (patch.included !== undefined) {
     parts.push(
       patch.included

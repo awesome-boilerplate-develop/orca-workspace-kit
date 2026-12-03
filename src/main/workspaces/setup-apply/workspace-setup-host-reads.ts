@@ -7,7 +7,9 @@ import {
   type GitRuntimeOptions
 } from '../../git/command-runner/git-runtime-options'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
+import { sanitizeSetupUrl } from '../../../shared/workflow/workspace-setup-url'
 import type {
+  WorkspaceSetupRepoFact,
   WorkspaceSetupFolderState,
   WorkspaceSetupHostFile,
   WorkspaceSetupPathState
@@ -48,19 +50,38 @@ export async function readPathStates(
   }
   return states
 }
-/** One read per repo folder, in parallel; a path that is not a repo on disk reads as unknown. */
+/** The origin URL with any password removed; null without an origin. */
+export async function readOriginUrl(
+  cwd: string,
+  options: GitRuntimeOptions
+): Promise<string | null> {
+  const url = await gitText(cwd, ['config', '--get', 'remote.origin.url'], options)
+  return url ? sanitizeSetupUrl(url) : null
+}
+/**
+ * One read per repo folder, in parallel; a path that is not a repo on disk reads as unknown. `remotes` adds the
+ * origin URL (one more Git call per repo) and answers `{ branch, remoteUrl }` instead of the bare branch.
+ */
 export async function readRepoBranches(
   root: string,
   paths: readonly string[],
-  options: GitRuntimeOptions
-): Promise<Record<string, string | null>> {
+  options: GitRuntimeOptions,
+  remotes = false
+): Promise<Record<string, string | null | WorkspaceSetupRepoFact>> {
   const entries = await Promise.all(
     paths.map(async (relative) => {
       if ((await pathState(root, relative)) !== 'git-repo') {
-        return [relative, null] as const
+        return [relative, remotes ? { branch: null, remoteUrl: null } : null] as const
       }
       const { absolute } = await resolveContainedPath(root, relative, { targetMayBeRepo: true })
-      return [relative, await readCurrentBranch(absolute, options)] as const
+      if (!remotes) {
+        return [relative, await readCurrentBranch(absolute, options)] as const
+      }
+      const [branch, remoteUrl] = await Promise.all([
+        readCurrentBranch(absolute, options),
+        readOriginUrl(absolute, options)
+      ])
+      return [relative, { branch, remoteUrl }] as const
     })
   )
   return Object.fromEntries(entries)

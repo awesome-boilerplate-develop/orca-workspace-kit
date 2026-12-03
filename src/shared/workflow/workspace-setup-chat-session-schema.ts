@@ -29,7 +29,8 @@ function setupPlanNoteSchema(teamDocs: z.ZodType, repo: RepoContract) {
         .object({
           included: z.boolean().optional(),
           roles: repo.roles.optional(),
-          clone: repo.clone.optional()
+          clone: repo.clone.optional(),
+          docs: teamDocs.optional()
         })
         .strict()
     }),

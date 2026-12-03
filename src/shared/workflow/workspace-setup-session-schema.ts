@@ -147,7 +147,8 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
         remoteUrl: z.string().nullable(),
         ignoredByRoot: z.boolean().nullable(),
         included: z.boolean(),
-        memberEdits: z.array(z.enum(['included', 'roles', 'path', 'clone'])).optional(),
+        memberEdits: z.array(z.enum(['included', 'roles', 'path', 'clone', 'docs'])).optional(),
+        docs: relativeOrExternalTeamDocs.optional(),
         onDisk: z.boolean().optional(),
         fromConfig: z.boolean().optional()
       })

@@ -62,7 +62,12 @@ export const workspaceInstructionsConfigSchema = lazyZodSchema(() => {
     board: z.string().optional(),
     access: z.literal('read-only').default('read-only')
   })
-  const repo = z.object({ path: repoPath, roles: emptyAsDefault(z.array(z.string()).default([])) })
+  // `docs`: this repo's own team docs (multi-repo), the same shapes as `docs.team`; a hand-emptied key reads as none.
+  const repo = z.object({
+    path: repoPath,
+    roles: emptyAsDefault(z.array(z.string()).default([])),
+    docs: emptyAsDefault(teamDocs.optional())
+  })
   // Tolerant: a file without it, or with a value Orca cannot use, reads as the defaults (3.2).
   const languageTag = z.string().refine(isWorkspaceLanguageTag).optional().catch(undefined)
   const language = z.object({ prompt: languageTag, files: languageTag }).optional().catch(undefined)
@@ -111,6 +116,20 @@ export const workspaceInstructionsConfigSchema = lazyZodSchema(() => {
 
 export type WorkspaceInstructionsConfig = z.infer<typeof workspaceInstructionsConfigSchema>
 export type WorkspaceTeamDocs = NonNullable<WorkspaceInstructionsConfig['docs']['team']>
+
+/** Team docs that point at nothing (a form the member opened but left blank): written as no docs at all. */
+export function isTeamDocsEmpty(docs: WorkspaceTeamDocs | null | undefined): boolean {
+  if (!docs) {
+    return true
+  }
+  if ('folder' in docs) {
+    return docs.folder.trim() === ''
+  }
+  if ('externalFolder' in docs) {
+    return docs.externalFolder.trim() === ''
+  }
+  return docs.repo.trim() === '' && !docs.url?.trim() && !docs.branch?.trim() && !docs.path?.trim()
+}
 
 /** Top-level key order for files Orca creates; existing files keep their own order. */
 export const WORKSPACE_INSTRUCTIONS_KEY_ORDER = [

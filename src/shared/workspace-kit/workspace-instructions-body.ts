@@ -59,7 +59,8 @@ export function renderWorkspaceInstructionsBody(input: WorkspaceInstructionsBody
   lines.push(REPOSITORIES_HEADING, '')
   for (const repo of input.config.repos) {
     const name = repo.path === WORKSPACE_ROOT_REPO_PATH ? 'This repository' : codeSpan(repo.path)
-    lines.push(withDescription(`- ${name}`, repo.roles.join(', ')))
+    const docs = repo.docs ? ` · team docs: ${teamDocsTarget(repo.docs)}` : ''
+    lines.push(`${withDescription(`- ${name}`, repo.roles.join(', '))}${docs}`)
   }
   if (input.config.repos.length === 0) {
     lines.push('- None yet.')
@@ -149,8 +150,13 @@ function renderDocLink(link: WorkspaceDocLink): string {
 }
 
 function renderTeamDocsLine(team: WorkspaceTeamDocs): string {
+  return `Team docs: ${teamDocsTarget(team)}`
+}
+
+/** Where team docs are, as the Team docs line and a repository's `· team docs:` tail both write it. */
+function teamDocsTarget(team: WorkspaceTeamDocs): string {
   if ('externalFolder' in team) {
-    return `Team docs: ${codeSpan(team.externalFolder)} — outside the workspace`
+    return `${codeSpan(team.externalFolder)} — outside the workspace`
   }
   const path =
     'folder' in team
@@ -158,10 +164,10 @@ function renderTeamDocsLine(team: WorkspaceTeamDocs): string {
       : [team.repo, team.path].filter((part) => part && part !== WORKSPACE_ROOT_REPO_PATH).join('/')
   const branch = 'repo' in team && team.branch ? ` — branch ${oneLine(team.branch)}` : ''
   if (path === '') {
-    return `Team docs: this repository${branch}`
+    return `this repository${branch}`
   }
   const link = markdownLink(path, `../${encodePath(assertWorkspaceRelativePath(path))}`)
-  return `Team docs: ${link}${branch}`
+  return `${link}${branch}`
 }
 
 function parseDocTarget(line: string): WorkspaceDocTarget | null {

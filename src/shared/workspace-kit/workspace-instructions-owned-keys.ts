@@ -27,7 +27,10 @@ export function ownedKeysAt(path: YamlPath): ReadonlySet<string> | null {
     return new Set(WORK_SOURCE_KEYS)
   }
   if (path.length === 2 && head === 'repos' && typeof second === 'number') {
-    return new Set(['path', 'roles'])
+    return new Set(['path', 'roles', 'docs'])
+  }
+  if (path.length === 3 && head === 'repos' && typeof second === 'number' && path[2] === 'docs') {
+    return new Set(TEAM_KEYS)
   }
   return null
 }

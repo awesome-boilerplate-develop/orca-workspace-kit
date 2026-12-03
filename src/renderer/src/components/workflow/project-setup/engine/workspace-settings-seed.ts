@@ -16,7 +16,7 @@ import {
   readWorkspaceRootText,
   readWorkspaceRuleTexts
 } from '../../workspace-kit/workspace-kit-snapshot'
-import { readRepoBranches } from './workspace-setup-detection'
+import { gitFactsOf, readRepoGitFacts } from './workspace-setup-detection'
 import type { WorkspaceSetupRoot } from './workspace-setup-root'
 
 /**
@@ -50,7 +50,7 @@ export async function readWorkspaceSettingsSeed(
   }
 }
 
-/** The saved repos' checked-out branches, so the Docs warning works on the page too; unknown stays null. */
+/** The saved repos' checked-out branches and origins, so the Docs warning and URL match work on the page too. */
 async function withRepoBranches(
   root: WorkspaceSetupRoot,
   draft: WorkspaceSetupDraft
@@ -58,14 +58,21 @@ async function withRepoBranches(
   if (draft.kind !== 'multi-repo') {
     return draft
   }
-  const branches = await readRepoBranches(
+  const facts = await readRepoGitFacts(
     root,
     draft.repos.map((repo) => repo.path)
   )
-  return branches
+  return facts
     ? {
         ...draft,
-        repos: draft.repos.map((repo) => ({ ...repo, branch: branches[repo.path] ?? null }))
+        repos: draft.repos.map((repo) => {
+          const { branch, remoteUrl } = gitFactsOf(facts, repo.path)
+          return {
+            ...repo,
+            branch: branch ?? null,
+            ...(remoteUrl !== undefined ? { remoteUrl } : {})
+          }
+        })
       }
     : draft
 }

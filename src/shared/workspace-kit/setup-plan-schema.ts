@@ -34,40 +34,6 @@ export function createSetupPlanSchema(roles: readonly string[] = DEFAULT_WORKSPA
   const branch = checkedString(cloneBranchError, 200)
   const why = planLine(240)
 
-  const repo = z
-    .object({
-      path: repoFolder,
-      source: z.enum(['existing', 'clone']),
-      url: cloneUrl.optional().describe('Required when source is "clone"; only then.'),
-      branch: branch.optional().describe('Branch to clone; only for source "clone".'),
-      roles: z.array(role).min(1),
-      why
-    })
-    .strict()
-    .superRefine((value, ctx) => {
-      if (value.source === 'clone' && value.url === undefined) {
-        ctx.addIssue({ code: 'custom', path: ['url'], message: 'a clone needs url' })
-      }
-      if (value.source === 'existing' && value.url !== undefined) {
-        ctx.addIssue({ code: 'custom', path: ['url'], message: 'url is only for source "clone"' })
-      }
-      if (value.source === 'existing' && value.branch !== undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['branch'],
-          message: 'branch is only for source "clone"; Aurox never checks out an existing repo'
-        })
-      }
-      const duplicate = value.roles.find((name, index) => value.roles.indexOf(name) !== index)
-      if (duplicate !== undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['roles'],
-          message: `role listed twice: ${duplicate}`
-        })
-      }
-    })
-
   const teamDocs = z.discriminatedUnion('source', [
     z
       .object({
@@ -118,6 +84,43 @@ export function createSetupPlanSchema(roles: readonly string[] = DEFAULT_WORKSPA
       })
   ])
 
+  const repo = z
+    .object({
+      path: repoFolder,
+      source: z.enum(['existing', 'clone']),
+      url: cloneUrl.optional().describe('Required when source is "clone"; only then.'),
+      branch: branch.optional().describe('Branch to clone; only for source "clone".'),
+      roles: z.array(role).min(1),
+      teamDocs: teamDocs
+        .nullish()
+        .describe("This repository's own team docs; leave out (or null) when it has none."),
+      why
+    })
+    .strict()
+    .superRefine((value, ctx) => {
+      if (value.source === 'clone' && value.url === undefined) {
+        ctx.addIssue({ code: 'custom', path: ['url'], message: 'a clone needs url' })
+      }
+      if (value.source === 'existing' && value.url !== undefined) {
+        ctx.addIssue({ code: 'custom', path: ['url'], message: 'url is only for source "clone"' })
+      }
+      if (value.source === 'existing' && value.branch !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['branch'],
+          message: 'branch is only for source "clone"; Aurox never checks out an existing repo'
+        })
+      }
+      const duplicate = value.roles.find((name, index) => value.roles.indexOf(name) !== index)
+      if (duplicate !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['roles'],
+          message: `role listed twice: ${duplicate}`
+        })
+      }
+    })
+
   return z
     .object({
       schemaVersion: planSchemaVersion(),
@@ -160,24 +163,41 @@ export function createSetupPlanSchema(roles: readonly string[] = DEFAULT_WORKSPA
           })
         }
       })
-      const team = plan.teamDocs
-      if (team?.source !== 'clone-url' || workspaceRepoFolderError(team.repo, []) !== null) {
-        return
-      }
-      // Docs in a folder this plan clones come with that clone, so the two must be one repository.
-      const shared = safe.find(
-        (entry) => foldWorkspacePath(entry.path) === foldWorkspacePath(team.repo)
-      )
-      const error = !shared
-        ? workspaceRepoFolderError(team.repo, taken)
-        : shared.source !== 'clone'
-          ? `${shared.path} is listed as an existing repo; use source "workspace-repo"`
-          : sharedCloneMessage(
-              shared.path,
-              sharedCloneError({ url: shared.url ?? '', branch: shared.branch ?? null }, team)
-            )
-      if (error) {
-        ctx.addIssue({ code: 'custom', path: ['teamDocs', 'repo'], message: error })
+      // Team docs: the whole workspace's, then each repo's, in plan order. A clone folder is a plan clone (the two
+      // must be one repository) or a new folder, which two docs entries share only when they name one repository.
+      const docsEntries = [
+        { team: plan.teamDocs, path: ['teamDocs'] },
+        ...plan.repos.map((entry, index) => ({
+          team: entry.teamDocs,
+          path: ['repos', index, 'teamDocs']
+        }))
+      ]
+      const docsClones: { path: string; url: string; branch: string | null }[] = []
+      for (const { team, path } of docsEntries) {
+        if (team?.source !== 'clone-url' || workspaceRepoFolderError(team.repo, []) !== null) {
+          continue
+        }
+        const shared = safe.find(
+          (entry) => foldWorkspacePath(entry.path) === foldWorkspacePath(team.repo)
+        )
+        const sibling = docsClones.find(
+          (clone) => foldWorkspacePath(clone.path) === foldWorkspacePath(team.repo)
+        )
+        const error = shared
+          ? shared.source !== 'clone'
+            ? `${shared.path} is listed as an existing repo; use source "workspace-repo"`
+            : sharedCloneMessage(
+                shared.path,
+                sharedCloneError({ url: shared.url ?? '', branch: shared.branch ?? null }, team)
+              )
+          : sibling
+            ? sharedCloneMessage(sibling.path, sharedCloneError(sibling, team))
+            : workspaceRepoFolderError(team.repo, [...taken, ...docsClones.map((c) => c.path)])
+        if (error) {
+          ctx.addIssue({ code: 'custom', path: [...path, 'repo'], message: error })
+        } else if (!shared && !sibling) {
+          docsClones.push({ path: team.repo, url: team.url, branch: team.branch ?? null })
+        }
       }
     })
 }

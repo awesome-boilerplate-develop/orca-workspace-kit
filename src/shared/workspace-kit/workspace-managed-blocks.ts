@@ -64,11 +64,15 @@ export function workspaceGitignoreBlock(repoPaths: readonly string[]): MarkedBlo
   }
 }
 
-export function localExcludeBlock(): MarkedBlockSpec {
+/** `cloneFolders`: team docs cloned into the root (3.6); the repository's own Git must never list them. */
+export function localExcludeBlock(cloneFolders: readonly string[] = []): MarkedBlockSpec {
   return {
     syntax: 'hash-comment',
     ...IGNORE_BLOCK_WORDING,
-    lines: [...LOCAL_EXCLUDE_PATTERNS],
+    lines: [
+      ...LOCAL_EXCLUDE_PATTERNS,
+      ...cloneFolders.map((path) => `/${assertWorkspaceRelativePath(path)}/`)
+    ],
     placement: 'bottom'
   }
 }

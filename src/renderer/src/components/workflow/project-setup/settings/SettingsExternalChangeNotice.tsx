@@ -21,6 +21,8 @@ function useChangeLabel(): (change: WorkspaceSettingsChange) => string {
         return change.path
       case 'team-docs':
         return t('workflow.setup.settings.change.teamDocs', 'team docs')
+      case 'repo-docs':
+        return t('workflow.setup.settings.change.repoDocs', '{{repo}} docs', { repo: change.path })
       case 'rule-file':
         return change.file
       case 'rules':

@@ -1,20 +1,62 @@
 import type React from 'react'
+import { useId } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import type { Translate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Checkbox } from '@/components/ui/checkbox'
 import type {
   WorkspaceSetupDraft,
-  WorkspaceSetupTeamDocsSource
+  WorkspaceSetupDraftRepo
 } from '../../../../../../shared/workflow/workspace-setup-draft'
+import {
+  includedDraftRepos,
+  teamDocsSourceOf
+} from '../../../../../../shared/workflow/workspace-setup-draft'
+import { teamDocsCounts } from '../../../../../../shared/workflow/workspace-setup-team-docs-source'
+import type { WorkspaceTeamDocs } from '../../../../../../shared/workspace-kit/workspace-instructions-config'
+import { isTeamDocsEmpty } from '../../../../../../shared/workspace-kit/workspace-instructions-config'
 import { PERSONAL_DOCS_DIR } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import type { WorkspaceSetupSectionProps } from './setup-section-props'
 import { SECTION_PROBLEM_FIELDS, sectionProblems } from './setup-section-props'
-import { teamDocsFieldErrors, teamDocsForSource } from './team-docs-fields'
-import { LocalFolderField, RepoSourceFields } from './TeamDocsFields'
+import { teamDocsFieldErrors } from './team-docs-fields'
+import { TeamDocsForm } from './TeamDocsForm'
+import { useDocsFolderPicker } from './use-docs-folder-picker'
 
 type Docs = WorkspaceSetupDraft['docs']
 
-/** 3.6 Docs: personal docs always on; team docs Skip (default) or Use from a workspace repo, a clone or a folder. */
+/** A form nobody filled in yet: a repository URL entry, which is no docs until a field has text. */
+const BLANK_DOCS: WorkspaceTeamDocs = { repo: '', url: '' }
+
+function summaryText(t: Translate, counts: { whole: boolean; repos: number }): string {
+  if (!counts.whole && counts.repos === 0) {
+    return t('workflow.setup.docsStep.summaryNone', 'No team docs: agents read only personal docs.')
+  }
+  const readOnly = t(
+    'workflow.setup.docsStep.summaryReadOnly',
+    'Read-only; Aurox never changes or checks them out.'
+  )
+  if (counts.whole && counts.repos > 0) {
+    return `${t(
+      'workflow.setup.docsStep.summaryBoth',
+      'Team docs: whole workspace + {{count}} repositories.',
+      {
+        count: counts.repos,
+        defaultValue_one: 'Team docs: whole workspace + {{count}} repository.'
+      }
+    )} ${readOnly}`
+  }
+  return counts.whole
+    ? `${t('workflow.setup.docsStep.summaryWhole', 'Team docs: whole workspace.')} ${readOnly}`
+    : `${t('workflow.setup.docsStep.summaryRepos', 'Team docs: {{count}} repositories.', {
+        count: counts.repos,
+        defaultValue_one: 'Team docs: {{count}} repository.'
+      })} ${readOnly}`
+}
+
+/**
+ * 3.6 Docs: personal docs always on; team docs one optional block: docs of the whole workspace, and (multi-repo) a
+ * checklist of repositories with docs of their own. No switch and no required field: a filled form is docs.
+ */
 export function DocsSection({
   value,
   onEdit,
@@ -25,36 +67,22 @@ export function DocsSection({
   showPersonalDocs?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const picker = useDocsFolderPicker(context.root)
   const single = context.draft.kind === 'single-repo'
-  const errors = teamDocsFieldErrors(context)
   // Field problems sit under their fields; anything else about docs (a body that cannot render) is listed here.
   const problems = context.showErrors
     ? sectionProblems(context.problems, SECTION_PROBLEM_FIELDS.docs).filter(
-        (problem) => !problem.field.startsWith('docs.team.')
+        (problem) =>
+          !problem.field.startsWith('docs.team.') && !problem.field.startsWith('docs.repos.')
       )
     : []
-  const using = value.team !== null && value.teamSource !== null
-  const setSource = (source: WorkspaceSetupTeamDocsSource): void =>
-    onEdit({
-      kind: 'team-docs',
-      teamSource: source,
-      team: teamDocsForSource(source, context.draft)
-    })
-  const sources: { id: WorkspaceSetupTeamDocsSource; label: string }[] = [
-    {
-      id: 'workspace-repo',
-      label: t('workflow.setup.docsStep.sourceRepo', 'Workspace repository')
-    },
-    ...(single
-      ? []
-      : [
-          {
-            id: 'clone-url' as const,
-            label: t('workflow.setup.docsStep.sourceClone', 'Clone from URL')
-          }
-        ]),
-    { id: 'local-folder', label: t('workflow.setup.docsStep.sourceFolder', 'Local folder') }
-  ]
+  const whole = value.team ?? BLANK_DOCS
+  const wholeRepo =
+    value.team && 'repo' in value.team && !isTeamDocsEmpty(value.team) ? value.team.repo : null
+  // The repository that holds the whole-workspace docs is not offered again.
+  const repos = includedDraftRepos(context.draft).filter((repo) => repo.path !== wholeRepo)
+  const setRepoDocs = (path: string, docs: WorkspaceTeamDocs | undefined): void =>
+    onEdit({ kind: 'repo', path, patch: { docs } })
   return (
     <div className="flex flex-col gap-5">
       {showPersonalDocs ? (
@@ -75,81 +103,44 @@ export function DocsSection({
         </div>
       ) : null}
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm font-medium">
-            {t('workflow.setup.docsStep.team', 'Team docs')}
-          </span>
-          <ToggleGroup
-            type="single"
-            variant="segmented"
-            size="sm"
-            spacing={1}
-            aria-label={t('workflow.setup.docsStep.team', 'Team docs')}
-            value={using ? 'use' : 'skip'}
-            onValueChange={(next) => {
-              if (next === 'skip') {
-                onEdit({ kind: 'team-docs', team: null, teamSource: null })
-              } else if (next === 'use' && !using) {
-                setSource('workspace-repo')
-              }
-            }}
-          >
-            <ToggleGroupItem value="skip">
-              {t('workflow.setup.docsStep.skip', 'Skip')}
-            </ToggleGroupItem>
-            <ToggleGroupItem value="use">
-              {t('workflow.setup.docsStep.use', 'Use team docs')}
-            </ToggleGroupItem>
-          </ToggleGroup>
-        </div>
-        {!using ? (
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'workflow.setup.docsStep.skipped',
-              'Agents read only personal docs. Team docs are read-only and can be added later.'
-            )}
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium">
+              {t('workflow.setup.docsStep.team', 'Team docs')}
+            </span>
+            <Badge variant="outline">{t('workflow.setup.docsStep.optional', 'Optional')}</Badge>
+          </div>
+          <p className="text-xs text-muted-foreground" role="status">
+            {summaryText(t, teamDocsCounts(context.draft))}
           </p>
-        ) : (
-          <>
-            <ToggleGroup
-              type="single"
-              variant="chip"
-              size="xs"
-              spacing={1}
-              className="flex-wrap justify-start"
-              aria-label={t('workflow.setup.docsStep.source', 'Where the team docs are')}
-              value={value.teamSource ?? ''}
-              onValueChange={(next) => {
-                const source = sources.find((entry) => entry.id === next)
-                if (source && source.id !== value.teamSource) {
-                  setSource(source.id)
-                }
-              }}
-            >
-              {sources.map((source) => (
-                <ToggleGroupItem key={source.id} value={source.id}>
-                  {source.label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            {value.team && 'repo' in value.team ? (
-              <RepoSourceFields
-                team={value.team}
-                docs={value}
-                context={context}
-                errors={errors}
-                onTeam={(team) => onEdit({ kind: 'team-docs', team, teamSource: value.teamSource })}
-              />
-            ) : value.team ? (
-              <LocalFolderField
-                team={value.team}
-                context={context}
-                errors={errors}
-                onTeam={(team) => onEdit({ kind: 'team-docs', team, teamSource: value.teamSource })}
-              />
-            ) : null}
-          </>
-        )}
+        </div>
+        <div className="flex flex-col gap-4 rounded-lg border border-border px-4 py-3">
+          <div className="flex flex-col gap-2">
+            {single ? null : (
+              <span className="text-sm font-semibold">
+                {t('workflow.setup.docsStep.whole', 'Whole workspace (optional)')}
+              </span>
+            )}
+            <TeamDocsForm
+              docs={whole}
+              label={t('workflow.setup.docsStep.wholeName', 'whole workspace')}
+              context={context}
+              errors={teamDocsFieldErrors(context)}
+              chooseFolder={picker.choose}
+              onChange={(team) =>
+                onEdit({ kind: 'team-docs', team, teamSource: teamDocsSourceOf(team) })
+              }
+            />
+          </div>
+          {single ? null : (
+            <PerRepositoryDocs
+              repos={repos}
+              context={context}
+              chooseFolder={picker.choose}
+              onDocs={setRepoDocs}
+            />
+          )}
+        </div>
       </div>
       {problems.length > 0 ? (
         <ul className="text-xs text-destructive">
@@ -158,6 +149,74 @@ export function DocsSection({
           ))}
         </ul>
       ) : null}
+      {picker.dialog}
+    </div>
+  )
+}
+
+function PerRepositoryDocs({
+  repos,
+  context,
+  chooseFolder,
+  onDocs
+}: {
+  repos: readonly WorkspaceSetupDraftRepo[]
+  context: WorkspaceSetupSectionProps<Docs>['context']
+  chooseFolder: (onPick: (path: string) => void) => void
+  onDocs: (path: string, docs: WorkspaceTeamDocs | undefined) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const idPrefix = useId()
+  return (
+    <div className="flex flex-col gap-2 border-t border-border pt-4">
+      <span className="text-sm font-semibold">
+        {t('workflow.setup.docsStep.perRepo', 'Docs per repository (optional)')}
+      </span>
+      <p className="text-xs text-muted-foreground">
+        {t(
+          'workflow.setup.docsStep.perRepoLead',
+          'Tick a repository that has its own docs. Agents read them only when working in that repository, on top of the whole-workspace docs.'
+        )}
+      </p>
+      <ul className="divide-y divide-border overflow-hidden rounded-md border border-border">
+        {repos.map((repo, index) => {
+          const ticked = repo.docs !== undefined
+          const checkboxId = `${idPrefix}-${index}`
+          return (
+            <li key={repo.path}>
+              <label
+                htmlFor={checkboxId}
+                className="flex cursor-pointer items-center gap-2.5 px-2.5 py-1.5 text-sm hover:bg-accent/40"
+              >
+                <Checkbox
+                  id={checkboxId}
+                  checked={ticked}
+                  onCheckedChange={(next) =>
+                    onDocs(repo.path, next === true ? BLANK_DOCS : undefined)
+                  }
+                />
+                <span className="min-w-0 truncate">{repo.path}</span>
+                <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                  {repo.roles.join(', ')}
+                </span>
+              </label>
+              {repo.docs ? (
+                <div className="px-2.5 pt-1 pb-3 pl-9">
+                  <TeamDocsForm
+                    docs={repo.docs}
+                    label={repo.path}
+                    context={context}
+                    errors={teamDocsFieldErrors(context, repo.path)}
+                    chooseFolder={chooseFolder}
+                    urlPlaceholder={`https://github.com/your-org/${repo.path}-docs.git`}
+                    onChange={(docs) => onDocs(repo.path, docs)}
+                  />
+                </div>
+              ) : null}
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }

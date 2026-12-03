@@ -72,11 +72,12 @@ function newChatRow(entry: PlanRepo): WorkspaceSetupDraftRepo {
   }
 }
 
-function keptBy(row: WorkspaceSetupDraftRepo, field: 'included' | 'roles' | 'clone') {
+function keptBy(row: WorkspaceSetupDraftRepo, field: 'included' | 'roles' | 'clone' | 'docs') {
   if (isMemberRepoField(row, field)) {
     return 'member' as const
   }
-  return field === 'roles' && row.fromConfig ? ('config' as const) : null
+  const savedValue = field === 'roles' || (field === 'docs' && row.docs !== undefined)
+  return savedValue && row.fromConfig ? ('config' as const) : null
 }
 
 function mergedRow(
@@ -142,6 +143,22 @@ function mergedRow(
   return changed
     ? { ...row, roles, clone, included, source: row.source === 'manual' ? 'manual' : 'chat' }
     : row
+}
+
+/** A repo's own docs from the plan: taken unless the member (or the saved file) set them, then a note to accept. */
+function repoWithDocsChoice(
+  row: WorkspaceSetupDraftRepo,
+  team: WorkspaceTeamDocs,
+  notes: SetupPlanMergeNote[]
+): WorkspaceSetupDraftRepo {
+  const kept = keptBy(row, 'docs')
+  if (!kept) {
+    return { ...row, docs: team }
+  }
+  if (JSON.stringify(row.docs ?? null) !== JSON.stringify(team)) {
+    notes.push({ reason: 'kept-setting', from: kept, path: row.path, patch: { docs: team } })
+  }
+  return row
 }
 
 type TeamDocsChoice = { team: WorkspaceTeamDocs; teamSource: WorkspaceSetupTeamDocsSource }
@@ -224,6 +241,17 @@ export function mergeSetupPlanIntoDraft(
         repos.push(row)
       } else {
         repos[index] = mergedRow(repos[index], entry, atPath !== -1 && owner !== -1, notes)
+      }
+    }
+  }
+  if (draft.kind === 'multi-repo') {
+    // Each repo's own docs, once every row (and its clone) is known: a choice may name another plan repo.
+    for (const entry of plan.repos) {
+      const index = repos.findIndex((row) => samePath(row.path, entry.path))
+      const choice =
+        index === -1 || !entry.teamDocs ? null : teamDocsFromPlan(entry.teamDocs, repos, notes)
+      if (choice) {
+        repos[index] = repoWithDocsChoice(repos[index], choice.team, notes)
       }
     }
   }

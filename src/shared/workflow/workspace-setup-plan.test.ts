@@ -230,9 +230,12 @@ describe('buildWorkspaceSetupPlan', () => {
       'rules.A.md'
     ])
     expect(plan.tasks.filter((task) => task.kind === 'clone')).toEqual([])
-    // A URL left on a local-folder choice never schedules a clone.
+    // A local folder never schedules a clone.
     const local = buildWorkspaceSetupPlan(
-      input({ ...multiRepoDraft(), docs: { ...multiRepoDraft().docs, teamSource: 'local-folder' } })
+      input({
+        ...multiRepoDraft(),
+        docs: { ...multiRepoDraft().docs, team: { folder: 'notes' }, teamSource: 'local-folder' }
+      })
     )
     expect(local.tasks.map((task) => task.id)).not.toContain('clone-team-docs')
   })
@@ -380,5 +383,100 @@ describe('buildWorkspaceSetupPlan', () => {
     expect(withRepo.tasks.find((task) => task.id === 'gitignore')?.preview).toContain(
       '/web/\n/api/\n/docs/'
     )
+  })
+
+  it('excludes the team docs clone from a single repository’s Git before the clone runs', () => {
+    const draft = createEmptyWorkspaceSetupDraft('single-repo')
+    const plan = buildWorkspaceSetupPlan(
+      input(
+        {
+          ...draft,
+          docs: {
+            ...draft.docs,
+            team: { repo: 'api-docs', url: 'https://example.com/acme/api-docs.git' },
+            teamSource: 'clone-url'
+          }
+        },
+        {
+          facts: facts({
+            git: {
+              state: 'root',
+              parentRoot: null,
+              branch: 'main',
+              remoteUrl: null,
+              message: null
+            },
+            exclude: { state: 'own', path: '/work/acme/.git/info/exclude', text: '# git\n' },
+            clones: { 'api-docs': { status: 'absent' } }
+          }),
+          rootRegisteredAsGit: true
+        }
+      )
+    )
+    expect(plan.problems).toEqual([])
+    const ids = plan.tasks.map((task) => task.id)
+    expect(ids.indexOf('info-exclude')).toBeLessThan(ids.indexOf('clone-team-docs'))
+    expect(plan.tasks.find((task) => task.id === 'info-exclude')?.op).toEqual({
+      type: 'info-exclude',
+      patterns: ['/.workspace/', '/.personal-docs/', '/api-docs/']
+    })
+    // The clone never runs unless the exclude row did.
+    expect(plan.tasks.find((task) => task.id === 'clone-team-docs')?.needs).toEqual([
+      'info-exclude'
+    ])
+  })
+
+  it('clones each repository’s own docs once and keeps every clone out of the root’s Git', () => {
+    const draft = multiRepoDraft()
+    const [web, api] = draft.repos
+    const docs = (repo: string) => ({ repo, url: `https://example.com/acme/${repo}.git` })
+    const plan = buildWorkspaceSetupPlan(
+      input(
+        {
+          ...draft,
+          repos: [
+            { ...web, docs: docs('web-docs') },
+            // Same repository and folder as the whole-workspace docs: one clone serves both.
+            { ...api, docs: { repo: 'team-docs', url: 'https://example.com/acme/docs.git' } }
+          ]
+        },
+        {
+          facts: facts({
+            clones: {
+              api: { status: 'absent' },
+              'team-docs': { status: 'absent' },
+              'web-docs': { status: 'absent' }
+            }
+          })
+        }
+      )
+    )
+    expect(plan.problems).toEqual([])
+    expect(plan.tasks.filter((task) => task.kind === 'clone').map((task) => task.id)).toEqual([
+      'clone:api',
+      'clone-team-docs',
+      'clone-team-docs:web-docs'
+    ])
+    expect(plan.tasks.find((task) => task.id === 'register-repos')?.op).toMatchObject({
+      paths: ['apps/web', 'api', 'team-docs', 'web-docs']
+    })
+    expect(plan.tasks.find((task) => task.id === 'gitignore')?.preview).toContain('/web-docs/\n')
+  })
+
+  it('reports two docs entries cloning one folder from different repositories on the later entry', () => {
+    const draft = multiRepoDraft()
+    const plan = buildWorkspaceSetupPlan(
+      input({
+        ...draft,
+        repos: [
+          {
+            ...draft.repos[0],
+            docs: { repo: 'team-docs', url: 'https://example.com/acme/other.git' }
+          },
+          draft.repos[1]
+        ]
+      })
+    )
+    expect(plan.problems.map((problem) => problem.field)).toEqual(['docs.repos.apps/web.url'])
   })
 })

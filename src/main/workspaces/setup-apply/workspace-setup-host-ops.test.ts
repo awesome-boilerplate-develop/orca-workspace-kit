@@ -155,6 +155,24 @@ describe('workspace setup host ops', () => {
       plain: null,
       missing: null
     })
+    // With `remotes` each answer also carries the origin, credentials removed; no origin or no repo is null.
+    git(
+      join(root, 'docs'),
+      'remote',
+      'add',
+      'origin',
+      'https://user:secret@example.com/acme/docs.git'
+    )
+    const facts = await runWorkspaceSetupHostOp(root, root, {
+      op: 'repo-branches',
+      paths: ['docs', 'api', 'plain'],
+      remotes: true
+    })
+    expect(facts).toEqual({
+      docs: { branch: 'team/booking', remoteUrl: 'https://example.com/acme/docs.git' },
+      api: { branch: null, remoteUrl: null },
+      plain: { branch: null, remoteUrl: null }
+    })
   })
 
   it('removes a claimed draft only while it is the file Orca read, and keeps everything else', async () => {

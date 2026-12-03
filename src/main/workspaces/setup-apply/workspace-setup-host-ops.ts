@@ -28,7 +28,6 @@ import type {
 } from '../../../shared/workflow/workspace-setup-host-ops'
 import { getDiskBaselineSignature } from '../../../shared/file-write/disk-baseline-signature'
 import { claudeCheckInput } from '../../../shared/workflow/workspace-setup-host-ops'
-import { sanitizeSetupUrl } from '../../../shared/workflow/workspace-setup-url'
 import {
   canonicalWorkspaceRoot,
   ensureContainedDirectory,
@@ -39,9 +38,9 @@ import {
 } from './workspace-setup-containment'
 import {
   folderState,
-  gitText,
   pathState,
   readCurrentBranch,
+  readOriginUrl,
   readPathStates,
   readRepoBranches,
   readLosslessText,
@@ -76,11 +75,7 @@ async function inspect(
               state: 'root',
               parentRoot: null,
               branch: await readCurrentBranch(root, options),
-              remoteUrl: await gitText(
-                root,
-                ['config', '--get', 'remote.origin.url'],
-                options
-              ).then((url) => (url ? sanitizeSetupUrl(url) : null)),
+              remoteUrl: await readOriginUrl(root, options),
               message: null
             }
           : {
@@ -294,7 +289,7 @@ export async function runWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['op
       case 'path-states':
         return readPathStates(root, request.paths)
       case 'repo-branches':
-        return readRepoBranches(root, request.paths, options)
+        return readRepoBranches(root, request.paths, options, request.remotes === true)
       case 'edit-file':
         return editFile(root, request.path, request.edit, request.expect)
       case 'ensure-dir':

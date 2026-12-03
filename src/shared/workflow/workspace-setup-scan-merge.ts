@@ -4,7 +4,12 @@ import { scannedWorkspaceRepo } from './workspace-setup-draft'
 /** Rescan (3.2/3.3): adds newly found folders and keeps every row the member or the chat already shaped. */
 export function mergeScannedRepos(
   draft: WorkspaceSetupDraft,
-  scanned: readonly { path: string; ignoredByRoot: boolean | null; branch?: string | null }[]
+  scanned: readonly {
+    path: string
+    ignoredByRoot: boolean | null
+    branch?: string | null
+    remoteUrl?: string | null
+  }[]
 ): WorkspaceSetupDraft {
   if (draft.kind === 'single-repo') {
     return draft
@@ -19,7 +24,8 @@ export function mergeScannedRepos(
           ...repo,
           ignoredByRoot: found.ignoredByRoot,
           onDisk: true,
-          ...(found.branch !== undefined ? { branch: found.branch } : {})
+          ...(found.branch !== undefined ? { branch: found.branch } : {}),
+          ...(found.remoteUrl !== undefined ? { remoteUrl: found.remoteUrl } : {})
         }
       : repo
   })
@@ -29,7 +35,8 @@ export function mergeScannedRepos(
       repos.push({
         ...scannedWorkspaceRepo(repo.path),
         ignoredByRoot: repo.ignoredByRoot,
-        branch: repo.branch ?? null
+        branch: repo.branch ?? null,
+        remoteUrl: repo.remoteUrl ?? null
       })
     }
   }

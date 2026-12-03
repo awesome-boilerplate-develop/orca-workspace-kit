@@ -161,9 +161,11 @@ export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
     ...SAFETY_LINES,
     ...languageLines(input.language, 'text a person reads in the plan (open questions, notes)'),
     single
-      ? '- This workspace is the root repository itself: leave `repos` empty. Fill `teamDocs` only when the member names where team docs live.'
+      ? '- This workspace is the root repository itself: leave `repos` empty. Fill `teamDocs` only when the member names where team docs live: a repository URL (`clone-url`, cloned into a folder of this repository that Aurox keeps out of its Git, or the repository itself as `workspace-repo` with repo ".") or a local folder.'
       : '- List every repository the workspace should hold: `existing` for a folder that is already there, `clone` with its URL for one the member asks to add. Read folders only to choose roles.',
-    '- Leave `teamDocs` out unless the member says where team docs live.',
+    single
+      ? '- Leave `teamDocs` out unless the member says where team docs live.'
+      : "- Team docs are optional: the top-level `teamDocs` holds docs of the whole workspace, and a repo entry's own `teamDocs` holds docs of that repository only (agents read them when working in it). Leave both out unless the member says where team docs live.",
     '- When something is unclear (a role, a URL, a branch, which folder), do not guess: put a short question in `openQuestions` and keep the rest of the plan to what you know.',
     `- Write the plan to ${target} as JSON that matches this JSON Schema:`,
     jsonSchemaBlock(setupPlanJsonSchema(input.roles)),

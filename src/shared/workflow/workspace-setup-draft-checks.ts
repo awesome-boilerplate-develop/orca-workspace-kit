@@ -1,7 +1,9 @@
 // Draft validation for the Apply plan: every path stays in the root and out of child repos (case-folded).
 import { cloneBranchError } from '../git/clone/clone-target-check'
 import type { WorkspaceRuleLink } from '../workspace-kit/workspace-instructions-body'
+import type { WorkspaceTeamDocs } from '../workspace-kit/workspace-instructions-config'
 import {
+  isTeamDocsEmpty,
   validateWorkspaceInstructionsConfig,
   WORKSPACE_ROOT_REPO_PATH
 } from '../workspace-kit/workspace-instructions-config'
@@ -30,11 +32,14 @@ function cloneRequestError(clone: { url: string; branch: string | null }): strin
 
 export type WorkspaceSetupCloneTarget = { path: string; url: string; branch: string | null }
 
+/** A team docs clone and the docs entry (`docs.team`, `docs.repos.<path>`) that asked for it. */
+export type WorkspaceTeamDocsCloneTarget = WorkspaceSetupCloneTarget & { field: string }
+
 export type DraftChecks = {
   problems: WorkspaceSetupPlanProblem[]
   repoPaths: string[]
-  /** Team docs cloned from a URL into its own folder (3.6), checked like any repo clone. */
-  teamClone: WorkspaceSetupCloneTarget | null
+  /** Team docs cloned from a URL into their own folders (3.6), checked like any repo clone; whole workspace first. */
+  teamClones: WorkspaceTeamDocsCloneTarget[]
 }
 
 /**
@@ -69,7 +74,7 @@ export function activeRuleFiles(draft: WorkspaceSetupDraft): WorkspaceSetupRuleF
 
 /**
  * Draft-only problems, each addressed to the field it belongs to (`repos`, `repos.<path>`, `repos.paste`,
- * `docs.team.<field>`, `rules.<file>`, `config`). The wizard gates Continue and marks fields with these; the plan adds
+ * `docs.team.<field>`, `docs.repos.<path>.<field>`, `rules.<file>`, `config`). The wizard gates Continue and marks fields with these; the plan adds
  * the host's problems on top.
  */
 export function checkDraft(
@@ -134,7 +139,7 @@ export function checkDraft(
       })
     }
   }
-  const teamClone = checkTeamDocs(draft, repoPaths, problems)
+  const teamClones = checkTeamDocs(draft, repoPaths, problems)
   const ruleFiles = new Set<string>()
   for (const rule of activeRuleFiles(draft)) {
     const error =
@@ -155,34 +160,71 @@ export function checkDraft(
       problems.push({ field: 'config', message: config.detail })
     }
   }
-  return { problems, repoPaths, teamClone }
+  return { problems, repoPaths, teamClones }
+}
+
+/** The `docs.team` field prefix of the whole-workspace docs; a repository's docs use {@link repoDocsField}. */
+export const TEAM_DOCS_FIELD = 'docs.team'
+export const repoDocsField = (path: string): string => `docs.repos.${path}`
+
+/** Every team docs entry of the draft with the problem-field prefix it reports under; blank forms are no entry. */
+export function draftTeamDocsEntries(
+  draft: WorkspaceSetupDraft
+): { field: string; docs: WorkspaceTeamDocs; repoPath: string | null }[] {
+  const whole = draft.docs.team
+  return [
+    ...(whole && !isTeamDocsEmpty(whole)
+      ? [{ field: TEAM_DOCS_FIELD, docs: whole, repoPath: null }]
+      : []),
+    ...(draft.kind === 'multi-repo'
+      ? includedDraftRepos(draft).flatMap((repo) =>
+          repo.docs && !isTeamDocsEmpty(repo.docs)
+            ? [{ field: repoDocsField(repo.path), docs: repo.docs, repoPath: repo.path }]
+            : []
+        )
+      : [])
+  ]
 }
 
 /**
- * 3.6 team docs, per field (`docs.team.repo|url|branch|path|folder`). A workspace repo must still be listed; only
- * "Clone from URL" schedules a clone, and a URL left on another source is ignored.
+ * 3.6 team docs, per entry and field (`docs.team.<field>`, `docs.repos.<path>.<field>`; field is one of
+ * `repo|url|branch|path|folder`). An entry with a URL names a repository the workspace already has (a listed repo
+ * folder) or one to clone; one without names a listed repo. Folders and external folders are only checked.
+ * Returns the clones to run: one per folder, entries naming the same repository and branch share it.
  */
 function checkTeamDocs(
   draft: WorkspaceSetupDraft,
   repoPaths: readonly string[],
   problems: WorkspaceSetupPlanProblem[]
-): WorkspaceSetupCloneTarget | null {
-  const team = draft.docs.team
-  const source = draft.docs.teamSource
-  if (!team || !source) {
-    return null
-  }
-  const report = (field: string, message: string | null): void => {
-    if (message) {
-      problems.push({ field: `docs.team.${field}`, message })
+): WorkspaceTeamDocsCloneTarget[] {
+  const clones: WorkspaceTeamDocsCloneTarget[] = []
+  // Folders the member left out are not free: something the member decided against lives there.
+  const leftOut = draft.repos.filter((repo) => !repo.included).map((repo) => repo.path)
+  for (const entry of draftTeamDocsEntries(draft)) {
+    const report = (field: string, message: string | null): void => {
+      if (message) {
+        problems.push({ field: `${entry.field}.${field}`, message })
+      }
+    }
+    const clone = checkTeamDocsEntry(draft, repoPaths, leftOut, clones, entry.docs, report)
+    if (clone) {
+      clones.push({ ...clone, field: entry.field })
     }
   }
+  return clones
+}
+
+function checkTeamDocsEntry(
+  draft: WorkspaceSetupDraft,
+  repoPaths: readonly string[],
+  leftOut: readonly string[],
+  planned: readonly WorkspaceSetupCloneTarget[],
+  team: WorkspaceTeamDocs,
+  report: (field: string, message: string | null) => void
+): WorkspaceSetupCloneTarget | null {
   if (!('repo' in team)) {
     if ('folder' in team) {
-      report(
-        'folder',
-        team.folder ? workspaceRelativePathError(team.folder) : 'Enter the docs folder.'
-      )
+      report('folder', workspaceRelativePathError(team.folder))
     } else {
       report('folder', externalFolderPathError(team.externalFolder))
     }
@@ -194,32 +236,30 @@ function checkTeamDocs(
   if (team.path !== undefined) {
     report('path', workspaceRelativePathError(team.path))
   }
-  if (source !== 'clone-url') {
+  const url = team.url?.trim() ?? ''
+  if (url === '') {
+    if (team.repo.trim() === '') {
+      report('url', 'Add the repository URL.')
+      return null
+    }
     const listed =
       draft.kind === 'single-repo'
         ? team.repo === WORKSPACE_ROOT_REPO_PATH
         : repoPaths.some((path) => foldWorkspacePath(path) === foldWorkspacePath(team.repo))
     report(
       'repo',
-      !team.repo
-        ? 'Choose the repository that holds the team docs.'
-        : listed
-          ? null
-          : `${team.repo} is no longer in the repository list; choose another.`
+      listed ? null : `${team.repo} is no longer in the repository list; choose another.`
     )
     return null
   }
-  if (draft.kind !== 'multi-repo') {
-    report('url', 'A single-repo workspace cannot clone team docs into the team repository.')
+  if (draft.kind === 'single-repo' && team.repo === WORKSPACE_ROOT_REPO_PATH) {
+    // The repository's own URL: the docs live in the repository itself.
+    report('url', workspaceCloneUrlError(url))
     return null
   }
-  if (!team.url) {
-    report('url', 'Add the team docs clone URL.')
-  }
   if (!team.repo) {
+    report('url', workspaceCloneUrlError(url))
     report('repo', 'Name the folder the docs are cloned into.')
-  }
-  if (!team.url || !team.repo) {
     return null
   }
   // Docs that live in a repo row come with that row's clone (or folder on disk), so both name one repository.
@@ -229,8 +269,8 @@ function checkTeamDocs(
   )
   if (row) {
     const conflict = row.clone
-      ? sharedCloneError(row.clone, { url: team.url, branch: team.branch })
-      : row.remoteUrl !== null && !sameCloneOrigin(row.remoteUrl, team.url)
+      ? sharedCloneError(row.clone, { url, branch: team.branch })
+      : row.remoteUrl !== null && !sameCloneOrigin(row.remoteUrl, url)
         ? 'has another remote'
         : null
     if (conflict) {
@@ -239,15 +279,31 @@ function checkTeamDocs(
     return null
   }
   const branch = team.branch ?? null
-  // Folders the member left out are not free: something the member decided against lives there.
-  const leftOut = draft.repos.filter((repo) => !repo.included).map((repo) => repo.path)
-  const urlError = workspaceCloneUrlError(team.url)
-  const folder = workspaceRepoFolderError(team.repo, [...repoPaths, ...leftOut])
+  // Another entry clones into this folder: the same repository and branch share that clone, anything else collides.
+  const sibling = planned.find(
+    (clone) => foldWorkspacePath(clone.path) === foldWorkspacePath(team.repo)
+  )
+  if (sibling) {
+    const conflict = sharedCloneError(sibling, { url, branch })
+    report('url', conflict ? `${sibling.path} ${conflict}` : workspaceCloneUrlError(url))
+    return null
+  }
+  const urlError = workspaceCloneUrlError(url)
+  // `.git/info/exclude` takes no escapes, so a glob character in the folder would widen what it hides.
+  const folder =
+    (draft.kind === 'single-repo' && /[*?[\]]/.test(team.repo)
+      ? 'a folder name cannot contain * ? [ or ]'
+      : null) ??
+    workspaceRepoFolderError(team.repo, [
+      ...repoPaths,
+      ...leftOut,
+      ...planned.map((clone) => clone.path)
+    ])
   report('url', urlError)
   report('repo', folder ? `${team.repo}: ${folder}` : null)
   return urlError || folder || (branch && cloneBranchError(branch))
     ? null
-    : { path: team.repo, url: team.url, branch }
+    : { path: team.repo, url, branch }
 }
 
 export function rulesForBody(

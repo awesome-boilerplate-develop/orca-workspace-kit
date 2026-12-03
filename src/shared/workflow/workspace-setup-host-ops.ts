@@ -97,8 +97,11 @@ export type WorkspaceSetupHostOp =
       clones: WorkspaceSetupCloneRequest[]
     }
   | { op: 'path-states'; paths: string[] }
-  /** Read-only: the checked-out branch of each repo folder; null when detached, unborn or not a repo. */
-  | { op: 'repo-branches'; paths: string[] }
+  /**
+   * Read-only: the checked-out branch of each repo folder; null when detached, unborn or not a repo. With `remotes`,
+   * each answer also carries the sanitized origin URL (an older host ignores the flag and answers branches only).
+   */
+  | { op: 'repo-branches'; paths: string[]; remotes?: boolean }
   | {
       op: 'edit-file'
       path: string
@@ -146,10 +149,14 @@ export type WorkspaceSetupEditResult =
       reason: 'changed' | 'missing' | 'not-utf8' | 'exists' | 'baseline' | 'destination'
     }
 
+/** One repo folder's Git facts; `remoteUrl` is null when there is no origin (or the folder is not a repo). */
+export type WorkspaceSetupRepoFact = { branch: string | null; remoteUrl: string | null }
+
 export type WorkspaceSetupHostOpResult = {
   inspect: WorkspaceSetupHostFacts
   'path-states': Record<string, WorkspaceSetupPathState>
-  'repo-branches': Record<string, string | null>
+  /** A branch name alone from a host that predates `remotes`, or when it was not asked for. */
+  'repo-branches': Record<string, string | null | WorkspaceSetupRepoFact>
   'edit-file': WorkspaceSetupEditResult
   'ensure-dir': { created: boolean }
   'clone-admission': WorkspaceSetupCloneAdmission
@@ -250,7 +257,11 @@ export const WorkspaceSetupHostOpSchema = lazyZodSchema(() => {
       clones: z.array(z.object(clone)).max(256)
     }),
     z.object({ op: z.literal('path-states'), paths: z.array(z.string()).max(256) }),
-    z.object({ op: z.literal('repo-branches'), paths: z.array(z.string()).max(256) }),
+    z.object({
+      op: z.literal('repo-branches'),
+      paths: z.array(z.string()).max(256),
+      remotes: z.boolean().optional()
+    }),
     z.object({
       op: z.literal('edit-file'),
       path: z.string(),

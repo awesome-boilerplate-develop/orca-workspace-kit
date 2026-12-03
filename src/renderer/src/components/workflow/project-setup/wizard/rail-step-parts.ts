@@ -1,4 +1,5 @@
 import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
+import { draftTeamDocsEntries } from '../../../../../../shared/workflow/workspace-setup-draft-checks'
 import type { WorkspaceSetupStepId } from '../../../../../../shared/workflow/workspace-setup-session'
 import type { Translate } from '@/i18n/use-translate'
 
@@ -12,7 +13,10 @@ export function railStepParts(draft: WorkspaceSetupDraft, t: Translate): RailSte
   return {
     docs: [
       { label: t('workflow.setup.docsStep.personal', 'Personal docs'), setUp: true },
-      { label: t('workflow.setup.docsStep.team', 'Team docs'), setUp: draft.docs.team !== null }
+      {
+        label: t('workflow.setup.docsStep.team', 'Team docs'),
+        setUp: draftTeamDocsEntries(draft).length > 0
+      }
     ]
   }
 }

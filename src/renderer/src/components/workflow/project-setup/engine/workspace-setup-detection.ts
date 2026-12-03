@@ -9,6 +9,7 @@ import { WORKSPACE_ROOT_REPO_PATH } from '../../../../../../shared/workspace-kit
 import { GITIGNORE_FILE } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { classifyIgnoredRepos } from '../../../../../../shared/workflow/workspace-setup-ignore-lines'
 import { readWorkspaceRootText } from '../../workspace-kit/workspace-kit-snapshot'
+import type { WorkspaceSetupRepoFact } from '../../../../../../shared/workflow/workspace-setup-host-ops'
 import {
   callWorkspaceSetupHostOp,
   workspaceRelativeSetupPath,
@@ -19,12 +20,17 @@ import {
 /**
  * A folder found by the scan, root-relative; `ignoredByRoot` only when the root is a Git repo that answered.
  * `branch`: its checked-out branch; null when detached or unborn, absent when the host could not say.
+ * `remoteUrl`: its sanitized origin; null without one, absent when the host could not say (an older Aurox).
  */
 export type ScannedWorkspaceRepo = {
   path: string
   ignoredByRoot: boolean | null
   branch?: string | null
+  remoteUrl?: string | null
 }
+
+/** What the host knows of a repo folder; a field is absent when the host cannot answer it. */
+export type WorkspaceRepoGitFacts = { branch?: string | null; remoteUrl?: string | null }
 
 export type WorkspaceRepoScan =
   /** `truncated`: the scan stopped (repo cap, timeout), hit the depth limit, or could not read some folders. */
@@ -66,15 +72,13 @@ export async function scanWorkspaceRepos(
     const relative = workspaceRelativeSetupPath(root, candidate.path)
     return relative && relative !== WORKSPACE_ROOT_REPO_PATH ? [relative] : []
   })
-  const [ignored, branches] = await Promise.all([
+  const [ignored, facts] = await Promise.all([
     withIgnoredByRoot(root, paths),
-    readRepoBranches(root, paths)
+    readRepoGitFacts(root, paths)
   ])
   return {
     ok: true,
-    repos: ignored.map((repo) =>
-      branches ? { ...repo, branch: branches[repo.path] ?? null } : repo
-    ),
+    repos: ignored.map((repo) => (facts ? { ...repo, ...gitFactsOf(facts, repo.path) } : repo)),
     truncated:
       scan.truncated ||
       scan.timedOut ||
@@ -83,19 +87,30 @@ export async function scanWorkspaceRepos(
   }
 }
 
-/** The host's own read of each child repo's branch; null when the host cannot answer (SSH, an older Aurox). */
-export async function readRepoBranches(
+/** The host's own read of each child repo's branch and origin; null when the host cannot answer (SSH, an older Aurox). */
+export async function readRepoGitFacts(
   root: WorkspaceSetupRoot,
   paths: string[]
-): Promise<Record<string, string | null> | null> {
+): Promise<Record<string, string | null | WorkspaceSetupRepoFact> | null> {
   if (paths.length === 0 || !workspaceSetupHostSupport(root).supported) {
     return null
   }
   try {
-    return await callWorkspaceSetupHostOp(root, { op: 'repo-branches', paths })
+    return await callWorkspaceSetupHostOp(root, { op: 'repo-branches', paths, remotes: true })
   } catch {
     return null
   }
+}
+
+/** One repo's answer: a host that predates `remotes` sent the branch alone, so its origin stays unknown. */
+export function gitFactsOf(
+  answers: Record<string, string | null | WorkspaceSetupRepoFact>,
+  path: string
+): WorkspaceRepoGitFacts {
+  const answer = answers[path] ?? null
+  return typeof answer === 'object' && answer !== null
+    ? { branch: answer.branch, remoteUrl: answer.remoteUrl }
+    : { branch: answer }
 }
 
 /** 3.4: which child repos the member's own Git rules ignore; null when Git cannot answer. */

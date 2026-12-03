@@ -8,6 +8,7 @@ import type {
 } from '../workspace-kit/workspace-instructions-config'
 import {
   DEFAULT_WORKSPACE_ROLES,
+  isTeamDocsEmpty,
   WORKSPACE_ROOT_REPO_PATH
 } from '../workspace-kit/workspace-instructions-config'
 import {
@@ -25,7 +26,7 @@ export type WorkspaceSetupKind = 'multi-repo' | 'single-repo'
 export type WorkspaceSetupRepoSource = 'scan' | 'chat' | 'manual'
 
 /** Row fields the member can set on the Repositories step; `clone` covers its URL and branch. */
-export type WorkspaceSetupRepoField = 'included' | 'roles' | 'path' | 'clone'
+export type WorkspaceSetupRepoField = 'included' | 'roles' | 'path' | 'clone' | 'docs'
 
 export type WorkspaceSetupDraftRepo = {
   /** Root-relative folder with `/` separators; `.` is the root itself (single-repo only). */
@@ -41,6 +42,8 @@ export type WorkspaceSetupDraftRepo = {
   ignoredByRoot: boolean | null
   /** False keeps the row but leaves it out of the config, `.gitignore` and registration. */
   included: boolean
+  /** This repo's own team docs (multi-repo, 3.6); same shapes as `docs.team`. Absent: none. */
+  docs?: WorkspaceTeamDocs
   /** Fields the member set; a chat plan never overrides them. A `manual` row is the member's in full. Absent: none. */
   memberEdits?: WorkspaceSetupRepoField[]
   /** The folder was found on disk (scan or saved config); a chat plan's claims are checked against it. */
@@ -259,6 +262,7 @@ export function draftFromWorkspaceConfig(
     repos: config.repos.map((repo) => ({
       ...scannedWorkspaceRepo(repo.path),
       roles: [...repo.roles],
+      ...(repo.docs ? { docs: repo.docs } : {}),
       fromConfig: true
     })),
     rules: {
@@ -269,7 +273,7 @@ export function draftFromWorkspaceConfig(
     },
     docs: {
       team: config.docs.team,
-      teamSource: teamDocsSource(config.docs.team),
+      teamSource: teamDocsSourceOf(config.docs.team),
       teamChosenByMember: false,
       teamFromConfig: true,
       links: current.docLinks
@@ -296,7 +300,10 @@ export function workspaceRoleCatalog(draft: WorkspaceSetupDraft): readonly strin
   return draft.roles.length > 0 ? draft.roles : DEFAULT_WORKSPACE_ROLES
 }
 
-function teamDocsSource(team: WorkspaceTeamDocs | null): WorkspaceSetupTeamDocsSource | null {
+/** The source a docs entry's shape stands for: a URL clones, a bare repo is one the workspace has. */
+export function teamDocsSourceOf(
+  team: WorkspaceTeamDocs | null
+): WorkspaceSetupTeamDocsSource | null {
   if (!team) {
     return null
   }
@@ -330,12 +337,17 @@ export function workspaceConfigFromDraft(draft: WorkspaceSetupDraft): WorkspaceI
     schemaVersion: 1,
     kind: draft.kind,
     ...(draft.language ? { language: configLanguage(draft.language) } : {}),
-    docs: { team: draft.docs.team },
+    // A form left blank is no docs at all, so opening the Docs step never changes a file.
+    docs: { team: isTeamDocsEmpty(draft.docs.team) ? null : draft.docs.team },
     workSource: draft.workSource,
     defaultAgent: useAsWorkspaceDefault && agentId !== null ? agentId : (other ?? 'inherit'),
     ...(agentId !== null && recordSetupAgent !== false ? { setupAgent: agentId } : {}),
     roles: [...draft.roles],
-    repos: includedDraftRepos(draft).map((repo) => ({ path: repo.path, roles: [...repo.roles] }))
+    repos: includedDraftRepos(draft).map((repo) => ({
+      path: repo.path,
+      roles: [...repo.roles],
+      ...(repo.docs && !isTeamDocsEmpty(repo.docs) ? { docs: repo.docs } : {})
+    }))
   }
 }
 
@@ -346,15 +358,20 @@ export function sanitizeWorkspaceSetupDraft(draft: WorkspaceSetupDraft): Workspa
     ...draft,
     repos: draft.repos.map((repo) => ({
       ...repo,
+      ...(repo.docs ? { docs: sanitizedTeamDocs(repo.docs) } : {}),
       clone: repo.clone ? { ...repo.clone, url: sanitizeSetupUrl(repo.clone.url) } : null,
       remoteUrl: repo.remoteUrl === null ? null : sanitizeSetupUrl(repo.remoteUrl)
     })),
     pendingCloneUrls: stripPastedUrlCredentials(draft.pendingCloneUrls),
     docs: {
       ...draft.docs,
-      team: team && 'repo' in team && team.url ? { ...team, url: sanitizeSetupUrl(team.url) } : team
+      team: team && sanitizedTeamDocs(team)
     }
   }
+}
+
+function sanitizedTeamDocs(team: WorkspaceTeamDocs): WorkspaceTeamDocs {
+  return 'repo' in team && team.url ? { ...team, url: sanitizeSetupUrl(team.url) } : team
 }
 
 /** D15 explicit choice: a fresh draft of `kind` (single-repo keeps its root row), the AI kept, child rows kept for multi. */
