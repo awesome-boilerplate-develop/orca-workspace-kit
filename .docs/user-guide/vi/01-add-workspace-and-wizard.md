@@ -122,5 +122,6 @@ Apply lần hai không tạo thêm bản trùng. Aurox không sửa file nào tr
 - **Một dòng lỗi lúc Apply.** Đọc thông báo trên dòng, sửa (ví dụ đăng nhập Git bằng **Open terminal at root**), rồi **Retry**.
 - **Banner "Needs attention".** Apply chạy nền có dòng lỗi. Bấm vào để tới đúng dòng đó.
 - **"Setup is applying; wait for it to finish…"** Bạn bấm hủy khi Apply đang chạy.
+- **"Applying setup on SSH hosts is not supported yet."** Apply chưa chạy được với workspace trên host SSH. Với remote host quá cũ, hãy cập nhật Aurox ở đó.
 
 Sau khi setup xong, menu **Project Setup** mở trang cài đặt: xem [Trang cài đặt và cập nhật](06-settings-and-update.md).

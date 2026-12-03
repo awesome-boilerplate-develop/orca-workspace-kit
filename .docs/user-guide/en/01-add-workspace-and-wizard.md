@@ -122,5 +122,6 @@ Applying a second time does not duplicate anything. Aurox never edits files insi
 - **A row failed during Apply.** Read the message on the row, fix it (for example sign in to Git with **Open terminal at root**), then **Retry**.
 - **Banner "Needs attention".** A background Apply had a failed row. Click it to land on the failed row.
 - **"Setup is applying; wait for it to finish…"** You tried to cancel while Apply was running.
+- **"Applying setup on SSH hosts is not supported yet."** Apply cannot run for a workspace on an SSH host yet. On remote hosts that are too old, update Aurox there.
 
 After setup, the **Project Setup** menu opens the settings page instead: see [Settings and updates](06-settings-and-update.md).
