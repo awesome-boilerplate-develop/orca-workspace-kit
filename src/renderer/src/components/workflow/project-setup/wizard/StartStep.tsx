@@ -15,6 +15,12 @@ import { SetupPlanState } from '../setup-chat/SetupPlanState'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
 import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
 import { LanguageSection } from '../sections/LanguageSection'
+import type { WorkspaceScanReport } from '../../../../../../shared/workflow/workspace-setup-scan-report'
+import { keepWorkspaceSetupScanCap } from '../engine/workspace-setup-start'
+import { ScanReportNotice } from './ScanReportNotice'
+import { scanLineOverride } from './scan-report-copy'
+
+const COLLAPSED_CHIP_COUNT = 4
 
 /** The repositories the scan found on disk (a chat row for a folder not on disk is not a scan result). */
 export function scannedRepos(
@@ -34,6 +40,7 @@ export function StartStep({
   chatView,
   agentLabel,
   onRescan,
+  onChooseFolder,
   onChooseKind,
   onAcceptNote,
   onGoTo,
@@ -43,7 +50,9 @@ export function StartStep({
   session: WorkspaceSetupSession
   chatView: WorkspaceSetupChatView
   agentLabel: string
-  onRescan: () => Promise<string | null>
+  onRescan: () => Promise<WorkspaceScanReport | null>
+  /** More than the repository cap: close this workspace and pick another folder. */
+  onChooseFolder: () => void
   onChooseKind: (kind: WorkspaceSetupKind) => void
   onAcceptNote: (index: number) => void
   onGoTo: (stepId: WorkspaceSetupStepId) => void
@@ -51,27 +60,44 @@ export function StartStep({
 }): React.JSX.Element {
   const t = useTranslate()
   const [rescanning, setRescanning] = useState(false)
+  const [rescans, setRescans] = useState(0)
   const repos = scannedRepos(session)
+  const report = session.detection.report ?? null
+  const notice = report?.kind === 'too-many' && session.detection.capKept ? null : report
+  const shownRepos = report?.kind === 'too-many' ? repos.slice(0, COLLAPSED_CHIP_COUNT) : repos
   const inconclusive = session.detection.status === 'inconclusive'
   const rescan = (): Promise<void> => {
     setRescanning(true)
     return onRescan()
       .then(() => undefined)
-      .finally(() => setRescanning(false))
+      .finally(() => {
+        setRescans((count) => count + 1)
+        setRescanning(false)
+      })
   }
   return (
     <div className="flex flex-col gap-4">
       <LanguageSection draft={session.draft} onEdit={onEdit} agentLabel={agentLabel} />
       <p className="text-sm text-muted-foreground">
-        {repos.length > 0
+        {report?.kind === 'failed'
           ? t(
-              'workflow.setup.start.leadFoundOptIn',
-              'Aurox scanned the folder first. Continue with what was found, or describe more to the setup chat; nothing is cloned or written until you apply.'
+              'workflow.setup.start.leadFailed',
+              'Aurox could not scan this folder, so it does not know which repositories are in it yet. Rescan, or continue and add them on the Repositories step.'
             )
-          : t(
-              'workflow.setup.start.leadEmptyOptIn',
-              'Aurox scanned the folder first and found no repositories. Describe the workspace to the setup chat (links, branches, what each repository is for), or add clone URLs on the next step; nothing is cloned or written until you apply.'
-            )}
+          : repos.length > 0
+            ? t(
+                'workflow.setup.start.leadFoundOptIn',
+                'Aurox scanned the folder first. Continue with what was found, or describe more to the setup chat; nothing is cloned or written until you apply.'
+              )
+            : report?.kind === 'partial'
+              ? t(
+                  'workflow.setup.start.leadPartialEmpty',
+                  'Aurox found no repositories in the folders it could read. Describe the workspace to the setup chat, or add clone URLs on the next step; nothing is cloned or written until you apply.'
+                )
+              : t(
+                  'workflow.setup.start.leadEmptyOptIn',
+                  'Aurox scanned the folder first and found no repositories. Describe the workspace to the setup chat (links, branches, what each repository is for), or add clone URLs on the next step; nothing is cloned or written until you apply.'
+                )}
       </p>
       {/* The chat's plan and its open questions come first once there is a chat; the scan stays below. */}
       {chatView.chat ? (
@@ -95,14 +121,15 @@ export function StartStep({
           <span className="min-w-0 flex-1 text-sm" role="status">
             {rescanning
               ? t('workflow.setup.start.scanning', 'Scanning…')
-              : t(
+              : (scanLineOverride(report) ??
+                t(
                   'workflow.setup.start.foundRepos',
                   'Found {{count}} Git repositories under the root.',
                   {
                     count: repos.length,
                     defaultValue_one: 'Found {{count}} Git repository under the root.'
                   }
-                )}
+                ))}
           </span>
           <Button
             type="button"
@@ -121,7 +148,7 @@ export function StartStep({
         </div>
         {repos.length > 0 ? (
           <ul className="flex flex-wrap gap-1.5">
-            {repos.map((repo) => (
+            {shownRepos.map((repo) => (
               <li
                 key={repo.path}
                 className="rounded-md border border-border px-1.5 py-0.5 font-mono text-xs"
@@ -129,7 +156,22 @@ export function StartStep({
                 {repo.path}
               </li>
             ))}
+            {shownRepos.length < repos.length ? (
+              <li className="rounded-md border border-border px-1.5 py-0.5 text-xs text-muted-foreground">
+                {t('workflow.setup.start.moreRepos', '+{{count}} more', {
+                  count: repos.length - shownRepos.length
+                })}
+              </li>
+            ) : null}
           </ul>
+        ) : null}
+        {notice ? (
+          <ScanReportNotice
+            key={rescans}
+            report={notice}
+            onChooseFolder={onChooseFolder}
+            onKeep={() => keepWorkspaceSetupScanCap(workspaceKey)}
+          />
         ) : null}
         {inconclusive ? (
           <div className="flex flex-col gap-2 border-t border-border pt-3">

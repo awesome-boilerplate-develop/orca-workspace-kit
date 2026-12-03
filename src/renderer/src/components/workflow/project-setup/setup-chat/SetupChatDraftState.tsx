@@ -23,7 +23,8 @@ export function SetupChatDraftState({
   openQuestions = 0,
   reviewErrorId,
   onReview,
-  onFix
+  onFix,
+  onRetry
 }: {
   stepId: 'start' | 'rules'
   read: WorkspaceSetupChatView['drafts'][SetupChatDraftKind] | null
@@ -37,6 +38,8 @@ export function SetupChatDraftState({
   reviewErrorId?: string
   onReview: () => void
   onFix: () => void
+  /** Reads the plan file again (a file the agent was still writing); absent hides Retry. */
+  onRetry?: () => void
 }): React.JSX.Element | null {
   const t = useTranslate()
   if (!read || read.status === 'missing' || read.status === 'stale') {
@@ -58,22 +61,40 @@ export function SetupChatDraftState({
     )
   }
   if (read.status !== 'valid' || !read.plan) {
+    const tooLarge = read.status === 'too-large'
     return (
-      <p
-        className="flex items-center gap-2 text-xs text-status-warning-text"
+      <div
+        role="alert"
+        className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2"
         data-setup-chat-plan="unreadable"
       >
-        <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
-        {read.status === 'too-large'
-          ? t('workflow.setup.chat.planTooLarge', 'The plan file is too large for Aurox to read.')
-          : t(
-              'workflow.setup.chat.planUnreadable',
-              'Aurox could not read the plan file: {{error}}',
-              {
-                error: read.message ?? read.status
-              }
-            )}
-      </p>
+        <AlertTriangle className="size-4 shrink-0 text-destructive" aria-hidden />
+        <span className="min-w-0 flex-1 text-sm">
+          {tooLarge
+            ? t('workflow.setup.chat.planTooLarge', 'The plan file is too large for Aurox to read.')
+            : t(
+                'workflow.setup.chat.planUnreadable',
+                'Aurox could not read the plan file: {{error}}',
+                { error: read.message ?? read.status }
+              )}
+        </span>
+        {!tooLarge && onRetry ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={busy !== null}
+            onClick={onRetry}
+          >
+            {busy === 'retry' ? <Loader2 className="animate-spin" aria-hidden /> : null}
+            {t('workflow.workspace.retry', 'Retry')}
+          </Button>
+        ) : null}
+        <Button type="button" size="sm" variant="outline" disabled={busy !== null} onClick={onFix}>
+          {busy === 'fix' ? <Loader2 className="animate-spin" aria-hidden /> : null}
+          {t('workflow.setup.chat.askToFix', 'Ask {{agent}} to fix', { agent: agentLabel })}
+        </Button>
+      </div>
     )
   }
   const plan = read.plan

@@ -1,3 +1,4 @@
+import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
 import { useAppStore } from '@/store'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import type {
@@ -12,6 +13,7 @@ import {
 import { mergeScannedRepos } from '../../../../../../shared/workflow/workspace-setup-scan-merge'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { createWorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
+import type { WorkspaceScanReport } from '../../../../../../shared/workflow/workspace-setup-scan-report'
 import { isWorkspaceSetupApplyRunning } from './workspace-setup-apply-runner'
 import { removeSessionSetupDrafts, setupDraftsLeftMessage } from './workspace-setup-drafts-cleanup'
 import { readWorkspaceSettingsSeed } from './workspace-settings-seed'
@@ -46,7 +48,8 @@ export function guidedSetupSessionFor(
     ...createWorkspaceSetupSession(rootPath, draft),
     detection: {
       status: detection.conclusive ? 'conclusive' : 'inconclusive',
-      message: detection.message
+      message: detection.message,
+      report: detection.report
     }
   }
 }
@@ -135,11 +138,14 @@ export async function ensureGuidedSetupRerun(
 
 /**
  * Rescan (3.2/3.3): repos found since are added, rows the member shaped are kept, and a complete scan confirms the
- * type. Returns the scan's message when it could not finish.
+ * type. Returns what the scan could not read (null when it read everything); the session keeps the same report.
  */
-export async function rescanWorkspaceSetup(workspaceKey: string): Promise<string | null> {
+export async function rescanWorkspaceSetup(
+  workspaceKey: string
+): Promise<WorkspaceScanReport | null> {
   const root = resolveWorkspaceSetupRoot(workspaceKey)
-  if (!root || !selectWorkspaceSetupSession(workspaceKey)) {
+  const session = selectWorkspaceSetupSession(workspaceKey)
+  if (!root || !session) {
     return null
   }
   const scan = await scanWorkspaceRepos(root)
@@ -147,19 +153,29 @@ export async function rescanWorkspaceSetup(workspaceKey: string): Promise<string
   if (scan.ok) {
     store.updateWorkspaceSetupDraft(workspaceKey, (draft) => mergeScannedRepos(draft, scan.repos))
   }
-  const message = !scan.ok
-    ? scan.message
-    : scan.truncated
-      ? translate(
-          'workflow.setup.scanTruncated',
-          'The scan could not look into every folder (too deep, too many or unreadable).'
-        )
-      : null
+  // As at detection (D15): only a Git root whose scan found nothing and could not read everything is undecided.
+  const undecided =
+    isGitRepoKind(root.repo) &&
+    (!scan.ok || scan.repos.length === 0) &&
+    scan.report !== null &&
+    scan.report.kind !== 'too-many'
   store.setWorkspaceSetupDetection(workspaceKey, {
-    status: message === null ? 'conclusive' : 'inconclusive',
-    message
+    status: undecided ? 'inconclusive' : 'conclusive',
+    message: null,
+    report: scan.report,
+    capKept: session.detection.capKept
   })
-  return message
+  return scan.report
+}
+
+/** Keep this folder (3.2): the notice about more than 20 repositories stays hidden, also after a restart. */
+export function keepWorkspaceSetupScanCap(workspaceKey: string): void {
+  const session = selectWorkspaceSetupSession(workspaceKey)
+  if (session) {
+    useAppStore
+      .getState()
+      .setWorkspaceSetupDetection(workspaceKey, { ...session.detection, capKept: true })
+  }
 }
 
 /**

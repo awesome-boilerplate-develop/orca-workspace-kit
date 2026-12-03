@@ -123,6 +123,8 @@ export type NestedRepoScanControls = {
   /** F8 options (workspace setup scans below a Git root and into ignored folders). */
   options?: NestedRepoScanOptions
   onProgress?: (scan: NestedRepoScanResult) => void
+  /** The error behind a `null` result, for callers that show why the scan failed. */
+  onError?: (error: unknown) => void
   /** The host chosen in Add Project: a server's environment id, or `null` for this app. */
   runtimeEnvironmentId: string | null
 }

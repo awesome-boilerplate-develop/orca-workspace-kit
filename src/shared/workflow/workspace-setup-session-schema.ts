@@ -10,6 +10,7 @@ import {
 } from './workspace-setup-host-ops'
 import { withDerivedMemberEdits } from './workspace-setup-member-edits'
 import { setupChatSessionFields } from './workspace-setup-chat-session-schema'
+import { scanReportSchema } from './workspace-setup-scan-report-schema'
 import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
 
 function applyOpSchema() {
@@ -252,7 +253,9 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
     detection: z
       .object({
         status: z.enum(['conclusive', 'inconclusive']),
-        message: z.string().max(2000).nullable()
+        message: z.string().max(2000).nullable(),
+        report: scanReportSchema.nullable().optional().catch(null),
+        capKept: z.boolean().optional()
       })
       .default({ status: 'conclusive', message: null }),
     // Older sessions carry no id; one is minted so their continuations can still be fenced.

@@ -1,4 +1,5 @@
 import type React from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { workspaceSetupStepLabel } from '@/store/slices/ui/ui-slice-workspace-setup-actions'
@@ -27,6 +28,20 @@ export function WizardHeader({
   undo: (() => void) | null
 }): React.JSX.Element {
   const t = useTranslate()
+  const stepLabel = t('workflow.setup.stepAnnounce', 'Step {{index}} of {{total}}, {{title}}', {
+    index: index + 1,
+    total,
+    title: workspaceSetupStepLabel(stepId)
+  })
+  // Focus stays on the primary button (3.10), so the new step is read from a stable live region, not on first paint.
+  const [announced, setAnnounced] = useState('')
+  const firstStep = useRef(stepId)
+  useEffect(() => {
+    if (firstStep.current !== stepId) {
+      firstStep.current = stepId
+      setAnnounced(stepLabel)
+    }
+  }, [stepId, stepLabel])
   return (
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 space-y-1">
@@ -39,6 +54,9 @@ export function WizardHeader({
         <h1 className="truncate text-xl leading-tight font-semibold">
           {workspaceSetupStepLabel(stepId)}
         </h1>
+        <div className="sr-only" aria-live="polite" data-setup-step-announce>
+          {announced}
+        </div>
       </div>
       {running ? null : (
         <div className="flex shrink-0 items-center gap-1">

@@ -12,6 +12,7 @@ import {
   reviewWorkspaceSetupPlan
 } from '../setup-session/workspace-setup-chat-review'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
+import { readWorkspaceSetupDrafts } from '../setup-session/workspace-setup-draft-reader'
 import { SetupChatDraftState } from './SetupChatDraftState'
 import { SetupPlanQuestions, setupAnswersKey, useOpenSetupQuestions } from './SetupPlanQuestions'
 import { usePlanAnnouncement } from './use-plan-announcement'
@@ -38,7 +39,7 @@ export function SetupPlanState({
   onGoTo: (stepId: WorkspaceSetupStepId) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const [busy, setBusy] = useState<'review' | 'fix' | null>(null)
+  const [busy, setBusy] = useState<'review' | 'fix' | 'retry' | null>(null)
   const [reviewError, setReviewError] = useState<string | null>(null)
   const reviewErrorId = useId()
   // Outlives the questions it was about: they are replaced by the new revision's as soon as Orca reads it.
@@ -63,7 +64,7 @@ export function SetupPlanState({
       : t('workflow.setup.chat.rulePlanReadyAnnounce', 'Rule plan ready. Review rule plan.')
   )
 
-  const run = (kind: 'review' | 'fix', action: () => Promise<unknown>): void => {
+  const run = (kind: 'review' | 'fix' | 'retry', action: () => Promise<unknown>): void => {
     setBusy(kind)
     setReviewError(null)
     setPlanChanged(false)
@@ -103,6 +104,7 @@ export function SetupPlanState({
             : t('workflow.setup.chat.reviewMissing', 'There is no plan to review yet.')
       )
     })
+  const retry = (): void => run('retry', () => readWorkspaceSetupDrafts(workspaceKey))
   const fix = (): void =>
     run('fix', () => sendWorkspaceSetupChat(workspaceKey, { kind: 'fix', draft: draftKind }))
 
@@ -123,6 +125,7 @@ export function SetupPlanState({
         reviewErrorId={reviewError ? reviewErrorId : undefined}
         onReview={review}
         onFix={fix}
+        onRetry={retry}
       />
       {reviewError ? (
         <p id={reviewErrorId} role="alert" className="text-xs text-destructive">

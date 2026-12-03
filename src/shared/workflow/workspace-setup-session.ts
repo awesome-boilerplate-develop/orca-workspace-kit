@@ -1,4 +1,5 @@
 // One workspace's unfinished guided setup or settings change, persisted in Orca's UI state (never in the workspace, D5).
+import type { WorkspaceScanReport } from './workspace-setup-scan-report'
 import type { WorkspaceSetupDraft, WorkspaceSetupKind } from './workspace-setup-draft'
 import type { WorkspaceSetupProgress } from './workspace-setup-state'
 import type { WorkspaceSetupApplyOp } from './workspace-setup-plan-types'
@@ -150,7 +151,14 @@ export type WorkspaceSetupSession = {
   }
   apply: WorkspaceSetupApplyRun | null
   /** D15: an inconclusive scan leaves the type unconfirmed until a Rescan or the member's choice (Review blocks). */
-  detection: { status: 'conclusive' | 'inconclusive'; message: string | null }
+  detection: {
+    status: 'conclusive' | 'inconclusive'
+    message: string | null
+    /** What the last scan could not read; absent when it read everything. */
+    report?: WorkspaceScanReport | null
+    /** The member chose Keep this folder after "more than 20 repositories". */
+    capKept?: boolean
+  }
   /** Draft files under `.workspace/setup/` this session's agent wrote; cleanup deletes only these (D5). */
   draftFiles: SetupDraftClaim[]
   /**

@@ -12,6 +12,7 @@ import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-lang
 import { sendWorkspaceSetupChat } from '../setup-session/workspace-setup-chat'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
 import { sendMemberRules } from '../setup-session/workspace-setup-chat-queued-rules'
+import { readWorkspaceSetupDrafts } from '../setup-session/workspace-setup-draft-reader'
 import { SetupChatDraftState } from './SetupChatDraftState'
 import { SetupChatComposer } from './SetupChatComposer'
 
@@ -50,6 +51,7 @@ export function RulesChatTools({
   const t = useTranslate()
   const [sending, setSending] = useState(false)
   const [fixing, setFixing] = useState(false)
+  const [retrying, setRetrying] = useState(false)
   const language = workspaceSetupResolvedLanguage(session.draft).prompt
   const read = view.drafts['rule-plan']
   const launchRead = read && view.chat && read.pin.launchId === view.chat.launchId ? read : null
@@ -76,6 +78,12 @@ export function RulesChatTools({
       setFixing(false)
     )
   }
+  const retry = (): void => {
+    setRetrying(true)
+    void readWorkspaceSetupDrafts(workspaceKey)
+      .catch(() => null)
+      .finally(() => setRetrying(false))
+  }
   return (
     <div className="flex flex-col gap-2" data-setup-rules-chat>
       {launchRead && launchRead.status !== 'valid' ? (
@@ -85,9 +93,10 @@ export function RulesChatTools({
           ready={false}
           reviewed={false}
           agentLabel={agentLabel}
-          busy={fixing ? 'fix' : null}
+          busy={fixing ? 'fix' : retrying ? 'retry' : null}
           onReview={() => undefined}
           onFix={fix}
+          onRetry={retry}
         />
       ) : null}
       <div

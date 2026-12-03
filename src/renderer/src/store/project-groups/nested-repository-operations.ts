@@ -63,6 +63,7 @@ export function createNestedRepositoryActions(
         )
       } catch (err) {
         console.error('Failed to scan nested repos:', err)
+        controls.onError?.(err)
         return null
       }
     },

@@ -31758,7 +31758,28 @@
         "destinationChanged": "A rule moved by this change is no longer where it was written, so {{file}} keeps its old line. Go back to editing and Reload, then apply again."
       },
       "scanFailed": "Aurox could not scan this folder for repositories.",
-      "scanTruncated": "The scan could not look into every folder (too deep, too many or unreadable).",
+      "scan": {
+        "failedLine": "Scan failed.",
+        "stoppedLine": "Stopped after {{cap}} Git repositories.",
+        "reason": "Reason:",
+        "reasonPermission": "macOS blocked access to this folder. Allow Aurox in System Settings → Privacy & Security → Files and Folders, then Rescan.",
+        "reasonMissing": "The folder no longer exists at this path. It may have been moved or renamed.",
+        "reasonDisk": "The disk holding this folder did not respond. Check that it is connected, then Rescan.",
+        "reasonOther": "Aurox hit an unexpected error while reading the folder. Rescan; if it keeps failing, send the details below.",
+        "reasonUnreadable_one": "{{count}} folder could not be read: {{names}}{{more}}. Rescan, or add it on the Repositories step.",
+        "reasonUnreadable_other": "{{count}} folders could not be read: {{names}}{{more}}. Rescan, or add them on the Repositories step.",
+        "reasonUnreadableMore": " and {{count}} more",
+        "reasonTimeout": "The scan took longer than {{seconds}} seconds and stopped.",
+        "reasonDepth": "Some folders are deeper than {{depth}} levels and were not scanned.",
+        "reasonUnknown": "Aurox could not finish reading the folder.",
+        "partialTitle": "The scan could not look into every folder. Some repositories may be missing.",
+        "tooManyTitle": "This folder has more than {{cap}} repositories.",
+        "tooManyBody": "A workspace usually holds a few related repositories. This looks like a folder of many projects. Pick the folder of one project, or keep this one with the first {{cap}} and add or remove repositories on the next step.",
+        "chooseFolder": "Choose another folder…",
+        "keepFolder": "Keep this folder",
+        "chooseFailed": "Aurox could not close this workspace"
+      },
+      "stepAnnounce": "Step {{index}} of {{total}}, {{title}}",
       "host": {
         "ssh": "Applying setup on SSH hosts is not supported yet.",
         "outdated": "Aurox on this workspace’s host is too old to apply setup. Update Aurox there."
@@ -32065,6 +32086,9 @@
         "foundRepos_one": "Found {{count}} Git repository under the root.",
         "foundRepos_other": "Found {{count}} Git repositories under the root.",
         "leadFoundOptIn": "Aurox scanned the folder first. Continue with what was found, or describe more to the setup chat; nothing is cloned or written until you apply.",
+        "leadFailed": "Aurox could not scan this folder, so it does not know which repositories are in it yet. Rescan, or continue and add them on the Repositories step.",
+        "leadPartialEmpty": "Aurox found no repositories in the folders it could read. Describe the workspace to the setup chat, or add clone URLs on the next step; nothing is cloned or written until you apply.",
+        "moreRepos": "+{{count}} more",
         "leadEmptyOptIn": "Aurox scanned the folder first and found no repositories. Describe the workspace to the setup chat (links, branches, what each repository is for), or add clone URLs on the next step; nothing is cloned or written until you apply.",
         "continueWithout": "Continue without it",
         "planInvalid": "{{agent}}’s setup plan has problems, so it isn’t used. Ask {{agent}} to fix it, or continue without it."

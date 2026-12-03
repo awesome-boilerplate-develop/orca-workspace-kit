@@ -2,7 +2,8 @@ import { lstat, readFile, readdir, realpath, stat } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import type {
   NestedRepoCandidate,
-  NestedRepoScanResult
+  NestedRepoScanResult,
+  NestedRepoUnreadableFolder
 } from '../../shared/project/groups/project-group-types'
 import { inspectGitRepoAccessAsync } from '../git/repositories/discovery/repo-detection'
 import { awaitWindowsHostGitEnvironmentReady } from '../git/command-runner/host-routing/windows-host-git-environment'
@@ -112,6 +113,8 @@ async function readLocalDirectory(dirPath: string): Promise<NestedRepoDirectoryE
   }))
 }
 
+const MAX_REPORTED_UNREADABLE_FOLDERS = 5
+
 export async function scanNestedRepos(args: {
   path: string
   options?: unknown
@@ -127,6 +130,7 @@ export async function scanNestedRepos(args: {
   let stopped = false
   let depthCapped = false
   let unreadableFolders = 0
+  const unreadable: NestedRepoUnreadableFolder[] = []
   const filesystem = args.filesystem ?? {
     readDirectory: readLocalDirectory,
     readTextFile: (path: string) => readFile(path, 'utf8'),
@@ -150,7 +154,8 @@ export async function scanNestedRepos(args: {
     maxRepos: options.maxRepos,
     timeoutMs: options.timeoutMs,
     depthCapped,
-    unreadableFolders
+    unreadableFolders,
+    unreadable: [...unreadable]
   })
   const noteAbort = (): boolean => {
     if (!args.signal?.aborted) {
@@ -207,8 +212,17 @@ export async function scanNestedRepos(args: {
     let entries: NestedRepoDirectoryEntry[]
     try {
       entries = await filesystem.readDirectory(currentFolder.path)
-    } catch {
+    } catch (error) {
       unreadableFolders++
+      if (unreadable.length < MAX_REPORTED_UNREADABLE_FOLDERS) {
+        unreadable.push({
+          path: currentFolder.path,
+          ...(typeof (error as { code?: unknown })?.code === 'string'
+            ? { code: (error as { code: string }).code }
+            : {}),
+          message: error instanceof Error ? error.message : String(error)
+        })
+      }
       continue
     }
     if (noteAbort()) {

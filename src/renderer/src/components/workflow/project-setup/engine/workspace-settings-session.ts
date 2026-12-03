@@ -21,6 +21,7 @@ import {
 } from '../../../../../../shared/workflow/workspace-setup-session'
 import { checkClaudeAgentsImport } from '../../../../../../shared/workspace-kit/claude-agents-import'
 import { isWorkspaceSetupApplyRunning } from './workspace-setup-apply-runner'
+import type { WorkspaceScanReport } from '../../../../../../shared/workflow/workspace-setup-scan-report'
 import { scanWorkspaceRepos } from './workspace-setup-detection'
 import { resolveWorkspaceSetupRoot } from './workspace-setup-root'
 import { readWorkspaceSettingsSeed } from './workspace-settings-seed'
@@ -113,25 +114,20 @@ export function chooseWorkspaceSettingsClaudeImport(
 export async function rescanWorkspaceSettings(
   workspaceKey: string,
   seed: WorkspaceSettingsBaseline
-): Promise<string | null> {
+): Promise<WorkspaceScanReport | null> {
   const root = resolveWorkspaceSetupRoot(workspaceKey)
   if (!root) {
     return null
   }
   const scan = await scanWorkspaceRepos(root)
   if (!scan.ok) {
-    return scan.message
+    return scan.report
   }
   if (ensureSettingsSession(workspaceKey, seed)) {
     store().updateWorkspaceSetupDraft(workspaceKey, (draft) => mergeScannedRepos(draft, scan.repos))
     dropIfUnchanged(workspaceKey)
   }
-  return scan.truncated
-    ? translate(
-        'workflow.setup.scanTruncated',
-        'The scan could not look into every folder (too deep, too many or unreadable).'
-      )
-    : null
+  return scan.report
 }
 
 export type WorkspaceSettingsDiscard = { session: WorkspaceSetupSession; generation: number }

@@ -31,6 +31,7 @@ import type { WorkspaceSetupSectionContext } from '../sections/setup-section-pro
 import { wizardUndo } from './use-wizard-undo'
 import { ApplyRunView } from './ApplyRunView'
 import { CancelSetupDialog } from './CancelSetupDialog'
+import { chooseAnotherWorkspaceFolder } from './choose-another-workspace-folder'
 import { WizardFooter } from './WizardFooter'
 import { wizardPrimaryAction } from './wizard-primary-action'
 import { wizardExits } from './wizard-exits'
@@ -335,6 +336,7 @@ export function WizardScreen({
       onEdit={onEdit}
       onGoTo={(target) => goTo(target)}
       onRescan={() => rescanWorkspaceSetup(key)}
+      onChooseFolder={() => void chooseAnotherWorkspaceFolder(view)}
       onChooseKind={(kind) => {
         setAttempt(null)
         chooseWorkspaceSetupKind(key, kind)

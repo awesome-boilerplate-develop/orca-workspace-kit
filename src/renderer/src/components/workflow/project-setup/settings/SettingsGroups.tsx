@@ -1,3 +1,4 @@
+import type { WorkspaceScanReport } from '../../../../../../shared/workflow/workspace-setup-scan-report'
 import type React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -76,7 +77,7 @@ export function SettingsGroups({
   context: WorkspaceSetupSectionContext
   agents: WorkspaceSetupAgents
   onEdit: (edit: WorkspaceSetupMemberEdit) => void
-  onRescan: () => Promise<string | null>
+  onRescan: () => Promise<WorkspaceScanReport | null>
   onOpenTerminal: () => void
   openWizard: (stepId: 'rules', chatMessage?: string) => Promise<boolean>
   /** Shown with the host's Claude check even though the page records none until the member chooses. */

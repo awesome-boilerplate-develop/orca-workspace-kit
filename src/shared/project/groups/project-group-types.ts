@@ -59,7 +59,11 @@ export type NestedRepoScanResult = {
   depthCapped?: boolean
   /** Folders that could not be read; their repos, if any, are unknown. */
   unreadableFolders?: number
+  /** The first unreadable folders with the host's own error (absent from older hosts). */
+  unreadable?: NestedRepoUnreadableFolder[]
 }
+
+export type NestedRepoUnreadableFolder = { path: string; code?: string; message: string }
 
 export type ProjectGroupImportMode = 'group' | 'separate'
 

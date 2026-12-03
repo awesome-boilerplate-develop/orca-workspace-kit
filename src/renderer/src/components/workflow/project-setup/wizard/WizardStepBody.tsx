@@ -1,3 +1,5 @@
+import { keepWorkspaceSetupScanCap } from '../engine/workspace-setup-start'
+import type { WorkspaceScanReport } from '../../../../../../shared/workflow/workspace-setup-scan-report'
 import type React from 'react'
 import { MessageSquare } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -44,6 +46,7 @@ export function WizardStepBody({
   onEdit,
   onGoTo,
   onRescan,
+  onChooseFolder,
   onChooseKind,
   onOpenTerminal
 }: {
@@ -59,7 +62,8 @@ export function WizardStepBody({
   /** Every member change, applied through `editWorkspaceSetupDraft`. */
   onEdit: (edit: WorkspaceSetupMemberEdit) => void
   onGoTo: (stepId: WorkspaceSetupStepId) => void
-  onRescan: () => Promise<string | null>
+  onRescan: () => Promise<WorkspaceScanReport | null>
+  onChooseFolder: () => void
   onChooseKind: (kind: WorkspaceSetupKind) => void
   onOpenTerminal: () => void
 }): React.JSX.Element {
@@ -93,6 +97,7 @@ export function WizardStepBody({
           chatView={chatView}
           agentLabel={agentLabel}
           onRescan={onRescan}
+          onChooseFolder={onChooseFolder}
           onChooseKind={onChooseKind}
           onAcceptNote={acceptNote}
           onGoTo={onGoTo}
@@ -125,6 +130,8 @@ export function WizardStepBody({
             onEdit={onEdit}
             context={context}
             onRescan={onRescan}
+            onChooseFolder={onChooseFolder}
+            onKeepCap={() => keepWorkspaceSetupScanCap(workspaceKey)}
           />
         </div>
       )

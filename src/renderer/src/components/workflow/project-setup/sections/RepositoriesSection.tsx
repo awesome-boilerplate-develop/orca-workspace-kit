@@ -1,3 +1,5 @@
+import type { WorkspaceScanReport } from '../../../../../../shared/workflow/workspace-setup-scan-report'
+import { ScanReportNotice } from '../wizard/ScanReportNotice'
 import type React from 'react'
 import { useId, useState } from 'react'
 import { Loader2, RefreshCw, Trash2 } from 'lucide-react'
@@ -178,17 +180,24 @@ export function RepositoriesSection({
   value,
   onEdit,
   context,
-  onRescan
+  onRescan,
+  onChooseFolder = null,
+  onKeepCap = null
 }: WorkspaceSetupSectionProps<RepositoriesValue> & {
-  /** Rescan the folder; resolves with the scan's message when it could not finish. */
-  onRescan: (() => Promise<string | null>) | null
+  /** Rescan the folder; resolves with what the scan could not read (null when it read everything). */
+  onRescan: (() => Promise<WorkspaceScanReport | null>) | null
+  /** Over the repository cap: the wizard can close this workspace and pick another folder; settings cannot. */
+  onChooseFolder?: (() => void) | null
+  onKeepCap?: (() => void) | null
 }): React.JSX.Element {
   const t = useTranslate()
   const pasteId = useId()
   const pasteErrorId = useId()
   const [addTried, setAddTried] = useState(false)
   const [rescanning, setRescanning] = useState(false)
-  const [rescanMessage, setRescanMessage] = useState<string | null>(null)
+  const [rescanReport, setRescanReport] = useState<WorkspaceScanReport | null>(null)
+  const [rescanCount, setRescanCount] = useState(0)
+  const [capKept, setCapKept] = useState(false)
   const repos = value.repos
   const hints = useRepoRoleHints(
     context.root,
@@ -210,8 +219,11 @@ export function RepositoriesSection({
     }
     setRescanning(true)
     return onRescan()
-      .then(setRescanMessage)
-      .finally(() => setRescanning(false))
+      .then(setRescanReport)
+      .finally(() => {
+        setRescanCount((count) => count + 1)
+        setRescanning(false)
+      })
   }
   return (
     <div className="flex flex-col gap-4">
@@ -239,7 +251,17 @@ export function RepositoriesSection({
           </Button>
         ) : null}
       </div>
-      {rescanMessage ? <p className="text-xs text-status-warning-text">{rescanMessage}</p> : null}
+      {rescanReport && !(rescanReport.kind === 'too-many' && capKept) ? (
+        <ScanReportNotice
+          key={rescanCount}
+          report={rescanReport}
+          onChooseFolder={onChooseFolder}
+          onKeep={() => {
+            setCapKept(true)
+            onKeepCap?.()
+          }}
+        />
+      ) : null}
       {repos.length === 0 ? (
         <p
           className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground"
