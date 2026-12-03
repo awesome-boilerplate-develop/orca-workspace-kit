@@ -38,6 +38,7 @@ function createLocalRepo(dir: string, remoteUrl: string): void {
 // The OS folder dialog is native and unreachable by CDP, so answer it from the main process.
 async function answerFolderDialogWith(app: ElectronApplication, folder: string): Promise<void> {
   await app.evaluate(({ dialog }, picked) => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the stub only needs the picked-folder result shape the app reads.
     dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [picked] })) as never
   }, folder)
 }
@@ -61,6 +62,7 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
   orcaPage,
   electronApp
 }) => {
+  // Why: one journey adds two workspaces and walks an 8-step wizard, so it needs more than the default budget.
   test.setTimeout(240_000)
   const fixtureRoot = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'owk-golden-setup-')))
   const multiRepo = path.join(fixtureRoot, 'multi-repo')
