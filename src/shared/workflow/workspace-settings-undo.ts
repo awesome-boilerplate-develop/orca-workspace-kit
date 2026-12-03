@@ -171,6 +171,8 @@ export function restoreSettingsScope(
 }
 
 /** The undo step a wizard step carries, or null for a step with no saved settings (Workspace Git, Review). */
+const isUndoStep = (id: string): id is SettingsUndoStep => id in STEP_KINDS
+
 export function settingsUndoStepOf(stepId: string): SettingsUndoStep | null {
-  return stepId in STEP_KINDS && stepId !== 'settings-agent' ? (stepId as SettingsUndoStep) : null
+  return isUndoStep(stepId) && stepId !== 'settings-agent' ? stepId : null
 }

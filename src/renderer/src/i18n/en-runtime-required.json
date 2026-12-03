@@ -4147,6 +4147,10 @@
       "start": {
         "foundRepos_one": "Found {{count}} Git repository under the root.",
         "foundRepos_other": "Found {{count}} Git repositories under the root."
+      },
+      "undo": {
+        "done_one": "{{what}}: {{count}} change undone",
+        "done_other": "{{what}}: {{count}} changes undone"
       }
     },
     "workspace": {

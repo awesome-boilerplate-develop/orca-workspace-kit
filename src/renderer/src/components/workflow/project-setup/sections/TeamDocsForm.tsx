@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { Check } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -83,17 +83,15 @@ export function TeamDocsForm({
   const groupId = useId()
   const mode = teamDocsFormMode(docs)
   // What each radio held, so switching back restores it; only the selected one is saved.
-  const [stash, setStash] = useState<Partial<Record<TeamDocsFormMode, WorkspaceTeamDocs>>>({})
-  // Docs this form did not just emit (an Undo, a reload) end the stash: it must not bring back undone text.
-  const emitted = useRef(docs)
-  useEffect(() => {
-    if (!isDeepEqual(emitted.current, docs)) {
-      emitted.current = docs
-      setStash({})
-    }
-  }, [docs])
-  const emit = (next: WorkspaceTeamDocs): void => {
-    emitted.current = next
+  // `emitted` is what this form last sent: docs that differ (an Undo, a reload) end the stash, so it cannot
+  // bring back undone text.
+  const [held, setHeld] = useState<{
+    stash: Partial<Record<TeamDocsFormMode, WorkspaceTeamDocs>>
+    emitted: WorkspaceTeamDocs
+  }>({ stash: {}, emitted: docs })
+  const stash = isDeepEqual(held.emitted, docs) ? held.stash : {}
+  const emit = (next: WorkspaceTeamDocs, kept = stash): void => {
+    setHeld({ stash: kept, emitted: next })
     onChange(next)
   }
   const modeLabels: Record<TeamDocsFormMode, string> = {
@@ -110,8 +108,7 @@ export function TeamDocsForm({
         value={mode}
         onValueChange={(next) => {
           if (next !== mode && (next === 'url' || next === 'folder')) {
-            setStash((held) => ({ ...held, [mode]: docs }))
-            emit(stash[next] ?? emptyTeamDocsForMode(next))
+            emit(stash[next] ?? emptyTeamDocsForMode(next), { ...stash, [mode]: docs })
           }
         }}
       >
