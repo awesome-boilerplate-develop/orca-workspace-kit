@@ -27,6 +27,7 @@ type RepoTeamDocs = Extract<WorkspaceTeamDocs, { repo: string }>
 
 const URL_PLACEHOLDER = 'https://github.com/your-org/team-docs.git'
 const DOCS_FOLDER_PLACEHOLDER = 'docs'
+const BRANCH_PLACEHOLDER = 'main'
 
 /** Empty optional fields are left out of the file. */
 function optional(value: string): string | undefined {
@@ -246,7 +247,7 @@ function RepositoryUrlFields({
         value={docs.branch ?? ''}
         error={errors.branch}
         mono
-        placeholder="main"
+        placeholder={BRANCH_PLACEHOLDER}
         onChange={(branch) => onChange({ ...docs, branch: optional(branch) })}
       />
       <div className={cloning ? '@lg:col-span-2' : undefined}>

@@ -4118,6 +4118,12 @@
         "ruleQuestionCount_one": "{{count}} open question",
         "ruleQuestionCount_other": "{{count}} open questions"
       },
+      "docsStep": {
+        "summaryBoth_one": "Team docs: whole workspace + {{count}} repository.",
+        "summaryBoth_other": "Team docs: whole workspace + {{count}} repositories.",
+        "summaryRepos_one": "Team docs: {{count}} repository.",
+        "summaryRepos_other": "Team docs: {{count}} repositories."
+      },
       "review": {
         "ruleDocLinks_one": "{{count}} doc link",
         "ruleDocLinks_other": "{{count}} doc links",
@@ -4142,6 +4148,10 @@
         "foundRepos_one": "Found {{count}} Git repository under the root.",
         "foundRepos_other": "Found {{count}} Git repositories under the root."
       }
+    },
+    "workspace": {
+      "repoDocs_one": "{{count}} repository has its own docs",
+      "repoDocs_other": "{{count}} repositories have their own docs"
     },
     "workspaceRepos": {
       "pullRequestCount_one": "{{count}} pull request",
