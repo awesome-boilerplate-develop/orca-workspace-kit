@@ -63,9 +63,21 @@ Mẹo: thẻ ghi **Terminal only — pasted by hand · untested** vẫn dùng đ
 3. Bấm **Continue** để dùng những gì đã tìm thấy, hoặc bấm **Describe with <agent>** để nói thêm với AI (xem [Setup chat](07-setup-chat.md)).
 4. Bấm **Rescan** nếu bạn vừa đổi folder.
 
+Nếu Aurox không đọc được folder cho trọn vẹn, một khung hiện dưới dòng quét với **Reason:** và, với lỗi hệ thống thật, nguyên văn lỗi gốc để bạn bôi đen và copy. **Continue** vẫn bấm được. Xem [Khi quét không xong](#khi-quét-không-xong).
+
 Nếu Aurox không xác định được kiểu workspace, bạn tự chọn ở **Workspace type**: **Multi-repo: a folder of repositories** hoặc **Single repo: this folder is the repository**.
 
 Với folder trống, bạn phải mô tả repo cho chat, hoặc thêm clone URL ở bước sau.
+
+#### Khi quét không xong
+
+Folder trống mới tạo không phải là lỗi: dòng quét chỉ ghi "Found 0 Git repositories under the root." và không có cảnh báo. Khung cảnh báo chỉ hiện khi Aurox không làm trọn việc:
+
+- **Quét hỏng.** Dòng quét ghi "Scan failed." và một khung đỏ ghi "Aurox could not scan this folder for repositories." **Reason:** cho biết vì sao, ví dụ macOS chặn quyền (cấp quyền cho Aurox ở **System Settings → Privacy & Security → Files and Folders**, rồi **Rescan**), folder đã bị dời hoặc đổi tên, hoặc ổ đĩa không phản hồi. Lỗi gốc nằm ngay bên dưới.
+- **Quét dở.** Một khung vàng ghi "The scan could not look into every folder. Some repositories may be missing." **Reason:** nêu tên các folder không đọc được (tối đa năm, rồi "and N more"), hoặc cho biết quét quá giới hạn thời gian, hoặc có folder sâu hơn giới hạn. Các repo đã tìm thấy vẫn được giữ. Bấm **Rescan** (quét lại sẽ đi sâu hơn lần đầu) hoặc thêm phần thiếu ở **Repositories**.
+- **Hơn 20 repo.** Quét dừng ở 20 và dòng quét ghi "Stopped after 20 Git repositories." Khung ghi "This folder has more than 20 repositories." và chỉ hiện vài repo đầu kèm "+N more". Bấm **Choose another folder…** để chọn folder khác (Aurox gỡ workspace này, chưa ghi gì, rồi mở hộp thêm với folder bạn chọn; đóng hộp chọn thì không có gì đổi), hoặc **Keep this folder** để tiếp tục với 20 repo đầu rồi thêm/bớt ở bước sau. Khung sẽ ẩn, kể cả sau khi restart.
+
+**Continue** không bao giờ bị các khung này khóa. Nếu quét hỏng và chưa có repo nào, Continue vẫn báo cần ít nhất một repo.
 
 ### Repositories (multi-repo) và Repository (single repo)
 

@@ -30,7 +30,7 @@ TC-REPO-01 Quét thấy repo · TC-REPO-02 Role trên một dòng · TC-REPO-03 
 
 **Chuẩn bị:** như TC-REPO-01.
 **Các bước:** Trong terminal đổi tên một folder con, rồi bấm **Rescan**.
-**Kết quả mong đợi:** danh sách cập nhật. Nếu không quét được hết các folder, một ghi chú vàng giải thích.
+**Kết quả mong đợi:** danh sách cập nhật. Nếu quét không xong, cùng khung thông báo như ở **Start** hiện dưới nút (xem TC-WIZ-17 đến TC-WIZ-19).
 
 ### TC-REPO-05 Clone một URL
 

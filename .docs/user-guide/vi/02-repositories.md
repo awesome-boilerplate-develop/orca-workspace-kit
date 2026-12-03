@@ -23,7 +23,7 @@ Bước này cho Aurox biết workspace gồm những repo nào và mỗi repo d
    - **Left out**: bạn đã tắt repo này.
 3. Đặt role bằng các chip trên dòng. Role mặc định: **implementation**, **runtime-verification**, **automation**, **reference**. Một repo có thể có nhiều role. Nếu Aurox gợi ý một role, sẽ có link **Add <role>**.
 4. Muốn bỏ một repo đã quét, tắt công tắc **Include**. Dòng do bạn thêm thì có nút thùng rác thay vào đó.
-5. Bấm **Rescan** sau khi bạn thêm hoặc xóa folder ngoài Aurox.
+5. Bấm **Rescan** sau khi bạn thêm hoặc xóa folder ngoài Aurox. Nếu quét không xong, cùng khung thông báo như ở **Start** hiện dưới nút (hỏng, quét dở, hoặc hơn 20 repo).
 
 Bạn sẽ thấy: khi bấm **Continue**, Aurox kiểm tra từng dòng. Lỗi hiện ngay dưới dòng đó, và đầu màn hình báo "Fix the repositories marked below."
 
@@ -61,10 +61,13 @@ Nếu có repo khác nằm cạnh, Aurox gợi ý thêm folder cha thành worksp
 - Repo được tìm ở mọi độ sâu, kể cả khi folder gốc là repo Git đã ignore chúng.
 - Repo bạn thêm được đăng ký trong Aurox như project bình thường, nên dùng được Source Control và pull request cho từng repo.
 - Aurox không ghi file vào repo con. Chỉ các repo bạn chọn clone mới được tạo.
+- Một lần quét liệt kê tối đa 20 repo; folder nhiều hơn được coi là "folder của nhiều project" và Aurox hỏi bạn muốn làm gì.
 
 ## Vấn đề thường gặp
 
 - **Không tìm thấy repo nào.** Bấm **Rescan**, hoặc thêm clone URL.
-- **"The scan could not look into every folder."** Folder quá sâu hoặc có quá nhiều folder. Hãy thêm phần thiếu bằng tay.
+- **"The scan could not look into every folder."** Đọc **Reason:** trong khung: folder không đọc được, quá thời gian, hoặc folder sâu hơn giới hạn. Xử lý nguyên nhân rồi **Rescan**, hoặc thêm phần thiếu bằng tay.
+- **"Aurox could not scan this folder for repositories."** Làm theo **Reason:** (ví dụ cấp quyền cho Aurox ở **Files and Folders** của macOS), rồi **Rescan**.
+- **"This folder has more than 20 repositories."** Một workspace thường chỉ có vài repo liên quan. Ở wizard, chọn **Choose another folder…** hoặc **Keep this folder**. Ở trang cài đặt không có **Choose another folder…** vì workspace đã setup xong.
 - **Repo có trên máy nhưng giờ không còn là repo.** Rescan hoặc xóa khỏi danh sách.
 - **Dòng clone báo folder đã bị chiếm.** Đổi **Folder in the workspace** bằng **Edit**.

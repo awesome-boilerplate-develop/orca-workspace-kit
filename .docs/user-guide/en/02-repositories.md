@@ -23,7 +23,7 @@ It is the **Repositories** step in a multi-repo workspace, and the **Repository*
    - **Left out**: you switched it off.
 3. Set the roles. Click the role chips on a row. The default roles are **implementation**, **runtime-verification**, **automation** and **reference**. A repository can have several roles. If Aurox suggests a role, a link **Add <role>** appears.
 4. To leave a scanned repository out, switch **Include** off. Rows you added yourself have a trash button instead.
-5. Press **Rescan** after you add or remove folders outside Aurox.
+5. Press **Rescan** after you add or remove folders outside Aurox. If the scan cannot finish, the same notice as on **Start** appears under the button (failed, partial, or more than 20 repositories).
 
 What you see: when you press **Continue**, Aurox checks every row. A problem is shown under the row it belongs to, and a message at the top says "Fix the repositories marked below."
 
@@ -62,9 +62,13 @@ If other repositories sit next to this one, Aurox suggests adding the parent fol
 - Repositories you add are registered in Aurox as normal projects, so you can use Source Control and pull requests per repository.
 - Aurox never writes files into a child repository. Only the repositories you choose to clone are created.
 
+- A scan lists at most 20 repositories; a folder with more is treated as "a folder of many projects" and Aurox asks what to do.
+
 ## Common problems
 
 - **No repositories found.** Press **Rescan**, or add clone URLs.
-- **"The scan could not look into every folder."** The folder is very deep or has too many folders. Add the missing ones by hand.
+- **"The scan could not look into every folder."** Read the **Reason:** in the box: unreadable folders, a time limit, or folders deeper than the limit. Fix the cause and **Rescan**, or add the missing ones by hand.
+- **"Aurox could not scan this folder for repositories."** Follow the **Reason:** (for example allow Aurox in macOS **Files and Folders**), then **Rescan**.
+- **"This folder has more than 20 repositories."** A workspace usually holds a few related repositories. On the wizard, choose **Choose another folder…** or **Keep this folder**. On the settings page there is no **Choose another folder…**, because the workspace is already set up.
 - **A repository is on disk now but not a repository.** Rescan or remove it from the list.
 - **A clone row says the folder is occupied.** Change **Folder in the workspace** with **Edit**.

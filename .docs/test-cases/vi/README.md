@@ -2,12 +2,12 @@
 
 Các case cho Phase 1 (Project Setup), viết theo cách người dùng thao tác. Fixture nằm ở `/Volumes/Data/itsme/study/ai/owk-test-cases` (đọc README ở đó để biết folder, URL và branch; chạy `./reset-test-cases.sh` trước mỗi build mới).
 
-1. [Thêm workspace và wizard](01-wizard.md): TC-WIZ-01 đến 16
+1. [Thêm workspace và wizard](01-wizard.md): TC-WIZ-01 đến 21
 2. [Repositories](02-repositories.md): TC-REPO-01 đến 13
 3. [Rules](03-rules.md): TC-RULES-01 đến 16
 4. [Docs](04-docs.md): TC-DOCS-01 đến 27
 5. [Agent Instructions](05-agent-instructions.md): TC-AGENTS-01 đến 13
 6. [Trang cài đặt và Update with wizard](06-settings-and-update.md): TC-SET-01 đến 20
-7. [Setup chat](07-setup-chat.md): TC-CHAT-01 đến 12
+7. [Setup chat](07-setup-chat.md): TC-CHAT-01 đến 13
 
 Tên nút, bước và thông báo giữ nguyên tiếng Anh, đúng như app hiển thị. Bản tiếng Anh nằm ở [../en/](../en/README.md); hướng dẫn nằm ở [../../user-guide/vi/](../../user-guide/vi/README.md).

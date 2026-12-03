@@ -4,7 +4,7 @@ Mọi case cần một AI agent đã đăng nhập ở **Choose AI**. Fixture: `
 
 ## Mục lục
 
-TC-CHAT-01 Chat không tự mở · TC-CHAT-02 Mô tả folder trống · TC-CHAT-03 Plan ready và Review plan · TC-CHAT-04 Câu hỏi mở và Send answers · TC-CHAT-05 Continue dùng plan mới nhất · TC-CHAT-06 Plan có lỗi · TC-CHAT-07 Ghi chú của plan: Accept · TC-CHAT-08 Chat còn nguyên khi quay lại Start · TC-CHAT-09 Change AI · TC-CHAT-10 Agent chưa đăng nhập · TC-CHAT-11 Agent chỉ có terminal · TC-CHAT-12 Cancel setup dừng agent
+TC-CHAT-01 Chat không tự mở · TC-CHAT-02 Mô tả folder trống · TC-CHAT-03 Plan ready và Review plan · TC-CHAT-04 Câu hỏi mở và Send answers · TC-CHAT-05 Continue dùng plan mới nhất · TC-CHAT-06 Plan có lỗi · TC-CHAT-07 Ghi chú của plan: Accept · TC-CHAT-08 Chat còn nguyên khi quay lại Start · TC-CHAT-09 Change AI · TC-CHAT-10 Agent chưa đăng nhập · TC-CHAT-11 Agent chỉ có terminal · TC-CHAT-12 Cancel setup dừng agent · TC-CHAT-13 File plan không đọc được: Retry và Ask to fix
 
 ---
 
@@ -72,3 +72,9 @@ TC-CHAT-01 Chat không tự mở · TC-CHAT-02 Mô tả folder trống · TC-CHA
 
 **Các bước:** Khi agent đang chạy, **Cancel setup** → **Discard answers**.
 **Kết quả mong đợi:** agent dừng và file nháp của nó bị xóa khỏi `.workspace/setup/`. Nếu một file nháp đã đổi sau lần agent ghi cuối, có ghi chú nói nó được giữ lại.
+
+### TC-CHAT-13 File plan không đọc được: Retry và Ask to fix
+
+**Chuẩn bị:** trong setup chat, sau khi agent ghi plan vào `.workspace/setup/`, thay file plan bằng nội dung sai (hoặc file lớn hơn giới hạn cho trường hợp too-large).
+**Các bước:** Đọc vùng plan, bấm **Retry**, rồi sửa file và bấm **Retry** lần nữa. Lặp lại với file quá lớn.
+**Kết quả mong đợi:** khung đỏ ghi "Aurox could not read the plan file: …" kèm **Retry** và **Ask <agent> to fix**. **Retry** hiện spinner và đọc lại; khi file hợp lệ, khung được thay bằng plan. Với file quá lớn, khung ghi "The plan file is too large for Aurox to read." và chỉ có **Ask <agent> to fix**. Hai nút bị khóa khi một nút đang chạy. Khung này cũng hiện ở rule plan trong **Rules**.

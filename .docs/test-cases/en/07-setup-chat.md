@@ -4,7 +4,7 @@ All cases need a signed-in AI agent on **Choose AI**. Fixtures: `/Volumes/Data/i
 
 ## Contents
 
-TC-CHAT-01 Chat does not open by itself · TC-CHAT-02 Describe an empty folder · TC-CHAT-03 Plan ready and Review plan · TC-CHAT-04 Open questions and Send answers · TC-CHAT-05 Continue uses the latest plan · TC-CHAT-06 Plan with problems · TC-CHAT-07 Plan notes: Accept · TC-CHAT-08 Chat survives going back to Start · TC-CHAT-09 Change AI · TC-CHAT-10 Agent not signed in · TC-CHAT-11 Terminal-only agent · TC-CHAT-12 Cancel setup stops the agent
+TC-CHAT-01 Chat does not open by itself · TC-CHAT-02 Describe an empty folder · TC-CHAT-03 Plan ready and Review plan · TC-CHAT-04 Open questions and Send answers · TC-CHAT-05 Continue uses the latest plan · TC-CHAT-06 Plan with problems · TC-CHAT-07 Plan notes: Accept · TC-CHAT-08 Chat survives going back to Start · TC-CHAT-09 Change AI · TC-CHAT-10 Agent not signed in · TC-CHAT-11 Terminal-only agent · TC-CHAT-12 Cancel setup stops the agent · TC-CHAT-13 Unreadable plan file: Retry and Ask to fix
 
 ---
 
@@ -72,3 +72,9 @@ TC-CHAT-01 Chat does not open by itself · TC-CHAT-02 Describe an empty folder �
 
 **Steps:** While the agent works, **Cancel setup** → **Discard answers**.
 **Expected:** the agent stops and its draft files are removed from `.workspace/setup/`. If a draft file changed after the agent last wrote it, a note says it was kept.
+
+### TC-CHAT-13 Unreadable plan file: Retry and Ask to fix
+
+**Setup:** in a setup chat, after the agent wrote a plan in `.workspace/setup/`, replace the plan file with invalid content (or one larger than the limit, for the too-large case).
+**Steps:** Read the plan area, press **Retry**, then fix the file and press **Retry** again. Repeat with the too-large file.
+**Expected:** a red box says "Aurox could not read the plan file: …" with **Retry** and **Ask <agent> to fix**. **Retry** shows a spinner and reads again; once the file is valid the box is replaced by the plan. For a too-large file the box says "The plan file is too large for Aurox to read." and shows only **Ask <agent> to fix**. Both buttons are disabled while one runs. The same box appears in the rule plan on **Rules**.

@@ -48,6 +48,7 @@ Một số agent không có khung chat. Chúng chạy trong terminal bên dướ
 
 ## Vấn đề thường gặp
 
+- **"Aurox could not read the plan file: …"** Khung đỏ có **Retry** và **Ask <agent> to fix**. **Retry** đọc lại file, hữu ích khi agent còn đang ghi dở. **Ask <agent> to fix** gửi vấn đề cho agent. Nếu file "too large for Aurox to read" thì chỉ có **Ask <agent> to fix**, vì đọc lại cũng vô ích.
 - **"<agent> is not signed in."** Đăng nhập rồi **Retry**, hoặc **Change AI**.
 - **"<agent> could not start."** Retry, hoặc **Change AI**.
 - **"The message did not reach <agent>."** Thử lại thao tác khi chat đã chạy.

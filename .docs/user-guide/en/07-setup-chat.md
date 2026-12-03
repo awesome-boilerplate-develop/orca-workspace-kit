@@ -48,6 +48,7 @@ Some agents have no chat panel. They run in a terminal below, and Aurox does not
 
 ## Common problems
 
+- **"Aurox could not read the plan file: …"** A red box with **Retry** and **Ask <agent> to fix**. **Retry** reads the file again, which helps when the agent was still writing it. **Ask <agent> to fix** sends the problem to the agent. If the file is "too large for Aurox to read", only **Ask <agent> to fix** is offered, since reading again would not help.
 - **"<agent> is not signed in."** Sign in, then **Retry**, or **Change AI**.
 - **"<agent> could not start."** Retry, or **Change AI**.
 - **"The message did not reach <agent>."** Try the action again once the chat is running.

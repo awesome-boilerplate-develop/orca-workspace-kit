@@ -4,7 +4,7 @@ Fixture: `/Volumes/Data/itsme/study/ai/owk-test-cases` (README ở đó ghi fold
 
 ## Mục lục
 
-TC-WIZ-01 Thêm folder single repo · TC-WIZ-02 Thêm folder multi-repo · TC-WIZ-03 Hủy hộp chọn folder · TC-WIZ-04 Thêm folder đã là workspace · TC-WIZ-05 Continue không bao giờ bị khóa · TC-WIZ-06 Choose AI: cài đặt và đăng nhập · TC-WIZ-07 Danh sách bước: quay lại, bước khóa, thu gọn · TC-WIZ-08 Finish later · TC-WIZ-09 Cancel setup · TC-WIZ-10 Review: nút Change · TC-WIZ-11 Apply với single repo · TC-WIZ-12 Apply với multi-repo · TC-WIZ-13 Run in background · TC-WIZ-14 Apply lỗi: Retry, Skip · TC-WIZ-15 Apply hai lần không thêm gì · TC-WIZ-16 Folder trống
+TC-WIZ-01 Thêm folder single repo · TC-WIZ-02 Thêm folder multi-repo · TC-WIZ-03 Hủy hộp chọn folder · TC-WIZ-04 Thêm folder đã là workspace · TC-WIZ-05 Continue không bao giờ bị khóa · TC-WIZ-06 Choose AI: cài đặt và đăng nhập · TC-WIZ-07 Danh sách bước: quay lại, bước khóa, thu gọn · TC-WIZ-08 Finish later · TC-WIZ-09 Cancel setup · TC-WIZ-10 Review: nút Change · TC-WIZ-11 Apply với single repo · TC-WIZ-12 Apply với multi-repo · TC-WIZ-13 Run in background · TC-WIZ-14 Apply lỗi: Retry, Skip · TC-WIZ-15 Apply hai lần không thêm gì · TC-WIZ-16 Folder trống · TC-WIZ-17 Quét hỏng · TC-WIZ-18 Quét dở · TC-WIZ-19 Hơn 20 repo · TC-WIZ-20 Choose another folder · TC-WIZ-21 Đọc tên bước cho trình đọc màn hình
 
 ---
 
@@ -133,4 +133,41 @@ TC-WIZ-01 Thêm folder single repo · TC-WIZ-02 Thêm folder multi-repo · TC-WI
 
 **Chuẩn bị:** tạo một folder trống mới.
 **Các bước:** Thêm bằng **+**.
-**Kết quả mong đợi:** được coi là multi-repo (8 bước). **Start** báo không tìm thấy repo và có **Describe with <agent>**. Continue hiện lý do (xem TC-WIZ-05).
+**Kết quả mong đợi:** được coi là multi-repo (8 bước). **Start** báo không tìm thấy repo và có **Describe with <agent>**. Dòng quét ghi "Found 0 Git repositories under the root." và **không** có khung cảnh báo (folder mới trống không phải lỗi). Continue hiện lý do (xem TC-WIZ-05).
+
+### TC-WIZ-17 Quét hỏng
+
+**Chuẩn bị:** copy `multi-repo/` ra một folder tạm và thêm bằng **+**, rồi **Finish later**. Trong terminal chạy `chmod 000` trên bản copy. (Cách khác: dùng folder trong Desktop, Documents hoặc ổ ngoài mà macOS đã chặn Aurox.) Mở lại setup.
+**Các bước:** Đọc bước **Start**, rồi bấm **Rescan**.
+**Kết quả mong đợi:** dòng quét ghi "Scan failed." Một khung đỏ ghi "Aurox could not scan this folder for repositories." kèm dòng **Reason:** (lỗi quyền: "macOS blocked access to this folder. Allow Aurox in System Settings → Privacy & Security → Files and Folders, then Rescan.") và lỗi gốc của hệ thống bên dưới, bôi đen được. Câu dẫn nói Aurox chưa biết folder có repo nào và gợi ý **Rescan** hoặc tiếp tục. **Continue** bấm được; nếu chưa có repo nào thì báo "At least one repository is needed". Trả quyền (`chmod 755`) rồi bấm **Rescan**: khung biến mất và các repo hiện ra.
+**Ghi chú:** folder bị dời hoặc xóa cho "The folder no longer exists at this path…"; ổ bị rút cho "The disk holding this folder did not respond…".
+
+### TC-WIZ-18 Quét dở
+
+**Chuẩn bị:** copy `multi-repo/` ra folder tạm, rồi `chmod 000` một folder con không phải repo (ví dụ `mkdir multi-repo/locked && chmod 000 multi-repo/locked`). Thêm folder bằng **+**.
+**Các bước:** Đọc **Start**, rồi bấm **Rescan**.
+**Kết quả mong đợi:** các repo tìm được vẫn hiện. Một khung vàng ghi "The scan could not look into every folder. Some repositories may be missing." với **Reason:** "1 folder could not be read: …/locked. Rescan, or add it on the Repositories step." và lỗi gốc. Có từ 6 folder không đọc được trở lên thì danh sách hiện năm tên rồi "and N more". Folder lồng sâu hơn 3 cấp cho "Some folders are deeper than 3 levels and were not scanned."; **Rescan** quét sâu hơn (tới 8 cấp) và khung biến mất khi đọc hết. **Continue** vẫn bấm được.
+**Ghi chú:** nếu chưa có repo nào, câu dẫn ở **Start** ghi "Aurox found no repositories in the folders it could read…".
+
+### TC-WIZ-19 Hơn 20 repo
+
+**Chuẩn bị:** một folder tạm trống có từ 21 folder con trở lên, mỗi folder chạy `git init` (ví dụ `for i in $(seq 1 25); do git init proj$i; done`).
+**Các bước:** Thêm folder bằng **+**, đọc **Start**, rồi bấm **Rescan**.
+**Kết quả mong đợi:** dòng quét ghi "Stopped after 20 Git repositories." Chỉ 4 repo đầu hiện dạng chip, theo sau là "+16 more". Khung ghi "This folder has more than 20 repositories." kèm đoạn khuyên chọn folder của một project, cùng **Choose another folder…** và **Keep this folder**. **Rescan** cho kết quả y vậy. **Keep this folder** ẩn khung; thoát và mở lại Aurox vẫn ẩn. Ở **Repositories** có tối đa 20 dòng, và Rescan ở đó hiện cùng khung.
+
+### TC-WIZ-20 Choose another folder
+
+**Chuẩn bị:** như TC-WIZ-19.
+**Các bước:**
+
+1. Bấm **Choose another folder…** rồi đóng hộp chọn folder mà không chọn.
+2. Bấm lại và chọn `one-repo/`.
+
+**Kết quả mong đợi:** sau bước 1 không có gì đổi. Sau bước 2 workspace 25 repo rời Aurox (chưa ghi gì xuống đĩa) và hộp thêm workspace mở với `one-repo/`. Nếu Aurox không đóng được workspace, hiện toast "Aurox could not close this workspace".
+**Ghi chú:** ở trang cài đặt, Rescan hiện cùng khung nhưng không có **Choose another folder…**.
+
+### TC-WIZ-21 Đọc tên bước cho trình đọc màn hình
+
+**Chuẩn bị:** folder multi-repo bất kỳ, bật trình đọc màn hình (VoiceOver).
+**Các bước:** Bấm **Continue** từ **Start**.
+**Kết quả mong đợi:** VoiceOver đọc "Step 3 of 8, Repositories" (số thứ tự, tổng và tên bước). Lúc wizard vừa mở thì không đọc gì. Focus vẫn ở nút chính.

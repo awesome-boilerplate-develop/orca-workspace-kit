@@ -30,7 +30,7 @@ TC-REPO-01 Scan finds repositories · TC-REPO-02 Roles on a row · TC-REPO-03 In
 
 **Setup:** as TC-REPO-01.
 **Steps:** In a terminal, rename a child folder, then press **Rescan**.
-**Expected:** the list refreshes. If the scan could not look into every folder, a yellow note explains.
+**Expected:** the list refreshes. If the scan could not finish, the same notice as on **Start** appears below the button (see TC-WIZ-17 to TC-WIZ-19).
 
 ### TC-REPO-05 Clone one URL
 

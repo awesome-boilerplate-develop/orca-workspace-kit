@@ -4,7 +4,7 @@ Fixtures: `/Volumes/Data/itsme/study/ai/owk-test-cases` (its README lists folder
 
 ## Contents
 
-TC-WIZ-01 Add a single-repo folder · TC-WIZ-02 Add a multi-repo folder · TC-WIZ-03 Cancel the folder picker · TC-WIZ-04 Add a folder that is already a workspace · TC-WIZ-05 Continue is never locked · TC-WIZ-06 Choose AI: install and sign-in states · TC-WIZ-07 Step list: back, locked steps, collapse · TC-WIZ-08 Finish later · TC-WIZ-09 Cancel setup · TC-WIZ-10 Review: Change buttons · TC-WIZ-11 Apply on a single repo · TC-WIZ-12 Apply on a multi-repo folder · TC-WIZ-13 Run in background · TC-WIZ-14 Apply failure: Retry, Skip · TC-WIZ-15 Apply twice adds nothing · TC-WIZ-16 Empty folder
+TC-WIZ-01 Add a single-repo folder · TC-WIZ-02 Add a multi-repo folder · TC-WIZ-03 Cancel the folder picker · TC-WIZ-04 Add a folder that is already a workspace · TC-WIZ-05 Continue is never locked · TC-WIZ-06 Choose AI: install and sign-in states · TC-WIZ-07 Step list: back, locked steps, collapse · TC-WIZ-08 Finish later · TC-WIZ-09 Cancel setup · TC-WIZ-10 Review: Change buttons · TC-WIZ-11 Apply on a single repo · TC-WIZ-12 Apply on a multi-repo folder · TC-WIZ-13 Run in background · TC-WIZ-14 Apply failure: Retry, Skip · TC-WIZ-15 Apply twice adds nothing · TC-WIZ-16 Empty folder · TC-WIZ-17 Scan fails · TC-WIZ-18 Partial scan · TC-WIZ-19 More than 20 repositories · TC-WIZ-20 Choose another folder · TC-WIZ-21 Step announcement
 
 ---
 
@@ -133,4 +133,41 @@ TC-WIZ-01 Add a single-repo folder · TC-WIZ-02 Add a multi-repo folder · TC-WI
 
 **Setup:** create a new empty folder.
 **Steps:** Add it with **+**.
-**Expected:** it is treated as multi-repo (8 steps). **Start** says no repositories were found and offers **Describe with <agent>**. Continue shows the reason (see TC-WIZ-05).
+**Expected:** it is treated as multi-repo (8 steps). **Start** says no repositories were found and offers **Describe with <agent>**. The scan line says "Found 0 Git repositories under the root." with **no** warning box (a new empty folder is not an error). Continue shows the reason (see TC-WIZ-05).
+
+### TC-WIZ-17 Scan fails
+
+**Setup:** copy `multi-repo/` to a scratch folder and add it with **+**, then **Finish later**. In a terminal run `chmod 000` on the copy. (Alternative: a folder in Desktop, Documents or an external disk where macOS has denied access to Aurox.) Reopen setup.
+**Steps:** Read the **Start** step, then press **Rescan**.
+**Expected:** the scan line says "Scan failed." A red box says "Aurox could not scan this folder for repositories." with a **Reason:** line (permission: "macOS blocked access to this folder. Allow Aurox in System Settings → Privacy & Security → Files and Folders, then Rescan.") and the raw system error under it, selectable. The lead text says Aurox does not know which repositories are in the folder and suggests **Rescan** or continuing. **Continue** is enabled; with no repository, pressing it says "At least one repository is needed". Restore permissions (`chmod 755`) and press **Rescan**: the box goes away and the repositories are listed.
+**Notes:** a folder that was moved or deleted gives "The folder no longer exists at this path…"; an unplugged disk gives "The disk holding this folder did not respond…".
+
+### TC-WIZ-18 Partial scan
+
+**Setup:** copy `multi-repo/` to a scratch folder, then `chmod 000` one non-repo subfolder (for example `mkdir multi-repo/locked && chmod 000 multi-repo/locked`). Add the folder with **+**.
+**Steps:** Read **Start**, then press **Rescan**.
+**Expected:** the repositories found are listed. A yellow box says "The scan could not look into every folder. Some repositories may be missing." with **Reason:** "1 folder could not be read: …/locked. Rescan, or add it on the Repositories step." and the raw error. With 6 or more unreadable folders the list shows five names then "and N more". A folder nested deeper than 3 levels gives "Some folders are deeper than 3 levels and were not scanned."; **Rescan** looks deeper (up to 8 levels) and the box goes away when everything is read. **Continue** stays enabled.
+**Notes:** if the lead text on **Start** has no repositories, it says "Aurox found no repositories in the folders it could read…".
+
+### TC-WIZ-19 More than 20 repositories
+
+**Setup:** an empty scratch folder with 21 or more child folders each created with `git init` (for example `for i in $(seq 1 25); do git init proj$i; done`).
+**Steps:** Add the folder with **+**, read **Start**, then press **Rescan**.
+**Expected:** the scan line says "Stopped after 20 Git repositories." Only the first 4 repositories are shown as chips, followed by "+16 more". The box says "This folder has more than 20 repositories." with the text about picking the folder of one project, plus **Choose another folder…** and **Keep this folder**. **Rescan** shows the same result. **Keep this folder** hides the box; quit and reopen Aurox: it stays hidden. On **Repositories** at most 20 rows exist, and Rescan there shows the same box.
+
+### TC-WIZ-20 Choose another folder
+
+**Setup:** as TC-WIZ-19.
+**Steps:**
+
+1. Press **Choose another folder…** and close the folder picker without choosing.
+2. Press it again and pick `one-repo/`.
+
+**Expected:** after step 1 nothing changes. After step 2 the workspace with 25 repositories leaves Aurox (nothing was written to disk) and the add dialog opens on `one-repo/`. If Aurox cannot close the workspace, a toast "Aurox could not close this workspace" appears.
+**Notes:** on the settings page, Rescan shows the same box without **Choose another folder…**.
+
+### TC-WIZ-21 Step announcement for screen readers
+
+**Setup:** any multi-repo folder, a screen reader on (VoiceOver).
+**Steps:** Press **Continue** from **Start**.
+**Expected:** VoiceOver reads "Step 3 of 8, Repositories" (index, total and the step title). Nothing is read when the wizard first opens. Focus stays on the main button.

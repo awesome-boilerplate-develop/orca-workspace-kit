@@ -63,9 +63,21 @@ Tip: a card marked **Terminal only — pasted by hand · untested** works, but y
 3. Press **Continue** to use what was found, or press **Describe with <agent>** to tell the AI more (see [Setup chat](07-setup-chat.md)).
 4. Press **Rescan** if you changed the folder.
 
+If Aurox could not read the folder properly, a box appears under the scan line with a **Reason:** and, for real system errors, the raw error text you can select and copy. **Continue** stays available. See [When the scan cannot finish](#when-the-scan-cannot-finish).
+
 If Aurox cannot tell the workspace type, pick it yourself under **Workspace type**: **Multi-repo: a folder of repositories** or **Single repo: this folder is the repository**.
 
 In an empty folder you must describe the repositories to the chat, or add clone URLs on the next step.
+
+#### When the scan cannot finish
+
+An empty folder you just created is not a problem: the scan line simply says "Found 0 Git repositories under the root." with no warning. A warning box appears only when Aurox could not do its job:
+
+- **Scan failed.** The line says "Scan failed." and a red box says "Aurox could not scan this folder for repositories." The **Reason:** tells you why, for example macOS blocked access (allow Aurox in **System Settings → Privacy & Security → Files and Folders**, then **Rescan**), the folder was moved or renamed, or the disk did not respond. The raw error is shown below it.
+- **Partial scan.** A yellow box says "The scan could not look into every folder. Some repositories may be missing." The **Reason:** names the folders it could not read (up to five, then "and N more"), says if the scan took longer than its time limit, or says some folders are deeper than the depth limit. The repositories it did find are kept. Press **Rescan** (a rescan looks deeper than the first scan) or add the missing ones on **Repositories**.
+- **More than 20 repositories.** The scan stops at 20 and the line says "Stopped after 20 Git repositories." The box says "This folder has more than 20 repositories." and shows only the first few, with "+N more". Press **Choose another folder…** to pick a different folder (Aurox removes this workspace, nothing was written yet, and opens the add dialog on the folder you pick; if you close the picker nothing changes), or **Keep this folder** to continue with the first 20 and add or remove repositories on the next step. The box is then hidden, also after a restart.
+
+**Continue** is never locked by these boxes. If a failed scan found no repository at all, Continue still tells you that at least one repository is needed.
 
 ### Repositories (multi-repo) and Repository (single repo)
 
