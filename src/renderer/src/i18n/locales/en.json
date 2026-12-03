@@ -31669,6 +31669,8 @@
       "noRules": "None",
       "ruleCount": "{{count}} topic rules",
       "teamDocs": "Team docs",
+      "repoDocs_one": "{{count}} repository has its own docs",
+      "repoDocs_other": "{{count}} repositories have their own docs",
       "skipped": "Skipped",
       "notSetUp": "Not set up yet. Project Setup lists the repositories, rules and docs here.",
       "invalid": "{{file}} has a problem ({{error}}). Fix the file; setup will not overwrite it.",

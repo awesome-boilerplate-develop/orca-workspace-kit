@@ -101,6 +101,7 @@ function SetUpFields({ view }: { view: WorkflowWorkspaceView }): React.JSX.Eleme
     return null
   }
   const team = teamDocsSummary(config)
+  const repoDocs = config.repos.filter((repo) => repo.docs).length
   return (
     <>
       <Field label={t('workflow.workspace.defaultAgent', 'Default agent')}>{agent}</Field>
@@ -108,13 +109,20 @@ function SetUpFields({ view }: { view: WorkflowWorkspaceView }): React.JSX.Eleme
         <RulesValue view={view} />
       </Field>
       <Field label={t('workflow.workspace.teamDocs', 'Team docs')}>
-        {team ? (
-          <span className="break-all font-mono text-xs">{team}</span>
-        ) : (
+        {team ? <span className="break-all font-mono text-xs">{team}</span> : null}
+        {repoDocs > 0 ? (
+          <span className="block text-xs text-muted-foreground">
+            {t('workflow.workspace.repoDocs', '{{count}} repositories have their own docs', {
+              count: repoDocs,
+              defaultValue_one: '{{count}} repository has its own docs'
+            })}
+          </span>
+        ) : null}
+        {!team && repoDocs === 0 ? (
           <span className="text-muted-foreground">
             {t('workflow.workspace.skipped', 'Skipped')}
           </span>
-        )}
+        ) : null}
       </Field>
     </>
   )
