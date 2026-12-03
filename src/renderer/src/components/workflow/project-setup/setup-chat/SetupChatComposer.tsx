@@ -22,8 +22,9 @@ import {
 } from '../../../../../../shared/workflow/workspace-setup-session'
 import { selectWorkflowWorkspaceRoot } from '../../menu/active-workflow-workspace'
 import {
-  editPendingDescription,
-  patchWorkspaceSetupSession
+  editPendingChatText,
+  patchWorkspaceSetupSession,
+  type PendingChatTextField
 } from '../setup-session/workspace-setup-session-patch'
 
 const NO_COMMAND_CAUSES = {
@@ -118,25 +119,23 @@ export function SetupChatComposer({
     model !== undefined &&
     (model.disabledReason === 'models-loading' ||
       (model.kind.type === 'select' && model.kind.choices.length > 0))
-  const describe = purpose === 'describe'
+  const pendingField: PendingChatTextField =
+    purpose === 'describe' ? 'pendingDescription' : 'pendingRulesMessage'
   const seedDraft = useEffectEvent(() => {
-    const pending = session.pendingDescription
+    const pending = session[pendingField]
     if (pending && readNativeChatComposerDraft(scopeKey).text === '') {
       updateNativeChatComposerDraft(scopeKey, { text: pending }, 'immediate')
     }
   })
   useEffect(() => {
-    if (!describe) {
-      return
-    }
     seedDraft()
     return subscribeToNativeChatComposerDraft(scopeKey, () => {
       const { text } = readNativeChatComposerDraft(scopeKey)
       if (!sendingRef.current && text.length <= MAX_SETUP_CHAT_MESSAGE_CHARS) {
-        editPendingDescription(workspaceKey, text)
+        editPendingChatText(workspaceKey, pendingField, text)
       }
     })
-  }, [describe, scopeKey, workspaceKey])
+  }, [pendingField, scopeKey, workspaceKey])
 
   useEffect(() => {
     if (!autoFocus) {

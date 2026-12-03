@@ -88,6 +88,12 @@ export function setupChatSessionFields(teamDocs: z.ZodType, repoContract: RepoCo
       .nullable()
       .optional()
       .catch(null),
+    pendingRulesMessage: z
+      .string()
+      .max(MAX_SETUP_CHAT_MESSAGE_CHARS)
+      .nullable()
+      .optional()
+      .catch(null),
     pendingLaunchOptions: z
       .object({
         agent: z.string().min(1).max(64),

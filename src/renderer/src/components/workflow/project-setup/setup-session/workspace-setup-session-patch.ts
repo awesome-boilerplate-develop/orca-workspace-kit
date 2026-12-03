@@ -3,14 +3,33 @@ import { useAppStore } from '@/store'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { selectWorkspaceSetupSession } from '../engine/workspace-setup-root'
 
-/** Describe with … text as the member types it (3.2): kept until a launched agent has it. */
-export function editPendingDescription(workspaceKey: string, text: string): void {
+export type PendingChatTextField = 'pendingDescription' | 'pendingRulesMessage'
+
+/** Chat composer text as the member types it (3.2 Describe, 3.5 Rules): kept until a launched agent has it. */
+export function editPendingChatText(
+  workspaceKey: string,
+  field: PendingChatTextField,
+  text: string
+): void {
   const session = selectWorkspaceSetupSession(workspaceKey)
   if (session) {
     patchWorkspaceSetupSession(workspaceKey, session.setupId, (current) =>
-      (current.pendingDescription ?? '') === text ? null : { pendingDescription: text || null }
+      (current[field] ?? '') === text ? null : { [field]: text || null }
     )
   }
+}
+
+/** A launch took the typed text: Describe's always, the Rules message when the launch carried the rules. */
+export function clearPendingChatText(
+  workspaceKey: string,
+  setupId: string,
+  rulesStarted: boolean
+): void {
+  patchWorkspaceSetupSession(workspaceKey, setupId, (session) =>
+    session.pendingDescription || (rulesStarted && session.pendingRulesMessage)
+      ? { pendingDescription: null, ...(rulesStarted ? { pendingRulesMessage: null } : {}) }
+      : null
+  )
 }
 
 /**

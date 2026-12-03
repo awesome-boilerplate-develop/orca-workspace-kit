@@ -30,7 +30,7 @@ import { watchWorkspaceSetupAgentTurns } from './workspace-setup-draft-reader'
 import { disposeWorkspaceSetupChat, launchWorkspaceSetupSession } from './workspace-setup-session'
 import { runSetupChatExclusive } from './workspace-setup-chat-lock'
 import { setupChatMessageText } from './workspace-setup-chat-message-text'
-import { patchWorkspaceSetupSession } from './workspace-setup-session-patch'
+import { clearPendingChatText } from './workspace-setup-session-patch'
 import {
   workspaceSetupPlanStillCurrent,
   type WorkspaceSetupReviewExpected
@@ -144,9 +144,7 @@ async function launchAndRecord(
     return refuse(workspaceKey, launchFailure(action, verdict.status.failureReason))
   }
   // The agent has the description now (its prompt, or the prompt shown to paste): the attempt is done.
-  patchWorkspaceSetupSession(workspaceKey, setupId, (session) =>
-    session.pendingDescription ? { pendingDescription: null } : null
-  )
+  clearPendingChatText(workspaceKey, setupId, rulesStarted)
   if (launch.surface === 'terminal') {
     // Phase 1: Orca never types into a terminal agent during setup (no paste, no Enter); the member pastes it.
     return refuse(workspaceKey, {

@@ -22,7 +22,7 @@ import {
   workspaceSetupChatAvailability
 } from '../setup-session/workspace-setup-chat'
 import { clearRefusal } from '../setup-session/workspace-setup-chat-context'
-import { editPendingDescription } from '../setup-session/workspace-setup-session-patch'
+import { editPendingChatText } from '../setup-session/workspace-setup-session-patch'
 import {
   confirmQueuedRulesDelivered,
   resetQueuedRulesAfterDismiss,
@@ -158,7 +158,7 @@ function ChatPanel({
     })
   // Start's chat begins only with the composer's first message (3.2); the text stays in the session until a launch takes it.
   const describe = (text: string): Promise<boolean> => {
-    editPendingDescription(workspaceKey, text)
+    editPendingChatText(workspaceKey, 'pendingDescription', text)
     setBusy('start')
     return startWorkspaceSetupChat(workspaceKey)
       .then((result) => result.ok || result.refusal.reason === 'manual-delivery')
