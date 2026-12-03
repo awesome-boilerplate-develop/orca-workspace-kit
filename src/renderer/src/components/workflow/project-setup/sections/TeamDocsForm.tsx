@@ -177,7 +177,8 @@ function RepositoryUrlFields({
           error={errors.url}
           mono
           placeholder={urlPlaceholder}
-          onChange={editUrl}
+          onChange={editUrl.onChange}
+          onBlur={editUrl.onBlur}
         />
       </div>
       {matched !== null || cloning ? (

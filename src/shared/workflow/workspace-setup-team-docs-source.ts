@@ -66,14 +66,15 @@ export function teamDocsUrlText(
 /**
  * The entry after the member types `url`: a match names that repo (nothing to clone); otherwise the folder follows
  * the URL's repo name until the member names it, and a cleared URL clears a folder that followed it. A branch-page
- * link keeps only its repository URL and fills Branch (and Folder, when the link has one) from its path.
+ * link (when `readLink`; a keystroke keeps the raw text) keeps only its repository URL and fills Branch (and Folder, when the link has one) from its path.
  */
 export function teamDocsAfterUrlEdit(
   previous: RepoTeamDocs,
   url: string,
-  repos: readonly TeamDocsRepoCandidate[]
+  repos: readonly TeamDocsRepoCandidate[],
+  readLink = true
 ): RepoTeamDocs {
-  const link = parseBrowseUrl(url)
+  const link = readLink ? parseBrowseUrl(url) : null
   const typed = link ? link.repoUrl : url.trim()
   const before = teamDocsUrlText(previous, repos)
   const followed =

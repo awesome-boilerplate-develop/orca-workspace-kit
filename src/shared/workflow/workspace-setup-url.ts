@@ -32,7 +32,9 @@ export function sanitizeSetupUrl(raw: string): string {
       url.username = ''
     }
   }
-  return url.href
+  // A host typed without a path keeps no slash the member did not type, so a URL typed key by key is not rewritten.
+  const bare = url.pathname === '/' && !value.replace(/[?#].*$/, '').endsWith('/')
+  return bare ? url.href.replace(/\/$/, '') : url.href
 }
 
 /** Error text from Git or a host can echo the URL: hide user info and query strings of every URL in it. */

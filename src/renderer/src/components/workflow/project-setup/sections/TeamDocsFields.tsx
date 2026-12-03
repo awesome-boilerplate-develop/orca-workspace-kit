@@ -11,7 +11,8 @@ export function TextField({
   placeholder,
   mono,
   action,
-  onChange
+  onChange,
+  onBlur
 }: {
   label: string
   value: string
@@ -22,6 +23,7 @@ export function TextField({
   /** A control beside the input (Choose folder…). */
   action?: React.ReactNode
   onChange: (value: string) => void
+  onBlur?: () => void
 }): React.JSX.Element {
   const id = useId()
   const errorId = useId()
@@ -41,6 +43,7 @@ export function TextField({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
           onChange={(event) => onChange(event.target.value)}
+          onBlur={onBlur}
         />
         {action}
       </div>
