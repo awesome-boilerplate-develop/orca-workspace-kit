@@ -8,11 +8,7 @@ import {
   LOCAL_EXECUTION_HOST_ID
 } from '../../../shared/execution-host/execution-host'
 import { isPathInsideOrEqual } from '../../../shared/file-access/cross-platform-path'
-import {
-  getRepoIdFromWorktreeId,
-  getRepoMainWorktreeId,
-  splitWorktreeId
-} from '../../../shared/worktree/id'
+import { getRepoIdFromWorktreeId, splitWorktreeId } from '../../../shared/worktree/id'
 import {
   getWorktreeIdFromHostIdentity,
   isWorktreeHostIdentity
@@ -32,7 +28,12 @@ import {
   samePath,
   statKind
 } from '../../workspaces/catalog/workspace-folder-inspection'
-import { hostWorktreeTargetForRepo } from '../../persistence/host-qualified-worktree-meta'
+import {
+  applyRepoMoves,
+  planChildRelocation,
+  registeredChildRepos,
+  type PlannedChild
+} from '../../workspaces/catalog/workspace-children-relocation'
 import { prepareLocalWorktreeRootForRepo } from '../../workspaces/creation/worktree-root-preparation'
 import { invalidateAuthorizedRootsCache } from '../worktrees/removal/registered-worktree-roots-cache'
 import { getLocalPtyProvider } from '../pty/provider/registry'
@@ -56,13 +57,8 @@ type WorkspaceFolderStore = Pick<
 
 type NotifyWorktreeRenamed = (repoId: string, oldWorktreeId: string, newWorktreeId: string) => void
 
-/** Other local projects or Orca-indexed worktrees registered under the old folder. */
+/** Orca-indexed linked worktrees of this repo registered under its old folder; they would keep pointing at it. */
 function hasRegisteredDescendants(store: WorkspaceFolderStore, repo: Repo): boolean {
-  if (
-    localRepos(store).some((row) => row.id !== repo.id && isPathInsideOrEqual(repo.path, row.path))
-  ) {
-    return true
-  }
   return Object.keys(store.getAllWorktreeMeta()).some((key) => {
     const parts = splitWorktreeId(
       isWorktreeHostIdentity(key) ? getWorktreeIdFromHostIdentity(key) : key
@@ -76,13 +72,14 @@ function hasRegisteredDescendants(store: WorkspaceFolderStore, repo: Repo): bool
 }
 
 /** This host's PTY inventory: any live terminal or terminal agent owned by the repo, or running in its folder. */
-async function hasLiveTerminals(repo: Repo): Promise<boolean | null> {
+async function hasLiveTerminals(repo: Repo, children: Repo[]): Promise<boolean | null> {
+  const repoIds = new Set([repo.id, ...children.map((child) => child.id)])
   try {
     const sessions = await getLocalPtyProvider().listProcesses()
     return sessions.some((session) => {
       const owner = parsePtySessionId(session.id).worktreeId
       return (
-        (owner !== null && getRepoIdFromWorktreeId(owner) === repo.id) ||
+        (owner !== null && repoIds.has(getRepoIdFromWorktreeId(owner) ?? '')) ||
         (Boolean(session.cwd) && isPathInsideOrEqual(repo.path, session.cwd))
       )
     })
@@ -98,7 +95,7 @@ async function hasLiveTerminals(repo: Repo): Promise<boolean | null> {
  */
 export async function relocateLocalRepo(
   store: WorkspaceFolderStore,
-  args: { repoId: string; path: string },
+  args: { repoId: string; path: string; moveChildren?: boolean },
   notifyRenamed: NotifyWorktreeRenamed
 ): Promise<RepoRelocateResult> {
   const repo = localRepos(store).find((row) => row.id === args.repoId)
@@ -118,7 +115,8 @@ export async function relocateLocalRepo(
   if (hasRegisteredDescendants(store, repo)) {
     return { error: 'has-registered-children' }
   }
-  if ((await hasLiveTerminals(repo)) !== false) {
+  const registeredChildren = registeredChildRepos(store, repo)
+  if ((await hasLiveTerminals(repo, registeredChildren)) !== false) {
     return { error: 'live-sessions' }
   }
   const inspection = await inspectFolderGit(args.path)
@@ -161,17 +159,45 @@ export async function relocateLocalRepo(
     return { error: 'already-registered' }
   }
 
+  let children: PlannedChild[] = []
+  if (registeredChildren.length > 0) {
+    const planned = await planChildRelocation(store, repo, nextPath)
+    if (planned === 'unavailable') {
+      return { error: 'git-unavailable' }
+    }
+    children = planned
+    // Nothing is written until every child is confirmed present and the caller agreed to move them.
+    if (!args.moveChildren || children.some((child) => child.problem)) {
+      return {
+        plan: {
+          path: nextPath,
+          children: children.map(({ repoId, name, relativePath, problem }) => ({
+            repoId,
+            name,
+            relativePath,
+            problem
+          }))
+        }
+      }
+    }
+  }
+
   const previousPath = repo.path
-  const oldRootId = getRepoMainWorktreeId(repo)
-  const updated = store.updateRepo(repo, { path: nextPath })
-  if (!updated) {
+  const moved = applyRepoMoves(
+    store,
+    [
+      { repo, newPath: nextPath },
+      ...children.map(({ repo: child, newPath }) => ({ repo: child, newPath }))
+    ],
+    notifyRenamed
+  )
+  if (!moved) {
     return { error: 'not-local' }
   }
-  const newRootId = getRepoMainWorktreeId(updated)
-  store.migrateWorktreeIdentity(hostWorktreeTargetForRepo(oldRootId, updated), newRootId)
-  notifyRenamed(updated.id, oldRootId, newRootId)
-  await prepareLocalWorktreeRootForRepo(store, updated)
-  return { repo: updated, previousPath }
+  for (const movedRepo of moved) {
+    await prepareLocalWorktreeRootForRepo(store, movedRepo)
+  }
+  return { repo: moved[0], previousPath }
 }
 
 export function registerRepoWorkspaceFolderHandlers(
@@ -182,7 +208,10 @@ export function registerRepoWorkspaceFolderHandlers(
 ): void {
   ipc.handle(
     'repos:relocate',
-    async (_event, args: { repoId: unknown; path: unknown }): Promise<RepoRelocateResult> => {
+    async (
+      _event,
+      args: { repoId: unknown; path: unknown; moveChildren?: unknown }
+    ): Promise<RepoRelocateResult> => {
       if (typeof args?.repoId !== 'string' || typeof args.path !== 'string' || !args.path) {
         return { error: 'not-absolute' }
       }
@@ -191,7 +220,7 @@ export function registerRepoWorkspaceFolderHandlers(
       }
       const result = await relocateLocalRepo(
         store,
-        { repoId: args.repoId, path: args.path },
+        { repoId: args.repoId, path: args.path, moveChildren: args.moveChildren === true },
         notifyRenamed
       )
       if ('repo' in result) {

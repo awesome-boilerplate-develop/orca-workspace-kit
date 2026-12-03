@@ -15,9 +15,25 @@ export type RepoRelocateError =
   | 'has-registered-children'
   | 'git-unavailable'
 
+export type RelocateChildProblem =
+  | 'missing'
+  | 'not-a-repository'
+  | 'different-repository'
+  | 'has-linked-worktrees'
+
+/** One registered child repo checked at the same relative path in the new folder; `problem` null means it moves along. */
+export type RelocateChild = {
+  repoId: string
+  name: string
+  relativePath: string
+  problem: RelocateChildProblem | null
+}
+
 /** `repos:relocate`: the project now at its new path, or why the folder was refused (nothing changed then). */
 export type RepoRelocateResult =
   | { repo: Repo; previousPath: string }
+  /** Registered child repos exist: nothing changed; the caller confirms (all present) or shows what is missing. */
+  | { plan: { path: string; children: RelocateChild[] } }
   | { error: RepoRelocateError; message?: string }
 
 /** `repos:inspectFolder`: how + should register a local folder, from Git's own answer on this host. */

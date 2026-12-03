@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { FolderX, Loader2 } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
@@ -6,6 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { findWorkspaceTabRepo, workspaceTabName } from './workspace-tab-membership'
 import { canRelocateWorkspaceFolder, locateWorkspaceFolder } from './workspace-folder-relocation'
 import { selectWorkspaceRunningWorktreeIds } from './workspace-removal-plan'
+import { LocateChildrenDialog, type LocateChildrenRequest } from './LocateChildrenDialog'
 import { RemoveWorkspaceDialog, type RemoveWorkspaceRequest } from './RemoveWorkspaceDialog'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { sleepWorktreesReportingFailures } from '@/components/sidebar/workspace-actions/sleep/sleep-worktree-flow'
@@ -16,6 +17,8 @@ export function WorkspaceFolderNotFound({ repoId }: { repoId: string }): React.J
   const repo = useAppStore((s) => findWorkspaceTabRepo(s.repos, repoId))
   const [locating, setLocating] = useState(false)
   const [stopping, setStopping] = useState(false)
+  const [childrenRequest, setChildrenRequest] = useState<LocateChildrenRequest | null>(null)
+  const childrenAnswer = useRef<((move: boolean) => void) | null>(null)
   const [removeRequest, setRemoveRequest] = useState<RemoveWorkspaceRequest | null>(null)
   // A renamed folder keeps its shells and agents running; Locate refuses until the user stops them here.
   const hasRunningSessions = useAppStore(
@@ -93,7 +96,14 @@ export function WorkspaceFolderNotFound({ repoId }: { repoId: string }): React.J
               disabled={locating || stopping || hasRunningSessions}
               onClick={() => {
                 setLocating(true)
-                void locateWorkspaceFolder(repoId).finally(() => setLocating(false))
+                void locateWorkspaceFolder(
+                  repoId,
+                  (plan) =>
+                    new Promise<boolean>((resolve) => {
+                      childrenAnswer.current = resolve
+                      setChildrenRequest(plan)
+                    })
+                ).finally(() => setLocating(false))
               }}
             >
               {locating ? <Loader2 className="size-4 animate-spin" /> : null}
@@ -102,6 +112,14 @@ export function WorkspaceFolderNotFound({ repoId }: { repoId: string }): React.J
           ) : null}
         </div>
       </div>
+      <LocateChildrenDialog
+        request={childrenRequest}
+        onResolve={(move) => {
+          childrenAnswer.current?.(move)
+          childrenAnswer.current = null
+          setChildrenRequest(null)
+        }}
+      />
       <RemoveWorkspaceDialog request={removeRequest} onDone={() => setRemoveRequest(null)} />
     </div>
   )

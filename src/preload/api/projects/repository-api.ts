@@ -103,7 +103,11 @@ export type RepositoryApi = {
     }
   }) => Promise<Repo>
   /** Local projects only: re-point a moved project at its new folder, keeping its id and settings. */
-  relocate: (args: { repoId: string; path: string }) => Promise<RepoRelocateResult>
+  relocate: (args: {
+    repoId: string
+    path: string
+    moveChildren?: boolean
+  }) => Promise<RepoRelocateResult>
   /** Local folders only: Git root, inside a Git repo, plain, or unavailable (never guessed), plus a registered match. */
   inspectFolder: (args: { path: string }) => Promise<WorkspaceFolderInspection>
   /** F4: `git init` a registered local folder project's root (no commit); `initialized: false` when already a root. */

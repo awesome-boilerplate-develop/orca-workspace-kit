@@ -2,7 +2,10 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
-import type { RepoRelocateError } from '../../../../../shared/repository/repo-relocation'
+import type {
+  RepoRelocateError,
+  RelocateChild
+} from '../../../../../shared/repository/repo-relocation'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
@@ -113,7 +116,10 @@ function waitForRootRow(repoId: string, rootWorktreeId: string, timeoutMs = 10_0
  * Locate… (spec H3). One main operation validates the folder and, only if it passes, moves the path and the root
  * worktree's persisted identity together, then sends the rename event the renderer re-keys from.
  */
-export async function locateWorkspaceFolder(repoId: string): Promise<boolean> {
+export async function locateWorkspaceFolder(
+  repoId: string,
+  confirmChildren: (plan: { path: string; children: RelocateChild[] }) => Promise<boolean>
+): Promise<boolean> {
   const repo = findWorkspaceTabRepo(useAppStore.getState().repos, repoId)
   if (!repo || !canRelocateWorkspaceFolder(repo)) {
     toast.error(RELOCATE_ERROR_COPY['not-local']())
@@ -131,15 +137,35 @@ export async function locateWorkspaceFolder(repoId: string): Promise<boolean> {
   if (!path) {
     return false
   }
-  const result = await window.api.repos.relocate({ repoId, path }).catch(() => null)
-  if (!result || !('repo' in result)) {
+  let result = await window.api.repos.relocate({ repoId, path }).catch(() => null)
+  const childIds = result && 'plan' in result ? result.plan.children.map((c) => c.repoId) : []
+  if (result && 'plan' in result) {
+    // Registered child repos move with the root only after the user agrees and every one was found.
+    const move =
+      (await confirmChildren(result.plan)) && result.plan.children.every((child) => !child.problem)
+    if (!move) {
+      return false
+    }
+    result = await window.api.repos.relocate({ repoId, path, moveChildren: true }).catch(() => null)
+    if (result && 'plan' in result) {
+      toast.error(translate('workflow.workspaceTabs.locateFailed', 'Could not use that folder'))
+      return false
+    }
+  }
+  if (!result || 'plan' in result || !('repo' in result)) {
     toast.error(translate('workflow.workspaceTabs.locateFailed', 'Could not use that folder'), {
-      description: result ? (result.message ?? RELOCATE_ERROR_COPY[result.error]()) : undefined
+      description:
+        result && 'error' in result
+          ? (result.message ?? RELOCATE_ERROR_COPY[result.error]())
+          : undefined
     })
     return false
   }
   // The folder may be another checkout of the project; its hooks must be trusted again before they run.
-  useAppStore.getState().clearOrcaHookTrustForRepo(repoId)
+  const movedIds = [repoId, ...childIds]
+  for (const id of movedIds) {
+    useAppStore.getState().clearOrcaHookTrustForRepo(id)
+  }
   await useAppStore.getState().fetchRepos({ runtimeEnvironmentId: null })
   await refreshRepoPathStatus(result.repo)
   const rootId = getRepoMainWorktreeId(result.repo)
