@@ -18,6 +18,8 @@ import { getGoldenStubAgentLaunchEnv } from './golden-stub-agent'
 
 test.use({ launchEnv: getGoldenStubAgentLaunchEnv() })
 
+const DOCS_REPO_URL = 'https://example.invalid/golden/docs.git'
+
 function git(cwd: string, ...args: string[]): void {
   execFileSync('git', ['-c', 'user.name=Golden', '-c', 'user.email=golden@example.com', ...args], {
     cwd,
@@ -68,7 +70,10 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
   const multiRepo = path.join(fixtureRoot, 'multi-repo')
   const oneRepo = path.join(fixtureRoot, 'one-repo')
   for (const name of ['api', 'web', 'docs']) {
-    createLocalRepo(path.join(multiRepo, name), `https://example.invalid/golden/${name}.git`)
+    createLocalRepo(
+      path.join(multiRepo, name),
+      name === 'docs' ? DOCS_REPO_URL : `https://example.invalid/golden/${name}.git`
+    )
   }
   createLocalRepo(oneRepo, 'https://example.invalid/golden/one-repo.git')
   const instructions = path.join(multiRepo, '.workspace', 'instructions.md')
@@ -124,31 +129,32 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
         .getByRole('toolbar', { name: `Roles of ${repo}` })
         .getByRole('button', { name: role })
     const unsaved = orcaPage.getByText('1 unsaved change')
-    await roleChip('api', 'reference').click()
-    await expect(roleChip('api', 'reference')).toHaveAttribute('data-state', 'on')
+    const docsUrl = orcaPage.getByRole('textbox', { name: 'Repository URL' })
+    await docsUrl.fill(DOCS_REPO_URL)
     await expect(unsaved).toBeVisible()
     expect(readFileSync(instructions, 'utf8')).toBe(instructionsText)
     await orcaPage.getByRole('button', { name: 'Undo changes' }).first().click()
     await expect(unsaved).toBeHidden()
-    await expect(roleChip('api', 'reference')).toHaveAttribute('data-state', 'off')
+    await expect(docsUrl).toHaveValue('')
 
-    await roleChip('api', 'reference').click()
+    await docsUrl.fill(DOCS_REPO_URL)
     await expect(unsaved).toBeVisible()
     // Why: Apply before the bar finishes checking what it writes is refused with a notice.
     await expect(orcaPage.getByText(/Apply changes writes .*instructions\.md/)).toBeVisible()
     await orcaPage.getByRole('button', { name: 'Apply changes' }).click()
     await expect(unsaved).toBeHidden({ timeout: 30_000 })
-    expect(readFileSync(instructions, 'utf8')).toContain('- `api` — implementation, reference')
+    expect(readFileSync(instructions, 'utf8')).toContain('Team docs: [docs](../docs)')
+    expect(readFileSync(instructions, 'utf8')).toContain(DOCS_REPO_URL)
 
     // 6. Leave an unsaved edit, visit another workspace, and come back to the same page.
-    await roleChip('web', 'automation').click()
+    await roleChip('api', 'reference').click()
     await expect(unsaved).toBeVisible()
     await addWorkspace(orcaPage, electronApp, oneRepo)
     await expect(orcaPage.getByText(/^Project Setup · step 1 of 7$/)).toBeVisible()
     await orcaPage.getByRole('tab', { name: /multi-repo/ }).click()
     await expect(orcaPage.getByText(/multi-repo is set up\. Change any setting here/)).toBeVisible()
     await expect(unsaved).toBeVisible()
-    await expect(roleChip('web', 'automation')).toHaveAttribute('data-state', 'on')
+    await expect(roleChip('api', 'reference')).toHaveAttribute('data-state', 'on')
   } finally {
     rmSync(fixtureRoot, { recursive: true, force: true })
   }

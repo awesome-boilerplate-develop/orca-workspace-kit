@@ -115,11 +115,17 @@ function rowSplices(
  * What the member owns in the block as the parser reads it: every piece of the member's own sections, and in Every
  * task and Docs the pieces that are not rule rows (prose, locked bullets). Edits leave these exactly as they were.
  */
-function memberUnits(block: LocatedBlock | null): string[] | null {
+function memberUnits(block: LocatedBlock | null, teamLine: string | null): string[] | null {
   if (!block) {
     return null
   }
+  // Why: the Team docs line is Aurox's own (teamSplice owns it), so adding or removing it is not a member edit.
+  let teamSkipped = teamLine === null
   return block.units.flatMap((unit) => {
+    if (!teamSkipped && unit.text === `paragraph:${teamLine}`) {
+      teamSkipped = true
+      return []
+    }
     const kind = block.sections.find(
       (section) => unit.start >= section.start && unit.start < section.end
     )?.kind
@@ -132,9 +138,14 @@ function memberUnits(block: LocatedBlock | null): string[] | null {
   })
 }
 
-function sameMemberUnits(before: LocatedBlock, after: LocatedBlock | null): boolean {
-  const was = memberUnits(before)
-  const now = memberUnits(after)
+function sameMemberUnits(
+  before: LocatedBlock,
+  after: LocatedBlock | null,
+  teamBefore: string | null,
+  teamAfter: string | null
+): boolean {
+  const was = memberUnits(before, teamBefore)
+  const now = memberUnits(after, teamAfter)
   return was !== null && now !== null && was.join('\u0000') === now.join('\u0000')
 }
 
@@ -249,7 +260,7 @@ function planWith(input: InstructionsEditInput, strong: boolean): InstructionsEd
   const rules = final === null ? null : instructionRuleLines(final)
   if (
     final === null ||
-    !sameMemberUnits(block, locateBlock(final)) ||
+    !sameMemberUnits(block, locateBlock(final), input.before.team, input.after.team) ||
     !written?.ok ||
     !sameWorkspaceConfig(written.config, expectedConfig) ||
     !rules ||
