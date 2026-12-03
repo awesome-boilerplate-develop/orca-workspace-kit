@@ -26,16 +26,16 @@ Aurox xem folder và tự quyết định:
 - **Single repo:** chính folder là một repo Git và bên trong không có repo nào khác. Wizard có **7 bước**.
 - **Multi-repo:** folder thường, hoặc folder có repo bên trong. Wizard có **8 bước**.
 
-| # | Multi-repo (8 bước) | Single repo (7 bước) |
-| --- | --- | --- |
-| 1 | **Choose AI** | **Choose AI** |
-| 2 | **Start** | **Repository** |
-| 3 | **Repositories** | **Local files** |
-| 4 | **Workspace Git** | **Rules** |
-| 5 | **Rules** | **Docs** |
-| 6 | **Docs** | **Agent Instructions** |
-| 7 | **Agent Instructions** | **Review & Apply** |
-| 8 | **Review & Apply** | |
+| #   | Multi-repo (8 bước)    | Single repo (7 bước)   |
+| --- | ---------------------- | ---------------------- |
+| 1   | **Choose AI**          | **Choose AI**          |
+| 2   | **Start**              | **Repository**         |
+| 3   | **Repositories**       | **Local files**        |
+| 4   | **Workspace Git**      | **Rules**              |
+| 5   | **Rules**              | **Docs**               |
+| 6   | **Docs**               | **Agent Instructions** |
+| 7   | **Agent Instructions** | **Review & Apply**     |
+| 8   | **Review & Apply**     |                        |
 
 Bên trái là tên folder, đường dẫn và danh sách bước. Bấm vào bước đã đi qua để quay lại. Bước chưa tới có biểu tượng khóa. Nút nhỏ cạnh tên folder để thu gọn danh sách, nhường chỗ cho form; rê chuột vào số để xem tên bước.
 
@@ -104,14 +104,14 @@ Aurox không bao giờ commit hay push.
 
 ## Apply ghi gì
 
-| Ở đâu | Nội dung |
-| --- | --- |
-| `.workspace/` | `instructions.md` (cài đặt và chỉ dẫn cho agent) và `rules/` |
-| `.personal-docs/` | chỗ để story, plan và ghi chú của bạn (có `stories/`) |
-| `AGENTS.md` | một khối Aurox ngắn ở đầu file ([chi tiết](05-agent-instructions.md)) |
-| `.gitignore` | chỉ multi-repo: một khối Aurox |
-| `.git/info/exclude` | chỉ single repo: ẩn `.workspace/` và `.personal-docs/` trên máy |
-| Folder clone | repo và team docs bạn đã chọn clone |
+| Ở đâu               | Nội dung                                                              |
+| ------------------- | --------------------------------------------------------------------- |
+| `.workspace/`       | `instructions.md` (cài đặt và chỉ dẫn cho agent) và `rules/`          |
+| `.personal-docs/`   | chỗ để story, plan và ghi chú của bạn (có `stories/`)                 |
+| `AGENTS.md`         | một khối Aurox ngắn ở đầu file ([chi tiết](05-agent-instructions.md)) |
+| `.gitignore`        | chỉ multi-repo: một khối Aurox                                        |
+| `.git/info/exclude` | chỉ single repo: ẩn `.workspace/` và `.personal-docs/` trên máy       |
+| Folder clone        | repo và team docs bạn đã chọn clone                                   |
 
 Apply lần hai không tạo thêm bản trùng. Aurox không sửa file nào trong repo con. Ngoại lệ duy nhất là khối Aurox trong `AGENTS.md` của single repo, vì repo đó chính là workspace.
 

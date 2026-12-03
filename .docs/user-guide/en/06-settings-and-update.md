@@ -31,11 +31,11 @@ If the settings file changed on disk while you were editing, a notice offers **R
 
 Undo is available here and in **Update with wizard**. It comes in three sizes:
 
-| Size | Where | What it does |
-| --- | --- | --- |
-| One block | **Undo** on **Whole workspace** or on a repository row in **Docs per repository**; **Undo** on a rule line | Puts that block back to the saved values |
-| One step or group | **Undo changes** at the top of the step (wizard) or the group (settings page) | Puts that whole step back |
-| Everything | **Discard** | Drops every change |
+| Size              | Where                                                                                                      | What it does                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| One block         | **Undo** on **Whole workspace** or on a repository row in **Docs per repository**; **Undo** on a rule line | Puts that block back to the saved values |
+| One step or group | **Undo changes** at the top of the step (wizard) or the group (settings page)                              | Puts that whole step back                |
+| Everything        | **Discard**                                                                                                | Drops every change                       |
 
 How it works:
 

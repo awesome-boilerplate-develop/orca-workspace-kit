@@ -31,11 +31,11 @@ Nếu file cài đặt đổi trên ổ đĩa trong lúc bạn đang sửa, sẽ
 
 Undo có ở trang cài đặt và ở **Update with wizard**. Có ba cỡ:
 
-| Cỡ | Ở đâu | Làm gì |
-| --- | --- | --- |
-| Một khối | **Undo** ở **Whole workspace** hoặc ở dòng repo trong **Docs per repository**; **Undo** ở một dòng rule | Trả khối đó về giá trị đã lưu |
-| Một step hoặc nhóm | **Undo changes** ở đầu step (wizard) hoặc nhóm (trang cài đặt) | Trả cả step về giá trị đã lưu |
-| Tất cả | **Discard** | Bỏ mọi thay đổi |
+| Cỡ                 | Ở đâu                                                                                                   | Làm gì                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Một khối           | **Undo** ở **Whole workspace** hoặc ở dòng repo trong **Docs per repository**; **Undo** ở một dòng rule | Trả khối đó về giá trị đã lưu |
+| Một step hoặc nhóm | **Undo changes** ở đầu step (wizard) hoặc nhóm (trang cài đặt)                                          | Trả cả step về giá trị đã lưu |
+| Tất cả             | **Discard**                                                                                             | Bỏ mọi thay đổi               |
 
 Cách hoạt động:
 

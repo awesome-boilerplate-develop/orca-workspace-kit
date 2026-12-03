@@ -26,16 +26,16 @@ Aurox looks at the folder and decides for you:
 - **Single repo:** the folder itself is a Git repository and has no repositories inside it. The wizard has **7 steps**.
 - **Multi-repo:** a plain folder, or a folder with repositories inside. The wizard has **8 steps**.
 
-| # | Multi-repo (8 steps) | Single repo (7 steps) |
-| --- | --- | --- |
-| 1 | **Choose AI** | **Choose AI** |
-| 2 | **Start** | **Repository** |
-| 3 | **Repositories** | **Local files** |
-| 4 | **Workspace Git** | **Rules** |
-| 5 | **Rules** | **Docs** |
-| 6 | **Docs** | **Agent Instructions** |
-| 7 | **Agent Instructions** | **Review & Apply** |
-| 8 | **Review & Apply** | |
+| #   | Multi-repo (8 steps)   | Single repo (7 steps)  |
+| --- | ---------------------- | ---------------------- |
+| 1   | **Choose AI**          | **Choose AI**          |
+| 2   | **Start**              | **Repository**         |
+| 3   | **Repositories**       | **Local files**        |
+| 4   | **Workspace Git**      | **Rules**              |
+| 5   | **Rules**              | **Docs**               |
+| 6   | **Docs**               | **Agent Instructions** |
+| 7   | **Agent Instructions** | **Review & Apply**     |
+| 8   | **Review & Apply**     |                        |
 
 On the left you see the folder name, its path and the list of steps. Click a step you already passed to go back to it. Steps you have not reached yet show a lock. The small button next to the folder name hides the list so the form has more room; hover over a number to see the step name.
 
@@ -104,14 +104,14 @@ Aurox never commits or pushes anything.
 
 ## What Apply writes
 
-| In | What |
-| --- | --- |
-| `.workspace/` | `instructions.md` (the settings and the instructions for agents) and `rules/` |
-| `.personal-docs/` | the place for your stories, plans and notes (with `stories/`) |
-| `AGENTS.md` | a short Aurox block at the top ([details](05-agent-instructions.md)) |
-| `.gitignore` | multi-repo only: an Aurox block |
-| `.git/info/exclude` | single repo only: hides `.workspace/` and `.personal-docs/` locally |
-| Cloned folders | repositories and team docs you asked to clone |
+| In                  | What                                                                          |
+| ------------------- | ----------------------------------------------------------------------------- |
+| `.workspace/`       | `instructions.md` (the settings and the instructions for agents) and `rules/` |
+| `.personal-docs/`   | the place for your stories, plans and notes (with `stories/`)                 |
+| `AGENTS.md`         | a short Aurox block at the top ([details](05-agent-instructions.md))          |
+| `.gitignore`        | multi-repo only: an Aurox block                                               |
+| `.git/info/exclude` | single repo only: hides `.workspace/` and `.personal-docs/` locally           |
+| Cloned folders      | repositories and team docs you asked to clone                                 |
 
 Applying a second time does not duplicate anything. Aurox never edits files inside your child repositories. The only exception is the Aurox block in `AGENTS.md` of a single repo, because that repository is the workspace.
 
