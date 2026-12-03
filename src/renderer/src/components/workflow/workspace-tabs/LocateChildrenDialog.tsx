@@ -70,7 +70,7 @@ export function LocateChildrenDialog({
                     path: request.path
                   })}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="break-all">
               {blocked
                 ? t(
                     'workflow.workspaceTabs.locateChildrenBlocked',
