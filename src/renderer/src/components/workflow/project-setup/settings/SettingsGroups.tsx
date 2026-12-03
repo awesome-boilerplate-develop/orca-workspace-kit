@@ -16,6 +16,7 @@ import { AgentSection } from '../sections/AgentSection'
 import { DocsSection } from '../sections/DocsSection'
 import { RepositoriesSection } from '../sections/RepositoriesSection'
 import { RepositorySection } from '../sections/RepositorySection'
+import { GroupUndoAction } from '../sections/SetupUndoControls'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
 import type { WorkspaceSetupAgents } from '../sections/use-workspace-setup-agents'
 import { SettingsEditorBlock } from './SettingsEditorBlock'
@@ -90,10 +91,20 @@ export function SettingsGroups({
     setupAgent && isTuiAgent(setupAgent)
       ? getAgentLabel(setupAgent)
       : t('workflow.setup.settings.ai', 'AI')
+  const reposTitle = single
+    ? t('workflow.setup.repository', 'Repository')
+    : t('workflow.workspace.repositories', 'Repositories')
   return (
     <>
       <SettingsGroup
         title={t('workflow.setup.agent', 'Agent')}
+        action={
+          <GroupUndoAction
+            context={context}
+            scope={{ kind: 'step', step: 'settings-agent' }}
+            what={t('workflow.setup.agent', 'Agent')}
+          />
+        }
         description={t(
           'workflow.setup.settings.agentHint',
           'The Setup AI runs setup chats and rule questions. The switch also makes it this workspace’s default agent.'
@@ -113,10 +124,13 @@ export function SettingsGroups({
       </SettingsGroup>
       <SettingsEditorBlock
         block="repositories"
-        title={
-          single
-            ? t('workflow.setup.repository', 'Repository')
-            : t('workflow.workspace.repositories', 'Repositories')
+        title={reposTitle}
+        action={
+          <GroupUndoAction
+            context={context}
+            scope={{ kind: 'step', step: single ? 'repository' : 'repositories' }}
+            what={reposTitle}
+          />
         }
       >
         {single ? (
@@ -147,7 +161,16 @@ export function SettingsGroups({
         onAddRule={(text) => openWizard('rules', text)}
         onOpenRulesChat={() => void openWizard('rules')}
       />
-      <SettingsGroup title={t('workflow.setup.docs', 'Docs')}>
+      <SettingsGroup
+        title={t('workflow.setup.docs', 'Docs')}
+        action={
+          <GroupUndoAction
+            context={context}
+            scope={{ kind: 'step', step: 'docs' }}
+            what={t('workflow.setup.docs', 'Docs')}
+          />
+        }
+      >
         <PersonalDocsRow view={view} />
         {/* A row of the group holding the team docs editor (several fields). */}
         <div data-settings-row="" className="py-3" data-settings-block="docs">
@@ -162,6 +185,13 @@ export function SettingsGroups({
       <SettingsEditorBlock
         block="agent-instructions"
         title={t('workflow.setup.agentInstructions', 'Agent Instructions')}
+        action={
+          <GroupUndoAction
+            context={context}
+            scope={{ kind: 'step', step: 'agent-instructions' }}
+            what={t('workflow.setup.agentInstructions', 'Agent Instructions')}
+          />
+        }
         description={t(
           'workflow.setup.settings.instructionsHint',
           '.workspace/instructions.md is regenerated from the settings above when you apply.'

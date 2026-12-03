@@ -9,6 +9,7 @@ import {
 } from '../engine/workspace-settings-session'
 import type { WorkspaceSetupRoot } from '../engine/workspace-setup-root'
 import type { WorkspaceSettingsBaseline } from '../../../../../../shared/workflow/workspace-setup-session'
+import { setupUndoContext } from '../sections/SetupUndoControls'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
 import { openTerminalAtWorkspaceRoot } from '../workspace-root-terminal'
 import { WizardNotices } from '../wizard/WizardNotices'
@@ -55,7 +56,8 @@ export function SettingsBody({
     facts: plan.facts,
     plan: plan.plan,
     problems: model.problems,
-    showErrors: model.showErrors
+    showErrors: model.showErrors,
+    undo: setupUndoContext(key, model.session?.settingsBaseline?.draft ?? seed.draft)
   }
   const recorded = draft.agentInstructions
   const agentInstructions =

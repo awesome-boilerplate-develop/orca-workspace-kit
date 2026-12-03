@@ -1,10 +1,11 @@
 import type React from 'react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { cn } from '@/lib/class-names'
+import { isDeepEqual } from '../../../../../../shared/workflow/canonical-deep-equal'
 import { includedDraftRepos } from '../../../../../../shared/workflow/workspace-setup-draft'
 import {
   emptyTeamDocsForMode,
@@ -83,6 +84,18 @@ export function TeamDocsForm({
   const mode = teamDocsFormMode(docs)
   // What each radio held, so switching back restores it; only the selected one is saved.
   const [stash, setStash] = useState<Partial<Record<TeamDocsFormMode, WorkspaceTeamDocs>>>({})
+  // Docs this form did not just emit (an Undo, a reload) end the stash: it must not bring back undone text.
+  const emitted = useRef(docs)
+  useEffect(() => {
+    if (!isDeepEqual(emitted.current, docs)) {
+      emitted.current = docs
+      setStash({})
+    }
+  }, [docs])
+  const emit = (next: WorkspaceTeamDocs): void => {
+    emitted.current = next
+    onChange(next)
+  }
   const modeLabels: Record<TeamDocsFormMode, string> = {
     url: t('workflow.setup.docsStep.modeUrl', 'Repository URL'),
     folder: t('workflow.setup.docsStep.modeFolder', 'Local folder')
@@ -98,7 +111,7 @@ export function TeamDocsForm({
         onValueChange={(next) => {
           if (next !== mode && (next === 'url' || next === 'folder')) {
             setStash((held) => ({ ...held, [mode]: docs }))
-            onChange(stash[next] ?? emptyTeamDocsForMode(next))
+            emit(stash[next] ?? emptyTeamDocsForMode(next))
           }
         }}
       >
@@ -121,7 +134,7 @@ export function TeamDocsForm({
       {'repo' in docs ? (
         <RepositoryUrlFields
           docs={docs}
-          onChange={onChange}
+          onChange={emit}
           context={context}
           errors={errors}
           urlPlaceholder={urlPlaceholder}
@@ -129,7 +142,7 @@ export function TeamDocsForm({
       ) : (
         <LocalFolderFields
           docs={docs}
-          onChange={onChange}
+          onChange={emit}
           context={context}
           errors={errors}
           chooseFolder={chooseFolder}

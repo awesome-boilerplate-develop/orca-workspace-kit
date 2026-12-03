@@ -24,6 +24,7 @@ export function WizardStepRail({
   steps,
   currentStepId,
   reachedStepIds,
+  changedStepIds,
   rail,
   locked,
   collapsed,
@@ -35,6 +36,8 @@ export function WizardStepRail({
   steps: readonly WorkspaceSetupStepId[]
   currentStepId: WorkspaceSetupStepId
   reachedStepIds: readonly WorkspaceSetupStepId[]
+  /** Update mode: steps with unsaved changes, marked with a dot. */
+  changedStepIds: ReadonlySet<string>
   /** `unlocked`: a rerun, every step open; `skippedStepIds`: steps marked Skipped; `parts`: what a step sets up. */
   rail: {
     unlocked: boolean
@@ -106,11 +109,14 @@ export function WizardStepRail({
                 total: partial.parts.length
               })
             : null
-          const collapsedName = !reached
+          const changed = changedStepIds.has(stepId)
+          const changedLabel = t('workflow.setup.undo.changed', 'Changed')
+          const baseName = !reached
             ? t('workflow.setup.rail.lockedStep', '{{step}} (locked)', { step: label })
             : skipped
               ? t('workflow.setup.rail.skippedStep', '{{step}} · Skipped', { step: label })
               : label
+          const collapsedName = changed ? `${baseName} · ${changedLabel}` : baseName
           const partialLabel = partial
             ? t(
                 'workflow.setup.rail.partialStepLabel',
@@ -158,7 +164,15 @@ export function WizardStepRail({
               data-current={current || undefined}
               aria-current={current ? 'step' : undefined}
               // A collapsed rail shows no name, so the button carries it; the lock is announced either way.
-              aria-label={partialLabel ?? (collapsed ? collapsedName : undefined)}
+              aria-label={
+                partialLabel
+                  ? changed
+                    ? `${partialLabel} · ${changedLabel}`
+                    : partialLabel
+                  : collapsed
+                    ? collapsedName
+                    : undefined
+              }
               // The current step stays focusable so its aria-current is announced; locked ones are disabled.
               disabled={!open && !current}
               onClick={() => {
@@ -189,6 +203,12 @@ export function WizardStepRail({
                     mini
                   />
                 ) : null}
+                {collapsed && changed ? (
+                  <span
+                    aria-hidden
+                    className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full bg-theme-accent ring-2 ring-background"
+                  />
+                ) : null}
                 {collapsed && skipped ? (
                   <span
                     aria-hidden
@@ -199,6 +219,15 @@ export function WizardStepRail({
               {collapsed ? null : (
                 <>
                   <span className="min-w-0 flex-1 truncate">{label}</span>
+                  {changed ? (
+                    <>
+                      <span
+                        aria-hidden
+                        className="size-1.5 shrink-0 rounded-full bg-theme-accent"
+                      />
+                      <span className="sr-only">{changedLabel}</span>
+                    </>
+                  ) : null}
                   {skipped ? (
                     <Badge variant="warning">{t('workflow.setup.rail.skipped', 'Skipped')}</Badge>
                   ) : null}

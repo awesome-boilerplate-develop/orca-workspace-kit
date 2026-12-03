@@ -7,6 +7,7 @@ import type {
   WorkspaceSetupPlanProblem
 } from '../../../../../../shared/workflow/workspace-setup-plan'
 import type { WorkspaceSetupRoot } from '../engine/workspace-setup-root'
+import type { SetupUndoContext } from './SetupUndoControls'
 
 /** What a section reads besides its own value. Facts and plan are null while the host answers. */
 export type WorkspaceSetupSectionContext = {
@@ -23,6 +24,8 @@ export type WorkspaceSetupSectionContext = {
   problems: readonly WorkspaceSetupPlanProblem[]
   /** True once the member tried to move on: field errors show only then (D19). */
   showErrors: boolean
+  /** Update mode (3.11): the saved values and how to go back to them. Null or absent in a first-time setup. */
+  undo?: SetupUndoContext | null
 }
 
 /**

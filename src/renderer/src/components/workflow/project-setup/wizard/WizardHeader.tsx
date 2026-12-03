@@ -2,6 +2,7 @@ import type React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { workspaceSetupStepLabel } from '@/store/slices/ui/ui-slice-workspace-setup-actions'
+import { StepUndoButton } from '../sections/SetupUndoControls'
 import type { WorkspaceSetupStepId } from '../../../../../../shared/workflow/workspace-setup-session'
 
 /** The step's title, and Cancel setup / Finish later (Close on a rerun); hidden while Apply runs. */
@@ -12,7 +13,8 @@ export function WizardHeader({
   running,
   rerun,
   onCancel,
-  onLeave
+  onLeave,
+  undo
 }: {
   stepId: WorkspaceSetupStepId
   index: number
@@ -21,6 +23,8 @@ export function WizardHeader({
   rerun: boolean
   onCancel: () => void
   onLeave: () => void
+  /** Update mode, this step differs from the saved values: its Undo changes. */
+  undo: (() => void) | null
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -38,6 +42,7 @@ export function WizardHeader({
       </div>
       {running ? null : (
         <div className="flex shrink-0 items-center gap-1">
+          {undo ? <StepUndoButton what={workspaceSetupStepLabel(stepId)} onUndo={undo} /> : null}
           {rerun ? null : (
             <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
               {t('workflow.setup.cancel', 'Cancel setup')}

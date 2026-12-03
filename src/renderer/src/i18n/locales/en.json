@@ -31693,6 +31693,18 @@
       "hostUnresolved": "Aurox cannot reach the host of this workspace."
     },
     "setup": {
+      "undo": {
+        "step": "Undo changes",
+        "block": "Undo",
+        "changed": "Changed",
+        "redo": "Redo",
+        "done_one": "{{what}}: {{count}} change undone",
+        "done_other": "{{what}}: {{count}} changes undone",
+        "ariaLabel": "Undo changes to {{what}}",
+        "wholeWorkspace": "Whole workspace",
+        "repoDocs": "{{repo}} docs",
+        "redoGone": "Redo is no longer available: the settings changed since."
+      },
       "openInExplorer": "Open in Explorer",
       "close": "Close",
       "openFile": "Open {{file}}",

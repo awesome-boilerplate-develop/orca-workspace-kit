@@ -3,6 +3,7 @@ import { MessageSquare, Sparkles } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { GroupUndoAction } from '../sections/SetupUndoControls'
 import { SettingsGroup } from '@/components/settings/section-layout/SettingsGroup'
 import { SettingsRow } from '@/components/settings/form-controls/SettingsFormControls'
 import { foldWorkspacePath } from '../../../../../../shared/workspace-kit/workspace-repo-folder'
@@ -104,14 +105,21 @@ export function SettingsRulesGroup({
         'Topic rules live in .workspace/rules/ and load when their “when” line matches.'
       )}
       action={
-        onOrganize ? (
-          <Button type="button" size="sm" variant="ghost" onClick={onOrganize}>
-            <Sparkles aria-hidden />
-            {t('workflow.setup.settings.organize', 'Organize with {{agent}}', {
-              agent: agentLabel
-            })}
-          </Button>
-        ) : null
+        <div className="flex items-center gap-1">
+          <GroupUndoAction
+            context={context}
+            scope={{ kind: 'step', step: 'rules' }}
+            what={t('workflow.workspace.rules', 'Rules')}
+          />
+          {onOrganize ? (
+            <Button type="button" size="sm" variant="ghost" onClick={onOrganize}>
+              <Sparkles aria-hidden />
+              {t('workflow.setup.settings.organize', 'Organize with {{agent}}', {
+                agent: agentLabel
+              })}
+            </Button>
+          ) : null}
+        </div>
       }
     >
       {read?.status === 'unavailable' ? (

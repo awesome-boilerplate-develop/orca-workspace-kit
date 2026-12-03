@@ -18,6 +18,7 @@ import { isTeamDocsEmpty } from '../../../../../../shared/workspace-kit/workspac
 import { PERSONAL_DOCS_DIR } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import type { WorkspaceSetupSectionProps } from './setup-section-props'
 import { SECTION_PROBLEM_FIELDS, sectionProblems } from './setup-section-props'
+import { BlockUndoButton, setupUndoCount } from './SetupUndoControls'
 import { teamDocsFieldErrors } from './team-docs-fields'
 import { TeamDocsForm } from './TeamDocsForm'
 import { useDocsFolderPicker } from './use-docs-folder-picker'
@@ -81,6 +82,8 @@ export function DocsSection({
     value.team && 'repo' in value.team && !isTeamDocsEmpty(value.team) ? value.team.repo : null
   // The repository that holds the whole-workspace docs is not offered again.
   const repos = includedDraftRepos(context.draft).filter((repo) => repo.path !== wholeRepo)
+  const wholeUndo = setupUndoCount(context.undo, context.draft, { kind: 'docs-whole' }) > 0
+  const wholeUndoName = t('workflow.setup.undo.wholeWorkspace', 'Whole workspace')
   const setRepoDocs = (path: string, docs: WorkspaceTeamDocs | undefined): void =>
     onEdit({ kind: 'repo', path, patch: { docs } })
   return (
@@ -116,10 +119,18 @@ export function DocsSection({
         </div>
         <div className="flex flex-col gap-4 rounded-lg border border-border px-4 py-3">
           <div className="flex flex-col gap-2">
-            {single ? null : (
-              <span className="text-sm font-semibold">
-                {t('workflow.setup.docsStep.whole', 'Whole workspace (optional)')}
-              </span>
+            {single && !wholeUndo ? null : (
+              <div className="flex min-h-6 items-center justify-between gap-2">
+                <span className="text-sm font-semibold">
+                  {single ? null : t('workflow.setup.docsStep.whole', 'Whole workspace (optional)')}
+                </span>
+                {wholeUndo ? (
+                  <BlockUndoButton
+                    what={wholeUndoName}
+                    onUndo={() => context.undo?.run({ kind: 'docs-whole' }, wholeUndoName)}
+                  />
+                ) : null}
+              </div>
             )}
             <TeamDocsForm
               docs={whole}
@@ -167,6 +178,8 @@ function PerRepositoryDocs({
 }): React.JSX.Element {
   const t = useTranslate()
   const idPrefix = useId()
+  const undoName = (path: string): string =>
+    t('workflow.setup.undo.repoDocs', '{{repo}} docs', { repo: path })
   return (
     <div className="flex flex-col gap-2 border-t border-border pt-4">
       <span className="text-sm font-semibold">
@@ -184,22 +197,35 @@ function PerRepositoryDocs({
           const checkboxId = `${idPrefix}-${index}`
           return (
             <li key={repo.path}>
-              <label
-                htmlFor={checkboxId}
-                className="flex cursor-pointer items-center gap-2.5 px-2.5 py-1.5 text-sm hover:bg-accent/40"
-              >
-                <Checkbox
-                  id={checkboxId}
-                  checked={ticked}
-                  onCheckedChange={(next) =>
-                    onDocs(repo.path, next === true ? BLANK_DOCS : undefined)
-                  }
-                />
-                <span className="min-w-0 truncate">{repo.path}</span>
-                <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+              <div className="flex items-center gap-1.5 pr-2 hover:bg-accent/40">
+                <label
+                  htmlFor={checkboxId}
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-2.5 py-1.5 text-sm"
+                >
+                  <Checkbox
+                    id={checkboxId}
+                    checked={ticked}
+                    onCheckedChange={(next) =>
+                      onDocs(repo.path, next === true ? BLANK_DOCS : undefined)
+                    }
+                  />
+                  <span className="min-w-0 truncate">{repo.path}</span>
+                </label>
+                {setupUndoCount(context.undo, context.draft, {
+                  kind: 'docs-repo',
+                  path: repo.path
+                }) > 0 ? (
+                  <BlockUndoButton
+                    what={undoName(repo.path)}
+                    onUndo={() =>
+                      context.undo?.run({ kind: 'docs-repo', path: repo.path }, undoName(repo.path))
+                    }
+                  />
+                ) : null}
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {repo.roles.join(', ')}
                 </span>
-              </label>
+              </div>
               {repo.docs ? (
                 <div className="px-2.5 pt-1 pb-3 pl-9">
                   <TeamDocsForm

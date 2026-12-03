@@ -28,6 +28,7 @@ import { openTerminalAtWorkspaceRoot } from '../workspace-root-terminal'
 import { useWorkspaceSetupAgents } from '../sections/use-workspace-setup-agents'
 import { useRerunRail } from './rerun-rail-steps'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
+import { wizardUndo } from './use-wizard-undo'
 import { ApplyRunView } from './ApplyRunView'
 import { CancelSetupDialog } from './CancelSetupDialog'
 import { WizardFooter } from './WizardFooter'
@@ -38,9 +39,8 @@ import { WizardHeader } from './WizardHeader'
 import { WizardContentArea } from './WizardContentArea'
 import { WizardNotices } from './WizardNotices'
 import { WizardStepBody } from './WizardStepBody'
-import { WizardStepRail } from './WizardStepRail'
+import { WizardRailPane } from './WizardRailPane'
 import { useShownOnScreen } from './use-shown-on-screen'
-import { patchWorkspaceSetupSession } from '../setup-session/workspace-setup-session-patch'
 import { wizardKeyDownHandler } from './wizard-key-handler'
 import { useDefaultAgentSeed } from './use-default-agent-seed'
 import { queueWhileHostPending, useQueuedStepAction } from './use-queued-step-action'
@@ -89,8 +89,6 @@ export function WizardScreen({
       ? session.wizard.stepId
       : steps[0]
   const index = steps.indexOf(stepId)
-  // The rail is open on every step; it collapses only by the member's toggle, kept for the rest of this setup.
-  const railCollapsed = session.wizard.railCollapsed === true
   const plan = useWorkspaceSetupPlan(key, root, session, {
     enabled: run === null,
     recordClaudeFacts: true
@@ -274,13 +272,15 @@ export function WizardScreen({
   })
   const onKeyDown = wizardKeyDownHandler({ onEscape: leave, primary })
 
+  const { undo, undoStep, changedStepIds } = wizardUndo(key, rerun, session, stepId, steps)
   const context: WorkspaceSetupSectionContext = {
     root,
     draft,
     facts: plan.facts,
     plan: plan.plan,
     problems,
-    showErrors
+    showErrors,
+    undo
   }
   const hostProblem = problems.find((problem) => problem.field === 'host')?.message ?? null
   const alert = showErrors
@@ -301,6 +301,7 @@ export function WizardScreen({
       rerun={rerun}
       onCancel={() => setCancelOpen(true)}
       onLeave={leave}
+      undo={undoStep}
     />
   )
   const notices = (
@@ -362,24 +363,15 @@ export function WizardScreen({
       data-setup-step-open={stepId}
       className="@container flex h-full min-h-0 bg-editor-surface"
     >
-      <div className="hidden @3xl:flex">
-        <WizardStepRail
-          name={view.root.name}
-          path={view.root.rootPath}
-          steps={steps}
-          currentStepId={stepId}
-          reachedStepIds={session.wizard.reachedStepIds}
-          rail={rail}
-          locked={run !== null}
-          collapsed={railCollapsed}
-          onToggleCollapsed={() =>
-            patchWorkspaceSetupSession(key, session.setupId, (current) => ({
-              wizard: { ...current.wizard, railCollapsed: !railCollapsed }
-            }))
-          }
-          onSelect={(target) => goTo(target)}
-        />
-      </div>
+      <WizardRailPane
+        view={view}
+        session={session}
+        steps={steps}
+        stepId={stepId}
+        rail={rail}
+        changedStepIds={changedStepIds}
+        onSelect={(target) => goTo(target)}
+      />
       <div className="flex min-w-0 flex-1 flex-col">
         <WizardContentArea
           rulesPanes={stepId === 'rules' && run === null}
