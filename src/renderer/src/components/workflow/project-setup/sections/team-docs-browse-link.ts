@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import {
   browseSplitIsAmbiguous,
   parseBrowseUrl,
@@ -32,7 +32,9 @@ export function useTeamDocsUrlEdit(
   candidates: readonly TeamDocsRepoCandidate[]
 ): (url: string) => void {
   const latest = useRef({ docs, onChange })
-  latest.current = { docs, onChange }
+  useEffect(() => {
+    latest.current = { docs, onChange }
+  })
   return (url) => {
     const link = parseBrowseUrl(url)
     const written = teamDocsAfterUrlEdit(docs, url, candidates)
