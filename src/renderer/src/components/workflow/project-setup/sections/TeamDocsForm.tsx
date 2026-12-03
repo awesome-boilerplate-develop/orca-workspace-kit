@@ -81,6 +81,8 @@ export function TeamDocsForm({
   const t = useTranslate()
   const groupId = useId()
   const mode = teamDocsFormMode(docs)
+  // What each radio held, so switching back restores it; only the selected one is saved.
+  const [stash, setStash] = useState<Partial<Record<TeamDocsFormMode, WorkspaceTeamDocs>>>({})
   const modeLabels: Record<TeamDocsFormMode, string> = {
     url: t('workflow.setup.docsStep.modeUrl', 'Repository URL'),
     folder: t('workflow.setup.docsStep.modeFolder', 'Local folder')
@@ -95,7 +97,8 @@ export function TeamDocsForm({
         value={mode}
         onValueChange={(next) => {
           if (next !== mode && (next === 'url' || next === 'folder')) {
-            onChange(emptyTeamDocsForMode(next))
+            setStash((held) => ({ ...held, [mode]: docs }))
+            onChange(stash[next] ?? emptyTeamDocsForMode(next))
           }
         }}
       >
