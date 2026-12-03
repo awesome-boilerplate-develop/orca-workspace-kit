@@ -21,7 +21,7 @@ Spec nhỏ theo chức năng · Chờ review · Thay phần W02/W03 và cây `.p
 | D9  | `AGENTS.md` ở root có **một khối Orca ở đầu file**, chỉ một câu lệnh: đọc `.workspace/instructions.md` trước khi làm bất cứ việc gì. Áp dụng cho cả workspace một repo, dù `AGENTS.md` khi đó là file của team và khối sẽ hiện trong `git status`. **Không tạo `CLAUDE.md`.** Mọi phiên do Orca mở (Analyze, task, work tab) đều chèn câu "Read `.workspace/instructions.md` first" vào đầu prompt.               | Khối ngắn, gần như không bao giờ đổi, ít nhiễu với repo của team. Câu lệnh ở đầu file phủ được phiên tự gõ trong terminal. Prompt của Orca đảm bảo cho phiên do Orca mở. Không có chuẩn `AGENTS.local.md`; `CLAUDE.local.md` và `AGENTS.override.md` đều làm mất `AGENTS.md` của team nên không dùng. |
 | D10 | Rule theo chủ đề nằm trong `.workspace/rules/`, được liệt kê trong phần thân của `instructions.md`. Luật an toàn luôn áp dụng thì giữ trong `AGENTS.md` (chỉ với workspace nhiều repo).                                                                                                                                                                                                                           | File được link không tự nạp, nên luật an toàn không tách ra.                                                                                                                                                                                                                                          |
 | D11 | Không có danh sách knowledge riêng. Chỉ dẫn tài liệu là **doc link** trong phần thân của `instructions.md`.                                                                                                                                                                                                                                                                                                       | Một nguồn duy nhất. Danh sách cho Analyze preview (2.4) suy ra từ các link này.                                                                                                                                                                                                                       |
-| D12 | Personal docs luôn có. Team docs tùy chọn, **chỉ đọc** ở giai đoạn này.                                                                                                                                                                                                                                                                                                                                           | Publish sang team docs làm ở Phase 3.                                                                                                                                                                                                                                                                 |
+| D12 | Personal docs luôn có. Team docs tùy chọn (docs chung của workspace và docs riêng từng repo), **chỉ đọc** ở giai đoạn này.                                                                                                                                                                                                                                                                                        | Publish sang team docs làm ở Phase 3.                                                                                                                                                                                                                                                                 |
 | D13 | **Work Source** (kết nối board) là bước tùy chọn của Project Setup, chỉ đọc, một board cho mỗi workspace. Credential do Orca lưu trên máy, không ghi vào file nào trong workspace.                                                                                                                                                                                                                                | Spec C01–C05.                                                                                                                                                                                                                                                                                         |
 | D14 | Repo con (clone mới hoặc quét thấy có sẵn) được **đăng ký với Orca như project bình thường, không ẩn**.                                                                                                                                                                                                                                                                                                           | Orca có ID repo để dùng Source Control, Checks, worktree và tạo PR gốc cho từng repo con. Thanh trái đã ẩn danh sách Projects. Chốt câu (a)/(b) của 1.11.                                                                                                                                             |
 | D15 | Có hai kiểu workspace: **nhiều repo** (root là folder thường, hoặc root có repo con) và **một repo** (root là repo git và không có repo con). Cả hai đều đi qua Project Setup, các bước khác nhau theo mục 3.                                                                                                                                                                                                     | Workspace một repo có root là repo của team, nên phần cá nhân phải ở lại trên máy.                                                                                                                                                                                                                    |
@@ -132,7 +132,14 @@ Hành vi:
 ### 3.6 Docs
 
 - **Personal docs:** luôn bật, cố định ở `.personal-docs/`.
-- **Team docs:** nút gạt `Skip | Use team docs`, mặc định Skip. Có ba nguồn: workspace repo (repo, nhánh, thư mục), clone from URL, local folder. Khác nhánh thì cảnh báo, không tự checkout. Folder ngoài root được phép: lưu đường dẫn tuyệt đối ở trường riêng `docs.team.externalFolder` (mọi đường dẫn khác vẫn phải nằm trong root), kèm cảnh báo agent cần được cấp quyền đọc thêm.
+- **Team docs (chốt 2026-12-03, mockup https://claude.ai/artifact/9VibMcwoXtL6YASwNgrtzX v6):** một khối duy nhất, nhãn _Optional_, **không có nút Skip/Use và không ô nào bắt buộc**. Điền bất kỳ ô nào là có team docs; để trống hết là không có (thanh bước Docs hiện 1/2). Dòng tóm tắt dưới tiêu đề nói đang có gì.
+  - **Whole workspace (optional):** docs chung. Workspace một repo chỉ có phần này.
+  - **Docs per repository (optional)** (chỉ multi-repo): danh sách repo có ô tick; tick repo nào thì form của repo đó hiện ngay dưới. Agent chỉ đọc docs riêng khi làm trong repo đó, cộng thêm docs chung. Repo đang là docs chung không nằm trong danh sách.
+  - **Mỗi chỗ nhập dùng cùng một form**, chọn bằng radio `Repository URL | Local folder`:
+    - _Repository URL_: URL, nhánh, thư mục trong repo (đều tùy chọn trừ URL). Aurox so URL với remote của các repo đang có: trùng thì dùng luôn repo đó (_Already in this workspace: <repo>. Nothing to clone._), có cảnh báo khác nhánh, không tự checkout; chưa có thì clone lúc Apply vào ô **Clone into** (mặc định tên repo). Multi-repo: thư mục clone được thêm vào danh sách repo của Aurox và khối Aurox trong `.gitignore`. Một repo: thư mục clone nằm trong root và được thêm vào `.git/info/exclude`. Dán URL của chính repo (một repo) nghĩa là docs nằm trong repo đó.
+    - _Local folder_: một ô đường dẫn kèm **Choose folder…** (máy local mở hộp chọn của hệ điều hành; máy remote mở hộp chọn thư mục của host). Thư mục trong root lưu tương đối; ngoài root lưu `externalFolder` tuyệt đối kèm cảnh báo agent cần quyền đọc.
+  - File cũ chỉ có một `docs.team` đọc như docs chung, không cần sửa tay; không ghi lại gì khi member không đổi.
+  - Phase 3 (Publish sang team docs) phải hỏi publish vào nguồn nào khi có nhiều nguồn.
 
 ### 3.7 Work Source (tùy chọn)
 
@@ -177,7 +184,7 @@ Dựng bằng primitive shadcn của Orca để có sẵn focus, phím và vai t
 
 ### 3.11 Trang cấu hình sau khi setup xong
 
-- Mỗi config là một khối có form sửa tại chỗ, theo kiểu `SettingsGroup` của Orca: **Agent** (Setup AI, công tắc agent mặc định), **Repositories** hoặc **Repository** (role từng repo, Add repository), **Workspace Git** hoặc **Local files** (trạng thái, Add remote, xem khối Orca), **Rules** (danh sách file rule kèm dòng _when_, Open, chip prompt và **Open Rules chat**), **Docs** (Open in Explorer cho personal docs; team docs Skip / Use với repo, nhánh, thư mục), **Work Source** (board đang nối, Change board, Disconnect hoặc Connect board), **Agent Instructions** (Preview `AGENTS.md` và `instructions.md`).
+- Mỗi config là một khối có form sửa tại chỗ, theo kiểu `SettingsGroup` của Orca: **Agent** (Setup AI, công tắc agent mặc định), **Repositories** hoặc **Repository** (role từng repo, Add repository), **Workspace Git** hoặc **Local files** (trạng thái, Add remote, xem khối Orca), **Rules** (danh sách file rule kèm dòng _when_, Open, chip prompt và **Open Rules chat**), **Docs** (Open in Explorer cho personal docs; cùng khối Team docs như bước Docs: docs chung và docs theo repo), **Work Source** (board đang nối, Change board, Disconnect hoặc Connect board), **Agent Instructions** (Preview `AGENTS.md` và `instructions.md`).
 - Sửa form chưa ghi gì. Thanh dưới cùng hiện số thay đổi, **Discard** và **Apply changes**; Apply chỉ ghi phần thay đổi và sinh lại `.workspace/instructions.md`.
 - Việc cần AI hay cần verify mở đúng bước của wizard: **Organize with …** mở Rules, **Change board** hay **Connect board** mở Work Source.
 - Wizard thu lại thành nút **Update with wizard** ở đầu trang (giữ kiểu nút viền như cũ, chỉ đổi chữ; chốt 2026-12-02). Dòng mô tả: _"<tên> is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply."_
@@ -228,8 +235,9 @@ Chèn ở đầu file. Mỗi lần lưu chỉ ghi lại phần trong hai dấu �
 schemaVersion: 1
 kind: multi-repo # hoặc single-repo
 docs:
-  team: # null khi skip
-    repo: Mcare21.AgenticAI.V2 # hoặc folder: <path trong root>, hoặc externalFolder: <đường dẫn tuyệt đối ngoài root>; Clone from URL có thêm url:
+  team: # docs chung; null khi không có
+    repo: Mcare21.AgenticAI.V2 # thư mục repo trong root (repo có sẵn hoặc nơi clone); hoặc folder: <path trong root>, hoặc externalFolder: <đường dẫn tuyệt đối ngoài root>
+    url: https://dev.azure.com/org/project/_git/Mcare21.AgenticAI.V2 # có khi nhập bằng URL
     branch: custom/team-8
     path: team-8
 workSource: # null khi skip; không chứa credential
@@ -245,6 +253,9 @@ roles: [implementation, runtime-verification, automation, reference]
 repos:
   - path: MCare21_Shell # tương đối với root, dấu /
     roles: [implementation]
+    docs: # tùy chọn: docs riêng của repo này, cùng dạng với docs.team
+      repo: shell-docs
+      url: https://dev.azure.com/org/project/_git/shell-docs
 ---
 
 <!-- aurox:begin — generated by Aurox from the frontmatter above; edits inside are overwritten, change them in Project Setup -->
@@ -256,7 +267,7 @@ Team docs: [Mcare21.AgenticAI.V2/team-8](../Mcare21.AgenticAI.V2/team-8) — bra
 
 ## Repositories
 
-- `MCare21_Shell` — implementation
+- `MCare21_Shell` — implementation · team docs: [shell-docs](../shell-docs)
 - …
 
 ## Rules — open the file when the situation matches
@@ -274,7 +285,7 @@ Team docs: [Mcare21.AgenticAI.V2/team-8](../Mcare21.AgenticAI.V2/team-8) — bra
 
 - Frontmatter là nguồn dữ liệu. Phần thân trong khối đánh dấu do Orca sinh lại mỗi khi lưu Project Setup. Phần ngoài khối là của member.
 - Đường dẫn lưu tương đối, dùng dấu `/`. Main hoặc runtime mới resolve ra đường dẫn thật.
-- Dòng **Team docs** do Orca sinh từ `docs.team`, nằm ngay dưới dòng Personal docs (không nằm trong danh sách Docs). Team docs ngoài root ghi `Team docs: \`/đường/dẫn\` — outside the workspace`.
+- Dòng **Team docs** do Aurox sinh từ `docs.team`, nằm ngay dưới dòng Personal docs (không nằm trong danh sách Docs). Team docs ngoài root ghi `Team docs: \`/đường/dẫn\` — outside the workspace`. Docs riêng của repo (`repos[].docs`) nằm cuối dòng repo đó trong mục Repositories: `· team docs: [..](..)`.
 - Mọi dòng trong mục Docs được giữ nguyên khi sinh lại (link URL, link do member viết tay, tiêu đề con `###`); chỉ dòng Team docs được dựng lại.
 - Workspace một repo khai đúng một repo `path: .` (root).
 - Quy tắc đường dẫn trong root: không có `\`, ký tự điều khiển, `:`; không có đoạn rỗng, `.`, `..`; không đoạn nào kết thúc bằng `.` hoặc dấu cách. `docs.team.externalFolder` phải là đường dẫn tuyệt đối.
