@@ -284,8 +284,12 @@ export function WorkSourceScopeStage({
       (level, at) => !level.whole && !levelDisabled(scope, at) && !scope[level.key]
     )
   )
-  const pending = rows.some((_, row) =>
-    provider.levels.some((level) => statuses[`${row}:${level.key}`] !== 'ready')
+  // An optional level left on its whole choice does not need its list, so a failed list there is only a hint.
+  const pending = rows.some((scope, row) =>
+    provider.levels.some((level) => {
+      const status = statuses[`${row}:${level.key}`]
+      return status !== 'ready' && !(status === 'error' && level.whole && !scope[level.key])
+    })
   )
   const many = rows.length > 1
   const complete = !pending && !requiredMissing
