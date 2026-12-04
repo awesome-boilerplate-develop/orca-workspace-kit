@@ -34,13 +34,13 @@ Bạn thấy **Saved <provider> accounts** và dòng "Pick the account this work
 
 Muốn dùng tài khoản chưa có trong danh sách, bấm **Add another …** ở cuối danh sách (ví dụ "Add another organization…"). Form tùy theo nguồn:
 
-| Nguồn            | Bạn cung cấp                                                                                                                                                                                                                                   |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nguồn            | Bạn cung cấp                                                                                                                                                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Azure DevOps** | **Hosting**: **Services (cloud)** hoặc **Server (self-hosted)**. **Organization or collection URL** (tự điền từ remote khi được). **Sign in with** **Azure CLI (az login)** hoặc **Personal access token** (cần quyền Work Items (Read)). |
-| **Jira**         | **Jira Cloud**: **Site URL**, **Email** và **API token**. **Self-hosted**: URL server và một personal access token.                                                                                                                            |
-| **GitHub**       | Các tài khoản của GitHub CLI (`gh`) trên máy, kể cả GitHub Enterprise. Đăng nhập bằng `gh` trong terminal rồi bấm **Check sign-ins**.                                                                                                          |
-| **GitLab**       | Các tài khoản của GitLab CLI (`glab`), kể cả GitLab tự host. Đăng nhập bằng `glab` rồi kiểm tra lại.                                                                                                                                            |
-| **Linear**       | Một **API key** cho mỗi Linear workspace.                                                                                                                                                                                                      |
+| **Jira**         | **Jira Cloud**: **Site URL**, **Email** và **API token**. **Self-hosted**: URL server và một personal access token.                                                                                                                       |
+| **GitHub**       | Các tài khoản của GitHub CLI (`gh`) trên máy, kể cả GitHub Enterprise. Đăng nhập bằng `gh` trong terminal rồi bấm **Check sign-ins**.                                                                                                     |
+| **GitLab**       | Các tài khoản của GitLab CLI (`glab`), kể cả GitLab tự host. Đăng nhập bằng `glab` rồi kiểm tra lại.                                                                                                                                      |
+| **Linear**       | Một **API key** cho mỗi Linear workspace.                                                                                                                                                                                                 |
 
 Cạnh ô token có **Create token** để mở trang của nguồn. Khi một máy dùng cho nhiều công ty, mỗi Azure organization một token dễ hơn dùng Azure CLI.
 
@@ -57,13 +57,13 @@ Bạn thấy **Choose what this workspace reads**. Các ô là project hoặc te
 
 Danh sách tải từ tài khoản, từ ô trên xuống ô dưới: đổi project thì danh sách team tải lại. Đang tải hiện **Loading…**. Tải lỗi thì có thông báo dưới ô kèm **Retry**. Ô chỉ có một lựa chọn thì tự chọn, và Aurox chọn sẵn project khớp remote của repo.
 
-| Nguồn        | Các ô                                                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Azure DevOps | **Azure DevOps project** → **Team** (**All teams** đọc cả project và khóa ô **Board**) → **Board**                     |
-| Jira         | **Jira project** → **Board or filter** (**Whole project** đọc tất cả)                                                  |
-| GitHub       | **GitHub repository** → **GitHub Project** (**None (repository issues)** đọc issue của repo)                           |
-| GitLab       | **GitLab project or group**                                                                                            |
-| Linear       | **Linear team** → **Linear project** (**All projects**)                                                                |
+| Nguồn        | Các ô                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------- |
+| Azure DevOps | **Azure DevOps project** → **Team** (**All teams** đọc cả project và khóa ô **Board**) → **Board** |
+| Jira         | **Jira project** → **Board or filter** (**Whole project** đọc tất cả)                              |
+| GitHub       | **GitHub repository** → **GitHub Project** (**None (repository issues)** đọc issue của repo)       |
+| GitLab       | **GitLab project or group**                                                                        |
+| Linear       | **Linear team** → **Linear project** (**All projects**)                                            |
 
 Để ô hẹp hơn ở lựa chọn đầu tiên thì đọc cả project.
 

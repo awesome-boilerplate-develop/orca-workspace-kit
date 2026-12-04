@@ -26,7 +26,7 @@ Aurox xem folder và tự quyết định:
 - **Single repo:** chính folder là một repo Git và bên trong không có repo nào khác. Wizard có **8 bước**.
 - **Multi-repo:** folder thường, hoặc folder có repo bên trong. Wizard có **9 bước**.
 
-| #   | Multi-repo (9 bước)   | Single repo (8 bước)  |
+| #   | Multi-repo (9 bước)    | Single repo (8 bước)   |
 | --- | ---------------------- | ---------------------- |
 | 1   | **Choose AI**          | **Choose AI**          |
 | 2   | **Start**              | **Repository**         |

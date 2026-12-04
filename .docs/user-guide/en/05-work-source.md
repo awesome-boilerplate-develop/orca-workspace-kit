@@ -34,13 +34,13 @@ You see **Saved <provider> accounts** and the text "Pick the account this worksp
 
 To use an account that is not in the list, press **Add another …** at the end of the list (for example "Add another organization…"). The form depends on the provider:
 
-| Provider                                | What you give                                                                                                                                                                                                                       |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Azure DevOps**                        | **Hosting**: **Services (cloud)** or **Server (self-hosted)**. The **Organization or collection URL** (filled in from the remote when it can). **Sign in with** **Azure CLI (az login)** or a **Personal access token** (needs the Work Items (Read) scope). |
-| **Jira**                                | **Jira Cloud**: **Site URL**, **Email** and **API token**. **Self-hosted**: the server URL and a personal access token.                                                                                                             |
-| **GitHub**                              | The accounts of the GitHub CLI (`gh`) on this computer, including GitHub Enterprise hosts. Sign in with `gh` in a terminal, then press **Check sign-ins**.                                                                          |
-| **GitLab**                              | The accounts of the GitLab CLI (`glab`), including self-hosted GitLab. Sign in with `glab`, then check again.                                                                                                                       |
-| **Linear**                              | One **API key** per Linear workspace.                                                                                                                                                                                               |
+| Provider         | What you give                                                                                                                                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Azure DevOps** | **Hosting**: **Services (cloud)** or **Server (self-hosted)**. The **Organization or collection URL** (filled in from the remote when it can). **Sign in with** **Azure CLI (az login)** or a **Personal access token** (needs the Work Items (Read) scope). |
+| **Jira**         | **Jira Cloud**: **Site URL**, **Email** and **API token**. **Self-hosted**: the server URL and a personal access token.                                                                                                                                      |
+| **GitHub**       | The accounts of the GitHub CLI (`gh`) on this computer, including GitHub Enterprise hosts. Sign in with `gh` in a terminal, then press **Check sign-ins**.                                                                                                   |
+| **GitLab**       | The accounts of the GitLab CLI (`glab`), including self-hosted GitLab. Sign in with `glab`, then check again.                                                                                                                                                |
+| **Linear**       | One **API key** per Linear workspace.                                                                                                                                                                                                                        |
 
 Next to a token field there is **Create token** to open the provider's page. With several companies on one computer, a token per Azure organization is simpler than the Azure CLI.
 
@@ -57,13 +57,13 @@ You see **Choose what this workspace reads**. The fields are projects or teams *
 
 The lists load from your account, from the top field down: when you change a project, the team list loads again. While a list loads you see **Loading…**. If it fails, a message appears under the field with **Retry**. A field with only one choice picks it by itself, and Aurox pre-selects the project that matches your repository remote.
 
-| Provider     | Fields                                                                                                                  |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| Azure DevOps | **Azure DevOps project** → **Team** (**All teams** reads the whole project and locks **Board**) → **Board**             |
-| Jira         | **Jira project** → **Board or filter** (**Whole project** reads everything)                                             |
-| GitHub       | **GitHub repository** → **GitHub Project** (**None (repository issues)** reads the issues of the repository)            |
-| GitLab       | **GitLab project or group**                                                                                             |
-| Linear       | **Linear team** → **Linear project** (**All projects**)                                                                 |
+| Provider     | Fields                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------ |
+| Azure DevOps | **Azure DevOps project** → **Team** (**All teams** reads the whole project and locks **Board**) → **Board**  |
+| Jira         | **Jira project** → **Board or filter** (**Whole project** reads everything)                                  |
+| GitHub       | **GitHub repository** → **GitHub Project** (**None (repository issues)** reads the issues of the repository) |
+| GitLab       | **GitLab project or group**                                                                                  |
+| Linear       | **Linear team** → **Linear project** (**All projects**)                                                      |
 
 Leave a narrower field on its first choice to read the whole project.
 
