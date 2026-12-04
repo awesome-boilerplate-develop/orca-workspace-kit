@@ -74,7 +74,7 @@ export function RepositorySection({
             {git?.branch ?? t('workflow.setup.repo.noBranch', 'no branch')}
           </span>
         </div>
-        <p className="font-mono text-xs break-all text-muted-foreground">
+        <p className="font-mono text-xs wrap-anywhere text-muted-foreground">
           {git?.remoteUrl ??
             t('workflow.setup.repo.noRemote', 'No remote: this history exists only on this disk.')}
         </p>

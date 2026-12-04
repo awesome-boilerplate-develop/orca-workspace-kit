@@ -28,6 +28,14 @@ function optionsWith(tag: string): { tag: string; name: string }[] {
     : [...options, { tag, name: workspaceLanguageNativeName(tag) }]
 }
 
+export function languageLeadText(t: ReturnType<typeof useTranslate>, agentLabel: string): string {
+  return t(
+    'workflow.setup.language.lead',
+    'The language you prompt {{agent}} in, and the language it writes workspace files in. {{product}}’s own headings in those files stay in English.',
+    { agent: agentLabel, product: FORK_PRODUCT_IDENTITY.productName }
+  )
+}
+
 /**
  * 3.2 Language: first on Start (multi-repo) and on Repository (single-repo), and in the settings page's Agent group.
  * Prompt language is what the member types and the agent answers in; File language is what the agent writes.
@@ -36,18 +44,22 @@ export function LanguageSection({
   draft,
   onEdit,
   agentLabel,
-  framed = true
+  framed = true,
+  hideHeading = false
 }: {
   draft: Pick<WorkspaceSetupDraft, 'language'>
   onEdit: (edit: WorkspaceSetupMemberEdit) => void
   agentLabel: string
   /** False inside a settings group, which draws its own card. */
   framed?: boolean
+  /** The caller draws the title and lead above the card (settings page). */
+  hideHeading?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const promptId = useId()
   const filesId = useId()
   const language = workspaceSetupLanguage(draft)
+  const languageLead = languageLeadText(t, agentLabel)
   const set = (patch: Partial<WorkspaceLanguage>): void =>
     onEdit({ kind: 'language', language: { ...language, ...patch } })
   return (
@@ -58,16 +70,12 @@ export function LanguageSection({
       )}
       data-setup-language
     >
-      <div className="flex flex-col gap-1">
-        <h3 className="text-sm font-medium">{t('workflow.setup.language.title', 'Language')}</h3>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'workflow.setup.language.lead',
-            'The language you prompt {{agent}} in, and the language it writes workspace files in. {{product}}’s own headings in those files stay in English.',
-            { agent: agentLabel, product: FORK_PRODUCT_IDENTITY.productName }
-          )}
-        </p>
-      </div>
+      {hideHeading ? null : (
+        <div className="flex flex-col gap-1">
+          <h3 className="text-sm font-medium">{t('workflow.setup.language.title', 'Language')}</h3>
+          <p className="text-xs text-muted-foreground">{languageLead}</p>
+        </div>
+      )}
       <div className="grid gap-3 @2xl:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor={promptId} className="text-xs font-medium">

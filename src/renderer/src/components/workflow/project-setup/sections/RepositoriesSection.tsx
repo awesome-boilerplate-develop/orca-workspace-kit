@@ -91,8 +91,8 @@ function RepoRow({
     <li data-setup-repo={repo.path} className="flex flex-col gap-2 px-4 py-3">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1">
-          <div className="font-mono text-sm break-all">{repo.path}</div>
-          <div className="text-xs break-all text-muted-foreground">{detail}</div>
+          <div className="font-mono text-sm wrap-anywhere">{repo.path}</div>
+          <div className="text-xs wrap-anywhere text-muted-foreground">{detail}</div>
         </div>
         <RepoStatusBadge repo={repo} hint={hint} />
         {repo.clone && !editing ? (

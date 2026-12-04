@@ -24,7 +24,7 @@ import { SettingsEditorBlock } from './SettingsEditorBlock'
 import { SettingsGitGroup } from './SettingsGitGroup'
 import { SettingsRulesGroup } from './SettingsRulesGroup'
 import { SettingsWorkSourceGroup } from './SettingsWorkSourceGroup'
-import { LanguageSection } from '../sections/LanguageSection'
+import { LanguageSection, languageLeadText } from '../sections/LanguageSection'
 import { SettingsTopicColumns } from './SettingsTopicColumns'
 import type { SettingsTopic } from './settings-topic-tabs'
 
@@ -127,9 +127,20 @@ export function SettingsGroups({
               layout="select"
             />
           </SettingsGroup>
-          <div data-settings-block="language">
-            <LanguageSection draft={draft} onEdit={onEdit} agentLabel={agentLabel} />
-          </div>
+          <SettingsGroup
+            title={t('workflow.setup.language.title', 'Language')}
+            description={languageLeadText(t, agentLabel)}
+          >
+            <div data-settings-row="" className="py-3" data-settings-block="language">
+              <LanguageSection
+                draft={draft}
+                onEdit={onEdit}
+                agentLabel={agentLabel}
+                framed={false}
+                hideHeading
+              />
+            </div>
+          </SettingsGroup>
         </SettingsTopicColumns>
       )
     case 'repositories':
