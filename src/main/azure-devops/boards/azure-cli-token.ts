@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process'
+import { runProcess } from '@orca/process-host'
 import { isRecord } from '../../../shared/agent-status/child-work/agent-status-child-work-value-guards'
 import { withConfiguredProxyEnv } from '../../network/configured-proxy-child-env'
 
@@ -25,22 +25,23 @@ export function _resetAzureCliTokenCache(): void {
   tokenCache.value = null
 }
 
-function runAz(args: string[]): Promise<string> {
-  return new Promise((resolve, reject) => {
-    // Arguments are fixed strings; Windows ships az as az.cmd, which only runs through a shell.
-    execFile(
-      'az',
-      args,
-      {
-        encoding: 'utf-8',
-        timeout: AZ_TIMEOUT_MS,
-        shell: process.platform === 'win32',
-        windowsHide: true,
-        env: withConfiguredProxyEnv({ ...process.env, AZURE_CORE_NO_COLOR: 'true' })
-      },
-      (error, stdout) => (error ? reject(error) : resolve(stdout))
-    )
+async function runAz(args: string[]): Promise<string> {
+  const result = await runProcess({
+    program: 'az',
+    args,
+    timeoutMs: AZ_TIMEOUT_MS,
+    env: withConfiguredProxyEnv({ ...process.env, AZURE_CORE_NO_COLOR: 'true' })
   })
+  if (result.code !== 0) {
+    throw new AzCommandError(result.stderr)
+  }
+  return result.stdout
+}
+
+class AzCommandError extends Error {
+  constructor(readonly stderr: string) {
+    super('az command failed')
+  }
 }
 
 function stderrOf(error: unknown): string {
