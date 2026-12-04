@@ -8,7 +8,7 @@ The subtitle says: "<name> is set up. Change any setting here, or update it step
 
 ## What is on the page
 
-Each part is a block you edit in place:
+Under the page title is a row of **tabs**, one per topic. Click a tab to see that topic; only one shows at a time. The content is up to about 1040 px wide. On a wide window a topic with two parts puts them side by side (**Agent** next to **Language**, team docs next to docs per repository, and so on); on a narrow window they stack. On a very narrow window the row of tabs scrolls sideways.
 
 - **Agent**: the Setup AI, the switch that makes it the workspace's default agent, and the **Language** settings.
 - **Repositories** (or **Repository**): roles of each repository and adding repositories (paste clone URLs).
@@ -18,13 +18,23 @@ Each part is a block you edit in place:
 - **Work Source**: the connected board, with **Open Tasks**, **Change board** and **Disconnect**, or **Connect board** when none is connected. See [Work Source](05-work-source.md).
 - **Agent Instructions**: preview of `AGENTS.md` and `instructions.md`.
 
-Changing a form writes nothing yet.
+Every form still edits in place. Changing a form writes nothing yet.
+
+### Tab dots, keyboard and memory
+
+- A tab with unsaved changes shows a **blue dot**. A tab with a problem shows a **red dot** (after **Apply changes** was refused).
+- Use the left and right arrow keys to move between tabs, and **Home** or **End** to jump to the first or last.
+- Aurox remembers the open tab for each workspace while the app runs. Leave the page and come back, and you land on the same tab.
+- Links from other places open the right tab. For example, **Change board** on the Overview opens **Work Source**.
 
 ## Apply changes or Discard
 
-1. Change what you want. The bar at the bottom shows the number of changes ("2 unsaved changes") and what **Apply changes** would write ("Apply changes writes …" or "Nothing on disk changes.").
-2. Press **Apply changes** to write only what changed. Aurox regenerates `.workspace/instructions.md`. You get the message **Settings applied**.
-3. Press **Discard** to drop all your edits. The message "Discarded N changes" has an **Undo** button to bring them back.
+One bar at the bottom serves **all tabs**, so you can edit in several tabs and apply once.
+
+1. Change what you want, in any tab. The bar shows the number of changes ("2 unsaved changes"), then "Changed in" with the name of each tab that has changes, then what **Apply changes** would write ("Apply changes writes …" or "Nothing on disk changes."). Click a tab name in the bar to jump to it.
+2. Press **Apply changes** to write only what changed, across every tab. Aurox regenerates `.workspace/instructions.md`. You get the message **Settings applied**.
+3. If Apply cannot continue because of a problem, Aurox opens the first tab with a problem and puts the cursor in the field to fix.
+4. Press **Discard** to drop all your edits in every tab. The message "Discarded N changes" has an **Undo** button to bring them back.
 
 If the settings file changed on disk while you were editing, a notice offers **Reload and keep my changes** or **Discard my changes**. Apply changes waits until you choose, so nothing is overwritten.
 
@@ -35,7 +45,7 @@ Undo is available here and in **Update with wizard**. It comes in three sizes:
 | Size              | Where                                                                                                      | What it does                             |
 | ----------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | One block         | **Undo** on **Whole workspace** or on a repository row in **Docs per repository**; **Undo** on a rule line | Puts that block back to the saved values |
-| One step or group | **Undo changes** at the top of the step (wizard) or the group (settings page)                              | Puts that whole step back                |
+| One step or group | **Undo changes** at the top of the step (wizard) or the group (settings page, inside its tab)              | Puts that whole step back                |
 | Everything        | **Discard**                                                                                                | Drops every change                       |
 
 How it works:
@@ -44,8 +54,8 @@ How it works:
 - Pressing it undoes immediately, with no question. A message such as "Docs: 2 changes undone" has a **Redo** button. **Redo** stops working once you edit again ("Redo is no longer available: the settings changed since.").
 - Undoing a repository in **Docs per repository** returns it exactly as saved: ticked just now becomes unticked, unticked just now becomes ticked with its old docs.
 - Undoing a block or step also restores both **Repository URL** and **Local folder** choices, and forgets what the radio switch was remembering.
-- Undoing a step only restores that step's fields. If another step depends on it, you may see an error there; Aurox does not fix it for you.
-- A step with a change has the **Changed** tag in its group on the settings page, and a blue dot on its number in the wizard step list.
+- Undoing keeps you on your tab. Undoing a step only restores that step's fields. If another step depends on it, you may see an error there; Aurox does not fix it for you.
+- A step with a change has the **Changed** tag in its group on the settings page (its tab also has the blue dot), and a blue dot on its number in the wizard step list.
 
 ## Update with wizard
 

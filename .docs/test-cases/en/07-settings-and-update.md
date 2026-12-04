@@ -4,14 +4,14 @@ Fixtures: `/Volumes/Data/itsme/study/ai/owk-test-cases`. All cases need a worksp
 
 ## Contents
 
-TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes nothing · TC-SET-03 Apply changes writes only the changes · TC-SET-04 Discard and its Undo · TC-SET-05 Undo changes for a step · TC-SET-06 Undo for a Docs block · TC-SET-07 Undo for one repository in Docs per repository · TC-SET-08 Redo · TC-SET-09 Redo expires after another edit · TC-SET-10 Changed tag and blue dot · TC-SET-11 Undo restores both radio choices · TC-SET-12 Update with wizard: every step open · TC-SET-13 Update with wizard: Skipped and 1/2 ring · TC-SET-14 Update with wizard: Close and Discard these changes? · TC-SET-15 Update with wizard from settings with unsaved edits · TC-SET-16 Ticking a repository opens a blank form · TC-SET-17 File changed on disk · TC-SET-18 Single repo settings page · TC-SET-19 Undo for a single repo Docs
+TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes nothing · TC-SET-03 Apply changes writes only the changes · TC-SET-04 Discard and its Undo · TC-SET-05 Undo changes for a step · TC-SET-06 Undo for a Docs block · TC-SET-07 Undo for one repository in Docs per repository · TC-SET-08 Redo · TC-SET-09 Redo expires after another edit · TC-SET-10 Changed tag and blue dot · TC-SET-11 Undo restores both radio choices · TC-SET-12 Update with wizard: every step open · TC-SET-13 Update with wizard: Skipped and 1/2 ring · TC-SET-14 Update with wizard: Close and Discard these changes? · TC-SET-15 Update with wizard from settings with unsaved edits · TC-SET-16 Ticking a repository opens a blank form · TC-SET-17 File changed on disk · TC-SET-18 Single repo settings page · TC-SET-19 Undo for a single repo Docs · TC-SET-20 Add, change and remove whole-workspace Team docs after setup · TC-SET-21 Settings page splits into topic tabs · TC-SET-22 Tab dots · TC-SET-23 One bar and one Apply for all tabs · TC-SET-24 A refused Apply opens the first tab with a problem · TC-SET-25 Tab keyboard · TC-SET-26 The open tab is remembered per workspace · TC-SET-27 Change board opens the Work Source tab · TC-SET-28 Undo stays in the tab
 
 ---
 
 ### TC-SET-01 Project Setup opens the settings page
 
 **Steps:** Click **Project Setup** in the menu.
-**Expected:** a page with the text "multi-repo is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply.", a **Update with wizard** button, and groups **Agent, Repositories, Workspace Git, Rules, Docs, Work Source, Agent Instructions**. No wizard.
+**Expected:** a page with the text "multi-repo is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply.", a **Update with wizard** button, and tabs **Agent, Repositories, Workspace Git, Rules, Docs, Work Source, Agent Instructions**. No wizard.
 
 ### TC-SET-02 Edit a form writes nothing
 
@@ -97,7 +97,7 @@ TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes 
 ### TC-SET-18 Single repo settings page
 
 **Setup:** `one-repo/` applied.
-**Expected:** groups **Agent, Repository, Local files, Rules, Docs, Work Source, Agent Instructions**; Docs has no **Whole workspace** heading nor **Docs per repository**. **Local files** lists `.workspace/` and `.personal-docs/`.
+**Expected:** tabs **Agent, Repository, Local files, Rules, Docs, Work Source, Agent Instructions**; Docs has no **Whole workspace** heading nor **Docs per repository**. **Local files** lists `.workspace/` and `.personal-docs/`.
 
 ### TC-SET-19 Undo for a single repo Docs
 
@@ -115,3 +115,62 @@ TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes 
 
 **Expected:** each apply succeeds; none is refused. After step 1, `.workspace/instructions.md` lists a Team docs line for the docs repository. After step 3 the line is gone and **Docs** shows the "1/2" ring again.
 **Notes:** this used to be refused on already saved instructions. Add a note of your own in the Docs part of `instructions.md` first and repeat step 1: the note stays. Edit the generated Team docs line by hand in the file: Aurox still treats it as a conflict (TC-SET-17) and does not overwrite it silently.
+
+### TC-SET-21 Settings page splits into topic tabs
+
+**Setup:** `multi-repo/` applied.
+**Steps:**
+
+1. Open **Project Setup** and look under the page title.
+2. Click each tab in turn.
+3. Widen the window, then narrow it.
+
+**Expected:** a row of tabs **Agent, Repositories, Workspace Git, Rules, Docs, Work Source, Agent Instructions**, with one topic shown at a time (**Agent** first on a fresh workspace). Content is at most about 1040 px wide. On a wide window **Agent** shows the Setup AI card next to **Language**, and **Docs** shows whole-workspace team docs next to **Docs per repository**; on a narrow window each pair stacks in one column. On a very narrow window the tab row scrolls sideways.
+**Notes:** with `one-repo/` the tabs are **Agent, Repository, Local files, …** and Docs has a single part.
+
+### TC-SET-22 Tab dots
+
+**Steps:**
+
+1. In **Docs**, change a branch. Look at the tab row, then switch to **Rules**.
+2. Clear a required field so Apply is refused (for example set a repository URL to an invalid text in **Repositories**), press **Apply changes**.
+3. Fix the field.
+
+**Expected:** after step 1 the **Docs** tab has a blue dot (label "Unsaved changes"), even when you are on another tab. After step 2 the tab with the problem has a red dot (label "Needs attention"). After step 3 the red dot is gone and the blue one stays until you apply or discard.
+
+### TC-SET-23 One bar and one Apply for all tabs
+
+**Steps:**
+
+1. Change a role in **Repositories**, a branch in **Docs**, and the **Prompt language** in **Agent**.
+2. Read the bottom bar. Click **Docs** in the bar's "Changed in" line.
+3. Press **Apply changes**.
+
+**Expected:** the bar says "3 unsaved changes" with "Changed in" followed by **Agent**, **Repositories**, **Docs** as links. Clicking **Docs** opens that tab. One **Apply changes** writes all three; the message is **Settings applied** and the bar goes away. **Discard** instead of apply would drop the changes of all tabs.
+
+### TC-SET-24 A refused Apply opens the first tab with a problem
+
+**Setup:** an unsaved problem in **Repositories** and another in **Docs** (for example an invalid URL in each).
+**Steps:** Stay on **Rules**. Press **Apply changes**.
+**Expected:** Aurox opens **Repositories** (the first tab with a problem, in tab order) and the cursor goes to the first invalid field. **Repositories** and **Docs** show red dots. Nothing is written.
+
+### TC-SET-25 Tab keyboard
+
+**Steps:** Click a tab, then press the right arrow, left arrow, **End** and **Home**.
+**Expected:** focus and the shown topic move to the next, previous, last and first tab. Pressing left on the first tab or right on the last behaves like a normal tab list (wraps or stays); nothing breaks.
+
+### TC-SET-26 The open tab is remembered per workspace
+
+**Steps:** On `multi-repo/` open **Docs**. Go to Tasks or another page, then back to **Project Setup**. Switch to another workspace (`one-repo/`) and open **Project Setup**; come back to `multi-repo/`.
+**Expected:** `multi-repo/` returns to **Docs**. `one-repo/` has its own open tab (**Agent** if you never changed it). Closing the app forgets the choice.
+
+### TC-SET-27 Change board opens the Work Source tab
+
+**Setup:** `multi-repo/` with a board connected.
+**Steps:** On the Overview press **Change board**.
+**Expected:** **Project Setup** opens on the **Work Source** tab.
+
+### TC-SET-28 Undo stays in the tab
+
+**Steps:** Change a field in **Docs** and one in **Agent**. On **Docs**, press **Undo changes** on the group, then switch to **Agent**.
+**Expected:** you stay on **Docs** after Undo, and the **Docs** tab loses its blue dot; **Agent** keeps its dot and its change. The group's **Changed** tag disappears with the Undo.

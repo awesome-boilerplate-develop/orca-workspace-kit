@@ -8,7 +8,7 @@ Dòng mô tả ghi: "<tên> is set up. Change any setting here, or update it ste
 
 ## Trên trang có gì
 
-Mỗi phần là một khối sửa tại chỗ:
+Dưới tiêu đề trang là một hàng **tab**, mỗi chủ đề một tab. Bấm một tab để xem chủ đề đó; mỗi lần chỉ hiện một chủ đề. Nội dung rộng tới khoảng 1040 px. Trên cửa sổ rộng, chủ đề có hai phần sẽ xếp hai phần cạnh nhau (**Agent** cạnh **Language**, team docs cạnh docs theo repo, v.v.); cửa sổ hẹp thì xếp dọc. Cửa sổ rất hẹp thì hàng tab cuộn ngang.
 
 - **Agent**: Setup AI, công tắc đặt nó làm agent mặc định của workspace, và phần **Language**.
 - **Repositories** (hoặc **Repository**): role của từng repo và thêm repo (dán clone URL).
@@ -18,13 +18,23 @@ Mỗi phần là một khối sửa tại chỗ:
 - **Work Source**: board đang nối, với **Open Tasks**, **Change board** và **Disconnect**, hoặc **Connect board** khi chưa nối. Xem [Work Source](05-work-source.md).
 - **Agent Instructions**: bản xem trước `AGENTS.md` và `instructions.md`.
 
-Sửa form chưa ghi gì cả.
+Mọi form vẫn sửa tại chỗ. Sửa form chưa ghi gì cả.
+
+### Chấm trên tab, bàn phím và ghi nhớ
+
+- Tab có thay đổi chưa áp dụng hiện **chấm xanh**. Tab có lỗi hiện **chấm đỏ** (sau khi **Apply changes** bị từ chối).
+- Dùng phím mũi tên trái/phải để chuyển tab, **Home** hoặc **End** để nhảy tới tab đầu hoặc cuối.
+- Aurox nhớ tab đang mở của từng workspace trong lúc app chạy. Rời trang rồi quay lại, bạn vẫn ở tab đó.
+- Lối vào từ chỗ khác mở đúng tab. Ví dụ **Change board** ở Overview mở **Work Source**.
 
 ## Apply changes hoặc Discard
 
-1. Sửa những gì bạn muốn. Thanh dưới cùng cho biết số thay đổi ("2 unsaved changes") và **Apply changes** sẽ ghi gì ("Apply changes writes …" hoặc "Nothing on disk changes.").
-2. Bấm **Apply changes** để chỉ ghi phần đã đổi. Aurox sinh lại `.workspace/instructions.md`. Bạn thấy thông báo **Settings applied**.
-3. Bấm **Discard** để bỏ mọi chỉnh sửa. Thông báo "Discarded N changes" có nút **Undo** để lấy lại.
+Một thanh dưới cùng dùng chung cho **mọi tab**, nên bạn sửa ở nhiều tab rồi apply một lần.
+
+1. Sửa những gì bạn muốn, ở tab nào cũng được. Thanh cho biết số thay đổi ("2 unsaved changes"), rồi "Changed in" kèm tên từng tab có thay đổi, rồi **Apply changes** sẽ ghi gì ("Apply changes writes …" hoặc "Nothing on disk changes."). Bấm tên tab trong thanh để nhảy tới tab đó.
+2. Bấm **Apply changes** để chỉ ghi phần đã đổi, ở mọi tab. Aurox sinh lại `.workspace/instructions.md`. Bạn thấy thông báo **Settings applied**.
+3. Nếu Apply không chạy tiếp được vì có lỗi, Aurox mở tab có lỗi đầu tiên và đưa con trỏ vào ô cần sửa.
+4. Bấm **Discard** để bỏ mọi chỉnh sửa ở mọi tab. Thông báo "Discarded N changes" có nút **Undo** để lấy lại.
 
 Nếu file cài đặt đổi trên ổ đĩa trong lúc bạn đang sửa, sẽ có thông báo với **Reload and keep my changes** hoặc **Discard my changes**. Apply changes chờ bạn chọn, nên không có gì bị ghi đè.
 
@@ -35,7 +45,7 @@ Undo có ở trang cài đặt và ở **Update with wizard**. Có ba cỡ:
 | Cỡ                 | Ở đâu                                                                                                   | Làm gì                        |
 | ------------------ | ------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | Một khối           | **Undo** ở **Whole workspace** hoặc ở dòng repo trong **Docs per repository**; **Undo** ở một dòng rule | Trả khối đó về giá trị đã lưu |
-| Một step hoặc nhóm | **Undo changes** ở đầu step (wizard) hoặc nhóm (trang cài đặt)                                          | Trả cả step về giá trị đã lưu |
+| Một step hoặc nhóm | **Undo changes** ở đầu step (wizard) hoặc nhóm (trang cài đặt, trong tab của nó)                        | Trả cả step về giá trị đã lưu |
 | Tất cả             | **Discard**                                                                                             | Bỏ mọi thay đổi               |
 
 Cách hoạt động:
@@ -44,8 +54,8 @@ Cách hoạt động:
 - Bấm là hoàn tác ngay, không hỏi. Thông báo như "Docs: 2 changes undone" có nút **Redo**. **Redo** hết hiệu lực khi bạn sửa tiếp ("Redo is no longer available: the settings changed since.").
 - Undo một repo trong **Docs per repository** trả đúng trạng thái đã lưu: vừa tick thì bỏ tick, vừa bỏ tick thì tick lại cùng docs cũ.
 - Undo một khối hoặc step cũng trả cả hai lựa chọn **Repository URL** và **Local folder**, và xóa phần Aurox đang nhớ khi bạn đổi radio.
-- Undo một step chỉ trả các trường của step đó. Nếu step khác đang dựa vào nó, bạn có thể thấy lỗi ở đó; Aurox không tự sửa dây chuyền.
-- Step có thay đổi hiện thẻ **Changed** ở nhóm trên trang cài đặt, và chấm xanh trên số của step trong thanh bước của wizard.
+- Undo giữ bạn ở nguyên tab. Undo một step chỉ trả các trường của step đó. Nếu step khác đang dựa vào nó, bạn có thể thấy lỗi ở đó; Aurox không tự sửa dây chuyền.
+- Step có thay đổi hiện thẻ **Changed** ở nhóm trên trang cài đặt (tab của nó cũng có chấm xanh), và chấm xanh trên số của step trong thanh bước của wizard.
 
 ## Update with wizard
 

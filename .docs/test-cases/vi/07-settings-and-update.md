@@ -4,14 +4,14 @@ Fixture: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Mọi case cần workspa
 
 ## Mục lục
 
-TC-SET-01 Project Setup mở trang cài đặt · TC-SET-02 Sửa form không ghi gì · TC-SET-03 Apply changes chỉ ghi phần đổi · TC-SET-04 Discard và Undo của nó · TC-SET-05 Undo changes cho một step · TC-SET-06 Undo cho một khối Docs · TC-SET-07 Undo cho một repo trong Docs per repository · TC-SET-08 Redo · TC-SET-09 Redo hết hiệu lực sau khi sửa tiếp · TC-SET-10 Thẻ Changed và chấm xanh · TC-SET-11 Undo trả cả hai lựa chọn radio · TC-SET-12 Update with wizard: mọi bước mở · TC-SET-13 Update with wizard: Skipped và vòng 1/2 · TC-SET-14 Update with wizard: Close và "Discard these changes?" · TC-SET-15 Update with wizard khi trang cài đặt có chỉnh sửa chưa lưu · TC-SET-16 Tick một repo mở form trống · TC-SET-17 File đổi trên ổ đĩa · TC-SET-18 Trang cài đặt của single repo · TC-SET-19 Undo cho Docs của single repo
+TC-SET-01 Project Setup mở trang cài đặt · TC-SET-02 Sửa form không ghi gì · TC-SET-03 Apply changes chỉ ghi phần đổi · TC-SET-04 Discard và Undo của nó · TC-SET-05 Undo changes cho một step · TC-SET-06 Undo cho một khối Docs · TC-SET-07 Undo cho một repo trong Docs per repository · TC-SET-08 Redo · TC-SET-09 Redo hết hiệu lực sau khi sửa tiếp · TC-SET-10 Thẻ Changed và chấm xanh · TC-SET-11 Undo trả cả hai lựa chọn radio · TC-SET-12 Update with wizard: mọi bước mở · TC-SET-13 Update with wizard: Skipped và vòng 1/2 · TC-SET-14 Update with wizard: Close và "Discard these changes?" · TC-SET-15 Update with wizard khi trang cài đặt có chỉnh sửa chưa lưu · TC-SET-16 Tick một repo mở form trống · TC-SET-17 File đổi trên ổ đĩa · TC-SET-18 Trang cài đặt của single repo · TC-SET-19 Undo cho Docs của single repo · TC-SET-20 Thêm, đổi và xóa Team docs toàn workspace sau khi setup · TC-SET-21 Trang cài đặt chia thành các tab · TC-SET-22 Chấm trên tab · TC-SET-23 Một thanh và một Apply cho mọi tab · TC-SET-24 Apply bị từ chối thì mở tab có lỗi đầu tiên · TC-SET-25 Bàn phím trên tab · TC-SET-26 Tab đang mở được nhớ theo workspace · TC-SET-27 Change board mở tab Work Source · TC-SET-28 Undo giữ nguyên tab
 
 ---
 
 ### TC-SET-01 Project Setup mở trang cài đặt
 
 **Các bước:** Bấm **Project Setup** trong menu.
-**Kết quả mong đợi:** một trang có dòng "multi-repo is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply.", nút **Update with wizard**, và các nhóm **Agent, Repositories, Workspace Git, Rules, Docs, Work Source, Agent Instructions**. Không có wizard.
+**Kết quả mong đợi:** một trang có dòng "multi-repo is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply.", nút **Update with wizard**, và các tab **Agent, Repositories, Workspace Git, Rules, Docs, Work Source, Agent Instructions**. Không có wizard.
 
 ### TC-SET-02 Sửa form không ghi gì
 
@@ -97,7 +97,7 @@ TC-SET-01 Project Setup mở trang cài đặt · TC-SET-02 Sửa form không gh
 ### TC-SET-18 Trang cài đặt của single repo
 
 **Chuẩn bị:** `one-repo/` đã apply.
-**Kết quả mong đợi:** các nhóm **Agent, Repository, Local files, Rules, Docs, Work Source, Agent Instructions**; Docs không có tiêu đề **Whole workspace** và không có **Docs per repository**. **Local files** liệt kê `.workspace/` và `.personal-docs/`.
+**Kết quả mong đợi:** các tab **Agent, Repository, Local files, Rules, Docs, Work Source, Agent Instructions**; Docs không có tiêu đề **Whole workspace** và không có **Docs per repository**. **Local files** liệt kê `.workspace/` và `.personal-docs/`.
 
 ### TC-SET-19 Undo cho Docs của single repo
 
@@ -115,3 +115,62 @@ TC-SET-01 Project Setup mở trang cài đặt · TC-SET-02 Sửa form không gh
 
 **Kết quả mong đợi:** mỗi lần apply đều thành công, không bị từ chối. Sau bước 1, `.workspace/instructions.md` có một dòng Team docs cho repo docs. Sau bước 3 dòng đó biến mất và **Docs** hiện lại vòng "1/2".
 **Ghi chú:** trước đây việc này bị từ chối trên instructions đã lưu. Thử thêm một ghi chú riêng vào phần Docs của `instructions.md` rồi lặp lại bước 1: ghi chú vẫn còn. Nếu tự sửa tay dòng Team docs do Aurox tạo, Aurox vẫn coi là xung đột (TC-SET-17), không ghi đè âm thầm.
+
+### TC-SET-21 Trang cài đặt chia thành các tab theo chủ đề
+
+**Chuẩn bị:** `multi-repo/` đã apply.
+**Các bước:**
+
+1. Mở **Project Setup** và nhìn dưới tiêu đề trang.
+2. Bấm lần lượt từng tab.
+3. Kéo rộng cửa sổ, rồi thu hẹp.
+
+**Kết quả mong đợi:** một hàng tab **Agent, Repositories, Workspace Git, Rules, Docs, Work Source, Agent Instructions**, mỗi lần hiện một chủ đề (workspace mới mở thì **Agent** trước). Nội dung rộng tối đa khoảng 1040 px. Cửa sổ rộng: **Agent** hiện thẻ Setup AI cạnh **Language**, **Docs** hiện team docs whole-workspace cạnh **Docs per repository**; cửa sổ hẹp thì mỗi cặp xếp một cột. Cửa sổ rất hẹp thì hàng tab cuộn ngang.
+**Ghi chú:** với `one-repo/` các tab là **Agent, Repository, Local files, …** và Docs chỉ có một phần.
+
+### TC-SET-22 Chấm trên tab
+
+**Các bước:**
+
+1. Ở **Docs**, đổi một branch. Nhìn hàng tab, rồi chuyển sang **Rules**.
+2. Làm cho Apply bị từ chối (ví dụ gõ một repository URL không hợp lệ ở **Repositories**), bấm **Apply changes**.
+3. Sửa lại ô đó.
+
+**Kết quả mong đợi:** sau bước 1 tab **Docs** có chấm xanh (nhãn "Unsaved changes"), kể cả khi không được chọn. Sau bước 2 tab có lỗi hiện chấm đỏ (nhãn "Needs attention"). Sau bước 3 chấm đỏ biến mất, chấm xanh còn tới khi bạn apply hoặc discard.
+
+### TC-SET-23 Một thanh và một Apply cho mọi tab
+
+**Các bước:**
+
+1. Đổi một role ở **Repositories**, một branch ở **Docs**, và **Prompt language** ở **Agent**.
+2. Đọc thanh dưới cùng. Bấm **Docs** ở dòng "Changed in" của thanh.
+3. Bấm **Apply changes**.
+
+**Kết quả mong đợi:** thanh ghi "3 unsaved changes" và "Changed in" kèm **Agent**, **Repositories**, **Docs** như các link. Bấm **Docs** mở tab đó. Một lần **Apply changes** ghi cả ba; thông báo **Settings applied** và thanh biến mất. Nếu bấm **Discard** thay vì apply thì thay đổi của mọi tab đều bị bỏ.
+
+### TC-SET-24 Apply bị từ chối thì mở tab có lỗi đầu tiên
+
+**Chuẩn bị:** một lỗi chưa lưu ở **Repositories** và một lỗi khác ở **Docs** (ví dụ mỗi nơi một URL không hợp lệ).
+**Các bước:** Đứng ở **Rules**. Bấm **Apply changes**.
+**Kết quả mong đợi:** Aurox mở **Repositories** (tab có lỗi đầu tiên theo thứ tự tab) và con trỏ vào ô lỗi đầu tiên. **Repositories** và **Docs** có chấm đỏ. Không có gì được ghi.
+
+### TC-SET-25 Bàn phím trên tab
+
+**Các bước:** Bấm một tab, rồi bấm mũi tên phải, mũi tên trái, **End** và **Home**.
+**Kết quả mong đợi:** focus và chủ đề đang hiện chuyển sang tab kế, tab trước, tab cuối và tab đầu. Bấm trái ở tab đầu hoặc phải ở tab cuối chạy như một tablist thông thường (quay vòng hoặc đứng yên); không có gì hỏng.
+
+### TC-SET-26 Tab đang mở được nhớ theo từng workspace
+
+**Các bước:** Ở `multi-repo/` mở **Docs**. Sang Tasks hoặc trang khác, rồi quay lại **Project Setup**. Chuyển sang workspace khác (`one-repo/`) và mở **Project Setup**; quay lại `multi-repo/`.
+**Kết quả mong đợi:** `multi-repo/` quay lại **Docs**. `one-repo/` có tab riêng (**Agent** nếu chưa đổi). Đóng app thì quên lựa chọn.
+
+### TC-SET-27 Change board mở tab Work Source
+
+**Chuẩn bị:** `multi-repo/` đã nối board.
+**Các bước:** Ở Overview bấm **Change board**.
+**Kết quả mong đợi:** **Project Setup** mở ở tab **Work Source**.
+
+### TC-SET-28 Undo giữ nguyên tab
+
+**Các bước:** Đổi một trường ở **Docs** và một trường ở **Agent**. Ở **Docs**, bấm **Undo changes** của nhóm, rồi chuyển sang **Agent**.
+**Kết quả mong đợi:** sau Undo bạn vẫn ở **Docs**, tab **Docs** mất chấm xanh; **Agent** giữ chấm và thay đổi của nó. Thẻ **Changed** của nhóm biến mất cùng Undo.

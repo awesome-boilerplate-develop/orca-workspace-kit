@@ -8,7 +8,7 @@ Các case cho Phase 1 (Project Setup), viết theo cách người dùng thao tá
 4. [Docs](04-docs.md): TC-DOCS-01 đến 27
 5. [Work Source](05-work-source.md): TC-WS-01 đến 25
 6. [Agent Instructions](06-agent-instructions.md): TC-AGENTS-01 đến 13
-7. [Trang cài đặt và Update with wizard](07-settings-and-update.md): TC-SET-01 đến 20
+7. [Trang cài đặt và Update with wizard](07-settings-and-update.md): TC-SET-01 đến 28
 8. [Setup chat](08-setup-chat.md): TC-CHAT-01 đến 13
 
 Tên nút, bước và thông báo giữ nguyên tiếng Anh, đúng như app hiển thị. Bản tiếng Anh nằm ở [../en/](../en/README.md); hướng dẫn nằm ở [../../user-guide/vi/](../../user-guide/vi/README.md).
