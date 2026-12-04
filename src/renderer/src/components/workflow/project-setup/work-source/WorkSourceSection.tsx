@@ -178,6 +178,7 @@ export function WorkSourceSection({
               <WorkSourceStepper stage={current.stage} />
               {current.stage === 'account' || !current.account ? (
                 <WorkSourceAccountStage
+                  key={provider.id}
                   provider={provider}
                   ctx={ctx}
                   accounts={accounts}

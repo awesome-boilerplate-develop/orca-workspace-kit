@@ -80,8 +80,16 @@ export function workSourceFromFlow(flow: WorkSourceFlow): WorkSourceConnection |
     ...(account.account ? { account: account.account } : {}),
     ...(account.auth ? { auth: account.auth } : {}),
     access: 'read-only',
-    scopes: flow.scopes.map(withoutEmpty)
+    scopes: uniqueScopes(flow.scopes.map(withoutEmpty))
   }
+}
+
+function uniqueScopes(scopes: WorkSourceScope[]): WorkSourceScope[] {
+  const seen = new Set<string>()
+  return scopes.filter((scope) => {
+    const key = JSON.stringify(scope)
+    return !seen.has(key) && seen.add(key)
+  })
 }
 
 function withoutEmpty(scope: WorkSourceScope): WorkSourceScope {

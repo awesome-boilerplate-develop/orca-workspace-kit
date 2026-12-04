@@ -72,7 +72,7 @@ export function WorkSourceAccountStage({
   const [error, setError] = useState<string | null>(null)
   // The account matching a repository remote is chosen first (3.7), else the only one.
   useEffect(() => {
-    if (state.status !== 'ready' || picked !== null) {
+    if (state.status !== 'ready' || state.accounts.some((account) => account.id === picked)) {
       return
     }
     const match = state.accounts.find((account) => matchesRemote(account, ctx, hint))

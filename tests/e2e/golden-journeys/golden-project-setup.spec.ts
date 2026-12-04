@@ -64,7 +64,7 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
   orcaPage,
   electronApp
 }) => {
-  // Why: one journey adds two workspaces and walks an 8-step wizard, so it needs more than the default budget.
+  // Why: one journey adds two workspaces and walks a 9-step wizard, so it needs more than the default budget.
   test.setTimeout(240_000)
   const fixtureRoot = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'owk-golden-setup-')))
   const multiRepo = path.join(fixtureRoot, 'multi-repo')
@@ -99,7 +99,10 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
     await pressWizardPrimary(orcaPage, 'Workspace Git')
     await pressWizardPrimary(orcaPage, 'Rules')
     await pressWizardPrimary(orcaPage, 'Docs')
-    await pressWizardPrimary(orcaPage, 'Agent Instructions')
+    await pressWizardPrimary(orcaPage, 'Work Source')
+    // Work Source is optional: Skip step moves on without a board.
+    await orcaPage.getByRole('button', { name: 'Skip step' }).click()
+    await expect(orcaPage.getByRole('heading', { name: 'Agent Instructions' })).toBeVisible()
     await pressWizardPrimary(orcaPage, 'Review & Apply')
     await expect(orcaPage.getByText('3 repositories · 0 to clone')).toBeVisible()
 
@@ -150,7 +153,7 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
     await roleChip('api', 'reference').click()
     await expect(unsaved).toBeVisible()
     await addWorkspace(orcaPage, electronApp, oneRepo)
-    await expect(orcaPage.getByText(/^Project Setup · step 1 of 7$/)).toBeVisible()
+    await expect(orcaPage.getByText(/^Project Setup · step 1 of 8$/)).toBeVisible()
     await orcaPage.getByRole('tab', { name: /multi-repo/ }).click()
     await expect(orcaPage.getByText(/multi-repo is set up\. Change any setting here/)).toBeVisible()
     await expect(unsaved).toBeVisible()
