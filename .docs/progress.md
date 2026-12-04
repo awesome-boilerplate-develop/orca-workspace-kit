@@ -62,6 +62,9 @@ Làm theo thứ tự; đánh `[x]` khi xong.
 - [ ] **7. Phase 3–5:** brainstorm từng phase sau khi phase trước đã triển khai. Phase 3 đang dừng ở câu 3.1 (draft plan tạo từ đâu).
 
 - [ ] **Work Source vào Phase 1 (chốt 2026-12-04, [mockup](https://claude.ai/artifact/GeiMpiddcpWdX5jgdthFQK) bản 8):** bước tùy chọn sau Docs, 5 nguồn (Azure DevOps mới; Jira, GitHub, GitLab, Linear dùng lại của Orca), một kết nối mỗi workspace, nhiều phạm vi; tài khoản của cả máy, lựa chọn của từng workspace. Tasks hiện work item; Board riêng vẫn Phase 5.
+  - [x] Phần 1: client Azure DevOps Boards (tài khoản lưu cho cả máy, PAT mã hóa, az qua process-host, project/team/board, đọc và đếm work item), d14107fb457. Đã chạy thật qua az với org CASoftwareDevelopment; PAT, Azure DevOps Server và az trên Windows chưa chạy thật.
+  - [x] Phần 2: bước Work Source trong wizard, `workSource` lưu theo workspace, dòng Review, khối trong trang cấu hình, f4d95abbca4. Đã chụp proof GitHub, Jira, Linear, Skip, lỗi, Retry, hai scope. Còn mở: Azure và GitLab chưa chạy thật trong wizard; chưa chụp workspace một repo và workspace folder; Reconnect khi hết hạn chưa thử; chưa có dòng "Used by"; Test connection của Jira/Linear lưu luôn tài khoản; Jira dùng favourite filter thay board.
+  - [ ] Phần 3: trang Tasks hiện work item theo các scope của workspace, có lọc theo scope.
 - [ ] **Làm sau khi xong mọi phase · SSH và Orca server ghép đôi (chốt 2026-12-03):** rà và làm một lượt: Apply trên SSH, chat setup trên server ghép đôi, Locate cho remote, hai worktree trùng id trên hai host.
 - [ ] **Làm sau · Link về Orca gốc:** menu Help (GitHub, Discord, X, Docs, Changelog), Send Feedback, link `github.com/stablyai/orca` trên thẻ chia sẻ usage. Chưa có website/social của Aurox nên tạm giữ; xử lý khi Aurox có kênh riêng.
 
