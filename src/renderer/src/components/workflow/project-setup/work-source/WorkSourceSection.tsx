@@ -75,6 +75,18 @@ export function WorkSourceSection({
       scopes: current.scopes.length > 0 ? current.scopes : [{}]
     })
   const setScopes = (scopes: WorkSourceScope[]): void => write({ ...current, scopes })
+  const markComplete = (complete: boolean): void => {
+    const connection = complete ? workSourceFromFlow(current) : null
+    const saved = value.workSource
+    if (JSON.stringify(connection) === JSON.stringify(saved)) {
+      return
+    }
+    const stale =
+      saved !== null && JSON.stringify(workSourceFromFlow(current)) !== JSON.stringify(saved)
+    if (complete || stale) {
+      write(current, complete)
+    }
+  }
   const confirmScopes = (): void => write({ ...current, stage: 'ready' }, true)
   const backToScope = (): void => write({ ...current, stage: 'scope' })
   const backToAccount = (): void => write({ ...current, stage: 'account' })
@@ -186,6 +198,7 @@ export function WorkSourceSection({
                   hintProject={hint?.project}
                   scopes={current.scopes}
                   onScopes={setScopes}
+                  onComplete={markComplete}
                   onChangeAccount={backToAccount}
                   onConfirm={confirmScopes}
                 />

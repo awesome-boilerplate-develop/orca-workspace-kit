@@ -56,7 +56,8 @@ export function WorkSourceReady({
   onChange: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const count = useReadableCount(provider, account, scopes, ctx)
+  const read = uniqueScopes([...scopes])
+  const count = useReadableCount(provider, account, read, ctx)
   return (
     <div className="flex flex-col gap-3">
       <div
@@ -64,9 +65,9 @@ export function WorkSourceReady({
         className="flex flex-col gap-2 rounded-lg border border-status-success/40 bg-status-success/10 p-3"
       >
         <span className="text-sm font-medium">
-          {scopes.length > 1
+          {read.length > 1
             ? t('workflow.setup.workSource.readsScopes', 'This workspace reads {{count}} scopes', {
-                count: scopes.length
+                count: read.length
               })
             : t('workflow.setup.workSource.readsScope', 'This workspace reads this scope')}
         </span>
@@ -77,7 +78,7 @@ export function WorkSourceReady({
           <dd className="min-w-0 break-words">
             {provider.name} · {account.label}
           </dd>
-          {uniqueScopes([...scopes]).map((scope, index) => (
+          {read.map((scope, index) => (
             <div key={workSourceScopeText(scope)} className="contents">
               <dt className="text-muted-foreground">
                 {t('workflow.setup.workSource.scopeN', 'Scope {{n}}', { n: index + 1 })}

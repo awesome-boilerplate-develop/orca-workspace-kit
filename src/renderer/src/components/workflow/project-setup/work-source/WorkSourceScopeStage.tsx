@@ -1,5 +1,13 @@
 import type React from 'react'
-import { useCallback, useEffect, useId, useRef, useState, useLayoutEffect } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react'
 import { Plus, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -56,6 +64,8 @@ function ScopeField({
   disabled,
   hint,
   hintProject,
+  earlier,
+  isLast,
   onChange,
   onStatus
 }: {
@@ -68,6 +78,9 @@ function ScopeField({
   disabled: boolean
   hint: string | undefined
   hintProject: string | undefined
+  /** The scopes above this row; a new row starts on a choice they do not use. */
+  earlier: readonly WorkSourceScope[]
+  isLast: boolean
   onChange: (value: string) => void
   onStatus: (status: FieldStatus) => void
 }): React.JSX.Element {
@@ -78,9 +91,31 @@ function ScopeField({
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const chosen = useRef(false)
-  const latest = useRef({ onChange, onStatus, value, ctx, hintProject, account, level, parents })
+  const latest = useRef({
+    onChange,
+    onStatus,
+    value,
+    ctx,
+    hintProject,
+    account,
+    level,
+    parents,
+    earlier,
+    isLast
+  })
   useLayoutEffect(() => {
-    latest.current = { onChange, onStatus, value, ctx, hintProject, account, level, parents }
+    latest.current = {
+      onChange,
+      onStatus,
+      value,
+      ctx,
+      hintProject,
+      account,
+      level,
+      parents,
+      earlier,
+      isLast
+    }
   })
   const parentKey = JSON.stringify(parents)
   useEffect(() => {
@@ -113,13 +148,25 @@ function ScopeField({
       // The member's own pick stands; else a single choice, the option the provider prefers (the member's team, the
       // requirement board) or the repository remote's project.
       if (!chosen.current && (!known || latest.current.value === '')) {
-        const only = !field.whole && result.value.length === 1 ? result.value[0].value : null
+        const used = latest.current.earlier
+          .filter((row) =>
+            Object.entries(upper).every(
+              ([key, was]) =>
+                (Object.entries(row).find(([name]) => name === key)?.[1] ?? '') === was
+            )
+          )
+          .map((row) => row[field.key] ?? '')
+        const fresh = result.value.filter((option) => !used.includes(option.value))
+        // A last field with every choice used stays empty for the member; an earlier one goes deeper.
+        const choices = fresh.length > 0 || latest.current.isLast ? fresh : result.value
+        const only = !field.whole && choices.length === 1 ? choices[0].value : null
         const picked =
           only ??
-          result.value.find((option) => option.preselect)?.value ??
+          choices.find((option) => option.preselect)?.value ??
           (field.whole
             ? null
-            : remoteMatch(result.value, latest.current.ctx, latest.current.hintProject))
+            : remoteMatch(choices, latest.current.ctx, latest.current.hintProject)) ??
+          (latest.current.earlier.length > 0 && !field.whole ? (choices[0]?.value ?? null) : null)
         if (picked) {
           latest.current.onChange(picked)
         }
@@ -206,6 +253,7 @@ export function WorkSourceScopeStage({
   hintProject,
   scopes,
   onScopes,
+  onComplete,
   onChangeAccount,
   onConfirm
 }: {
@@ -215,6 +263,8 @@ export function WorkSourceScopeStage({
   hintProject: string | undefined
   scopes: readonly WorkSourceScope[]
   onScopes: (scopes: WorkSourceScope[]) => void
+  /** The rows hold a full, loaded choice: the step can continue without pressing Use. */
+  onComplete: (complete: boolean) => void
   onChangeAccount: () => void
   onConfirm: () => void
 }): React.JSX.Element {
@@ -238,6 +288,12 @@ export function WorkSourceScopeStage({
     provider.levels.some((level) => statuses[`${row}:${level.key}`] !== 'ready')
   )
   const many = rows.length > 1
+  const complete = !pending && !requiredMissing
+  const rowsKey = JSON.stringify(rows)
+  const reportComplete = useEffectEvent(onComplete)
+  useEffect(() => {
+    reportComplete(complete)
+  }, [complete, rowsKey])
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -304,6 +360,8 @@ export function WorkSourceScopeStage({
                     disabled={levelDisabled(scope, at)}
                     hint={level.hint}
                     hintProject={level.key === 'project' ? hintProject : undefined}
+                    earlier={rows.slice(0, row)}
+                    isLast={at === provider.levels.length - 1}
                     onChange={(value) => setField(row, level.key, value)}
                     onStatus={(status) => report(`${row}:${level.key}`, status)}
                   />
