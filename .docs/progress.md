@@ -61,6 +61,7 @@ Làm theo thứ tự; đánh `[x]` khi xong.
 - [ ] **6. Phase 2:** rà lại [spec Story và Analysis](specs/2026-11-30-story-analysis.md) theo góp ý dùng thử → lên plan → triển khai.
 - [ ] **7. Phase 3–5:** brainstorm từng phase sau khi phase trước đã triển khai. Phase 3 đang dừng ở câu 3.1 (draft plan tạo từ đâu).
 
+- [ ] **Work Source vào Phase 1 (chốt 2026-12-04, [mockup](https://claude.ai/artifact/GeiMpiddcpWdX5jgdthFQK) bản 8):** bước tùy chọn sau Docs, 5 nguồn (Azure DevOps mới; Jira, GitHub, GitLab, Linear dùng lại của Orca), một kết nối mỗi workspace, nhiều phạm vi; tài khoản của cả máy, lựa chọn của từng workspace. Tasks hiện work item; Board riêng vẫn Phase 5.
 - [ ] **Làm sau khi xong mọi phase · SSH và Orca server ghép đôi (chốt 2026-12-03):** rà và làm một lượt: Apply trên SSH, chat setup trên server ghép đôi, Locate cho remote, hai worktree trùng id trên hai host.
 - [ ] **Làm sau · Link về Orca gốc:** menu Help (GitHub, Discord, X, Docs, Changelog), Send Feedback, link `github.com/stablyai/orca` trên thẻ chia sẻ usage. Chưa có website/social của Aurox nên tạm giữ; xử lý khi Aurox có kênh riêng.
 
