@@ -23,19 +23,20 @@ If you cancel the picker, nothing changes. If the folder is already a workspace,
 
 Aurox looks at the folder and decides for you:
 
-- **Single repo:** the folder itself is a Git repository and has no repositories inside it. The wizard has **7 steps**.
-- **Multi-repo:** a plain folder, or a folder with repositories inside. The wizard has **8 steps**.
+- **Single repo:** the folder itself is a Git repository and has no repositories inside it. The wizard has **8 steps**.
+- **Multi-repo:** a plain folder, or a folder with repositories inside. The wizard has **9 steps**.
 
-| #   | Multi-repo (8 steps)   | Single repo (7 steps)  |
+| #   | Multi-repo (9 steps)   | Single repo (8 steps)  |
 | --- | ---------------------- | ---------------------- |
 | 1   | **Choose AI**          | **Choose AI**          |
 | 2   | **Start**              | **Repository**         |
 | 3   | **Repositories**       | **Local files**        |
 | 4   | **Workspace Git**      | **Rules**              |
 | 5   | **Rules**              | **Docs**               |
-| 6   | **Docs**               | **Agent Instructions** |
-| 7   | **Agent Instructions** | **Review & Apply**     |
-| 8   | **Review & Apply**     |                        |
+| 6   | **Docs**               | **Work Source**        |
+| 7   | **Work Source**        | **Agent Instructions** |
+| 8   | **Agent Instructions** | **Review & Apply**     |
+| 9   | **Review & Apply**     |                        |
 
 On the left you see the folder name, its path and the list of steps. Click a step you already passed to go back to it. Steps you have not reached yet show a lock. The small button next to the folder name hides the list so the form has more room; hover over a number to see the step name.
 
@@ -60,7 +61,7 @@ Tip: a card marked **Terminal only — pasted by hand · untested** works, but y
 
 1. Choose the **Language**: **Prompt language** is the language you type in; **File language** is the language the agent writes into your files (default **English (recommended)**, or **Same as prompt**).
 2. Read the scan result, for example "Found 5 Git repositories under the root."
-3. Press **Continue** to use what was found, or press **Describe with <agent>** to tell the AI more (see [Setup chat](07-setup-chat.md)).
+3. Press **Continue** to use what was found, or press **Describe with <agent>** to tell the AI more (see [Setup chat](08-setup-chat.md)).
 4. Press **Rescan** if you changed the folder.
 
 If Aurox could not read the folder properly, a box appears under the scan line with a **Reason:** and, for real system errors, the raw error text you can select and copy. **Continue** stays available. See [When the scan cannot finish](#when-the-scan-cannot-finish).
@@ -92,9 +93,9 @@ See [Repositories](02-repositories.md). For a single repo this step shows the re
 
 Aurox keeps `.workspace/` and `.personal-docs/` out of your team's Git by listing them in a local exclude file that exists only on your computer. The repository's own `.gitignore` is not touched.
 
-### Rules, Docs, Agent Instructions
+### Rules, Docs, Work Source, Agent Instructions
 
-Each has its own page: [Rules](03-rules.md), [Docs](04-docs.md), [Agent Instructions](05-agent-instructions.md).
+Each has its own page: [Rules](03-rules.md), [Docs](04-docs.md), [Work Source](05-work-source.md), [Agent Instructions](06-agent-instructions.md).
 
 ### Review & Apply
 
@@ -120,7 +121,7 @@ Aurox never commits or pushes anything.
 | ------------------- | ----------------------------------------------------------------------------- |
 | `.workspace/`       | `instructions.md` (the settings and the instructions for agents) and `rules/` |
 | `.personal-docs/`   | the place for your stories, plans and notes (with `stories/`)                 |
-| `AGENTS.md`         | a short Aurox block at the top ([details](05-agent-instructions.md))          |
+| `AGENTS.md`         | a short Aurox block at the top ([details](06-agent-instructions.md))          |
 | `.gitignore`        | multi-repo only: an Aurox block                                               |
 | `.git/info/exclude` | single repo only: hides `.workspace/` and `.personal-docs/` locally           |
 | Cloned folders      | repositories and team docs you asked to clone                                 |
@@ -136,4 +137,4 @@ Applying a second time does not duplicate anything. Aurox never edits files insi
 - **"Setup is applying; wait for it to finish…"** You tried to cancel while Apply was running.
 - **"Applying setup on SSH hosts is not supported yet."** Apply cannot run for a workspace on an SSH host yet. On remote hosts that are too old, update Aurox there.
 
-After setup, the **Project Setup** menu opens the settings page instead: see [Settings and updates](06-settings-and-update.md).
+After setup, the **Project Setup** menu opens the settings page instead: see [Settings and updates](07-settings-and-update.md).

@@ -1,0 +1,168 @@
+# Test case: Work Source
+
+Fixture: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Các repo fixture nằm trên github.com nên Aurox đoán nguồn là **GitHub**. Các case này cần tài khoản thật: `gh` đã đăng nhập trên máy test và (với các nguồn khác) một Azure DevOps organization, một Jira site, một GitLab host và một Linear workspace mà bạn được đọc. Dùng tài khoản test chỉ đọc. README của fixture không có dữ liệu board; project nào bạn đọc được đều dùng được.
+
+## Mục lục
+
+TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later · TC-WS-03 Continue khi chưa xong · TC-WS-04 Nguồn được đoán · TC-WS-05 GitHub: tài khoản và phạm vi · TC-WS-06 Nhiều phạm vi · TC-WS-07 Hàng mới chọn lựa chọn chưa dùng · TC-WS-08 Khung Ready và Change · TC-WS-09 Azure DevOps: tài khoản Azure CLI · TC-WS-10 Azure DevOps: token và All teams · TC-WS-11 Jira Cloud · TC-WS-12 Linear · TC-WS-13 GitLab với glab · TC-WS-14 Sai thông tin đăng nhập, form được giữ · TC-WS-15 Danh sách lỗi và Retry · TC-WS-16 Dòng Review · TC-WS-17 Apply ghi board và không ghi bí mật · TC-WS-18 Dòng Board ở Overview · TC-WS-19 Nhóm trong trang cài đặt · TC-WS-20 Disconnect và Undo · TC-WS-21 Connect board từ trang cài đặt · TC-WS-22 Sign-in expired · TC-WS-23 Finish later giữ bước · TC-WS-24 Hai workspace, hai tài khoản · TC-WS-25 Update with wizard
+
+---
+
+### TC-WS-01 Vị trí bước và mặc định
+
+**Chuẩn bị:** `multi-repo/`, mới; đã qua **Choose AI**, **Start**, **Repositories**, **Workspace Git**, **Rules**, **Docs**.
+**Các bước:** Bấm **Continue** ở **Docs**.
+**Kết quả mong đợi:** bước **Work Source** mở ra (bước 7 trên 9, sau **Docs**, trước **Agent Instructions**). Nút gạt đang chọn **Connect board**. Đoạn mô tả mở đầu "Connect where your team tracks work. Aurox only reads it". Năm thẻ nguồn: **Azure DevOps**, **Jira**, **GitHub**, **GitLab**, **Linear**. Chưa ghi gì.
+**Ghi chú:** với `one-repo/` đây là bước 6 trên 8.
+
+### TC-WS-02 Skip · connect later
+
+**Chuẩn bị:** TC-WS-01.
+**Các bước:** Chọn **Skip · connect later**. Bấm **Continue**. Mở **Review & Apply**.
+**Kết quả mong đợi:** các thẻ nguồn biến mất; một dòng vàng ghi "Skipped. You can connect a board later from Project Setup → Work Source; nothing about boards is written." Danh sách bước hiện **Skipped** màu vàng ở **Work Source**. **Continue** chạy được. Dòng **Board** ở Review ghi "No board connected — skipped".
+
+### TC-WS-03 Continue khi chưa xong
+
+**Chuẩn bị:** TC-WS-01.
+**Các bước:** Giữ **Connect board**, chọn **GitHub** rồi bấm **Continue** mà không làm tiếp.
+**Kết quả mong đợi:** bạn ở lại bước này. Dòng ở đầu màn ghi "Finish connecting the board, or choose Skip · connect later." Chọn **Skip · connect later** thì **Continue** đi tiếp.
+
+### TC-WS-04 Nguồn được đoán
+
+**Chuẩn bị:** `multi-repo/` có các repo với remote github.com.
+**Các bước:** Mở **Work Source**.
+**Kết quả mong đợi:** nhãn **Detected** và dòng kiểu "GitHub · the remote of … is …" nêu repo và remote. Thẻ **GitHub** có chữ **Detected**. Chọn **Azure DevOps**: dấu **Detected** vẫn chỉ ở thẻ **GitHub**.
+**Ghi chú:** làm lại nếu có repo remote `dev.azure.com` (đoán Azure DevOps) hoặc một gitlab host.
+
+### TC-WS-05 GitHub: tài khoản và phạm vi
+
+**Chuẩn bị:** TC-WS-01, `gh` đã đăng nhập bằng tài khoản đọc được một repository.
+**Các bước:**
+
+1. Chọn **GitHub**.
+2. Ở **Saved GitHub accounts** xem danh sách tài khoản. Bấm **Continue with this account**.
+3. Ở **Choose what this workspace reads** chọn một **GitHub repository**, rồi **GitHub Project** (đầu tiên là **None (repository issues)**).
+4. Bấm **Use this scope for this workspace**.
+   **Kết quả mong đợi:** bước 1 hiện tài khoản `gh` được chọn, kèm **Matches the repository remote** khi host khớp. Sau bước 2: **Checking access…** rồi sang giai đoạn Board. Sau bước 3: danh sách hiện **Loading…** rồi đầy. Sau bước 4: khung xanh "This workspace reads this scope" với **Account**, **Scope 1** và "N work items readable." (nếu GitHub đếm được), "Read only.", "Saved for this workspace when you apply." Thanh **Account → Board → Ready** có Ready đang sáng.
+
+### TC-WS-06 Nhiều phạm vi
+
+**Chuẩn bị:** TC-WS-05 tới giai đoạn Board, tài khoản có hai repository trở lên.
+**Các bước:** Bấm **Add another team or project**. Chọn repository khác ở Scope 2. Thêm hàng thứ ba. Bấm **×** ở Scope 2. Bấm **Use these scopes for this workspace**.
+**Kết quả mong đợi:** các hàng là Scope 1, 2, 3; nút **×** (**Remove scope N**) chỉ hiện khi có từ hai hàng. Sau khi bỏ, các hàng đánh số lại. Chữ trên nút là **Use these scopes …** khi có nhiều hàng và **Use this scope …** khi một hàng. Ready ghi "This workspace reads 2 scopes" và liệt kê cả hai.
+**Ghi chú:** cùng một phạm vi hai lần chỉ tính một: thêm hai hàng giống nhau, Ready liệt kê một lần và ghi "this scope".
+
+### TC-WS-07 Hàng mới chọn lựa chọn chưa dùng
+
+**Chuẩn bị:** TC-WS-06 với danh sách repository có ít nhất ba mục.
+**Các bước:** Khi Scope 1 đã điền, bấm **Add another team or project**.
+**Kết quả mong đợi:** hàng mới tải và chọn một repository mà Scope 1 chưa dùng, không chọn lại cùng cái. Nếu mọi lựa chọn đã dùng hết thì ô cuối để trống và **Use these scopes …** bị khóa cho tới khi bạn chọn.
+
+### TC-WS-08 Khung Ready và Change
+
+**Chuẩn bị:** TC-WS-05 đã xong.
+**Các bước:** Bấm **Change**. Đổi project. Dùng phạm vi mới.
+**Kết quả mong đợi:** **Change** quay về giai đoạn Board với lựa chọn của bạn đã điền. Sau khi dùng, Ready hiện phạm vi mới. **Change account** (ở giai đoạn Board) quay về giai đoạn Account.
+
+### TC-WS-09 Azure DevOps: tài khoản Azure CLI
+
+**Chuẩn bị:** một Azure DevOps Services organization bạn đọc được; đã `az login` trên máy test.
+**Các bước:** Chọn **Azure DevOps**. Bấm **Add another organization…**. Kiểm **Hosting** là **Services (cloud)**. Gõ **Organization or collection URL**, `https://dev.azure.com/<org>`. Ở **Sign in with** chọn **Azure CLI (az login)**. Bấm **Test connection**. Rồi **Save and use for this workspace**.
+**Kết quả mong đợi:** ví dụ trong ô là "https://dev.azure.com/your-organization"; một gợi ý nói Azure CLI dùng tài khoản `az` đang đăng nhập. **Test connection** hiện "Connected as …" và số project đọc được. Sau **Save and use…** giai đoạn Board mở: **Azure DevOps project** → **Team** → **Board**. Quay về danh sách thì tài khoản mới có **Just added**.
+
+### TC-WS-10 Azure DevOps: token và All teams
+
+**Chuẩn bị:** TC-WS-09 giai đoạn Board với tài khoản **Personal access token** (cần quyền Work Items (Read)).
+**Các bước:** Ở **Add another organization…** chọn **Personal access token**. Xem gợi ý "Needs the Work Items (Read) scope." và **Create token**. Lưu. Ở giai đoạn Board chọn **All teams**.
+**Kết quả mong đợi:** **Create token** mở trang của nguồn trong trình duyệt. Sau **All teams** ô **Board** bị khóa và hiện **Whole project**; **Team** liệt kê các team bạn thuộc về trước ("Teams you belong to come first"). Danh sách Board có **All work items** và board mức story được chọn sẵn.
+
+### TC-WS-11 Jira Cloud
+
+**Chuẩn bị:** một Jira Cloud site và API token.
+**Các bước:** Chọn **Jira**, **Add Jira site**. **Jira Cloud** đang chọn: điền **Site URL** (dạng `https://acme.atlassian.net`), **Email**, **API token**. **Test connection**, **Save and use for this workspace**. Ở giai đoạn Board chọn **Jira project** và **Board or filter** (thử **Whole project**, một board và một filter hiện dạng "Filter: <name>").
+**Kết quả mong đợi:** có gợi ý về Jira tự host. "Connected as …" sau khi test. Ready liệt kê phạm vi.
+**Ghi chú:** **Self-hosted**: URL server và personal access token.
+
+### TC-WS-12 Linear
+
+**Chuẩn bị:** một Linear API key.
+**Các bước:** Chọn **Linear**, **Add Linear workspace**. Điền **API key** (gợi ý "One key per Linear workspace."). **Test key**, **Save and use for this workspace**. Chọn **Linear team** và **Linear project** (**All projects**).
+**Kết quả mong đợi:** nhãn tài khoản là tên Linear workspace; phạm vi hiện "team / project". Ready hiện tài khoản và phạm vi.
+
+### TC-WS-13 GitLab với glab
+
+**Chuẩn bị:** thử ba trạng thái: chưa cài `glab`; đã cài nhưng chưa đăng nhập host; đã đăng nhập.
+**Các bước:** Chọn **GitLab**, **Add GitLab account**, kiểm **GitLab host** và bấm **Check sign-ins**.
+**Kết quả mong đợi:** chưa cài: "glab is not installed. Install it, then sign in."; chưa đăng nhập host: "glab has no sign-in on <host> yet. Run the command in a terminal, then check again." kèm lệnh và **Open terminal at root**; đã đăng nhập: tài khoản hiện trong danh sách và bạn chọn được **GitLab project or group**. Sau này bị đăng xuất: "The GitLab CLI is signed out. Sign in again with glab."
+
+### TC-WS-14 Sai thông tin đăng nhập, form được giữ
+
+**Chuẩn bị:** nguồn có form token (ví dụ Jira).
+**Các bước:** Gõ API token sai. Bấm **Test connection**, rồi **Save and use for this workspace**.
+**Kết quả mong đợi:** lỗi hiện ngay dưới ô gây lỗi, không ở đầu màn. Trình đọc màn hình đọc lỗi đó. Các ô giữ những gì bạn gõ. Sửa token thì test qua. Không có text credential nào nằm trong workspace trên đĩa (xem TC-WS-17).
+
+### TC-WS-15 Danh sách lỗi và Retry
+
+**Chuẩn bị:** TC-WS-05 giai đoạn Board; tắt mạng sau giai đoạn Account.
+**Các bước:** Mở hoặc đổi một ô để danh sách phải tải. Bật mạng lại và bấm **Retry**.
+**Kết quả mong đợi:** khi tải ô hiện **Loading…**; lỗi là một thông báo dưới ô kèm **Retry**; **Use this scope …** bị khóa. Sau khi **Retry** chạy được, danh sách tải xong.
+
+### TC-WS-16 Dòng Review
+
+**Chuẩn bị:** Work Source đã xong (TC-WS-05), wizard ở **Review & Apply**.
+**Các bước:** Đọc dòng **Board**. Bấm **Change**.
+**Kết quả mong đợi:** dòng là một dòng: "GitHub · <account> · <scope> · read only" (nhiều phạm vi nối bằng ";"). **Change** mở lại **Work Source** ở giai đoạn Ready.
+
+### TC-WS-17 Apply ghi board và không ghi bí mật
+
+**Chuẩn bị:** TC-WS-16.
+**Các bước:** Bấm **Apply**. Khi xong mở `.workspace/instructions.md`. Tìm trong workspace token hoặc key bạn đã gõ.
+**Kết quả mong đợi:** file có phần board với nguồn, tên hoặc địa chỉ tài khoản, các phạm vi và read only. Không có password, token hay key nào ở bất cứ đâu trong workspace. Apply lần hai không đổi gì thì không ghi thêm.
+
+### TC-WS-18 Dòng Board ở Overview
+
+**Chuẩn bị:** TC-WS-17 đã xong.
+**Các bước:** Mở **Overview**.
+**Kết quả mong đợi:** thẻ Workspace có dòng **Board** với nội dung giống dòng Review. Workspace đã bỏ qua bước thì không có dòng **Board**.
+
+### TC-WS-19 Nhóm trong trang cài đặt
+
+**Chuẩn bị:** TC-WS-17 đã xong.
+**Các bước:** Mở **Project Setup** và xem **Work Source**.
+**Kết quả mong đợi:** tên nguồn, tài khoản, nhãn **Read only**, **Address** (khi tài khoản có), **Scope 1…**. Các nút **Open Tasks**, **Change board** và **Disconnect**. **Open Tasks** mở trang Tasks với work item của các phạm vi. **Change board** mở wizard ở **Work Source**.
+
+### TC-WS-20 Disconnect và Undo
+
+**Chuẩn bị:** TC-WS-19.
+**Các bước:** Bấm **Disconnect**. Xem nhóm và thanh dưới. Bấm **Undo changes** ở nhóm. Bấm **Disconnect** lần nữa rồi **Apply changes**.
+**Kết quả mong đợi:** sau **Disconnect** nhóm ghi "No board connected. Connect one to read its stories and tasks in Tasks." kèm **Connect board**, thanh dưới đếm thay đổi; chưa ghi gì. **Undo changes** (và **Redo** trong thông báo) trả board lại. Sau **Apply changes** board biến khỏi `.workspace/instructions.md` và Overview, còn tài khoản vẫn nằm trong **Saved <provider> accounts** ở wizard.
+
+### TC-WS-21 Connect board từ trang cài đặt
+
+**Chuẩn bị:** workspace đã bỏ qua Work Source.
+**Các bước:** Mở **Project Setup**. Bấm **Connect board** trong nhóm **Work Source**. Hoàn tất bước, tới **Review & Apply**, rồi **Apply**.
+**Kết quả mong đợi:** wizard mở ở **Work Source**. Sau khi apply, nhóm hiện board và Overview hiện dòng **Board**.
+
+### TC-WS-22 Sign-in expired
+
+**Chuẩn bị:** TC-WS-19 với tài khoản dùng token; thu hồi token ở phía nguồn (hoặc đăng xuất `gh`).
+**Các bước:** Mở lại **Project Setup**.
+**Kết quả mong đợi:** trang mở ngay, không chờ. Nhóm kiểm tra âm thầm, rồi hiện **Sign-in expired** và **Reconnect**. **Reconnect** mở wizard ở **Work Source**. Đăng nhập lại tài khoản đó thì cảnh báo mất.
+
+### TC-WS-23 Finish later giữ bước
+
+**Chuẩn bị:** TC-WS-05 tới giai đoạn Board.
+**Các bước:** Bấm **Finish later**. Thoát và mở lại Aurox. Bấm **Finish setup** và vào **Work Source**.
+**Kết quả mong đợi:** nguồn, tài khoản và các phạm vi đã chọn vẫn còn, ở đúng giai đoạn bạn dừng. **Skip · connect later** rồi **Connect board** cũng đem phần đã làm quay lại.
+
+### TC-WS-24 Hai workspace, hai tài khoản
+
+**Chuẩn bị:** hai workspace, hai tài khoản cùng một nguồn (ví dụ hai Jira site, hoặc hai tài khoản GitHub).
+**Các bước:** Ở workspace A chọn tài khoản 1. Ở workspace B mở **Work Source**.
+**Kết quả mong đợi:** tài khoản 1 hiện **Used by: <A>** trong danh sách của B; B chọn tài khoản 2 và phạm vi riêng. A giữ lựa chọn của nó. **Disconnect** ở B không đổi gì ở A.
+
+### TC-WS-25 Update with wizard
+
+**Chuẩn bị:** workspace đã setup xong có board.
+**Các bước:** **Update with wizard**; xem danh sách bước; mở **Work Source**; đổi phạm vi; sang **Review & Apply**; **Apply**.
+**Kết quả mong đợi:** mọi bước đều mở và **Work Source** hiện ✓ (hoặc **Skipped** nếu đã bỏ qua). Bước hiện board đã lưu ở giai đoạn Ready. Chấm xanh đánh dấu bước đã đổi. Chỉ phần board của `.workspace/instructions.md` thay đổi.

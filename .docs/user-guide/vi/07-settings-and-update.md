@@ -15,6 +15,7 @@ Mỗi phần là một khối sửa tại chỗ:
 - **Workspace Git** (hoặc **Local files**): trạng thái Git, **Add remote…** (mở terminal ở folder gốc kèm lệnh cần chạy) và bản xem trước khối Aurox.
 - **Rules**: các file rule kèm dòng "when", **Open**, prompt có sẵn và **Open Rules chat**. Cùng hai nửa như trong wizard, nhưng nửa trái không có ô nhắn. Xem [Rules](03-rules.md).
 - **Docs**: **Personal docs** với **Open in Explorer**, và đúng form Team docs như trong wizard ([Docs](04-docs.md)).
+- **Work Source**: board đang nối, với **Open Tasks**, **Change board** và **Disconnect**, hoặc **Connect board** khi chưa nối. Xem [Work Source](05-work-source.md).
 - **Agent Instructions**: bản xem trước `AGENTS.md` và `instructions.md`.
 
 Sửa form chưa ghi gì cả.

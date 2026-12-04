@@ -6,8 +6,9 @@ Guide for developers who set up a workspace in Aurox. Read the pages in this ord
 2. [Repositories](02-repositories.md): scan, roles and cloning by URL.
 3. [Rules](03-rules.md): edit rules in place, file pills, Undo.
 4. [Docs](04-docs.md): personal docs and team docs.
-5. [Agent Instructions](05-agent-instructions.md): the Aurox block in `AGENTS.md` and Claude Code.
-6. [Settings page and Update with wizard](06-settings-and-update.md): change a workspace after setup; Undo and Redo.
-7. [Setup chat](07-setup-chat.md): describe the workspace to an AI.
+5. [Work Source](05-work-source.md): connect the board where your team tracks work, read only.
+6. [Agent Instructions](06-agent-instructions.md): the Aurox block in `AGENTS.md` and Claude Code.
+7. [Settings page and Update with wizard](07-settings-and-update.md): change a workspace after setup; Undo and Redo.
+8. [Setup chat](08-setup-chat.md): describe the workspace to an AI.
 
 Names of buttons, steps and messages stay in English, exactly as the app shows them. The Vietnamese guide is in [../vi/](../vi/README.md). Manual test cases are in [../../test-cases/en/](../../test-cases/en/README.md).

@@ -11,7 +11,7 @@ TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes 
 ### TC-SET-01 Project Setup opens the settings page
 
 **Steps:** Click **Project Setup** in the menu.
-**Expected:** a page with the text "multi-repo is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply.", a **Update with wizard** button, and groups **Agent, Repositories, Workspace Git, Rules, Docs, Agent Instructions**. No wizard.
+**Expected:** a page with the text "multi-repo is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply.", a **Update with wizard** button, and groups **Agent, Repositories, Workspace Git, Rules, Docs, Work Source, Agent Instructions**. No wizard.
 
 ### TC-SET-02 Edit a form writes nothing
 
@@ -97,7 +97,7 @@ TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes 
 ### TC-SET-18 Single repo settings page
 
 **Setup:** `one-repo/` applied.
-**Expected:** groups **Agent, Repository, Local files, Rules, Docs, Agent Instructions**; Docs has no **Whole workspace** heading nor **Docs per repository**. **Local files** lists `.workspace/` and `.personal-docs/`.
+**Expected:** groups **Agent, Repository, Local files, Rules, Docs, Work Source, Agent Instructions**; Docs has no **Whole workspace** heading nor **Docs per repository**. **Local files** lists `.workspace/` and `.personal-docs/`.
 
 ### TC-SET-19 Undo for a single repo Docs
 

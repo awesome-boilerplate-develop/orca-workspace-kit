@@ -23,19 +23,20 @@ Nếu bạn hủy hộp chọn, không có gì thay đổi. Nếu folder đã l�
 
 Aurox xem folder và tự quyết định:
 
-- **Single repo:** chính folder là một repo Git và bên trong không có repo nào khác. Wizard có **7 bước**.
-- **Multi-repo:** folder thường, hoặc folder có repo bên trong. Wizard có **8 bước**.
+- **Single repo:** chính folder là một repo Git và bên trong không có repo nào khác. Wizard có **8 bước**.
+- **Multi-repo:** folder thường, hoặc folder có repo bên trong. Wizard có **9 bước**.
 
-| #   | Multi-repo (8 bước)    | Single repo (7 bước)   |
+| #   | Multi-repo (9 bước)   | Single repo (8 bước)  |
 | --- | ---------------------- | ---------------------- |
 | 1   | **Choose AI**          | **Choose AI**          |
 | 2   | **Start**              | **Repository**         |
 | 3   | **Repositories**       | **Local files**        |
 | 4   | **Workspace Git**      | **Rules**              |
 | 5   | **Rules**              | **Docs**               |
-| 6   | **Docs**               | **Agent Instructions** |
-| 7   | **Agent Instructions** | **Review & Apply**     |
-| 8   | **Review & Apply**     |                        |
+| 6   | **Docs**               | **Work Source**        |
+| 7   | **Work Source**        | **Agent Instructions** |
+| 8   | **Agent Instructions** | **Review & Apply**     |
+| 9   | **Review & Apply**     |                        |
 
 Bên trái là tên folder, đường dẫn và danh sách bước. Bấm vào bước đã đi qua để quay lại. Bước chưa tới có biểu tượng khóa. Nút nhỏ cạnh tên folder để thu gọn danh sách, nhường chỗ cho form; rê chuột vào số để xem tên bước.
 
@@ -60,7 +61,7 @@ Mẹo: thẻ ghi **Terminal only — pasted by hand · untested** vẫn dùng đ
 
 1. Chọn **Language**: **Prompt language** là ngôn ngữ bạn gõ; **File language** là ngôn ngữ agent viết vào file (mặc định **English (recommended)**, hoặc **Same as prompt**).
 2. Đọc kết quả quét, ví dụ "Found 5 Git repositories under the root."
-3. Bấm **Continue** để dùng những gì đã tìm thấy, hoặc bấm **Describe with <agent>** để nói thêm với AI (xem [Setup chat](07-setup-chat.md)).
+3. Bấm **Continue** để dùng những gì đã tìm thấy, hoặc bấm **Describe with <agent>** để nói thêm với AI (xem [Setup chat](08-setup-chat.md)).
 4. Bấm **Rescan** nếu bạn vừa đổi folder.
 
 Nếu Aurox không đọc được folder cho trọn vẹn, một khung hiện dưới dòng quét với **Reason:** và, với lỗi hệ thống thật, nguyên văn lỗi gốc để bạn bôi đen và copy. **Continue** vẫn bấm được. Xem [Khi quét không xong](#khi-quét-không-xong).
@@ -92,9 +93,9 @@ Xem [Repositories](02-repositories.md). Với single repo, bước này hiện r
 
 Aurox giữ `.workspace/` và `.personal-docs/` ngoài Git của team bằng cách ghi chúng vào một file exclude chỉ có trên máy bạn. `.gitignore` của repo không bị sửa.
 
-### Rules, Docs, Agent Instructions
+### Rules, Docs, Work Source, Agent Instructions
 
-Mỗi bước có trang riêng: [Rules](03-rules.md), [Docs](04-docs.md), [Agent Instructions](05-agent-instructions.md).
+Mỗi bước có trang riêng: [Rules](03-rules.md), [Docs](04-docs.md), [Work Source](05-work-source.md), [Agent Instructions](06-agent-instructions.md).
 
 ### Review & Apply
 
@@ -120,7 +121,7 @@ Aurox không bao giờ commit hay push.
 | ------------------- | --------------------------------------------------------------------- |
 | `.workspace/`       | `instructions.md` (cài đặt và chỉ dẫn cho agent) và `rules/`          |
 | `.personal-docs/`   | chỗ để story, plan và ghi chú của bạn (có `stories/`)                 |
-| `AGENTS.md`         | một khối Aurox ngắn ở đầu file ([chi tiết](05-agent-instructions.md)) |
+| `AGENTS.md`         | một khối Aurox ngắn ở đầu file ([chi tiết](06-agent-instructions.md)) |
 | `.gitignore`        | chỉ multi-repo: một khối Aurox                                        |
 | `.git/info/exclude` | chỉ single repo: ẩn `.workspace/` và `.personal-docs/` trên máy       |
 | Folder clone        | repo và team docs bạn đã chọn clone                                   |
@@ -136,4 +137,4 @@ Apply lần hai không tạo thêm bản trùng. Aurox không sửa file nào tr
 - **"Setup is applying; wait for it to finish…"** Bạn bấm hủy khi Apply đang chạy.
 - **"Applying setup on SSH hosts is not supported yet."** Apply chưa chạy được với workspace trên host SSH. Với remote host quá cũ, hãy cập nhật Aurox ở đó.
 
-Sau khi setup xong, menu **Project Setup** mở trang cài đặt: xem [Trang cài đặt và cập nhật](06-settings-and-update.md).
+Sau khi setup xong, menu **Project Setup** mở trang cài đặt: xem [Trang cài đặt và cập nhật](07-settings-and-update.md).
