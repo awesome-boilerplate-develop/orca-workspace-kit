@@ -15,6 +15,7 @@ export type SettingsUndoStep =
   | 'repository'
   | 'rules'
   | 'docs'
+  | 'work-source'
   | 'agent-instructions'
   | 'settings-agent'
 
@@ -32,6 +33,7 @@ const STEP_KINDS: Record<SettingsUndoStep, readonly WorkspaceSettingsChange['kin
   repository: ['repo', 'language'],
   rules: ['rules', 'rule-file'],
   docs: ['team-docs', 'repo-docs'],
+  'work-source': ['work-source'],
   'agent-instructions': ['claude-import'],
   'settings-agent': ['agent', 'default-agent', 'language']
 }
@@ -155,6 +157,12 @@ function restoreChange(
     }
     case 'pending-clone-urls':
       return { ...draft, pendingCloneUrls: saved.pendingCloneUrls }
+    case 'work-source':
+      return {
+        ...draft,
+        workSource: saved.workSource,
+        workSourceFlow: saved.workSourceFlow ?? null
+      }
   }
 }
 

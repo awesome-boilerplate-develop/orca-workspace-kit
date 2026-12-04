@@ -9,6 +9,7 @@ import type {
   WorkspaceSetupSession,
   WorkspaceSetupStepId
 } from '../../../../../../shared/workflow/workspace-setup-session'
+import { workSourceUnfinished } from '../../../../../../shared/workflow/workspace-setup-work-source'
 import type { WorkspaceSetupPlanState } from '../engine/use-workspace-setup-plan'
 import { SECTION_PROBLEM_FIELDS, sectionProblems } from '../sections/setup-section-props'
 import type { WorkspaceSetupAgent } from '../sections/use-workspace-setup-agents'
@@ -196,6 +197,14 @@ export function workspaceSetupStepBlocker(
       ? translate(
           'workflow.setup.gate.startNoRepos',
           'At least one repository is needed. Describe the workspace with the setup chat, or add clone URLs on Repositories.'
+        )
+      : null
+  }
+  if (stepId === 'work-source') {
+    return workSourceUnfinished(session.draft)
+      ? translate(
+          'workflow.setup.gate.workSource',
+          'Finish connecting the board, or choose Skip · connect later.'
         )
       : null
   }

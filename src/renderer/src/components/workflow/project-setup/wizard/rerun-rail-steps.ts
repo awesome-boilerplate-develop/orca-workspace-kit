@@ -12,7 +12,7 @@ import { railStepParts, type RailStepParts } from './rail-step-parts'
 
 /**
  * Steps a rerun's rail marks Skipped because the saved setup holds nothing for them: no rules (none saved on disk,
- * none in the instructions, none about to be written). Docs is never skipped whole (Personal docs are always set up).
+ * none in the instructions, none about to be written) and no board connection. Docs is never skipped whole (Personal docs are always set up).
  * `savedRuleFiles` is null while the read runs.
  */
 export function rerunSkippedSteps(
@@ -28,6 +28,9 @@ export function rerunSkippedSteps(
     !draft.rules.decisions.some(isWrittenRule)
   if (noRules) {
     skipped.push('rules')
+  }
+  if (draft.workSource === null) {
+    skipped.push('work-source')
   }
   return skipped
 }

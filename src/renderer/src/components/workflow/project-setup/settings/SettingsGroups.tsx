@@ -23,6 +23,7 @@ import type { WorkspaceSetupAgents } from '../sections/use-workspace-setup-agent
 import { SettingsEditorBlock } from './SettingsEditorBlock'
 import { SettingsGitGroup } from './SettingsGitGroup'
 import { SettingsRulesGroup } from './SettingsRulesGroup'
+import { SettingsWorkSourceGroup } from './SettingsWorkSourceGroup'
 import { LanguageSection } from '../sections/LanguageSection'
 
 function PersonalDocsRow({ view }: { view: WorkflowWorkspaceView }): React.JSX.Element {
@@ -61,7 +62,7 @@ function PersonalDocsRow({ view }: { view: WorkflowWorkspaceView }): React.JSX.E
   )
 }
 
-/** One block per config (3.11), each the wizard's own editor over the settings draft. Work Source waits for Phase 5. */
+/** One block per config (3.11), each the wizard's own editor over the settings draft. Work Source is its own group. */
 export function SettingsGroups({
   view,
   context,
@@ -79,7 +80,7 @@ export function SettingsGroups({
   onEdit: (edit: WorkspaceSetupMemberEdit) => void
   onRescan: () => Promise<WorkspaceScanReport | null>
   onOpenTerminal: () => void
-  openWizard: (stepId: 'rules', chatMessage?: string) => Promise<boolean>
+  openWizard: (stepId: 'rules' | 'work-source', chatMessage?: string) => Promise<boolean>
   /** Shown with the host's Claude check even though the page records none until the member chooses. */
   agentInstructions: WorkspaceSetupDraft['agentInstructions']
   onAgentInstructionsEdit: (edit: WorkspaceSetupMemberEdit) => void
@@ -183,6 +184,7 @@ export function SettingsGroups({
           />
         </div>
       </SettingsGroup>
+      <SettingsWorkSourceGroup context={context} onEdit={onEdit} openWizard={openWizard} />
       <SettingsEditorBlock
         block="agent-instructions"
         title={t('workflow.setup.agentInstructions', 'Agent Instructions')}

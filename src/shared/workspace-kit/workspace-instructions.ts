@@ -11,7 +11,11 @@ import {
   WORKSPACE_INSTRUCTIONS_KEY_ORDER
 } from './workspace-instructions-config'
 import type { FileSplice } from './workspace-file-splices'
-import { flowScalarSequences, patchValue } from './workspace-frontmatter-patch'
+import {
+  dropLegacyWorkSourceKeys,
+  flowScalarSequences,
+  patchValue
+} from './workspace-frontmatter-patch'
 import { sameWorkspaceConfig } from './workspace-instructions-owned-keys'
 import { hasYamlAnchors, unownedFrontmatterChanged } from './workspace-frontmatter-unowned'
 
@@ -171,6 +175,7 @@ export function patchedFrontmatterYaml(
   }
   let yaml: string
   try {
+    dropLegacyWorkSourceKeys(parsed.doc)
     patchValue(parsed.doc, [], parsed.config, config)
     yaml = parsed.doc.toString(YAML_TO_STRING)
   } catch (error) {

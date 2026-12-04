@@ -29,6 +29,7 @@ import { setupChatMemberCopy } from '../../../../../../shared/workspace-kit/setu
 import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
 import { SetupPlanNotes } from '../setup-chat/SetupPlanNotes'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
+import { WorkSourceSection } from '../work-source/WorkSourceSection'
 import { WorkspaceGitSection } from '../sections/WorkspaceGitSection'
 import type { WorkspaceSetupAgents } from '../sections/use-workspace-setup-agents'
 import { ReviewSummary } from './ReviewSummary'
@@ -187,6 +188,15 @@ export function WizardStepBody({
           <SetupPlanNotes notes={notes} only="team-docs" onAccept={acceptNote} />
           <DocsSection value={draft.docs} onEdit={onEdit} context={context} />
         </div>
+      )
+    case 'work-source':
+      return (
+        <WorkSourceSection
+          value={{ workSource: draft.workSource, flow: draft.workSourceFlow }}
+          onEdit={onEdit}
+          context={context}
+          onOpenTerminal={onOpenTerminal}
+        />
       )
     case 'agent-instructions':
       return (

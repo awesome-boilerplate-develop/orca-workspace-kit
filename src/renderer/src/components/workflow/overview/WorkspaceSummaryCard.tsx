@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { WORKSPACE_ROOT_REPO_PATH } from '../../../../../shared/workspace-kit/workspace-instructions-config'
 import { WorkflowCard } from '../tab/WorkflowPage'
 import type { WorkflowWorkspaceView } from '../tab/workflow-workspace-view'
+import { workSourceSummary } from '../../../../../shared/workflow/workspace-setup-work-source'
 import { groupReposByRole, teamDocsSummary } from '../workspace-kit/workspace-kit-summary'
 import {
   RetryButton,
@@ -124,6 +125,11 @@ function SetUpFields({ view }: { view: WorkflowWorkspaceView }): React.JSX.Eleme
           </span>
         ) : null}
       </Field>
+      {config.workSource ? (
+        <Field label={t('workflow.workspace.board', 'Board')}>
+          <span className="break-words">{workSourceSummary(config.workSource)}</span>
+        </Field>
+      ) : null}
     </>
   )
 }

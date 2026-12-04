@@ -2,6 +2,7 @@
 // restarts and Finish later (spec 3.2, 3.5, 3.6). Steps change member-editable fields only through
 // `applyMemberDraftEdit`, which records each edit; a plain spread of the draft would be invisible to the merge.
 import type { WorkspaceTeamDocs } from '../workspace-kit/workspace-instructions-config'
+import type { WorkSourceConnection, WorkSourceFlow } from './workspace-setup-work-source'
 import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
 import { restoreSettingsScope, type SettingsUndoScope } from './workspace-settings-undo'
 import {
@@ -39,6 +40,12 @@ export type WorkspaceSetupMemberEdit =
       kind: 'team-docs'
       team: WorkspaceTeamDocs | null
       teamSource: WorkspaceSetupTeamDocsSource | null
+    }
+  /** Work Source (3.7): the step's progress, and the connection once the member confirms its scopes (or Skip). */
+  | {
+      kind: 'work-source'
+      workSource: WorkSourceConnection | null
+      flow: WorkSourceFlow | null
     }
   /** Choose AI (3.1): the setup AI and whether it becomes the workspace's default agent. */
   | { kind: 'agent'; agent: WorkspaceSetupDraft['agent'] }
@@ -221,6 +228,8 @@ export function applyMemberDraftEdit(
       return { ...draft, rules: { ...draft.rules, skipped: edit.skipped } }
     case 'team-docs':
       return { ...draft, docs: chooseTeamDocs(draft.docs, edit.team, edit.teamSource) }
+    case 'work-source':
+      return { ...draft, workSource: edit.workSource, workSourceFlow: edit.flow }
     case 'agent':
       // Picking another AI records it; the switch alone leaves a file without `setupAgent` as it is.
       return {

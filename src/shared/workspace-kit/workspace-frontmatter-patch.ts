@@ -6,6 +6,18 @@ import { ownedKeysAt } from './workspace-instructions-owned-keys'
 
 // Patching a parsed frontmatter document to a new config: only the changed nodes change, so style and comments stay.
 
+const LEGACY_WORK_SOURCE_KEYS = ['project', 'team', 'board']
+
+/** An older file holds one board as flat keys under `workSource`; a rewrite replaces them with `scopes`. */
+export function dropLegacyWorkSourceKeys(doc: Document): void {
+  if (!isMap(doc.getIn(['workSource'], true)) || doc.hasIn(['workSource', 'scopes'])) {
+    return
+  }
+  for (const key of LEGACY_WORK_SOURCE_KEYS) {
+    doc.deleteIn(['workSource', key])
+  }
+}
+
 export function patchValue(doc: Document, path: YamlPath, before: unknown, after: unknown): void {
   if (isDeepEqual(before, after)) {
     return

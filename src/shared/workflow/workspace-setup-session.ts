@@ -8,7 +8,7 @@ import type { SetupDraftBaseline, SetupDraftClaim } from './workspace-setup-chat
 import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
 import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
 
-/** D18 Phase 1 rails. Work Source joins before Agent Instructions in Phase 5. */
+/** D18 Phase 1 rails: Work Source sits between Docs and Agent Instructions. */
 export const WORKSPACE_SETUP_STEPS: Record<WorkspaceSetupKind, readonly WorkspaceSetupStepId[]> = {
   'multi-repo': [
     'choose-ai',
@@ -17,6 +17,7 @@ export const WORKSPACE_SETUP_STEPS: Record<WorkspaceSetupKind, readonly Workspac
     'workspace-git',
     'rules',
     'docs',
+    'work-source',
     'agent-instructions',
     'review-apply'
   ],
@@ -26,6 +27,7 @@ export const WORKSPACE_SETUP_STEPS: Record<WorkspaceSetupKind, readonly Workspac
     'local-files',
     'rules',
     'docs',
+    'work-source',
     'agent-instructions',
     'review-apply'
   ]
@@ -40,6 +42,7 @@ export type WorkspaceSetupStepId =
   | 'local-files'
   | 'rules'
   | 'docs'
+  | 'work-source'
   | 'agent-instructions'
   | 'review-apply'
 
@@ -52,12 +55,16 @@ export const WORKSPACE_SETUP_STEP_LABELS: Record<WorkspaceSetupStepId, string> =
   'local-files': 'Local files',
   rules: 'Rules',
   docs: 'Docs',
+  'work-source': 'Work Source',
   'agent-instructions': 'Agent Instructions',
   'review-apply': 'Review & Apply'
 }
 
 /** Steps with Skip step (3.5, 3.7). */
-export const OPTIONAL_WORKSPACE_SETUP_STEPS: ReadonlySet<WorkspaceSetupStepId> = new Set(['rules'])
+export const OPTIONAL_WORKSPACE_SETUP_STEPS: ReadonlySet<WorkspaceSetupStepId> = new Set([
+  'rules',
+  'work-source'
+])
 
 export type WorkspaceSetupApplyTaskKind =
   | 'clone'

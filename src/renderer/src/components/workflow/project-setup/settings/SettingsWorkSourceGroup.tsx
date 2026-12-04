@@ -1,0 +1,188 @@
+import type React from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useAppStore } from '@/store'
+import { useTranslate } from '@/i18n/use-translate'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { SettingsGroup } from '@/components/settings/section-layout/SettingsGroup'
+import {
+  WORK_SOURCE_PROVIDER_NAMES,
+  workSourceFlowOf,
+  workSourceScopeText
+} from '../../../../../../shared/workflow/workspace-setup-work-source'
+import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
+import { GroupUndoAction } from '../sections/SetupUndoControls'
+import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
+import { workSourceContextOf } from '../work-source/work-source-context'
+import { workSourceProvider } from '../work-source/work-source-providers'
+
+type Sign = 'checking' | 'ok' | 'expired'
+
+/** The saved sign-in still works; checked once when the block opens, never blocking the page. */
+function useSavedSignIn(context: WorkspaceSetupSectionContext): Sign {
+  const { workSource } = context.draft
+  const ctx = useMemo(
+    () => workSourceContextOf(context),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [context.root.repo.path, context.root.repo.id, context.draft.repos]
+  )
+  const [sign, setSign] = useState<Sign>('checking')
+  const key = workSource ? `${workSource.provider}|${workSource.url}|${workSource.account}` : ''
+  useEffect(() => {
+    const flow = workSourceFlowOf(workSource)
+    if (!workSource || !flow?.account) {
+      return
+    }
+    let stale = false
+    setSign('checking')
+    // The account's id is what the adapter keys on; match the saved one by its url and account.
+    void workSourceProvider(workSource.provider)
+      .listAccounts(ctx)
+      .then(async (listed) => {
+        const found = listed.ok
+          ? listed.value.find(
+              (account) =>
+                (account.url ?? '') === (workSource.url ?? '') &&
+                (account.account ?? '') === (workSource.account ?? '')
+            )
+          : undefined
+        const result = found
+          ? await workSourceProvider(workSource.provider).verify(found, ctx)
+          : null
+        if (!stale) {
+          setSign(result?.ok ? 'ok' : 'expired')
+        }
+      })
+    return () => {
+      stale = true
+    }
+    // The saved connection is read through `key`.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, ctx])
+  return sign
+}
+
+/** 3.11 Work Source block: the connected account and scopes, Change board, Disconnect, Reconnect. */
+export function SettingsWorkSourceGroup({
+  context,
+  onEdit,
+  openWizard
+}: {
+  context: WorkspaceSetupSectionContext
+  onEdit: (edit: WorkspaceSetupMemberEdit) => void
+  openWizard: (stepId: 'work-source') => Promise<boolean>
+}): React.JSX.Element {
+  const t = useTranslate()
+  const { workSource } = context.draft
+  const sign = useSavedSignIn(context)
+  const title = t('workflow.setup.step.workSource', 'Work Source')
+  return (
+    <SettingsGroup
+      title={title}
+      action={
+        <div className="flex flex-wrap items-center gap-1">
+          <GroupUndoAction
+            context={context}
+            scope={{ kind: 'step', step: 'work-source' }}
+            what={title}
+          />
+          {workSource ? (
+            <>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => useAppStore.getState().openTaskPage()}
+              >
+                {t('workflow.setup.workSource.openTasks', 'Open Tasks')}
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => void openWizard('work-source')}
+              >
+                {t('workflow.setup.workSource.changeBoard', 'Change board')}
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                onClick={() => onEdit({ kind: 'work-source', workSource: null, flow: null })}
+              >
+                {t('workflow.setup.workSource.disconnect', 'Disconnect')}
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={() => void openWizard('work-source')}
+            >
+              {t('workflow.setup.workSource.connectBoard', 'Connect board')}
+            </Button>
+          )}
+        </div>
+      }
+    >
+      <div
+        data-settings-row=""
+        className="flex flex-col gap-2 py-3"
+        data-settings-block="work-source"
+      >
+        {workSource ? (
+          <>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-medium">{WORK_SOURCE_PROVIDER_NAMES[workSource.provider]}</span>
+              <span className="text-muted-foreground">{workSource.account ?? workSource.url}</span>
+              <Badge variant="outline">
+                {t('workflow.setup.workSource.readOnlyTag', 'Read only')}
+              </Badge>
+              {sign === 'expired' ? (
+                <>
+                  <Badge variant="warning">
+                    {t('workflow.setup.workSource.expired', 'Sign-in expired')}
+                  </Badge>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => void openWizard('work-source')}
+                  >
+                    {t('workflow.setup.workSource.reconnect', 'Reconnect')}
+                  </Button>
+                </>
+              ) : null}
+            </div>
+            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+              {workSource.url ? (
+                <>
+                  <dt className="text-muted-foreground">
+                    {t('workflow.setup.workSource.url', 'Address')}
+                  </dt>
+                  <dd className="min-w-0 break-words">{workSource.url}</dd>
+                </>
+              ) : null}
+              {workSource.scopes.map((scope, index) => (
+                <div key={index} className="contents">
+                  <dt className="text-muted-foreground">
+                    {t('workflow.setup.workSource.scopeN', 'Scope {{n}}', { n: index + 1 })}
+                  </dt>
+                  <dd className="min-w-0 break-words">{workSourceScopeText(scope)}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t(
+              'workflow.setup.workSource.none',
+              'No board connected. Connect one to read its stories and tasks in Tasks.'
+            )}
+          </p>
+        )}
+      </div>
+    </SettingsGroup>
+  )
+}

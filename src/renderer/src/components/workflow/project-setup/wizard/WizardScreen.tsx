@@ -32,6 +32,7 @@ import { wizardUndo } from './use-wizard-undo'
 import { ApplyRunView } from './ApplyRunView'
 import { CancelSetupDialog } from './CancelSetupDialog'
 import { chooseAnotherWorkspaceFolder } from './choose-another-workspace-folder'
+import { continueStepMarks, skipStepEdit } from './wizard-step-marks'
 import { WizardFooter } from './WizardFooter'
 import { wizardPrimaryAction } from './wizard-primary-action'
 import { wizardExits } from './wizard-exits'
@@ -194,12 +195,13 @@ export function WizardScreen({
       onEdit({ kind: 'rules-skipped', skipped: false })
     }
     if (next) {
-      goTo(next, optional ? { unskippedStepId: stepId } : undefined)
+      goTo(next, optional ? continueStepMarks(stepId, current.draft) : undefined)
     }
   }
   const onSkip = (): void => {
-    if (stepId === 'rules') {
-      onEdit({ kind: 'rules-skipped', skipped: true })
+    const edit = skipStepEdit(stepId, session.draft)
+    if (edit) {
+      onEdit(edit)
     }
     if (next) {
       goTo(next, { skippedStepId: stepId })

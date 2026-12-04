@@ -6,7 +6,19 @@ import { WORKSPACE_INSTRUCTIONS_KEY_ORDER } from './workspace-instructions-confi
 export type YamlPath = (string | number)[]
 
 const TEAM_KEYS = ['repo', 'branch', 'path', 'url', 'folder', 'externalFolder']
-const WORK_SOURCE_KEYS = ['provider', 'hosting', 'url', 'project', 'team', 'board', 'access']
+const WORK_SOURCE_KEYS = [
+  'provider',
+  'hosting',
+  'url',
+  'account',
+  'auth',
+  'access',
+  'scopes',
+  'project',
+  'team',
+  'board'
+]
+const WORK_SOURCE_SCOPE_KEYS = ['project', 'team', 'board']
 
 /** The keys Aurox owns in the map at `path`; null where the value is owned whole (a scalar or a list of scalars). */
 export function ownedKeysAt(path: YamlPath): ReadonlySet<string> | null {
@@ -25,6 +37,9 @@ export function ownedKeysAt(path: YamlPath): ReadonlySet<string> | null {
   }
   if (path.length === 1 && head === 'workSource') {
     return new Set(WORK_SOURCE_KEYS)
+  }
+  if (path.length === 3 && head === 'workSource' && second === 'scopes') {
+    return new Set(WORK_SOURCE_SCOPE_KEYS)
   }
   if (path.length === 2 && head === 'repos' && typeof second === 'number') {
     return new Set(['path', 'roles', 'docs'])

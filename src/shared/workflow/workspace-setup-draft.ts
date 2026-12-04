@@ -16,6 +16,8 @@ import {
   resolvedWorkspaceLanguage,
   type WorkspaceLanguage
 } from '../workspace-kit/workspace-language'
+import type { WorkSourceFlow } from './workspace-setup-work-source'
+import { sanitizedWorkSourceDraft, workSourceFlowOf } from './workspace-setup-work-source'
 import { sanitizeSetupUrl } from './workspace-setup-url'
 import { stripPastedUrlCredentials } from './workspace-setup-clone-paste'
 
@@ -189,8 +191,10 @@ export type WorkspaceSetupDraft = {
     importChosenByMember?: boolean
     claudeVersion: string | null
   }
-  /** Phase 5 (3.7): the wizard never sets it in Phase 1; the settings page keeps what the file has. */
+  /** 3.7 Work Source: the connection Apply saves (null: none or skipped). */
   workSource: WorkspaceInstructionsConfig['workSource']
+  /** 3.7: where the member is on the step; absent until they open it. */
+  workSourceFlow?: WorkSourceFlow | null
 }
 
 export function createEmptyWorkspaceSetupDraft(
@@ -278,7 +282,8 @@ export function draftFromWorkspaceConfig(
       teamFromConfig: true,
       links: current.docLinks
     },
-    workSource: config.workSource
+    workSource: config.workSource,
+    workSourceFlow: workSourceFlowOf(config.workSource)
   }
 }
 
@@ -366,7 +371,8 @@ export function sanitizeWorkspaceSetupDraft(draft: WorkspaceSetupDraft): Workspa
     docs: {
       ...draft.docs,
       team: team && sanitizedTeamDocs(team)
-    }
+    },
+    ...sanitizedWorkSourceDraft(draft)
   }
 }
 

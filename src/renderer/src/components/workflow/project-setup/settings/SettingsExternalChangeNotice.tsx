@@ -31,6 +31,8 @@ function useChangeLabel(): (change: WorkspaceSettingsChange) => string {
         return t('workflow.setup.settings.change.claudeImport', 'Claude import')
       case 'pending-clone-urls':
         return t('workflow.setup.settings.change.pasted', 'pasted clone URLs')
+      case 'work-source':
+        return t('workflow.setup.settings.change.workSource', 'Work Source')
     }
   }
 }

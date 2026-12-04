@@ -8,6 +8,7 @@ import type {
   WorkspaceSetupDraftRepo,
   WorkspaceSetupRuleFile
 } from './workspace-setup-draft'
+import { withDefaultAgent } from './workspace-settings-default-agent'
 import { rebaseRulesEdits, rulesSetting } from './workspace-settings-rules'
 import { workspaceConfigFromDraft } from './workspace-setup-draft'
 import type { WorkspaceSetupApplyTask } from './workspace-setup-plan-types'
@@ -27,6 +28,7 @@ export type WorkspaceSettingsChange =
   | { kind: 'rules' }
   | { kind: 'claude-import' }
   | { kind: 'pending-clone-urls' }
+  | { kind: 'work-source' }
 
 /** What a repo row contributes to the saved settings and to Apply. */
 function repoSetting(row: WorkspaceSetupDraftRepo | undefined): unknown {
@@ -72,6 +74,8 @@ function settingValue(draft: WorkspaceSetupDraft, change: WorkspaceSettingsChang
       return draft.agentInstructions.addAgentsImport
     case 'pending-clone-urls':
       return draft.pendingCloneUrls.trim()
+    case 'work-source':
+      return draft.workSource
   }
 }
 
@@ -101,7 +105,8 @@ export function workspaceSettingsChanges(
     ...[...ruleFiles.values()].map((file) => ({ kind: 'rule-file' as const, file })),
     { kind: 'rules' },
     { kind: 'claude-import' },
-    { kind: 'pending-clone-urls' }
+    { kind: 'pending-clone-urls' },
+    { kind: 'work-source' }
   ]
   return candidates.filter(
     (change) => !isDeepEqual(settingValue(base, change), settingValue(draft, change))
@@ -171,6 +176,8 @@ function rowsFor(
           )
         )
       ]
+    case 'work-source':
+      return INSTRUCTION_ROWS
     case 'claude-import':
       return ['claude-import']
     case 'pending-clone-urls':
@@ -279,21 +286,9 @@ function withSetting(
       return { ...next, agentInstructions: mine.agentInstructions }
     case 'pending-clone-urls':
       return { ...next, pendingCloneUrls: mine.pendingCloneUrls }
+    case 'work-source':
+      return { ...next, workSource: mine.workSource, workSourceFlow: mine.workSourceFlow }
   }
-}
-
-/** The agent fields that make the file's `defaultAgent` exactly `defaultAgent`, whatever the setup AI is. */
-function withDefaultAgent(
-  agent: WorkspaceSetupDraft['agent'],
-  defaultAgent: string
-): WorkspaceSetupDraft['agent'] {
-  const { otherDefaultAgent: _other, ...rest } = agent
-  if (defaultAgent === 'inherit') {
-    return { ...rest, useAsWorkspaceDefault: false }
-  }
-  return defaultAgent === agent.agentId
-    ? { ...rest, useAsWorkspaceDefault: true }
-    : { ...rest, useAsWorkspaceDefault: false, otherDefaultAgent: defaultAgent }
 }
 
 export type WorkspaceSettingsRebase =

@@ -1,0 +1,113 @@
+// The Work Source provider contract (3.7): one shape the step's UI reads, one adapter per provider.
+import type {
+  WorkSourceProviderId,
+  WorkSourceScope
+} from '../../../../../../shared/workspace-kit/workspace-instructions-config'
+import type { WorkSourceChosenAccount } from '../../../../../../shared/workflow/workspace-setup-work-source'
+
+export type WorkSourceResult<T> = { ok: true; value: T } | { ok: false; error: string }
+
+/** A saved account (machine-wide) as the Account stage lists it. */
+export type WorkSourceAccountOption = WorkSourceChosenAccount & {
+  /** Second line: host, user and how it signs in. */
+  detail: string
+  /** The account's host, to match it with a repository remote. */
+  host?: string
+  /** The saved sign-in no longer works: the block offers Reconnect. */
+  expired?: boolean
+}
+
+export type WorkSourceFormField = {
+  key: string
+  label: string
+  kind: 'text' | 'secret' | 'choice'
+  hint?: string
+  placeholder?: string
+  initial?: string
+  /** `choice` only. */
+  options?: readonly { value: string; label: string }[]
+  /** Shown only while another field holds `equals`. */
+  showWhen?: { key: string; equals: string }
+  tokenLink?: string
+  half?: boolean
+}
+
+/** How the add-account form signs in: fields the app tests, or a CLI the member runs in a terminal. */
+export type WorkSourceAddForm =
+  | {
+      kind: 'fields'
+      title: string
+      fields: readonly WorkSourceFormField[]
+      testLabel: string
+    }
+  | {
+      kind: 'cli'
+      title: string
+      /** Shown as the command to run in a terminal at the workspace root. */
+      command: (host: string) => string
+      hostLabel: string
+      hostInitial: string
+      testLabel: string
+      hint: string
+    }
+
+export type WorkSourceOption = { value: string; label: string }
+
+export type WorkSourceLevel = {
+  key: keyof WorkSourceScope
+  label: string
+  hint?: string
+  /** Text of the leading choice that reads the whole parent (a narrower field); absent: a choice is required. */
+  whole?: string
+}
+
+/** What a provider adapter knows about this workspace. */
+export type WorkSourceContext = {
+  repoPath: string
+  repoId: string
+  /** Remotes of the repositories in the workspace. */
+  remotes: readonly string[]
+}
+
+export type WorkSourceProvider = {
+  id: WorkSourceProviderId
+  name: string
+  /** The noun in "+ Add another …". */
+  accountNoun: string
+  addForm: WorkSourceAddForm
+  levels: readonly WorkSourceLevel[]
+  listAccounts: (ctx: WorkSourceContext) => Promise<WorkSourceResult<WorkSourceAccountOption[]>>
+  /** Checks the form's values without keeping anything: `who` is the "Connected as" text. */
+  testNew: (
+    values: Record<string, string>,
+    ctx: WorkSourceContext
+  ) => Promise<WorkSourceResult<{ who: string }>>
+  /** Saves the account on this computer (machine-wide) and returns it as listed. */
+  saveNew: (
+    values: Record<string, string>,
+    ctx: WorkSourceContext
+  ) => Promise<WorkSourceResult<WorkSourceAccountOption>>
+  /** Whether the saved account can read; `summary` says what it reached. */
+  verify: (
+    account: WorkSourceChosenAccount,
+    ctx: WorkSourceContext
+  ) => Promise<WorkSourceResult<{ summary?: string }>>
+  /** The choices of one level, given the scope's earlier levels. */
+  listOptions: (
+    account: WorkSourceChosenAccount,
+    level: keyof WorkSourceScope,
+    parents: WorkSourceScope,
+    ctx: WorkSourceContext
+  ) => Promise<WorkSourceResult<WorkSourceOption[]>>
+  /** Work items the scope reads; null when the provider cannot count cheaply. */
+  countReadable: (
+    account: WorkSourceChosenAccount,
+    scope: WorkSourceScope,
+    ctx: WorkSourceContext
+  ) => Promise<number | null>
+}
+
+export function failure(error: unknown, fallback: string): { ok: false; error: string } {
+  const text = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
+  return { ok: false, error: text || fallback }
+}

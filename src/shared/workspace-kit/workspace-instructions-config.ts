@@ -32,6 +32,35 @@ export function checkedString(check: (value: string) => string | null, max?: num
   })
 }
 
+export const WORK_SOURCE_PROVIDERS = ['azure-devops', 'jira', 'github', 'gitlab', 'linear'] as const
+export type WorkSourceProviderId = (typeof WORK_SOURCE_PROVIDERS)[number]
+
+function workSourceObject(url: z.ZodType<string>, scope: z.ZodType<WorkSourceScope>) {
+  return z.object({
+    provider: z.enum(WORK_SOURCE_PROVIDERS),
+    hosting: z.enum(['services', 'server', 'cloud', 'self-hosted']).optional(),
+    url: url.optional(),
+    // The saved account this workspace uses: an identifier, never a credential.
+    account: z.string().max(300).optional(),
+    auth: z.enum(['azure-cli', 'pat', 'api-token', 'cli', 'api-key']).optional(),
+    access: z.literal('read-only').default('read-only'),
+    scopes: z.array(scope).default([])
+  })
+}
+
+export type WorkSourceScope = { project?: string; team?: string; board?: string }
+
+function legacySingleBoardAsScope(value: unknown): unknown {
+  if (value === null || typeof value !== 'object' || Array.isArray(value) || 'scopes' in value) {
+    return value
+  }
+  const { project, team, board, ...rest } = Object.fromEntries(Object.entries(value))
+  const scope = Object.fromEntries(
+    Object.entries({ project, team, board }).filter(([, v]) => v !== undefined)
+  )
+  return { ...rest, scopes: Object.keys(scope).length > 0 ? [scope] : [] }
+}
+
 // A hand-emptied `repos:` or `docs:` is YAML null; read it as the empty default, not as an error.
 function emptyAsDefault<T extends z.ZodType>(schema: T) {
   return z.preprocess((value) => value ?? undefined, schema)
@@ -53,15 +82,14 @@ export const workspaceInstructionsConfigSchema = lazyZodSchema(() => {
     z.object({ folder: readFolder }),
     z.object({ externalFolder: checkedString(externalFolderPathError) })
   ])
-  const workSource = z.object({
-    provider: z.string(),
-    hosting: z.string().optional(),
-    url: url.optional(),
+  // One scope: the Kanban side's project/team/board, whatever the provider calls them (3.7).
+  const scope = z.object({
     project: z.string().optional(),
     team: z.string().optional(),
-    board: z.string().optional(),
-    access: z.literal('read-only').default('read-only')
+    board: z.string().optional()
   })
+  // An older file holds one board as flat project/team/board: it reads as one scope.
+  const workSource = z.preprocess(legacySingleBoardAsScope, workSourceObject(url, scope))
   // `docs`: this repo's own team docs (multi-repo), the same shapes as `docs.team`; a hand-emptied key reads as none.
   const repo = z.object({
     path: repoPath,
@@ -79,7 +107,7 @@ export const workspaceInstructionsConfigSchema = lazyZodSchema(() => {
       docs: emptyAsDefault(
         z.object({ team: teamDocs.nullable().default(null) }).default({ team: null })
       ),
-      workSource: workSource.nullable().default(null),
+      workSource: emptyAsDefault(workSource.nullable().default(null)),
       defaultAgent: z.string().default('inherit'),
       // The AI chosen in Project Setup (3.1/3.11), kept even when `defaultAgent` inherits Aurox's default.
       setupAgent: z.string().optional(),

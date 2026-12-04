@@ -9,6 +9,7 @@ import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/work
 import { includedDraftRepos } from '../../../../../../shared/workflow/workspace-setup-draft'
 import { draftTeamDocsEntries } from '../../../../../../shared/workflow/workspace-setup-draft-checks'
 import { teamDocsWhere } from '../../../../../../shared/workflow/workspace-setup-team-docs-source'
+import { workSourceSummary } from '../../../../../../shared/workflow/workspace-setup-work-source'
 import { ruleTableTotals } from '../../../../../../shared/workflow/workspace-setup-rule-outputs'
 import type {
   WorkspaceSetupApplyTask,
@@ -19,7 +20,12 @@ import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../../shared/workspace-
 import { workspaceSetupStepLabel } from '@/store/slices/ui/ui-slice-workspace-setup-actions'
 import { TaskChangeBadge } from '../sections/SetupFilePreview'
 
-type SummaryLine = { stepId: WorkspaceSetupStepId; text: string | string[] }
+type SummaryLine = {
+  stepId: WorkspaceSetupStepId
+  text: string | string[]
+  /** The line's name when it is not its step's. */
+  label?: string
+}
 
 /** The Docs lines: Personal docs, then one line per team docs entry (whole workspace first). */
 function docsLines(draft: WorkspaceSetupDraft, t: ReturnType<typeof useTranslate>): string[] {
@@ -138,6 +144,13 @@ function summaryLines(
     { stepId: 'rules', text: rulesText(draft, skipped, t) },
     { stepId: 'docs', text: docsLines(draft, t) },
     {
+      stepId: 'work-source',
+      label: t('workflow.setup.review.board', 'Board'),
+      text: draft.workSource
+        ? workSourceSummary(draft.workSource)
+        : t('workflow.setup.review.boardNone', 'No board connected — skipped')
+    },
+    {
       stepId: 'agent-instructions',
       text: claudeImport
         ? t(
@@ -241,7 +254,7 @@ export function ReviewSummary({
             data-setup-review-line={line.stepId}
           >
             <span className="w-36 shrink-0 text-sm font-medium">
-              {workspaceSetupStepLabel(line.stepId)}
+              {line.label ?? workspaceSetupStepLabel(line.stepId)}
             </span>
             <span className="flex min-w-0 flex-1 flex-col text-sm break-words">
               {[line.text].flat().map((text) => (
@@ -253,7 +266,7 @@ export function ReviewSummary({
               size="xs"
               variant="outline"
               aria-label={t('workflow.setup.review.changeNamed', 'Change {{step}}', {
-                step: workspaceSetupStepLabel(line.stepId)
+                step: line.label ?? workspaceSetupStepLabel(line.stepId)
               })}
               onClick={() => onChange(line.stepId)}
             >

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { workSourceSchemas } from './workspace-setup-work-source-schema'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { WorkspaceSetupSession, WorkspaceSetupSessions } from './workspace-setup-session'
 import { MAX_PENDING_CHAT_MESSAGES, MAX_SETUP_CHAT_MESSAGE_CHARS } from './workspace-setup-session'
@@ -99,9 +100,12 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
     'local-files',
     'rules',
     'docs',
+    'work-source',
     'agent-instructions',
     'review-apply'
   ])
+
+  const { workSourceConnectionSchema, workSourceFlowSchema } = workSourceSchemas()
 
   const relativeOrExternalTeamDocs = z.union([
     z.object({
@@ -191,17 +195,8 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
       importChosenByMember: z.boolean().optional(),
       claudeVersion: z.string().nullable()
     }),
-    workSource: z
-      .object({
-        provider: z.string(),
-        hosting: z.string().optional(),
-        url: z.string().optional(),
-        project: z.string().optional(),
-        team: z.string().optional(),
-        board: z.string().optional(),
-        access: z.literal('read-only')
-      })
-      .nullable()
+    workSource: workSourceConnectionSchema.nullable(),
+    workSourceFlow: workSourceFlowSchema.nullable().optional().catch(undefined)
   })
   return z.object({
     schemaVersion: z.literal(1),

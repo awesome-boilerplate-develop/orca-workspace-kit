@@ -72,6 +72,7 @@ const STEP_LABELS: Record<WorkspaceSetupStepId, () => string> = {
   'local-files': () => translate('workflow.setup.step.localFiles', 'Local files'),
   rules: () => translate('workflow.setup.step.rules', 'Rules'),
   docs: () => translate('workflow.setup.step.docs', 'Docs'),
+  'work-source': () => translate('workflow.setup.step.workSource', 'Work Source'),
   'agent-instructions': () =>
     translate('workflow.setup.step.agentInstructions', 'Agent Instructions'),
   'review-apply': () => translate('workflow.setup.step.reviewApply', 'Review & Apply')
