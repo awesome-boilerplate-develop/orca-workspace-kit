@@ -133,6 +133,7 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
         .getByRole('button', { name: role })
     const unsaved = orcaPage.getByText('1 unsaved change')
     const docsUrl = orcaPage.getByRole('textbox', { name: 'Repository URL' })
+    await orcaPage.getByRole('tab', { name: /^Docs/ }).click()
     await docsUrl.fill(DOCS_REPO_URL)
     await expect(unsaved).toBeVisible()
     expect(readFileSync(instructions, 'utf8')).toBe(instructionsText)
@@ -150,6 +151,7 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
     expect(readFileSync(instructions, 'utf8')).toContain(DOCS_REPO_URL)
 
     // 6. Leave an unsaved edit, visit another workspace, and come back to the same page.
+    await orcaPage.getByRole('tab', { name: /^Repositories/ }).click()
     await roleChip('api', 'reference').click()
     await expect(unsaved).toBeVisible()
     await addWorkspace(orcaPage, electronApp, oneRepo)

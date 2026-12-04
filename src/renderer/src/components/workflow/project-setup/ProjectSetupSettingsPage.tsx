@@ -12,7 +12,9 @@ import type { WorkflowWorkspaceView } from '../tab/workflow-workspace-view'
 import { resolveWorkspaceSetupRoot, type WorkspaceSetupRoot } from './engine/workspace-setup-root'
 import { SettingsApplyBar } from './settings/SettingsApplyBar'
 import { SettingsBody } from './settings/SettingsBody'
+import { SETTINGS_TOPICS, settingsTopicTitle } from './settings/settings-topic-tabs'
 import { useSettingsModel } from './settings/use-settings-model'
+import { useSettingsTopics } from './settings/use-settings-topics'
 import { useWorkspaceSettingsSeed } from './settings/use-workspace-settings-seed'
 import { useShownOnScreen } from './wizard/use-shown-on-screen'
 
@@ -35,10 +37,16 @@ function SettingsPage({
 }): React.JSX.Element {
   const t = useTranslate()
   const model = useSettingsModel({ view, root, seed, shown, onSeedRead, onOpenGuidedSetup })
+  const topics = useSettingsTopics(view.root.key, model)
+  const single = model.draft.kind === 'single-repo'
+  const changedTopics = SETTINGS_TOPICS.filter((topic) => topics.changed.has(topic)).map(
+    (topic) => ({ topic, title: settingsTopicTitle(topic, single, t) })
+  )
   return (
     <WorkflowPage
       testId="project-setup-settings"
       density="settings"
+      wide
       title={t('workflow.menu.projectSetup', 'Project Setup')}
       subtitle={t(
         'workflow.setup.settings.subtitle',
@@ -61,6 +69,8 @@ function SettingsPage({
       footer={
         <SettingsApplyBar
           state={model.bar}
+          changedTopics={changedTopics}
+          onOpenTopic={topics.open}
           onDiscard={model.onDiscard}
           onApply={model.onApply}
           onBackToEditing={model.onBackToEditing}
@@ -72,6 +82,7 @@ function SettingsPage({
         root={root}
         seed={seed}
         model={model}
+        topics={topics}
         shown={shown}
         // With no edits yet, the forms wait while the file is re-read: they never start from an older version.
         holdForms={seedReading && model.session === null}

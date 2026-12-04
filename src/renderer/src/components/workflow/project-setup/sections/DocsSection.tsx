@@ -2,6 +2,7 @@ import type React from 'react'
 import { useId } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Translate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import type {
@@ -16,6 +17,7 @@ import { teamDocsCounts } from '../../../../../../shared/workflow/workspace-setu
 import type { WorkspaceTeamDocs } from '../../../../../../shared/workspace-kit/workspace-instructions-config'
 import { isTeamDocsEmpty } from '../../../../../../shared/workspace-kit/workspace-instructions-config'
 import { PERSONAL_DOCS_DIR } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
+import { TWO_COLUMN_CLASS } from '../settings/settings-topic-columns'
 import type { WorkspaceSetupSectionProps } from './setup-section-props'
 import { SECTION_PROBLEM_FIELDS, sectionProblems } from './setup-section-props'
 import { BlockUndoButton, setupUndoCount } from './SetupUndoControls'
@@ -62,10 +64,13 @@ export function DocsSection({
   value,
   onEdit,
   context,
-  showPersonalDocs = true
+  showPersonalDocs = true,
+  columns = false
 }: WorkspaceSetupSectionProps<Docs> & {
   /** False on the settings page, which shows personal docs as its own row (Open in Explorer). */
   showPersonalDocs?: boolean
+  /** Settings page: the whole-workspace form and the per-repository list sit side by side on a wide window. */
+  columns?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const picker = useDocsFolderPicker(context.root)
@@ -119,7 +124,12 @@ export function DocsSection({
             {summaryText(t, teamDocsCounts(context.draft))}
           </p>
         </div>
-        <div className="flex flex-col gap-4 rounded-lg border border-border px-4 py-3">
+        <div
+          className={cn(
+            'flex flex-col gap-4 rounded-lg border border-border px-4 py-3',
+            columns && TWO_COLUMN_CLASS
+          )}
+        >
           <div className="flex flex-col gap-2">
             {single ? null : (
               <div className="flex min-h-6 items-center justify-between gap-2">
@@ -151,6 +161,7 @@ export function DocsSection({
               context={context}
               chooseFolder={picker.choose}
               onDocs={setRepoDocs}
+              columns={columns}
             />
           )}
         </div>
@@ -171,8 +182,10 @@ function PerRepositoryDocs({
   repos,
   context,
   chooseFolder,
-  onDocs
+  onDocs,
+  columns
 }: {
+  columns: boolean
   repos: readonly WorkspaceSetupDraftRepo[]
   context: WorkspaceSetupSectionProps<Docs>['context']
   chooseFolder: (onPick: (path: string) => void) => void
@@ -183,7 +196,12 @@ function PerRepositoryDocs({
   const undoName = (path: string): string =>
     t('workflow.setup.undo.repoDocs', '{{repo}} docs', { repo: path })
   return (
-    <div className="flex flex-col gap-2 border-t border-border pt-4">
+    <div
+      className={cn(
+        'flex flex-col gap-2 border-t border-border pt-4',
+        columns && '@[960px]:border-t-0 @[960px]:border-l @[960px]:pt-0 @[960px]:pl-6'
+      )}
+    >
       <span className="text-sm font-semibold">
         {t('workflow.setup.docsStep.perRepo', 'Docs per repository (optional)')}
       </span>

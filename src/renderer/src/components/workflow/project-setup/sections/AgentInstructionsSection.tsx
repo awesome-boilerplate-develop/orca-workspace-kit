@@ -11,6 +11,7 @@ import {
   WORKSPACE_INSTRUCTIONS_PATH
 } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { WarningText } from '../../workspace-kit/WorkspaceKitStatus'
+import { TWO_COLUMN_CLASS } from '../settings/settings-topic-columns'
 import type { WorkspaceSetupSectionProps } from './setup-section-props'
 import { SetupFilePreview } from './SetupFilePreview'
 
@@ -118,13 +119,17 @@ function ClaudeCheck({
  * Claude Code check (import offered only for an unimported root CLAUDE file).
  */
 export function AgentInstructionsSection(
-  props: WorkspaceSetupSectionProps<WorkspaceSetupDraft['agentInstructions']>
+  props: WorkspaceSetupSectionProps<WorkspaceSetupDraft['agentInstructions']> & {
+    /** Settings page: the two file previews sit side by side on a wide window. */
+    columns?: boolean
+  }
 ): React.JSX.Element {
   const t = useTranslate()
   const { context } = props
   const agentsTask = context.plan?.tasks.find((task) => task.id === 'agents-md') ?? null
   const instructionsTask = context.plan?.tasks.find((task) => task.id === 'instructions') ?? null
   const single = context.draft.kind === 'single-repo'
+  const { columns = false, ...claudeProps } = props
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm text-muted-foreground">
@@ -146,26 +151,28 @@ export function AgentInstructionsSection(
               )}
         </WarningText>
       ) : null}
-      <SetupFilePreview
-        title={AGENTS_MD_FILE}
-        task={agentsTask}
-        text={agentsTask?.preview ?? null}
-        blockOnly
-      />
-      <SetupFilePreview
-        title={WORKSPACE_INSTRUCTIONS_PATH}
-        task={instructionsTask}
-        text={context.plan?.instructionsPreview ?? null}
-        emptyText={
-          context.plan && context.plan.problems.length > 0
-            ? t(
-                'workflow.setup.instructions.blocked',
-                'The preview appears once the problems listed on Review & Apply are fixed.'
-              )
-            : undefined
-        }
-      />
-      <ClaudeCheck {...props} />
+      <div className={columns ? TWO_COLUMN_CLASS : 'contents'}>
+        <SetupFilePreview
+          title={AGENTS_MD_FILE}
+          task={agentsTask}
+          text={agentsTask?.preview ?? null}
+          blockOnly
+        />
+        <SetupFilePreview
+          title={WORKSPACE_INSTRUCTIONS_PATH}
+          task={instructionsTask}
+          text={context.plan?.instructionsPreview ?? null}
+          emptyText={
+            context.plan && context.plan.problems.length > 0
+              ? t(
+                  'workflow.setup.instructions.blocked',
+                  'The preview appears once the problems listed on Review & Apply are fixed.'
+                )
+              : undefined
+          }
+        />
+      </div>
+      <ClaudeCheck {...claudeProps} />
     </div>
   )
 }

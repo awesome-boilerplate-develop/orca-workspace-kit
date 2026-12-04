@@ -32157,7 +32157,6 @@
         "addRemote": "Add remote…",
         "addRemoteHint": "Aurox does not add remotes yet. Add remote opens a terminal at the root; run:",
         "agentHint": "The Setup AI runs setup chats and rule questions. The switch also makes it this workspace’s default agent.",
-        "instructionsHint": ".workspace/instructions.md is regenerated from the settings above when you apply.",
         "externalNotice": "{{file}} changed on disk while you were editing. Apply changes waits so that change is not overwritten.",
         "reload": "Reload and keep my changes",
         "discardMine": "Discard my changes",
@@ -32201,7 +32200,11 @@
         "undoGone": "Undo is no longer available: the settings changed since.",
         "rereadFailed": "Settings applied, but Aurox could not read the file back. Retry before editing again.",
         "rulesChatHint": "Open the Rules chat to talk to {{agent}}, or pick a prompt to queue it there.",
-        "openRulesChat": "Open Rules chat"
+        "openRulesChat": "Open Rules chat",
+        "changedIn": "Changed in",
+        "instructionsHintTabs": ".workspace/instructions.md is regenerated from the settings in the other tabs when you apply.",
+        "tabProblem": "Needs attention",
+        "tabChanged": "Unsaved changes"
       },
       "addRule": {
         "tooLong": "A rule for the setup chat holds at most {{max}} characters, and at most {{count}} wait at once."

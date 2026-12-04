@@ -16,7 +16,11 @@ import { WizardNotices } from '../wizard/WizardNotices'
 import { SettingsApplyRun } from './SettingsApplyRun'
 import { SettingsExternalChangeNotice } from './SettingsExternalChangeNotice'
 import { SettingsGroups } from './SettingsGroups'
+import { SettingsTopicTabs } from './SettingsTopicTabs'
+import { isSettingsTopic } from './settings-topic-tabs'
 import type { SettingsModel } from './use-settings-model'
+import type { SettingsTopics } from './use-settings-topics'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 
 /**
  * The settings page's scrolling part: notices at the top, then either the forms or, while changes apply, the run.
@@ -27,6 +31,7 @@ export function SettingsBody({
   root,
   seed,
   model,
+  topics,
   shown,
   holdForms
 }: {
@@ -34,6 +39,7 @@ export function SettingsBody({
   root: WorkspaceSetupRoot
   seed: WorkspaceSettingsBaseline
   model: SettingsModel
+  topics: SettingsTopics
   shown: boolean
   /** The forms take no input while the file they show is being read again. */
   holdForms: boolean
@@ -49,6 +55,17 @@ export function SettingsBody({
     }
     wasRunning.current = running
   }, [running, shown])
+  const panelRef = useRef<HTMLDivElement>(null)
+  const { focusRequest } = topics
+  // A refused Apply opened the topic with the first problem: its first invalid field takes focus.
+  useEffect(() => {
+    if (focusRequest === 0) {
+      return
+    }
+    const panel = panelRef.current
+    const field = panel?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    ;(field ?? panel)?.focus({ preventScroll: false })
+  }, [focusRequest])
   const onOpenTerminal = (): void => openTerminalAtWorkspaceRoot(view.root, view.tabWorktreeId)
   const context: WorkspaceSetupSectionContext = {
     root,
@@ -68,8 +85,8 @@ export function SettingsBody({
           claudeCheck: checkClaudeAgentsImport(claudeCheckInput(plan.facts.claude.files)),
           claudeVersion: plan.facts.claude.version
         }
-  return (
-    <div ref={bodyRef} tabIndex={-1} className="flex flex-col gap-6 pb-4 outline-none">
+  const notices = (
+    <>
       <WizardNotices
         hostProblem={model.problems.find((problem) => problem.field === 'host')?.message ?? null}
         readError={run ? null : plan.error}
@@ -85,34 +102,59 @@ export function SettingsBody({
           onDiscard={model.onDiscard}
         />
       ) : null}
+    </>
+  )
+  return (
+    <div ref={bodyRef} tabIndex={-1} className="flex flex-col gap-6 pb-4 outline-none">
       {run ? (
-        <SettingsApplyRun
-          workspaceKey={key}
-          run={run}
-          shown={shown}
-          owner={model.owner}
-          onOpenTerminal={onOpenTerminal}
-        />
-      ) : (
-        <div className="contents" inert={holdForms} aria-busy={holdForms || undefined}>
-          <SettingsGroups
-            view={view}
-            context={context}
-            agents={model.agents}
-            onEdit={model.onEdit}
-            onRescan={() => rescanWorkspaceSettings(key, seed)}
+        <>
+          {notices}
+          <SettingsApplyRun
+            workspaceKey={key}
+            run={run}
+            shown={shown}
+            owner={model.owner}
             onOpenTerminal={onOpenTerminal}
-            openWizard={model.openWizard}
-            agentInstructions={agentInstructions}
-            onAgentInstructionsEdit={(edit) => {
-              if (edit.kind === 'claude-import' && plan.facts) {
-                chooseWorkspaceSettingsClaudeImport(key, seed, plan.facts, edit.add)
-              } else {
-                model.onEdit(edit)
-              }
-            }}
           />
-        </div>
+        </>
+      ) : (
+        <Tabs
+          value={topics.topic}
+          onValueChange={(next) => {
+            if (isSettingsTopic(next)) {
+              topics.open(next)
+            }
+          }}
+        >
+          <SettingsTopicTabs
+            single={draft.kind === 'single-repo'}
+            changed={topics.changed}
+            problems={topics.problems}
+          />
+          {notices}
+          <TabsContent value={topics.topic} ref={panelRef} tabIndex={-1} className="mt-4 flex-none">
+            <div className="contents" inert={holdForms} aria-busy={holdForms || undefined}>
+              <SettingsGroups
+                topic={topics.topic}
+                view={view}
+                context={context}
+                agents={model.agents}
+                onEdit={model.onEdit}
+                onRescan={() => rescanWorkspaceSettings(key, seed)}
+                onOpenTerminal={onOpenTerminal}
+                openWizard={model.openWizard}
+                agentInstructions={agentInstructions}
+                onAgentInstructionsEdit={(edit) => {
+                  if (edit.kind === 'claude-import' && plan.facts) {
+                    chooseWorkspaceSettingsClaudeImport(key, seed, plan.facts, edit.add)
+                  } else {
+                    model.onEdit(edit)
+                  }
+                }}
+              />
+            </div>
+          </TabsContent>
+        </Tabs>
       )}
     </div>
   )

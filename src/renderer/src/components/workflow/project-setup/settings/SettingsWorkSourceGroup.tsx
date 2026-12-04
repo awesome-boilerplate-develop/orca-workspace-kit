@@ -11,6 +11,7 @@ import {
   workSourceScopeText
 } from '../../../../../../shared/workflow/workspace-setup-work-source'
 import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
+import { TWO_COLUMN_CLASS } from './settings-topic-columns'
 import { GroupUndoAction } from '../sections/SetupUndoControls'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
 import { workSourceContextOf } from '../work-source/work-source-context'
@@ -130,38 +131,44 @@ export function SettingsWorkSourceGroup({
         data-settings-block="work-source"
       >
         {workSource ? (
-          <>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-medium">{WORK_SOURCE_PROVIDER_NAMES[workSource.provider]}</span>
-              <span className="text-muted-foreground">{workSource.account ?? workSource.url}</span>
-              <Badge variant="outline">
-                {t('workflow.setup.workSource.readOnlyTag', 'Read only')}
-              </Badge>
-              {sign === 'expired' ? (
-                <>
-                  <Badge variant="warning">
-                    {t('workflow.setup.workSource.expired', 'Sign-in expired')}
-                  </Badge>
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={() => void openWizard('work-source')}
-                  >
-                    {t('workflow.setup.workSource.reconnect', 'Reconnect')}
-                  </Button>
-                </>
-              ) : null}
-            </div>
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+          <div className={TWO_COLUMN_CLASS}>
+            <div className="flex min-w-0 flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-medium">
+                  {WORK_SOURCE_PROVIDER_NAMES[workSource.provider]}
+                </span>
+                <span className="text-muted-foreground">
+                  {workSource.account ?? workSource.url}
+                </span>
+                <Badge variant="outline">
+                  {t('workflow.setup.workSource.readOnlyTag', 'Read only')}
+                </Badge>
+                {sign === 'expired' ? (
+                  <>
+                    <Badge variant="warning">
+                      {t('workflow.setup.workSource.expired', 'Sign-in expired')}
+                    </Badge>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => void openWizard('work-source')}
+                    >
+                      {t('workflow.setup.workSource.reconnect', 'Reconnect')}
+                    </Button>
+                  </>
+                ) : null}
+              </div>
               {workSource.url ? (
-                <>
+                <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
                   <dt className="text-muted-foreground">
                     {t('workflow.setup.workSource.url', 'Address')}
                   </dt>
                   <dd className="min-w-0 break-words">{workSource.url}</dd>
-                </>
+                </dl>
               ) : null}
+            </div>
+            <dl className="grid grid-cols-[max-content_1fr] content-start gap-x-4 gap-y-1 text-sm">
               {workSource.scopes.map((scope, index) => (
                 <div key={workSourceScopeText(scope)} className="contents">
                   <dt className="text-muted-foreground">
@@ -171,7 +178,7 @@ export function SettingsWorkSourceGroup({
                 </div>
               ))}
             </dl>
-          </>
+          </div>
         ) : (
           <p className="text-sm text-muted-foreground">
             {t(

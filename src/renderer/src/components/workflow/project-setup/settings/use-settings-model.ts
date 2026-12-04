@@ -71,6 +71,8 @@ export type SettingsModel = {
   plan: WorkspaceSetupPlanState
   agents: WorkspaceSetupAgents
   problems: ReturnType<typeof workspaceSetupProblems>
+  /** What differs from the saved settings; the bar counts it and the tabs mark where it is. */
+  changes: WorkspaceSettingsChange[]
   showErrors: boolean
   alert: SettingsApplyAlert | null
   attempt: number
@@ -278,6 +280,7 @@ export function useSettingsModel({
     plan,
     agents,
     problems,
+    changes,
     showErrors: applying.showErrors,
     alert: applying.alert,
     attempt: applying.attempt,

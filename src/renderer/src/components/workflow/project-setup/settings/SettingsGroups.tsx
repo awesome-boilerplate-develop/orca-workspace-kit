@@ -25,6 +25,8 @@ import { SettingsGitGroup } from './SettingsGitGroup'
 import { SettingsRulesGroup } from './SettingsRulesGroup'
 import { SettingsWorkSourceGroup } from './SettingsWorkSourceGroup'
 import { LanguageSection } from '../sections/LanguageSection'
+import { SettingsTopicColumns } from './SettingsTopicColumns'
+import type { SettingsTopic } from './settings-topic-tabs'
 
 function PersonalDocsRow({ view }: { view: WorkflowWorkspaceView }): React.JSX.Element {
   const t = useTranslate()
@@ -62,8 +64,9 @@ function PersonalDocsRow({ view }: { view: WorkflowWorkspaceView }): React.JSX.E
   )
 }
 
-/** One block per config (3.11), each the wizard's own editor over the settings draft. Work Source is its own group. */
+/** One topic's blocks (3.11), each the wizard's own editor over the settings draft. Work Source is its own group. */
 export function SettingsGroups({
+  topic,
   view,
   context,
   agents,
@@ -74,6 +77,7 @@ export function SettingsGroups({
   agentInstructions,
   onAgentInstructionsEdit
 }: {
+  topic: SettingsTopic
   view: WorkflowWorkspaceView
   context: WorkspaceSetupSectionContext
   agents: WorkspaceSetupAgents
@@ -96,116 +100,137 @@ export function SettingsGroups({
   const reposTitle = single
     ? t('workflow.setup.repository', 'Repository')
     : t('workflow.workspace.repositories', 'Repositories')
-  return (
-    <>
-      <SettingsGroup
-        title={t('workflow.setup.agent', 'Agent')}
-        action={
-          <GroupUndoAction
-            context={context}
-            scope={{ kind: 'step', step: 'settings-agent' }}
-            what={t('workflow.setup.agent', 'Agent')}
-          />
-        }
-        description={t(
-          'workflow.setup.settings.agentHint',
-          'The Setup AI runs setup chats and rule questions. The switch also makes it this workspace’s default agent.'
-        )}
-      >
-        <AgentSection
-          value={draft.agent}
+  switch (topic) {
+    case 'agent':
+      return (
+        <SettingsTopicColumns>
+          <SettingsGroup
+            title={t('workflow.setup.agent', 'Agent')}
+            action={
+              <GroupUndoAction
+                context={context}
+                scope={{ kind: 'step', step: 'settings-agent' }}
+                what={t('workflow.setup.agent', 'Agent')}
+              />
+            }
+            description={t(
+              'workflow.setup.settings.agentHint',
+              'The Setup AI runs setup chats and rule questions. The switch also makes it this workspace’s default agent.'
+            )}
+          >
+            <AgentSection
+              value={draft.agent}
+              onEdit={onEdit}
+              context={context}
+              agents={agents}
+              onOpenTerminal={onOpenTerminal}
+              layout="select"
+            />
+          </SettingsGroup>
+          <div data-settings-block="language">
+            <LanguageSection draft={draft} onEdit={onEdit} agentLabel={agentLabel} />
+          </div>
+        </SettingsTopicColumns>
+      )
+    case 'repositories':
+      return (
+        <SettingsEditorBlock
+          block="repositories"
+          title={reposTitle}
+          action={
+            <GroupUndoAction
+              context={context}
+              scope={{ kind: 'step', step: single ? 'repository' : 'repositories' }}
+              what={reposTitle}
+            />
+          }
+        >
+          {single ? (
+            <RepositorySection value={draft.repos} onEdit={onEdit} context={context} />
+          ) : (
+            <RepositoriesSection
+              value={{ repos: draft.repos, pendingCloneUrls: draft.pendingCloneUrls }}
+              onEdit={onEdit}
+              context={context}
+              onRescan={onRescan}
+            />
+          )}
+        </SettingsEditorBlock>
+      )
+    case 'git':
+      return (
+        <SettingsGitGroup
+          value={draft.workspaceGit}
           onEdit={onEdit}
           context={context}
-          agents={agents}
           onOpenTerminal={onOpenTerminal}
-          layout="select"
         />
-        <div data-settings-row="" className="py-3" data-settings-block="language">
-          <LanguageSection draft={draft} onEdit={onEdit} agentLabel={agentLabel} framed={false} />
-        </div>
-      </SettingsGroup>
-      <SettingsEditorBlock
-        block="repositories"
-        title={reposTitle}
-        action={
-          <GroupUndoAction
-            context={context}
-            scope={{ kind: 'step', step: single ? 'repository' : 'repositories' }}
-            what={reposTitle}
-          />
-        }
-      >
-        {single ? (
-          <RepositorySection value={draft.repos} onEdit={onEdit} context={context} />
-        ) : (
-          <RepositoriesSection
-            value={{ repos: draft.repos, pendingCloneUrls: draft.pendingCloneUrls }}
-            onEdit={onEdit}
-            context={context}
-            onRescan={onRescan}
-          />
-        )}
-      </SettingsEditorBlock>
-      <SettingsGitGroup
-        value={draft.workspaceGit}
-        onEdit={onEdit}
-        context={context}
-        onOpenTerminal={onOpenTerminal}
-      />
-      <SettingsRulesGroup
-        view={view}
-        draft={draft}
-        value={draft.rules}
-        context={context}
-        agentLabel={agentLabel}
-        onEdit={onEdit}
-        onOrganize={single ? null : () => void openWizard('rules')}
-        onAddRule={(text) => openWizard('rules', text)}
-        onOpenRulesChat={() => void openWizard('rules')}
-      />
-      <SettingsGroup
-        title={t('workflow.setup.docs', 'Docs')}
-        action={
-          <GroupUndoAction
-            context={context}
-            scope={{ kind: 'step', step: 'docs' }}
-            what={t('workflow.setup.docs', 'Docs')}
-          />
-        }
-      >
-        <PersonalDocsRow view={view} />
-        {/* A row of the group holding the team docs editor (several fields). */}
-        <div data-settings-row="" className="py-3" data-settings-block="docs">
-          <DocsSection
-            value={draft.docs}
-            onEdit={onEdit}
-            context={context}
-            showPersonalDocs={false}
-          />
-        </div>
-      </SettingsGroup>
-      <SettingsWorkSourceGroup context={context} onEdit={onEdit} openWizard={openWizard} />
-      <SettingsEditorBlock
-        block="agent-instructions"
-        title={t('workflow.setup.agentInstructions', 'Agent Instructions')}
-        action={
-          <GroupUndoAction
-            context={context}
-            scope={{ kind: 'step', step: 'agent-instructions' }}
-            what={t('workflow.setup.agentInstructions', 'Agent Instructions')}
-          />
-        }
-        description={t(
-          'workflow.setup.settings.instructionsHint',
-          '.workspace/instructions.md is regenerated from the settings above when you apply.'
-        )}
-      >
-        <AgentInstructionsSection
-          value={agentInstructions}
-          onEdit={onAgentInstructionsEdit}
+      )
+    case 'rules':
+      return (
+        <SettingsRulesGroup
+          view={view}
+          draft={draft}
+          value={draft.rules}
           context={context}
+          agentLabel={agentLabel}
+          onEdit={onEdit}
+          onOrganize={single ? null : () => void openWizard('rules')}
+          onAddRule={(text) => openWizard('rules', text)}
+          onOpenRulesChat={() => void openWizard('rules')}
         />
-      </SettingsEditorBlock>
-    </>
-  )
+      )
+    case 'docs':
+      return (
+        <SettingsGroup
+          title={t('workflow.setup.docs', 'Docs')}
+          action={
+            <GroupUndoAction
+              context={context}
+              scope={{ kind: 'step', step: 'docs' }}
+              what={t('workflow.setup.docs', 'Docs')}
+            />
+          }
+        >
+          <PersonalDocsRow view={view} />
+          {/* A row of the group holding the team docs editor (several fields). */}
+          <div data-settings-row="" className="py-3" data-settings-block="docs">
+            <DocsSection
+              value={draft.docs}
+              onEdit={onEdit}
+              context={context}
+              showPersonalDocs={false}
+              columns
+            />
+          </div>
+        </SettingsGroup>
+      )
+    case 'work-source':
+      return <SettingsWorkSourceGroup context={context} onEdit={onEdit} openWizard={openWizard} />
+    case 'agent-instructions':
+      return (
+        <SettingsEditorBlock
+          block="agent-instructions"
+          title={t('workflow.setup.agentInstructions', 'Agent Instructions')}
+          action={
+            <GroupUndoAction
+              context={context}
+              scope={{ kind: 'step', step: 'agent-instructions' }}
+              what={t('workflow.setup.agentInstructions', 'Agent Instructions')}
+            />
+          }
+          description={t(
+            'workflow.setup.settings.instructionsHintTabs',
+            '.workspace/instructions.md is regenerated from the settings in the other tabs when you apply.'
+          )}
+        >
+          <AgentInstructionsSection
+            value={agentInstructions}
+            onEdit={onAgentInstructionsEdit}
+            context={context}
+            columns
+          />
+        </SettingsEditorBlock>
+      )
+  }
 }

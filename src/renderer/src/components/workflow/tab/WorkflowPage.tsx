@@ -14,6 +14,7 @@ export function WorkflowPage({
   children,
   footer,
   density = 'workflow',
+  wide = false,
   testId
 }: {
   title: React.ReactNode
@@ -24,13 +25,17 @@ export function WorkflowPage({
   footer?: React.ReactNode
   /** `settings`: the Settings column (720px) and its row density, for pages made of settings groups. */
   density?: 'workflow' | 'settings'
+  /** With `settings` density: the 1040px column for pages that lay topics out in two columns. */
+  wide?: boolean
   testId: string
 }): React.JSX.Element {
   const content = (
     <div
       className={cn(
         'mx-auto flex w-full flex-col gap-5 px-8 py-6',
-        density === 'settings' ? 'settings-view-shell max-w-[720px]' : 'max-w-5xl'
+        density === 'settings'
+          ? cn('settings-view-shell', wide ? 'max-w-[1040px]' : 'max-w-[720px]')
+          : 'max-w-5xl'
       )}
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
