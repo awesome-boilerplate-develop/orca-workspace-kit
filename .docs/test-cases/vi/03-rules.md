@@ -4,7 +4,7 @@ Fixture: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Hầu hết case cần m
 
 ## Mục lục
 
-TC-RULES-01 Thêm rule bằng tay (no chat) · TC-RULES-02 Sửa rule: Enter, Shift+Enter, Esc · TC-RULES-03 Chữ rỗng xóa rule · TC-RULES-04 Chuyển rule bằng pill file · TC-RULES-05 Custom file in rules/ · TC-RULES-06 Link to a doc · TC-RULES-07 Xóa bằng × · TC-RULES-08 Undo từng dòng · TC-RULES-09 Nhờ agent thêm rule · TC-RULES-10 Gợi ý có ✦ · TC-RULES-11 Skip step · TC-RULES-12 Continue khi agent đang chạy · TC-RULES-13 Rule đã lưu trong Update with wizard · TC-RULES-14 File rule không có "when" · TC-RULES-15 Single repo không đụng AGENTS.md của team
+TC-RULES-01 Thêm rule bằng tay (no chat) · TC-RULES-02 Sửa rule: Enter, Shift+Enter, Esc · TC-RULES-03 Chữ rỗng xóa rule · TC-RULES-04 Chuyển rule bằng pill file · TC-RULES-05 Custom file in rules/ · TC-RULES-06 Link to a doc · TC-RULES-07 Xóa bằng × · TC-RULES-08 Undo từng dòng · TC-RULES-09 Nhờ agent thêm rule · TC-RULES-10 Gợi ý có ✦ · TC-RULES-11 Skip step · TC-RULES-12 Continue khi agent đang chạy · TC-RULES-13 Rule đã lưu trong Update with wizard · TC-RULES-14 File rule không có "when" · TC-RULES-15 Single repo không đụng AGENTS.md của team · TC-RULES-16 Chữ chưa gửi trong chat Rules còn sau khi khởi động lại · TC-RULES-17 Gợi ý gõ trong chat vào thẳng bên phải
 
 ---
 
@@ -62,7 +62,7 @@ TC-RULES-01 Thêm rule bằng tay (no chat) · TC-RULES-02 Sửa rule: Enter, Sh
 
 **Các bước:** Bấm prompt **Suggest rules for this repo**.
 **Kết quả mong đợi:** rule gợi ý được thêm vào bên phải kèm ✦ ("Suggested by <agent>"). Xóa một cái bằng **×**; nó không quay lại.
-**Ghi chú:** ý tưởng agent tự nghĩ ra khi không được nhờ chỉ nằm trong chat, hoặc ở **Waiting for you** kèm **Add “…”**.
+**Ghi chú:** ý tưởng agent tự nghĩ ra khi không được nhờ chỉ nằm trong chat. **Waiting for you** chỉ giữ bản có thể là viết lại của rule bạn đã sửa, hoặc gợi ý ở lượt do Aurox tự gửi.
 
 ### TC-RULES-11 Skip step
 
@@ -85,7 +85,7 @@ TC-RULES-01 Thêm rule bằng tay (no chat) · TC-RULES-02 Sửa rule: Enter, Sh
 **Chuẩn bị:** trong `.workspace/rules/` của workspace đã apply, xóa dòng `when` của một file rule, rồi **Update with wizard** → **Rules**.
 **Kết quả mong đợi:** file hiện ghi chú "No "when" line in this rule file" (trang cài đặt) hoặc Apply báo "This rule file has no “when to apply” text, so Aurox didn't write it. Add it on the Rules step and try again."
 
-### TC-RULES-15 Single repo không đụng AGENTS.md của team
+### TC-RULES-15 Single repo không đụng AGENTS.md của team · TC-RULES-16 Chữ chưa gửi trong chat Rules còn sau khi khởi động lại · TC-RULES-17 Gợi ý gõ trong chat vào thẳng bên phải
 
 **Chuẩn bị:** `one-repo/`.
 **Các bước:** Thêm một rule every-task, hoàn tất setup, mở `AGENTS.md` và `.workspace/instructions.md`.
@@ -101,3 +101,18 @@ TC-RULES-01 Thêm rule bằng tay (no chat) · TC-RULES-02 Sửa rule: Enter, Sh
 3. Gửi chữ đó, rồi khởi động lại lần nữa.
    **Kết quả mong đợi:** sau bước 2 chữ vẫn nằm trong ô. Sau khi gửi, ô trống và chữ cũ không quay lại sau khi khởi động lại.
    **Ghi chú:** ô **Describe** ở **Start** cũng hành xử như vậy.
+
+### TC-RULES-17 Gợi ý gõ trong chat vào thẳng bên phải
+
+**Setup:** một AI đã đăng nhập; thư mục có nhiều repo (ví dụ fixture multi-repo); wizard ở bước **Rules**.
+**Các bước:**
+
+1. Trong chat gõ (không bấm nút **Suggest rules for this repo**): `Ngoài các rule đã gợi ý, hãy quét các repo con và gợi ý thêm rule nên có.`
+2. Đợi trạng thái quay về "Waiting for you".
+3. Nhìn khung bên phải, không cần cuộn xuống cuối.
+4. Bấm **×** trên một rule mới, rồi bấm **Undo** cho nó.
+5. Bấm **Continue** rồi **Apply**.
+6. Lặp bước 1-3 bằng một ngôn ngữ bạn không hay dùng (ví dụ tiếng Anh).
+7. Hoàn tất setup, mở **Update with wizard**, rồi lặp bước 1-3.
+   **Kết quả mong đợi:** sau bước 2 các rule mới nằm trong bảng kèm ✦ và "Suggested by <agent>", không bị giấu dưới **Waiting for you**. Bước 4: **×** xóa, **Undo** đưa lại. Sau bước 5 các rule mới được ghi vào file rule; rule đã xóa thì không. Bước 6 và 7 cho kết quả tương tự.
+   **Ghi chú:** **Waiting for you** không được chứa các rule này. Nhóm đó chỉ giữ bản có thể là viết lại của rule bạn đã sửa, hoặc gợi ý ở lượt do Aurox tự gửi. Khởi động lại Aurox giữa lúc gửi và lúc agent trả lời không được làm đổi kết quả.

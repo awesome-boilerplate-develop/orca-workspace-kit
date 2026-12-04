@@ -31,7 +31,7 @@ Mỗi rule là một dòng.
 2. Dưới chữ có các **pill file**. Bấm một pill để chuyển rule sang file khác: `instructions.md`, một `rules/<file>.md`, **Link to a doc**, **✦ Let <agent> choose the file**, hoặc **Custom file in rules/…** (gõ tên file và lúc nào agent nên mở nó, rồi **Move**). Rule sẽ chuyển sang nhóm mới.
 3. Với **Link to a doc**, gõ đường dẫn của doc tính từ folder gốc workspace rồi bấm **Link**. Aurox chỉ link tới doc có sẵn, không chép nội dung.
 4. Bấm **×** cuối dòng để xóa rule.
-5. Dấu ✦ nghĩa là agent gợi ý rule này. Agent chỉ thêm gợi ý khi bạn nhờ; ý tưởng khác chỉ nằm trong chat.
+5. Dấu ✦ nghĩa là agent gợi ý rule này. Agent chỉ thêm gợi ý khi bạn nhờ, bằng **Suggest rules for this repo** hoặc bằng cách gõ yêu cầu trong chat (ngôn ngữ nào cũng được). Gợi ý đó vào thẳng bảng bên phải kèm ✦; bấm **×** để bỏ. Ý tưởng agent tự nghĩ ra thì chỉ nằm trong chat.
 
 Cuối nửa bên phải:
 
@@ -72,4 +72,4 @@ Rule every-task nằm trong phần **Always** của `.workspace/instructions.md`
 
 - **Chat xong mà bên phải không đổi.** Đợi agent báo "Waiting for you". Bảng cập nhật khi agent kết thúc lượt.
 - **"Rule plan has problems".** Bấm **Ask <agent> to fix**.
-- **Rule nằm ở "Waiting for you".** Aurox giữ lại gợi ý bạn không nhờ, hoặc rule có thể trùng với rule bạn vừa sửa. Bấm **Add “…”** để giữ một rule.
+- **Rule nằm ở "Waiting for you".** Aurox chỉ giữ ở đó bản có thể là viết lại của rule bạn đã sửa, hoặc gợi ý từ tin nhắn do Aurox tự gửi (không phải bạn gõ). Bấm **Add “…”** để giữ một rule. Gợi ý bạn nhờ trong chat không chờ ở đây; chúng hiện trong bảng kèm ✦.

@@ -4,7 +4,7 @@ Fixtures: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Most cases need a signe
 
 ## Contents
 
-TC-RULES-01 Add a rule by hand (no chat) · TC-RULES-02 Edit a rule: Enter, Shift+Enter, Esc · TC-RULES-03 Empty text removes a rule · TC-RULES-04 Move a rule with file pills · TC-RULES-05 Custom file in rules/ · TC-RULES-06 Link to a doc · TC-RULES-07 Remove with × · TC-RULES-08 Undo per line · TC-RULES-09 Ask the agent for a rule · TC-RULES-10 Suggestions with ✦ · TC-RULES-11 Skip step · TC-RULES-12 Continue while the agent is working · TC-RULES-13 Saved rules in Update with wizard · TC-RULES-14 Rule file with no "when" · TC-RULES-15 Single repo keeps AGENTS.md untouched
+TC-RULES-01 Add a rule by hand (no chat) · TC-RULES-02 Edit a rule: Enter, Shift+Enter, Esc · TC-RULES-03 Empty text removes a rule · TC-RULES-04 Move a rule with file pills · TC-RULES-05 Custom file in rules/ · TC-RULES-06 Link to a doc · TC-RULES-07 Remove with × · TC-RULES-08 Undo per line · TC-RULES-09 Ask the agent for a rule · TC-RULES-10 Suggestions with ✦ · TC-RULES-11 Skip step · TC-RULES-12 Continue while the agent is working · TC-RULES-13 Saved rules in Update with wizard · TC-RULES-14 Rule file with no "when" · TC-RULES-15 Single repo keeps AGENTS.md untouched · TC-RULES-16 Unsent Rules chat text survives a restart · TC-RULES-17 Suggestions typed in chat go straight to the right side
 
 ---
 
@@ -62,7 +62,7 @@ TC-RULES-01 Add a rule by hand (no chat) · TC-RULES-02 Edit a rule: Enter, Shif
 
 **Steps:** Press the prompt **Suggest rules for this repo**.
 **Expected:** suggested rules are added to the right side with ✦ ("Suggested by <agent>"). Remove one with **×**; it stays removed.
-**Notes:** ideas the agent thinks of without being asked stay in the chat, or under **Waiting for you** with **Add “…”**.
+**Notes:** ideas the agent thinks of without being asked stay in the chat. **Waiting for you** only holds a possible rewrite of a rule you edited, or suggestions from a turn Aurox sent itself.
 
 ### TC-RULES-11 Skip step
 
@@ -85,7 +85,7 @@ TC-RULES-01 Add a rule by hand (no chat) · TC-RULES-02 Edit a rule: Enter, Shif
 **Setup:** in `.workspace/rules/` of an applied workspace remove the `when` line of a rule file, then **Update with wizard** → **Rules**.
 **Expected:** the file is shown with the note "No "when" line in this rule file" (settings page) or Apply says "This rule file has no “when to apply” text, so Aurox didn't write it. Add it on the Rules step and try again."
 
-### TC-RULES-15 Single repo keeps AGENTS.md untouched
+### TC-RULES-15 Single repo keeps AGENTS.md untouched · TC-RULES-16 Unsent Rules chat text survives a restart · TC-RULES-17 Suggestions typed in chat go straight to the right side
 
 **Setup:** `one-repo/`.
 **Steps:** Add an every-task rule, finish setup, open `AGENTS.md` and `.workspace/instructions.md`.
@@ -101,3 +101,18 @@ TC-RULES-01 Add a rule by hand (no chat) · TC-RULES-02 Edit a rule: Enter, Shif
 3. Send the text, then restart again.
    **Expected:** after step 2 the text is still in the box. After sending, the box is empty and the old text does not come back after the restart.
    **Notes:** same behaviour for the **Describe** box on **Start**.
+
+### TC-RULES-17 Suggestions typed in chat go straight to the right side
+
+**Setup:** a signed-in AI; a folder with several repos (for example the multi-repo fixture); wizard at **Rules**.
+**Steps:**
+
+1. In the chat type (do not use the **Suggest rules for this repo** button): `Besides the rules already suggested, scan the sub-repos and suggest more rules we should have.`
+2. Wait for the status to return to "Waiting for you".
+3. Look at the right side without scrolling to the bottom.
+4. Press **×** on one new rule, then press **Undo** on it.
+5. Press **Continue** and finish with **Apply**.
+6. Repeat steps 1-3 in the same language you do not normally use (for example in Vietnamese).
+7. Finish setup, then open **Update with wizard**, and repeat steps 1-3.
+   **Expected:** after step 2 the new rules are in the table with ✦ and "Suggested by <agent>", not hidden under **Waiting for you**. Step 4: **×** removes it, **Undo** brings it back. After step 5 the new rules are written to the rule files; the removed one is not. Steps 6 and 7 behave the same.
+   **Notes:** **Waiting for you** must not contain these rules. It only holds a possible rewrite of a rule you edited, or suggestions from a turn Aurox sent itself. Restarting Aurox between sending and the reply must not change the result.

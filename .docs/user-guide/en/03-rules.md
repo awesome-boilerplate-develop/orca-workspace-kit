@@ -31,7 +31,7 @@ Each rule is one row.
 2. Under the text are **file pills**. Click one to move the rule to another file: `instructions.md`, a `rules/<file>.md`, **Link to a doc**, **✦ Let <agent> choose the file**, or **Custom file in rules/…** (type a file name and when agents should open it, then **Move**). The rule moves to its new group.
 3. For **Link to a doc**, type the path of the doc from the workspace root and press **Link**. Aurox only links a doc that exists; it does not copy its content.
 4. Press **×** at the end of the row to remove a rule.
-5. A ✦ means the agent suggested the rule. Agents only add suggestions when you ask for them; other ideas appear in the chat only.
+5. A ✦ means the agent suggested the rule. Agents only add suggestions when you ask for them, either with **Suggest rules for this repo** or by typing a request in the chat in any language. Those suggestions go straight into the table on the right with a ✦; press **×** to drop one. Other ideas the agent thinks of on its own appear in the chat only.
 
 At the bottom of the right side:
 
@@ -72,4 +72,4 @@ Every-task rules go in the **Always** part of `.workspace/instructions.md`. Auro
 
 - **The right side did not change after chatting.** Wait until the agent says "Waiting for you". The table updates when it finishes its turn.
 - **"Rule plan has problems".** Press **Ask <agent> to fix**.
-- **A rule is under "Waiting for you".** Aurox holds suggestions you did not ask for, or a possible repeat of a rule you changed. Press **Add “…”** to keep one.
+- **A rule is under "Waiting for you".** Aurox only holds a possible rewrite of a rule you changed, or a suggestion from a message Aurox sent for you (not one you typed). Press **Add “…”** to keep one. Suggestions you asked for in the chat do not wait here; they appear in the table with a ✦.
