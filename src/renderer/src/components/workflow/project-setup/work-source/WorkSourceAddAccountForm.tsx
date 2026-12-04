@@ -16,13 +16,16 @@ import type {
 
 function initialValues(
   provider: WorkSourceProvider,
-  remoteHost: string | null
+  remoteHost: string | null,
+  hint: Record<string, string>
 ): Record<string, string> {
   const form = provider.addForm
   if (form.kind === 'cli') {
     return { host: remoteHost ?? form.hostInitial }
   }
-  return Object.fromEntries(form.fields.map((field) => [field.key, field.initial ?? '']))
+  return Object.fromEntries(
+    form.fields.map((field) => [field.key, hint[field.key] ?? field.initial ?? ''])
+  )
 }
 
 function FieldControl({
@@ -57,6 +60,13 @@ function FieldControl({
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
+        {error ? (
+          <p role="alert" className="text-xs text-destructive">
+            {error}
+          </p>
+        ) : field.hint ? (
+          <p className="text-xs text-muted-foreground">{field.hint}</p>
+        ) : null}
       </div>
     )
   }
@@ -113,6 +123,7 @@ export function WorkSourceAddAccountForm({
   provider,
   ctx,
   remoteHost,
+  formHint,
   onBack,
   onSaved,
   onOpenTerminal
@@ -120,6 +131,8 @@ export function WorkSourceAddAccountForm({
   provider: WorkSourceProvider
   ctx: WorkSourceContext
   remoteHost: string | null
+  /** Values the repository remote suggests (the organization URL). */
+  formHint: Record<string, string>
   /** Back to the saved accounts; absent when there are none. */
   onBack: (() => void) | null
   onSaved: (account: WorkSourceAccountOption) => void
@@ -127,10 +140,10 @@ export function WorkSourceAddAccountForm({
 }): React.JSX.Element {
   const t = useTranslate()
   const form = provider.addForm
-  const [values, setValues] = useState(() => initialValues(provider, remoteHost))
+  const [values, setValues] = useState(() => initialValues(provider, remoteHost, formHint))
   const [busy, setBusy] = useState<'test' | 'save' | null>(null)
   const [who, setWho] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ message: string; field?: string } | null>(null)
   const set = (key: string, value: string): void => {
     setValues((current) => ({ ...current, [key]: value }))
     setWho(null)
@@ -144,7 +157,7 @@ export function WorkSourceAddAccountForm({
     if (result.ok) {
       setWho(result.value.who)
     } else {
-      setError(result.error)
+      setError({ message: result.error, field: result.field })
     }
   }
   const save = async (): Promise<void> => {
@@ -155,16 +168,20 @@ export function WorkSourceAddAccountForm({
     if (result.ok) {
       onSaved(result.value)
     } else {
-      setError(result.error)
+      setError({ message: result.error, field: result.field })
     }
   }
   const visible = (field: WorkSourceFormField): boolean =>
-    !field.showWhen || values[field.showWhen.key] === field.showWhen.equals
+    !field.showWhen || field.showWhen.some((when) => values[when.key] === when.equals)
   // The error belongs under the secret when the form has one, else under the first field.
-  const errorField =
+  const fieldKeys =
+    form.kind === 'fields' ? form.fields.filter(visible).map((field) => field.key) : []
+  const mainField =
     form.kind === 'fields'
-      ? (form.fields.find((field) => field.kind === 'secret') ?? form.fields[0]).key
+      ? (form.fields.find((field) => field.kind === 'secret' && visible(field)) ?? form.fields[0])
+          .key
       : 'host'
+  const errorField = error?.field && fieldKeys.includes(error.field) ? error.field : mainField
   const hostId = useId()
   const hostErrorId = useId()
   return (
@@ -185,7 +202,7 @@ export function WorkSourceAddAccountForm({
               key={field.key}
               field={field}
               value={values[field.key] ?? ''}
-              error={error && errorField === field.key ? error : undefined}
+              error={error && errorField === field.key ? error.message : undefined}
               onChange={(value) => set(field.key, value)}
             />
           ))}
@@ -206,7 +223,7 @@ export function WorkSourceAddAccountForm({
             />
             {error ? (
               <p id={hostErrorId} role="alert" className="text-xs text-destructive">
-                {error}
+                {error.message}
               </p>
             ) : null}
           </div>

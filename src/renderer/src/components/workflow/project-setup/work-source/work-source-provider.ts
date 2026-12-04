@@ -5,7 +5,9 @@ import type {
 } from '../../../../../../shared/workspace-kit/workspace-instructions-config'
 import type { WorkSourceChosenAccount } from '../../../../../../shared/workflow/workspace-setup-work-source'
 
-export type WorkSourceResult<T> = { ok: true; value: T } | { ok: false; error: string }
+/** `field`: the add-account form field the error belongs under (its key); absent: the form's main field. */
+export type WorkSourceFailure = { ok: false; error: string; field?: string }
+export type WorkSourceResult<T> = { ok: true; value: T } | WorkSourceFailure
 
 /** A saved account (machine-wide) as the Account stage lists it. */
 export type WorkSourceAccountOption = WorkSourceChosenAccount & {
@@ -26,8 +28,8 @@ export type WorkSourceFormField = {
   initial?: string
   /** `choice` only. */
   options?: readonly { value: string; label: string }[]
-  /** Shown only while another field holds `equals`. */
-  showWhen?: { key: string; equals: string }
+  /** Shown while any of these fields holds its value. */
+  showWhen?: readonly { key: string; equals: string }[]
   tokenLink?: string
   half?: boolean
 }
@@ -51,7 +53,19 @@ export type WorkSourceAddForm =
       hint: string
     }
 
-export type WorkSourceOption = { value: string; label: string }
+export type WorkSourceOption = {
+  value: string
+  label: string
+  /** The field starts on it (a team the member belongs to, the requirement board level). */
+  preselect?: boolean
+}
+
+/** What a repository remote says about this provider: form values, matching saved accounts and a project. */
+export type WorkSourceRemoteHint = {
+  formValues: Record<string, string>
+  accountIds: string[]
+  project?: string
+}
 
 export type WorkSourceLevel = {
   key: keyof WorkSourceScope
@@ -76,6 +90,8 @@ export type WorkSourceProvider = {
   accountNoun: string
   addForm: WorkSourceAddForm
   levels: readonly WorkSourceLevel[]
+  /** Reads the repository remotes for an organization, matching accounts and a project; absent: no hint. */
+  remoteHint?: (ctx: WorkSourceContext) => Promise<WorkSourceRemoteHint | null>
   listAccounts: (ctx: WorkSourceContext) => Promise<WorkSourceResult<WorkSourceAccountOption[]>>
   /** Checks the form's values without keeping anything: `who` is the "Connected as" text. */
   testNew: (
@@ -107,7 +123,7 @@ export type WorkSourceProvider = {
   ) => Promise<number | null>
 }
 
-export function failure(error: unknown, fallback: string): { ok: false; error: string } {
+export function failure(error: unknown, fallback: string, field?: string): WorkSourceFailure {
   const text = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
-  return { ok: false, error: text || fallback }
+  return { ok: false, error: text || fallback, ...(field ? { field } : {}) }
 }

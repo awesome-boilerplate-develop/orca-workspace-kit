@@ -13,10 +13,18 @@ import type { WorkSourceAccountsState } from './use-work-source-accounts'
 import type {
   WorkSourceAccountOption,
   WorkSourceContext,
-  WorkSourceProvider
+  WorkSourceProvider,
+  WorkSourceRemoteHint
 } from './work-source-provider'
 
-function matchesRemote(account: WorkSourceAccountOption, ctx: WorkSourceContext): boolean {
+function matchesRemote(
+  account: WorkSourceAccountOption,
+  ctx: WorkSourceContext,
+  hint: WorkSourceRemoteHint | null
+): boolean {
+  if (hint?.accountIds.includes(account.id)) {
+    return true
+  }
   return ctx.remotes.some((remote) => {
     const location = parseRemoteLocation(remote)
     if (!location) {
@@ -39,6 +47,7 @@ export function WorkSourceAccountStage({
   ctx,
   accounts,
   chosen,
+  hint,
   onContinue,
   onOpenTerminal
 }: {
@@ -46,6 +55,7 @@ export function WorkSourceAccountStage({
   ctx: WorkSourceContext
   accounts: { state: WorkSourceAccountsState; reload: () => Promise<WorkSourceAccountOption[]> }
   chosen: WorkSourceChosenAccount | null
+  hint: WorkSourceRemoteHint | null
   /** Verified: the step moves on to the board. */
   onContinue: (account: WorkSourceAccountOption) => void
   onOpenTerminal: () => void
@@ -65,9 +75,9 @@ export function WorkSourceAccountStage({
     if (state.status !== 'ready' || picked !== null) {
       return
     }
-    const match = state.accounts.find((account) => matchesRemote(account, ctx))
+    const match = state.accounts.find((account) => matchesRemote(account, ctx, hint))
     setPicked((match ?? (state.accounts.length === 1 ? state.accounts[0] : null))?.id ?? null)
-  }, [state, picked, ctx])
+  }, [state, picked, ctx, hint])
   const addNoun = provider.accountNoun
   const remoteHost = ctx.remotes
     .map((remote) => parseRemoteLocation(remote)?.host)
@@ -97,6 +107,7 @@ export function WorkSourceAccountStage({
         provider={provider}
         ctx={ctx}
         remoteHost={remoteHost ?? null}
+        formHint={hint?.formValues ?? {}}
         onBack={list.length > 0 ? () => setAdding(false) : null}
         onOpenTerminal={onOpenTerminal}
         onSaved={(account) => {
@@ -150,7 +161,7 @@ export function WorkSourceAccountStage({
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="flex flex-wrap items-center gap-2 font-medium">
                 {account.label}
-                {matchesRemote(account, ctx) ? (
+                {matchesRemote(account, ctx, hint) ? (
                   <Badge variant="outline">
                     {t('workflow.setup.workSource.matchesRemote', 'Matches the repository remote')}
                   </Badge>

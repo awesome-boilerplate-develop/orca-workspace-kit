@@ -83,7 +83,7 @@ export const jiraWorkSource: WorkSourceProvider = {
         label: translate('workflow.setup.workSource.email', 'Email'),
         kind: 'text',
         half: true,
-        showWhen: { key: 'hosting', equals: 'cloud' }
+        showWhen: [{ key: 'hosting', equals: 'cloud' }]
       },
       {
         key: 'token',

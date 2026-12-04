@@ -30,8 +30,15 @@ type FieldStatus = 'loading' | 'error' | 'ready'
 const WHOLE = '__whole__'
 
 /** The option a repository remote points at, so the project field starts on it (3.7). */
-function remoteMatch(options: readonly WorkSourceOption[], ctx: WorkSourceContext): string | null {
-  const paths = ctx.remotes.flatMap((remote) => parseRemoteLocation(remote)?.path ?? [])
+function remoteMatch(
+  options: readonly WorkSourceOption[],
+  ctx: WorkSourceContext,
+  project: string | undefined
+): string | null {
+  const paths = [
+    ...(project ? [project] : []),
+    ...ctx.remotes.flatMap((remote) => parseRemoteLocation(remote)?.path ?? [])
+  ]
   return (
     options.find((option) =>
       paths.some((path) => path === option.value || path.split('/').includes(option.value))
@@ -48,6 +55,7 @@ function ScopeField({
   value,
   disabled,
   hint,
+  hintProject,
   onChange,
   onStatus
 }: {
@@ -59,6 +67,7 @@ function ScopeField({
   value: string
   disabled: boolean
   hint: string | undefined
+  hintProject: string | undefined
   onChange: (value: string) => void
   onStatus: (status: FieldStatus) => void
 }): React.JSX.Element {
@@ -68,8 +77,9 @@ function ScopeField({
   const [options, setOptions] = useState<WorkSourceOption[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const latest = useRef({ onChange, onStatus, value, ctx })
-  latest.current = { onChange, onStatus, value, ctx }
+  const chosen = useRef(false)
+  const latest = useRef({ onChange, onStatus, value, ctx, hintProject })
+  latest.current = { onChange, onStatus, value, ctx, hintProject }
   const parentKey = JSON.stringify(parents)
   useEffect(() => {
     if (disabled) {
@@ -97,10 +107,16 @@ function ScopeField({
       if (!known && latest.current.value !== '') {
         latest.current.onChange('')
       }
-      // A field with a single choice picks it; the project field starts on the repository remote's.
-      if (!level.whole && (!known || latest.current.value === '')) {
-        const only = result.value.length === 1 ? result.value[0].value : null
-        const picked = only ?? remoteMatch(result.value, latest.current.ctx)
+      // The member's own pick stands; else a single choice, the option the provider prefers (the member's team, the
+      // requirement board) or the repository remote's project.
+      if (!chosen.current && (!known || latest.current.value === '')) {
+        const only = !level.whole && result.value.length === 1 ? result.value[0].value : null
+        const picked =
+          only ??
+          result.value.find((option) => option.preselect)?.value ??
+          (level.whole
+            ? null
+            : remoteMatch(result.value, latest.current.ctx, latest.current.hintProject))
         if (picked) {
           latest.current.onChange(picked)
         }
@@ -123,7 +139,10 @@ function ScopeField({
       <Select
         value={value === '' && level.whole ? WHOLE : value}
         disabled={disabled || loading || error !== null}
-        onValueChange={(next) => onChange(next === WHOLE ? '' : next)}
+        onValueChange={(next) => {
+          chosen.current = true
+          onChange(next === WHOLE ? '' : next)
+        }}
       >
         <SelectTrigger
           id={id}
@@ -183,6 +202,7 @@ export function WorkSourceScopeStage({
   provider,
   account,
   ctx,
+  hintProject,
   scopes,
   onScopes,
   onChangeAccount,
@@ -191,6 +211,7 @@ export function WorkSourceScopeStage({
   provider: WorkSourceProvider
   account: WorkSourceChosenAccount
   ctx: WorkSourceContext
+  hintProject: string | undefined
   scopes: readonly WorkSourceScope[]
   onScopes: (scopes: WorkSourceScope[]) => void
   onChangeAccount: () => void
@@ -281,6 +302,7 @@ export function WorkSourceScopeStage({
                     value={scope[level.key] ?? ''}
                     disabled={levelDisabled(scope, at)}
                     hint={level.hint}
+                    hintProject={level.key === 'project' ? hintProject : undefined}
                     onChange={(value) => setField(row, level.key, value)}
                     onStatus={(status) => report(`${row}:${level.key}`, status)}
                   />

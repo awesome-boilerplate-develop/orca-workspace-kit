@@ -22,6 +22,7 @@ import type { WorkspaceSetupSectionProps } from '../sections/setup-section-props
 import { workSourceContextOf } from './work-source-context'
 import { WORK_SOURCE_PROVIDER_LIST, workSourceProvider } from './work-source-providers'
 import { useWorkSourceAccounts } from './use-work-source-accounts'
+import { useWorkSourceHint } from './use-work-source-hint'
 import { WorkSourceAccountStage } from './WorkSourceAccountStage'
 import { WorkSourceReady } from './WorkSourceReady'
 import { WorkSourceScopeStage } from './WorkSourceScopeStage'
@@ -65,6 +66,7 @@ export function WorkSourceSection({
   const providerId: WorkSourceProviderId | null = flow?.provider ?? detected?.provider ?? null
   const provider = providerId ? workSourceProvider(providerId) : null
   const accounts = useWorkSourceAccounts(mode === 'connect' ? provider : null, ctx)
+  const hint = useWorkSourceHint(mode === 'connect' ? provider : null, ctx)
   const current = flow ?? emptyWorkSourceFlow(providerId)
   const write = (next: WorkSourceFlow, confirmed = false): void =>
     onEdit({
@@ -180,6 +182,7 @@ export function WorkSourceSection({
                   ctx={ctx}
                   accounts={accounts}
                   chosen={current.account}
+                  hint={hint}
                   onContinue={chooseAccount}
                   onOpenTerminal={onOpenTerminal}
                 />
@@ -188,6 +191,7 @@ export function WorkSourceSection({
                   provider={provider}
                   account={current.account}
                   ctx={ctx}
+                  hintProject={hint?.project}
                   scopes={current.scopes}
                   onScopes={setScopes}
                   onChangeAccount={backToAccount}
