@@ -17,7 +17,10 @@ import type {
   SetupChatAnswer,
   SetupPlanAnswer
 } from '../../../../../../shared/workspace-kit/setup-chat-answer-messages'
-import { AGENTS_MD_FILE } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
+import {
+  AGENTS_MD_FILE,
+  WORKSPACE_SETUP_DRAFT_DIR
+} from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { WORKSPACE_ROOT_REPO_PATH } from '../../../../../../shared/workspace-kit/workspace-instructions-config'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import type {
@@ -169,4 +172,37 @@ export function liveDraft<K extends SetupChatDraftKind>(
   kind: K
 ): WorkspaceSetupChatLive['drafts'][K] {
   return useAppStore.getState().workspaceSetupChatLiveByWorkspace[workspaceKey]?.drafts[kind]
+}
+
+/**
+ * What a send says about who started the turn: Aurox's own prompts (organize, fix) start turns whose suggestions the
+ * member did not ask for (`after` = the turn-end stamp before it); the member's words do (null).
+ */
+export function startsOwnTurn(
+  message: WorkspaceSetupChatMessage,
+  owner: ReturnType<typeof ownerOf>
+): { after: number | null } | null {
+  const own =
+    message.kind === 'fix' ||
+    (message.kind === 'organize-rules' && !message.chatRules?.some((rule) => rule.trim() !== ''))
+  return own
+    ? { after: readOwnedAgentSessionStatus(useAppStore.getState(), owner).turnEndedAt }
+    : null
+}
+
+export function launchFailure(
+  action: WorkspaceSetupChatRefusal['action'],
+  failureReason: string | null | undefined
+): WorkspaceSetupChatRefusal {
+  return failureReason === 'notSignedIn'
+    ? { action, reason: 'not-signed-in' }
+    : { action, reason: 'launch-failed', ...(failureReason ? { message: failureReason } : {}) }
+}
+
+export function stillSetup(workspaceKey: string, setupId: string): boolean {
+  return useAppStore.getState().workspaceSetupByWorkspace[workspaceKey]?.setupId === setupId
+}
+
+export function ownedDraftPaths(session: WorkspaceSetupSession): string[] {
+  return session.draftFiles.map((claim) => `${WORKSPACE_SETUP_DRAFT_DIR}/${claim.name}`)
 }

@@ -141,6 +141,19 @@ function matchRuleRows(
   return { rows, held }
 }
 
+/** Whether the turn now merged was started by the member (typed or a chip): its suggestions are written. */
+export function ruleSuggestionsAsked(chat: { ownTurn?: { after: number | null } | null }): boolean {
+  return !chat.ownTurn
+}
+
+/** Whether the turn that ended at `turnEndedAt` is the one Aurox's own prompt started (not the turn before it). */
+export function ownTurnEnded(
+  ownTurn: { after: number | null },
+  turnEndedAt: number | null
+): boolean {
+  return turnEndedAt !== null && turnEndedAt !== ownTurn.after
+}
+
 export type RulePlanMergeOptions = {
   /** The plan answers the member's request for suggestions: its new suggestions are written. */
   acceptSuggestions?: boolean

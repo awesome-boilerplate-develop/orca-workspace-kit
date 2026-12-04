@@ -130,6 +130,11 @@ export type WorkspaceSetupChat = {
   description?: string
   /** This launch's member-message marker nonce: only a prompt carrying it folds in the transcript (3.2). */
   promptNonce?: string
+  /**
+   * Aurox's own prompt (launch, organize, fix) started a turn not yet merged: its new suggestions wait for the member.
+   * `after` is the turn-end stamp before it (null for a launch). Absent: the member's words started the turn.
+   */
+  ownTurn?: { after: number | null } | null
 }
 
 export type WorkspaceSetupSession = {

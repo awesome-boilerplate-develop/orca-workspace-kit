@@ -6,7 +6,11 @@ import {
   mergeSetupPlanIntoDraft,
   type SetupPlanMergeNote
 } from '../../../../../../shared/workflow/workspace-setup-chat-plan'
-import { mergeRulePlan } from '../../../../../../shared/workflow/workspace-setup-chat-rule-plan'
+import {
+  mergeRulePlan,
+  ownTurnEnded,
+  ruleSuggestionsAsked
+} from '../../../../../../shared/workflow/workspace-setup-chat-rule-plan'
 import {
   sameSetupChatReadPin,
   type SetupChatDraftRead,
@@ -175,8 +179,8 @@ export type WorkspaceRulePlanReview =
 
 /**
  * The Rules table takes the agent's valid rule plan (6A merge keeps the member's decisions): at the agent's turn end,
- * or on Continue. New suggestions are written only for a plan answering the member's request for them
- * (`acceptSuggestions`); others wait in the pane for the member. Refused once Apply has started.
+ * or on Continue. New suggestions are written for a turn the member started (`acceptSuggestions`); those of a turn Aurox's own
+ * prompt started wait in the pane for the member. Refused once Apply has started.
  */
 export function reviewWorkspaceRulePlan(
   workspaceKey: string,
@@ -249,36 +253,27 @@ export function acceptWorkspaceSetupPlanNote(workspaceKey: string, index: number
   return true
 }
 
-/**
- * Suggest rules (3.5): only the turn this request starts may write its suggestions. Kept in memory (a restart never
- * writes a suggestion) with the launch, the turn stamp before the send and the time, so the launch the send starts (a
- * first chat, or a relaunch after restart) matches too.
- */
-export function requestRuleSuggestions(
+/** Who started the turn being sent: Aurox's own prompt (`after` = the turn-end stamp before it) or the member. */
+export function markSetupChatTurnOrigin(
   workspaceKey: string,
-  request: { launchId: string | null; turnEndedAt: number | null } | null
+  ownTurn: { after: number | null } | null
 ): void {
-  useAppStore.getState().setWorkspaceSetupChatLive(workspaceKey, (live) => ({
-    ...live,
-    suggestRequest: request ? { ...request, at: Date.now() } : null
+  useAppStore.getState().updateWorkspaceSetupChat(workspaceKey, (session) => ({
+    chat: session.chat ? { ...session.chat, ownTurn } : null,
+    draftFiles: session.draftFiles
   }))
 }
 
-/** Whether a plan read after the turn now settled answers the member's Suggest rules request. */
-export function ruleSuggestionsRequested(
-  workspaceKey: string,
-  launchId: string,
-  turnEndedAt: number | null
-): boolean {
-  const request =
-    useAppStore.getState().workspaceSetupChatLiveByWorkspace[workspaceKey]?.suggestRequest
-  if (!request || turnEndedAt === null) {
-    return false
-  }
-  if (request.launchId === launchId) {
-    return turnEndedAt !== request.turnEndedAt
-  }
-  // A launch started by (after) the request: its first settled turn answers it.
+/** Whether the plan merged now answers the member (3.5: typed or any chip), so its new suggestions are written. */
+export function ruleSuggestionsRequested(workspaceKey: string): boolean {
   const chat = selectWorkspaceSetupSession(workspaceKey)?.chat
-  return chat?.launchId === launchId && chat.launchedAt >= request.at
+  return chat ? ruleSuggestionsAsked(chat) : false
+}
+
+/** Aurox's own turn has ended and was merged (held): later turns are the member's again. */
+export function settleOwnSetupChatTurn(workspaceKey: string, turnEndedAt: number | null): void {
+  const own = selectWorkspaceSetupSession(workspaceKey)?.chat?.ownTurn
+  if (own && ownTurnEnded(own, turnEndedAt)) {
+    markSetupChatTurnOrigin(workspaceKey, null)
+  }
 }

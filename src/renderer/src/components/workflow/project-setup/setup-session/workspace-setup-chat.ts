@@ -19,11 +19,7 @@ import {
   buildSetupPlanPrompt,
   type SetupChatDraftKind
 } from '../../../../../../shared/workspace-kit/setup-chat-prompts'
-import { WORKSPACE_SETUP_DRAFT_DIR } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
-import type {
-  WorkspaceSetupChat,
-  WorkspaceSetupSession
-} from '../../../../../../shared/workflow/workspace-setup-session'
+import type { WorkspaceSetupChat } from '../../../../../../shared/workflow/workspace-setup-session'
 import type { WorkspaceSetupChatRefusal } from '@/store/slices/ui/ui-slice-workspace-setup-actions'
 import { snapshotSetupDraftBaseline } from './workspace-setup-draft-observe'
 import { watchWorkspaceSetupAgentTurns } from './workspace-setup-draft-reader'
@@ -32,6 +28,7 @@ import { runSetupChatExclusive } from './workspace-setup-chat-lock'
 import { setupChatMessageText } from './workspace-setup-chat-message-text'
 import { clearPendingChatText } from './workspace-setup-session-patch'
 import {
+  markSetupChatTurnOrigin,
   workspaceSetupPlanStillCurrent,
   type WorkspaceSetupReviewExpected
 } from './workspace-setup-chat-review'
@@ -41,9 +38,13 @@ import {
   contextFor,
   hasLiveSession,
   ownerOf,
+  launchFailure,
+  ownedDraftPaths,
+  stillSetup,
   refuse,
   pickedLaunchOptions,
   rulesPromptInput,
+  startsOwnTurn,
   setupPromptInput,
   workspaceSetupChatAvailability,
   type SetupChatContext,
@@ -60,19 +61,6 @@ export {
 
 const START_VERDICT_WAIT_MS = 30_000
 
-function stillSetup(workspaceKey: string, setupId: string): boolean {
-  return useAppStore.getState().workspaceSetupByWorkspace[workspaceKey]?.setupId === setupId
-}
-
-function launchFailure(
-  action: WorkspaceSetupChatRefusal['action'],
-  failureReason: string | null | undefined
-): WorkspaceSetupChatRefusal {
-  return failureReason === 'notSignedIn'
-    ? { action, reason: 'not-signed-in' }
-    : { action, reason: 'launch-failed', ...(failureReason ? { message: failureReason } : {}) }
-}
-
 /**
  * Launches the owned session and records it in the 5A session (persisted at once, so a restart keeps it). Runs
  * inside the workspace's setup lock; a setup cancelled or replaced meanwhile gets nothing left running. Waits for
@@ -86,6 +74,7 @@ async function launchAndRecord(
   action: WorkspaceSetupChatRefusal['action'],
   rulesStarted: boolean,
   promptNonce: string,
+  ownTurn: boolean,
   manualFor?: WorkspaceSetupChatRefusal['manualFor']
 ): Promise<WorkspaceSetupChatResult> {
   const { setupId } = context.session
@@ -129,6 +118,7 @@ async function launchAndRecord(
       setupPlanNotes: previous?.setupPlanNotes ?? [],
       reviewed: previous?.reviewed ?? { setupPlan: null, rulePlan: null },
       promptNonce,
+      ownTurn: ownTurn ? { after: null } : null,
       ...(description ? { description } : {})
     }
     return { chat, draftFiles: session.draftFiles }
@@ -157,10 +147,6 @@ async function launchAndRecord(
   clearRefusal(workspaceKey)
   // `starting`: published, but the agent has not proven its start yet; a later refusal shows through the status.
   return { ok: true, state: verdict.state }
-}
-
-function ownedDraftPaths(session: WorkspaceSetupSession): string[] {
-  return session.draftFiles.map((claim) => `${WORKSPACE_SETUP_DRAFT_DIR}/${claim.name}`)
 }
 
 /**
@@ -225,6 +211,8 @@ async function startUnlocked(
     'start',
     rules !== null,
     promptNonce,
+    // The member's own words in a launch (typed rules or a chip) make its first turn theirs.
+    !options.rules?.chatRules.some((rule) => rule.trim() !== ''),
     options.manualFor
   )
 }
@@ -283,9 +271,12 @@ export async function sendWorkspaceSetupChat(
       ...(options.manualFor ? { manualFor: options.manualFor } : {})
     })
   }
+  const priorOrigin = context.session.chat?.ownTurn ?? null
+  markSetupChatTurnOrigin(workspaceKey, startsOwnTurn(message, owner))
   // Native chat only: the structured send keeps the host's guards (approval menus, sendable status).
   const sent = await sendToOwnedAgentSession(owner, text)
   if (sent.status !== 'sent' && sent.status !== 'unconfirmed') {
+    markSetupChatTurnOrigin(workspaceKey, priorOrigin)
     return refuse(workspaceKey, { action: 'send', reason: 'send-refused', message: sent.status })
   }
   markRulesStarted()
@@ -335,5 +326,14 @@ async function changeAgentUnlocked(
     setup: { ...setupPromptInput(context), promptNonce },
     rules: previous.rulesStarted ? await rulesPromptInput(context, []) : null
   })
-  return launchAndRecord(workspaceKey, context, agent, prompt, 'change-ai', false, promptNonce)
+  return launchAndRecord(
+    workspaceKey,
+    context,
+    agent,
+    prompt,
+    'change-ai',
+    false,
+    promptNonce,
+    true
+  )
 }

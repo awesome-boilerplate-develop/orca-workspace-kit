@@ -3,14 +3,9 @@ import { createNonSecureContextUuid } from '../../../../../../shared/identifiers
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import type { WorkspaceSetupChatRefusal } from '@/store/slices/ui/ui-slice-workspace-setup-contract'
 import { selectWorkspaceSetupSession } from '../engine/workspace-setup-root'
-import { useAppStore } from '@/store'
-import { readOwnedAgentSessionStatus } from '@/lib/agent-session/owned/owned-agent-session-messaging'
-import { isSuggestRulesRequest } from '../../../../../../shared/workspace-kit/setup-chat-member-copy'
-import { requestRuleSuggestions } from './workspace-setup-chat-review'
 import {
   contextFor,
   hasLiveSession,
-  ownerOf,
   type WorkspaceSetupChatResult
 } from './workspace-setup-chat-context'
 import { sendWorkspaceSetupChat } from './workspace-setup-chat'
@@ -28,26 +23,7 @@ export function sendMemberRules(
   const context = contextFor(workspaceKey)
   const running = context !== null && hasLiveSession(workspaceKey, context.root)
   const manual = options.manualFor ? { manualFor: options.manualFor } : {}
-  // Suggest rules (the chip here, or queued from the settings page): only the turn it starts writes suggestions.
-  const asksSuggestions = rules.some(isSuggestRulesRequest)
-  if (asksSuggestions && context) {
-    requestRuleSuggestions(workspaceKey, {
-      launchId: context.session.chat?.launchId ?? null,
-      turnEndedAt: readOwnedAgentSessionStatus(
-        useAppStore.getState(),
-        ownerOf(workspaceKey, context.root)
-      ).turnEndedAt
-    })
-  }
-  const sent = sendRulesMessage(workspaceKey, context, running, rules, options, manual)
-  return asksSuggestions
-    ? sent.then((result) => {
-        if (!result.ok && result.refusal.reason !== 'manual-delivery') {
-          requestRuleSuggestions(workspaceKey, null)
-        }
-        return result
-      })
-    : sent
+  return sendRulesMessage(workspaceKey, context, running, rules, options, manual)
 }
 
 function sendRulesMessage(

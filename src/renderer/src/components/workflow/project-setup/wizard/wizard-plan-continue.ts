@@ -9,7 +9,7 @@ import type { SetupChatDraftKind } from '../../../../../../shared/workspace-kit/
 import { sendWorkspaceSetupChat } from '../setup-session/workspace-setup-chat'
 import type { WizardAlert } from './wizard-step-gate'
 import {
-  requestRuleSuggestions,
+  settleOwnSetupChatTurn,
   reviewWorkspaceRulePlan,
   reviewWorkspaceSetupPlan,
   ruleSuggestionsRequested
@@ -72,11 +72,7 @@ export async function takeStepPlanOnContinue(
       return { ok: false, reason: 'invalid' }
     }
     const expected = { launchId: result.pin.launchId, signature: read.signature }
-    const answersSuggest = ruleSuggestionsRequested(
-      workspaceKey,
-      expected.launchId,
-      view.turnEndedAt
-    )
+    const answersSuggest = ruleSuggestionsRequested(workspaceKey)
     const merged =
       stepId === 'start'
         ? await reviewWorkspaceSetupPlan(workspaceKey, expected)
@@ -85,8 +81,8 @@ export async function takeStepPlanOnContinue(
             acceptSuggestions: answersSuggest
           })
     if (merged.ok) {
-      if (answersSuggest) {
-        requestRuleSuggestions(workspaceKey, null)
+      if (stepId !== 'start') {
+        settleOwnSetupChatTurn(workspaceKey, view.turnEndedAt)
       }
       return { ok: true }
     }

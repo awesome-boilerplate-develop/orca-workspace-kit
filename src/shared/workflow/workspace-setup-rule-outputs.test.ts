@@ -3,7 +3,11 @@ import type { RulePlan } from '../workspace-kit/rule-plan-schema'
 import { parseSetupChatPlanFile } from '../workspace-kit/setup-chat-plan-file'
 import { applyWorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
 import { readWorkspaceInstructions } from '../workspace-kit/workspace-instructions'
-import { mergeRulePlanIntoDraft } from './workspace-setup-chat-rule-plan'
+import {
+  mergeRulePlanIntoDraft,
+  ownTurnEnded,
+  ruleSuggestionsAsked
+} from './workspace-setup-chat-rule-plan'
 import {
   createEmptyWorkspaceSetupDraft,
   MAX_RULE_WHEN_CHARS,
@@ -243,5 +247,26 @@ describe('Rules table → what Apply writes', () => {
     expect(instructions).toContain('## Every task\n\n- Rule typed\n')
     expect(instructions).not.toContain('Rule core')
     expect(instructions).toContain('- [rules/code.md](rules/code.md) — When coding')
+  })
+})
+
+describe('who started the turn decides whether its suggestions are written', () => {
+  const suggestions = rulePlan([item('idea', 'suggested', 'always')])
+  const merged = (chat: Parameters<typeof ruleSuggestionsAsked>[0]) =>
+    mergeRulePlanIntoDraft(createEmptyWorkspaceSetupDraft('single-repo'), suggestions, {
+      acceptSuggestions: ruleSuggestionsAsked(chat)
+    }).rules.decisions.map((row) => row.included !== false)
+
+  it("writes them for the member's turn and holds those of Aurox's own prompt", () => {
+    expect(merged({})).toEqual([true])
+    expect(merged({ ownTurn: null })).toEqual([true])
+    expect(merged({ ownTurn: { after: 100 } })).toEqual([false])
+  })
+
+  it("treats the turn before Aurox's own prompt as still pending, and a launch's first turn as its end", () => {
+    expect(ownTurnEnded({ after: 100 }, 100)).toBe(false)
+    expect(ownTurnEnded({ after: 100 }, 200)).toBe(true)
+    expect(ownTurnEnded({ after: null }, null)).toBe(false)
+    expect(ownTurnEnded({ after: null }, 5)).toBe(true)
   })
 })

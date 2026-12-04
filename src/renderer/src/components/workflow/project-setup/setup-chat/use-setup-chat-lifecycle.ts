@@ -29,7 +29,7 @@ import { useAppStore } from '@/store'
 import { readOwnedAgentSessionStatus } from '@/lib/agent-session/owned/owned-agent-session-messaging'
 import { onRulesEditorSettled, rulesEditorBusy } from '../sections/rules-pane-editing'
 import {
-  requestRuleSuggestions,
+  settleOwnSetupChatTurn,
   reviewWorkspaceRulePlan,
   ruleSuggestionsRequested
 } from '../setup-session/workspace-setup-chat-review'
@@ -133,15 +133,13 @@ function stillSettledAt(workspaceKey: string, turnEndedAt: number | null): boole
 }
 
 const SUPERSEDED_RETRY_MS = 500
-/** How long a Suggest rules request holds background merges for its own turn. */
-const SUGGEST_WAIT_MS = 10 * 60_000
 
 /**
  * 3.5: the Rules table takes the latest valid rule plan once the agent's turn ends (6A merge, the member's edits
  * win). A field being edited in the Rules pane (focused, or with unsaved text) holds it until it is left or saved. A revision counts as
  * merged only after a read and merge that landed; one superseded (rewritten, or the agent's turn moved during the
- * read) is retried on the latest settled read. The turn answering Suggest rules always reads the file itself; that
- * request ends with the turn. Nothing merges once Apply has started (`applying`).
+ * read) is retried on the latest settled read. A turn the member started (typed or a chip) writes its new suggestions;
+ * one Aurox's own prompt started (`ownTurn`) leaves them waiting in the pane. Nothing merges once Apply has started.
  */
 function useRulePlanAutoMerge(
   workspaceKey: string,
@@ -153,30 +151,24 @@ function useRulePlanAutoMerge(
   const settled = view.chat !== null && setupChatTurnOver(view)
   const turnEndedAt = view.turnEndedAt
   const signature = view.rulePlanReady ? (read?.signature ?? null) : null
-  const suggest = useAppStore(
-    (state) => state.workspaceSetupChatLiveByWorkspace[workspaceKey]?.suggestRequest ?? null
-  )
+  const ownTurn = view.chat?.ownTurn ?? null
+  // The read of the plan file was taken after this turn ended: only then does it say what the turn brought.
+  const readThisTurn = read?.agentTurnId === turnEndedAt
   const merged = useRef<string | null>(null)
   const [retries, setRetries] = useState(0)
   useEffect(() => {
     if (applying || !settled || !launchId) {
       return undefined
     }
-    const answersSuggest =
-      suggest !== null && ruleSuggestionsRequested(workspaceKey, launchId, turnEndedAt)
-    // The turn Suggest rules started has not reported its end yet (the phase can settle before the stamp lands):
-    // wait for it rather than merge its plan as unsolicited.
-    if (suggest !== null && !answersSuggest && Date.now() - suggest.at < SUGGEST_WAIT_MS) {
+    if (!signature) {
+      // Nothing to merge: Aurox's own turn has ended without a new plan.
+      if (readThisTurn) {
+        settleOwnSetupChatTurn(workspaceKey, turnEndedAt)
+      }
       return undefined
     }
-    const target = signature
-      ? `${launchId}:${signature}`
-      : answersSuggest
-        ? `${launchId}:suggest`
-        : null
-    // No ready revision and no Suggest turn to answer: nothing to merge. (The turn answering Suggest rules always
-    // reads the file itself: the watcher's read of its plan may not have landed yet.)
-    if (!target || merged.current === target) {
+    const target = `${launchId}:${signature}`
+    if (merged.current === target) {
       return undefined
     }
     if (rulesEditorBusy()) {
@@ -186,18 +178,17 @@ function useRulePlanAutoMerge(
     let live = true
     let timer: ReturnType<typeof setTimeout> | null = null
     void reviewWorkspaceRulePlan(workspaceKey, {
-      acceptSuggestions: answersSuggest,
+      acceptSuggestions: ruleSuggestionsRequested(workspaceKey),
       settled: () => stillSettledAt(workspaceKey, turnEndedAt)
     }).then((result) => {
       if (result.ok) {
-        merged.current = signature ? target : null
+        merged.current = target
       }
-      // The Suggest turn is answered once its plan merged, or once the file shows it brought none.
       if (
-        answersSuggest &&
+        readThisTurn &&
         (result.ok || result.reason === 'no-plan' || result.reason === 'invalid')
       ) {
-        requestRuleSuggestions(workspaceKey, null)
+        settleOwnSetupChatTurn(workspaceKey, turnEndedAt)
       }
       if (!result.ok && result.reason === 'superseded' && live) {
         timer = setTimeout(() => setRetries((count) => count + 1), SUPERSEDED_RETRY_MS)
@@ -209,7 +200,17 @@ function useRulePlanAutoMerge(
         clearTimeout(timer)
       }
     }
-  }, [applying, launchId, retries, settled, signature, suggest, turnEndedAt, workspaceKey])
+  }, [
+    applying,
+    launchId,
+    ownTurn,
+    readThisTurn,
+    retries,
+    settled,
+    signature,
+    turnEndedAt,
+    workspaceKey
+  ])
 }
 
 export type WizardSetupChat = {

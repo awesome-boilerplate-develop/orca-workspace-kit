@@ -31,12 +31,6 @@ const MEMBER_COPY: Record<string, MemberCopy> = {
 
 export type SetupChatMemberCopyKey = keyof MemberCopy
 
-/** The Suggest rules chip's words in any language Orca has copy for (a queued settings chip counts too). */
-export function isSuggestRulesRequest(text: string): boolean {
-  const key = text.trim().toLowerCase()
-  return Object.values(MEMBER_COPY).some((copy) => copy.suggestRules.toLowerCase() === key)
-}
-
 /** The member's message in `language` (a BCP 47 tag); English when Orca has no copy for that language. */
 export function setupChatMemberCopy(
   language: string,

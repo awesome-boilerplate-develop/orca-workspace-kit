@@ -52,8 +52,6 @@ export type WorkspaceSetupChatLive = {
     'rule-plan'?: SetupChatDraftRead<RulePlan>
   }
   refusal: WorkspaceSetupChatRefusal | null
-  /** The member's Suggest rules: the launch and the turn stamp before it was sent (memory only, never persisted). */
-  suggestRequest?: { launchId: string | null; turnEndedAt: number | null; at: number } | null
   /** Rows the last merged rule plan added or moved, for the Rules pane to point out briefly. */
   ruleHighlights?: { ids: string[]; at: number } | null
 }
