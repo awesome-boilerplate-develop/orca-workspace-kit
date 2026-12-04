@@ -1,8 +1,9 @@
 import type React from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, useLayoutEffect } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import {
+  uniqueScopes,
   workSourceScopeText,
   type WorkSourceChosenAccount
 } from '../../../../../../shared/workflow/workspace-setup-work-source'
@@ -18,10 +19,15 @@ function useReadableCount(
 ): number | null {
   const [count, setCount] = useState<number | null>(null)
   const key = JSON.stringify([account.id, scopes])
+  const latest = useRef({ account, scopes, ctx })
+  useLayoutEffect(() => {
+    latest.current = { account, scopes, ctx }
+  })
   useEffect(() => {
     let stale = false
+    const { account: who, scopes: read, ctx: where } = latest.current
     setCount(null)
-    void Promise.all(scopes.map((scope) => provider.countReadable(account, scope, ctx))).then(
+    void Promise.all(read.map((scope) => provider.countReadable(who, scope, where))).then(
       (counts) => {
         if (!stale && counts.length > 0 && counts.every((entry) => entry !== null)) {
           setCount(counts.reduce<number>((sum, entry) => sum + (entry ?? 0), 0))
@@ -31,8 +37,6 @@ function useReadableCount(
     return () => {
       stale = true
     }
-    // The scopes and account are read through `key`.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [provider, key])
   return count
 }
@@ -73,8 +77,8 @@ export function WorkSourceReady({
           <dd className="min-w-0 break-words">
             {provider.name} · {account.label}
           </dd>
-          {scopes.map((scope, index) => (
-            <div key={index} className="contents">
+          {uniqueScopes([...scopes]).map((scope, index) => (
+            <div key={workSourceScopeText(scope)} className="contents">
               <dt className="text-muted-foreground">
                 {t('workflow.setup.workSource.scopeN', 'Scope {{n}}', { n: index + 1 })}
               </dt>

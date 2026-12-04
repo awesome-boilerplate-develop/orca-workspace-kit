@@ -1,5 +1,4 @@
 import type React from 'react'
-import { useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -11,6 +10,7 @@ import {
   skippedWorkSourceFlow,
   workSourceFromFlow,
   type WorkSourceChosenAccount,
+  type WorkSourceConnection,
   type WorkSourceFlow
 } from '../../../../../../shared/workflow/workspace-setup-work-source'
 import { detectWorkSource } from '../../../../../../shared/workflow/workspace-setup-work-source-remotes'
@@ -27,7 +27,6 @@ import { WorkSourceAccountStage } from './WorkSourceAccountStage'
 import { WorkSourceReady } from './WorkSourceReady'
 import { WorkSourceScopeStage } from './WorkSourceScopeStage'
 import { WorkSourceStepper } from './WorkSourceStepper'
-import type { WorkSourceConnection } from '../../../../../../shared/workflow/workspace-setup-work-source'
 
 type Value = { workSource: WorkSourceConnection | null; flow: WorkSourceFlow | null | undefined }
 
@@ -41,27 +40,13 @@ export function WorkSourceSection({
   const t = useTranslate()
   const { flow } = value
   const repos = includedDraftRepos(context.draft)
-  const detected = useMemo(
-    () =>
-      detectWorkSource(
-        repos.map((repo) => ({
-          name: repo.path === '.' ? context.root.name : repo.path,
-          remoteUrl: repo.remoteUrl
-        }))
-      ),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [context.draft.repos, context.root.name]
+  const detected = detectWorkSource(
+    repos.map((repo) => ({
+      name: repo.path === '.' ? context.root.name : repo.path,
+      remoteUrl: repo.remoteUrl
+    }))
   )
-  const ctx = useMemo(
-    () => workSourceContextOf(context),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [
-      context.root.repo.path,
-      context.root.repo.id,
-      context.draft.repos,
-      context.facts?.git.remoteUrl
-    ]
-  )
+  const ctx = workSourceContextOf(context)
   const mode = flow?.mode ?? 'connect'
   const providerId: WorkSourceProviderId | null = flow?.provider ?? detected?.provider ?? null
   const provider = providerId ? workSourceProvider(providerId) : null
@@ -151,22 +136,28 @@ export function WorkSourceSection({
             className="grid-cols-[repeat(auto-fill,minmax(9rem,1fr))]"
             aria-label={t('workflow.setup.workSource.providerLabel', 'Provider')}
             value={providerId ?? ''}
-            onValueChange={(id) => chooseProvider(id as WorkSourceProviderId)}
+            onValueChange={(id) => {
+              const entry = WORK_SOURCE_PROVIDER_LIST.find((candidate) => candidate.id === id)
+              if (entry) {
+                chooseProvider(entry.id)
+              }
+            }}
           >
             {WORK_SOURCE_PROVIDER_LIST.map((entry) => (
               <RadioGroupItem
                 key={entry.id}
                 value={entry.id}
                 variant="card"
-                className="flex flex-col gap-1"
                 data-work-source-provider={entry.id}
               >
-                <span className="text-sm font-medium">{entry.name}</span>
-                {detected?.provider === entry.id ? (
-                  <span className="text-xs text-status-success">
-                    {t('workflow.setup.workSource.detected', 'Detected')}
-                  </span>
-                ) : null}
+                <span className="flex flex-col gap-1">
+                  <span className="text-sm font-medium">{entry.name}</span>
+                  {detected?.provider === entry.id ? (
+                    <span className="text-xs text-status-success">
+                      {t('workflow.setup.workSource.detected', 'Detected')}
+                    </span>
+                  ) : null}
+                </span>
               </RadioGroupItem>
             ))}
           </RadioGroup>

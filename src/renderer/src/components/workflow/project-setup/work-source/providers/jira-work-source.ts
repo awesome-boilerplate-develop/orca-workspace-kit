@@ -65,7 +65,7 @@ export const jiraWorkSource: WorkSourceProvider = {
         kind: 'choice',
         initial: 'cloud',
         options: [
-          { value: 'cloud', label: 'Jira Cloud' },
+          { value: 'cloud', label: translate('workflow.setup.workSource.jiraCloud', 'Jira Cloud') },
           {
             value: 'self-hosted',
             label: translate('workflow.setup.workSource.jiraServer', 'Self-hosted')
@@ -76,7 +76,10 @@ export const jiraWorkSource: WorkSourceProvider = {
         key: 'siteUrl',
         label: translate('workflow.setup.workSource.siteUrl', 'Site URL'),
         kind: 'text',
-        placeholder: 'https://acme.atlassian.net'
+        placeholder: translate(
+          'workflow.setup.workSource.jiraUrlExample',
+          'https://acme.atlassian.net'
+        )
       },
       {
         key: 'email',
@@ -181,7 +184,9 @@ export const jiraWorkSource: WorkSourceProvider = {
         ok: true,
         value: filters.map((filter) => ({
           value: `Filter: ${filter.name}`,
-          label: `Filter: ${filter.name}`
+          label: translate('workflow.setup.workSource.jiraFilter', 'Filter: {{name}}', {
+            name: filter.name
+          })
         }))
       }
     } catch (error) {

@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useState, useLayoutEffect } from 'react'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
@@ -21,14 +21,14 @@ type Sign = 'checking' | 'ok' | 'expired'
 /** The saved sign-in still works; checked once when the block opens, never blocking the page. */
 function useSavedSignIn(context: WorkspaceSetupSectionContext): Sign {
   const { workSource } = context.draft
-  const ctx = useMemo(
-    () => workSourceContextOf(context),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [context.root.repo.path, context.root.repo.id, context.draft.repos]
-  )
+  const latest = useRef({ workSource, ctx: workSourceContextOf(context) })
+  useLayoutEffect(() => {
+    latest.current = { workSource, ctx: workSourceContextOf(context) }
+  })
   const [sign, setSign] = useState<Sign>('checking')
   const key = workSource ? `${workSource.provider}|${workSource.url}|${workSource.account}` : ''
   useEffect(() => {
+    const { workSource, ctx } = latest.current
     const flow = workSourceFlowOf(workSource)
     if (!workSource || !flow?.account) {
       return
@@ -56,9 +56,7 @@ function useSavedSignIn(context: WorkspaceSetupSectionContext): Sign {
     return () => {
       stale = true
     }
-    // The saved connection is read through `key`.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, ctx])
+  }, [key])
   return sign
 }
 
@@ -165,7 +163,7 @@ export function SettingsWorkSourceGroup({
                 </>
               ) : null}
               {workSource.scopes.map((scope, index) => (
-                <div key={index} className="contents">
+                <div key={workSourceScopeText(scope)} className="contents">
                   <dt className="text-muted-foreground">
                     {t('workflow.setup.workSource.scopeN', 'Scope {{n}}', { n: index + 1 })}
                   </dt>

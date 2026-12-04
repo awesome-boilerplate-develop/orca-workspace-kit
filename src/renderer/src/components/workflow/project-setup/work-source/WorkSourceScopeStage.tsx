@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, useLayoutEffect } from 'react'
 import { Plus, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -78,8 +78,10 @@ function ScopeField({
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const chosen = useRef(false)
-  const latest = useRef({ onChange, onStatus, value, ctx, hintProject })
-  latest.current = { onChange, onStatus, value, ctx, hintProject }
+  const latest = useRef({ onChange, onStatus, value, ctx, hintProject, account, level, parents })
+  useLayoutEffect(() => {
+    latest.current = { onChange, onStatus, value, ctx, hintProject, account, level, parents }
+  })
   const parentKey = JSON.stringify(parents)
   useEffect(() => {
     if (disabled) {
@@ -92,7 +94,8 @@ function ScopeField({
     setOptions(null)
     setError(null)
     latest.current.onStatus('loading')
-    void provider.listOptions(account, level.key, parents, latest.current.ctx).then((result) => {
+    const { account: current, level: field, parents: upper } = latest.current
+    void provider.listOptions(current, field.key, upper, latest.current.ctx).then((result) => {
       if (stale) {
         return
       }
@@ -110,11 +113,11 @@ function ScopeField({
       // The member's own pick stands; else a single choice, the option the provider prefers (the member's team, the
       // requirement board) or the repository remote's project.
       if (!chosen.current && (!known || latest.current.value === '')) {
-        const only = !level.whole && result.value.length === 1 ? result.value[0].value : null
+        const only = !field.whole && result.value.length === 1 ? result.value[0].value : null
         const picked =
           only ??
           result.value.find((option) => option.preselect)?.value ??
-          (level.whole
+          (field.whole
             ? null
             : remoteMatch(result.value, latest.current.ctx, latest.current.hintProject))
         if (picked) {
@@ -125,8 +128,6 @@ function ScopeField({
     return () => {
       stale = true
     }
-    // The level's earlier choices decide what it lists; `parents` is read through `parentKey`.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [provider, account.id, level.key, parentKey, disabled, attempt])
   const loading = !disabled && options === null && error === null
   const entries: WorkSourceOption[] = [

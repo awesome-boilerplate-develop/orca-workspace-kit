@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, useLayoutEffect } from 'react'
 import type {
   WorkSourceContext,
   WorkSourceProvider,
@@ -12,10 +12,14 @@ export function useWorkSourceHint(
 ): WorkSourceRemoteHint | null {
   const [hint, setHint] = useState<WorkSourceRemoteHint | null>(null)
   const remotes = ctx.remotes.join(',')
+  const latestCtx = useRef(ctx)
+  useLayoutEffect(() => {
+    latestCtx.current = ctx
+  })
   useEffect(() => {
     let stale = false
     setHint(null)
-    void provider?.remoteHint?.(ctx).then((found) => {
+    void provider?.remoteHint?.(latestCtx.current).then((found) => {
       if (!stale) {
         setHint(found)
       }
@@ -23,8 +27,6 @@ export function useWorkSourceHint(
     return () => {
       stale = true
     }
-    // The remotes are read through `remotes`.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [provider, remotes])
   return hint
 }

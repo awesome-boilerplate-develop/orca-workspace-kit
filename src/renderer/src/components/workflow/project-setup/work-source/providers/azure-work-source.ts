@@ -96,15 +96,24 @@ export const azureWorkSource: WorkSourceProvider = {
         kind: 'choice',
         initial: 'services',
         options: [
-          { value: 'services', label: 'Services (cloud)' },
-          { value: 'server', label: 'Server (self-hosted)' }
+          {
+            value: 'services',
+            label: translate('workflow.setup.workSource.azureServices', 'Services (cloud)')
+          },
+          {
+            value: 'server',
+            label: translate('workflow.setup.workSource.azureServer', 'Server (self-hosted)')
+          }
         ]
       },
       {
         key: 'url',
         label: translate('workflow.setup.workSource.orgUrl', 'Organization or collection URL'),
         kind: 'text',
-        placeholder: 'https://dev.azure.com/your-organization'
+        placeholder: translate(
+          'workflow.setup.workSource.azureUrlExample',
+          'https://dev.azure.com/your-organization'
+        )
       },
       {
         key: 'auth',
@@ -117,7 +126,10 @@ export const azureWorkSource: WorkSourceProvider = {
           'Azure CLI uses the account az is signed in with. For several companies on one computer, a token per organization is simpler.'
         ),
         options: [
-          { value: 'azure-cli', label: 'Azure CLI (az login)' },
+          {
+            value: 'azure-cli',
+            label: translate('workflow.setup.workSource.azureCli', 'Azure CLI (az login)')
+          },
           {
             value: 'pat',
             label: translate('workflow.setup.workSource.pat', 'Personal access token')

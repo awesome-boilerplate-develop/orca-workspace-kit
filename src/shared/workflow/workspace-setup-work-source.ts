@@ -84,7 +84,7 @@ export function workSourceFromFlow(flow: WorkSourceFlow): WorkSourceConnection |
   }
 }
 
-function uniqueScopes(scopes: WorkSourceScope[]): WorkSourceScope[] {
+export function uniqueScopes(scopes: WorkSourceScope[]): WorkSourceScope[] {
   const seen = new Set<string>()
   return scopes.filter((scope) => {
     const key = JSON.stringify(scope)

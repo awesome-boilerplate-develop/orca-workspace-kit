@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useLayoutEffect } from 'react'
 import type {
   WorkSourceAccountOption,
   WorkSourceContext,
@@ -17,7 +17,9 @@ export function useWorkSourceAccounts(
 ): { state: WorkSourceAccountsState; reload: () => Promise<WorkSourceAccountOption[]> } {
   const [state, setState] = useState<WorkSourceAccountsState>({ status: 'loading' })
   const ctxRef = useRef(ctx)
-  ctxRef.current = ctx
+  useLayoutEffect(() => {
+    ctxRef.current = ctx
+  })
   const load = useCallback(async (): Promise<WorkSourceAccountOption[]> => {
     if (!provider) {
       return []
