@@ -5,7 +5,7 @@
 **Work Source** connects the place where your team tracks work: Azure DevOps, Jira, GitHub, GitLab or Linear. This is the board with your stories and tickets, not the repositories in the workspace.
 
 - Aurox only **reads** the board. It never writes anything back.
-- After you apply, the **Tasks** page shows the work items of everything you connected, and you can filter them by scope.
+- After you apply, the [Board](09-board.md) tab shows the work items of the board you connected, read only.
 - The step is optional. You can skip it now and connect later.
 
 ## When to use it
@@ -93,7 +93,7 @@ Choose **Skip · connect later**. The step gets the yellow **Skipped** label in 
 
 Open **Project Setup** after setup and find the **Work Source** group. It shows the provider, the account, a **Read only** tag and each scope.
 
-- **Open Tasks** opens the Tasks page.
+- **Open Tasks** opens the [Board](09-board.md) tab of this workspace.
 - **Change board** opens the wizard at **Work Source**.
 - **Disconnect** removes the board from **this** workspace only. The account stays saved on the computer for other workspaces. Nothing is written until **Apply changes**.
 - No board yet? The group shows "No board connected. Connect one to read its stories and tasks in Tasks." with **Connect board**.
@@ -105,7 +105,7 @@ Open **Project Setup** after setup and find the **Work Source** group. It shows 
 
 - Only reading is supported. You cannot create or change work items from Aurox.
 - A workspace has **one** account of **one** provider, with up to 20 scopes.
-- Tasks shows the work items. A board view of your own (list or Kanban), "My work" and offline cache come later.
+- The [Board](09-board.md) tab shows the work items, read only. Kanban, "My work" and offline cache come later.
 - Remote (SSH) hosts are not covered yet.
 
 ## Common problems

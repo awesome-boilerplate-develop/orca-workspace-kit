@@ -129,7 +129,7 @@ TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later �
 
 **Chuẩn bị:** TC-WS-17 đã xong.
 **Các bước:** Mở **Project Setup** và xem **Work Source**.
-**Kết quả mong đợi:** tên nguồn, tài khoản, nhãn **Read only**, **Address** (khi tài khoản có), **Scope 1…**. Các nút **Open Tasks**, **Change board** và **Disconnect**. **Open Tasks** mở trang Tasks với work item của các phạm vi. **Change board** mở wizard ở **Work Source**.
+**Kết quả mong đợi:** tên nguồn, tài khoản, nhãn **Read only**, **Address** (khi tài khoản có), **Scope 1…**. Các nút **Open Tasks**, **Change board** và **Disconnect**. **Open Tasks** mở tab **Board** với work item của các phạm vi (xem TC-BOARD-04). **Change board** mở wizard ở **Work Source**.
 
 ### TC-WS-20 Disconnect và Undo
 

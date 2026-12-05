@@ -10,5 +10,6 @@ Hướng dẫn cho developer thiết lập workspace trong Aurox. Hãy đọc c�
 6. [Agent Instructions](06-agent-instructions.md): khối Aurox trong `AGENTS.md` và Claude Code.
 7. [Trang cài đặt và Update with wizard](07-settings-and-update.md): đổi workspace sau khi setup; Undo và Redo.
 8. [Setup chat](08-setup-chat.md): mô tả workspace cho AI.
+9. [Board](09-board.md): đọc board đã nối ngay trong workspace.
 
 Tên nút, bước và thông báo giữ nguyên tiếng Anh, đúng như app hiển thị. Bản tiếng Anh nằm ở [../en/](../en/README.md). Test case thủ công nằm ở [../../test-cases/vi/](../../test-cases/vi/README.md).

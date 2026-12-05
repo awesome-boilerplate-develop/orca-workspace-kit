@@ -5,7 +5,7 @@
 **Work Source** nối Aurox với nơi team theo dõi công việc: Azure DevOps, Jira, GitHub, GitLab hoặc Linear. Đây là board chứa story và ticket, không phải các repo trong workspace.
 
 - Aurox chỉ **đọc** board. Không bao giờ ghi ngược lại.
-- Sau khi apply, trang **Tasks** hiện các work item của mọi thứ bạn đã nối, và bạn lọc được theo phạm vi (scope).
+- Sau khi apply, tab [Board](09-board.md) hiện các work item của board bạn đã nối, chỉ đọc.
 - Bước này tùy chọn. Bạn có thể bỏ qua bây giờ và nối sau.
 
 ## Khi nào dùng
@@ -93,7 +93,7 @@ Chọn **Skip · connect later**. Bước có nhãn **Skipped** màu vàng trong
 
 Sau khi setup, mở **Project Setup** và tìm nhóm **Work Source**. Nhóm hiện nguồn, tài khoản, nhãn **Read only** và từng phạm vi.
 
-- **Open Tasks** mở trang Tasks.
+- **Open Tasks** mở tab [Board](09-board.md) của workspace này.
 - **Change board** mở wizard ở bước **Work Source**.
 - **Disconnect** chỉ gỡ board khỏi workspace **này**. Tài khoản vẫn được lưu trên máy cho workspace khác. Chưa ghi gì cho tới khi bấm **Apply changes**.
 - Chưa có board? Nhóm hiện "No board connected. Connect one to read its stories and tasks in Tasks." kèm **Connect board**.
@@ -105,7 +105,7 @@ Sau khi setup, mở **Project Setup** và tìm nhóm **Work Source**. Nhóm hi�
 
 - Chỉ đọc. Bạn không tạo hay sửa work item từ Aurox được.
 - Một workspace có **một** tài khoản của **một** nguồn, tối đa 20 phạm vi.
-- Tasks hiện các work item. Board List/Kanban riêng, "My work" và cache offline sẽ có sau.
+- Tab [Board](09-board.md) hiện các work item, chỉ đọc. Kanban, "My work" và cache offline sẽ có sau.
 - Remote host qua SSH chưa được hỗ trợ.
 
 ## Vấn đề thường gặp

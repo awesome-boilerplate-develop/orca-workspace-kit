@@ -129,7 +129,7 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
 
 **Setup:** TC-WS-17 done.
 **Steps:** Open **Project Setup** and look at **Work Source**.
-**Expected:** provider name, account, **Read only** tag, **Address** (when the account has one), **Scope 1…**. Buttons **Open Tasks**, **Change board** and **Disconnect**. **Open Tasks** opens the Tasks page with the work items of the scopes. **Change board** opens the wizard at **Work Source**.
+**Expected:** provider name, account, **Read only** tag, **Address** (when the account has one), **Scope 1…**. Buttons **Open Tasks**, **Change board** and **Disconnect**. **Open Tasks** opens the **Board** tab with the work items of the scopes (see TC-BOARD-04). **Change board** opens the wizard at **Work Source**.
 
 ### TC-WS-20 Disconnect and its Undo
 

@@ -10,5 +10,6 @@ Cases for Phase 1 (Project Setup), written as a user does them. Fixtures live in
 6. [Agent Instructions](06-agent-instructions.md): TC-AGENTS-01 to 13
 7. [Settings page and Update with wizard](07-settings-and-update.md): TC-SET-01 to 28
 8. [Setup chat](08-setup-chat.md): TC-CHAT-01 to 13
+9. [Board](09-board.md): TC-BOARD-01 to 22
 
 Button, step and message names are in English, as the app shows them. The Vietnamese cases are in [../vi/](../vi/README.md); the guide is in [../../user-guide/en/](../../user-guide/en/README.md).

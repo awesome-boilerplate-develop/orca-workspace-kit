@@ -10,5 +10,6 @@ Guide for developers who set up a workspace in Aurox. Read the pages in this ord
 6. [Agent Instructions](06-agent-instructions.md): the Aurox block in `AGENTS.md` and Claude Code.
 7. [Settings page and Update with wizard](07-settings-and-update.md): change a workspace after setup; Undo and Redo.
 8. [Setup chat](08-setup-chat.md): describe the workspace to an AI.
+9. [Board](09-board.md): read the connected board inside the workspace.
 
 Names of buttons, steps and messages stay in English, exactly as the app shows them. The Vietnamese guide is in [../vi/](../vi/README.md). Manual test cases are in [../../test-cases/en/](../../test-cases/en/README.md).
