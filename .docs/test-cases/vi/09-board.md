@@ -97,8 +97,8 @@ TC-BOARD-01 Vị trí mục menu · TC-BOARD-02 Chưa có board thì không có 
 ### TC-BOARD-15 Cửa sổ hẹp
 
 **Chuẩn bị:** `multi-repo/`.
-**Các bước:** Thu hẹp cửa sổ.
-**Kết quả mong đợi:** mỗi dòng chỉ còn ID, Title, **Status** và **Open**.
+**Các bước:** Thu hẹp cửa sổ qua hai mức: trước hết vừa phải (khoảng 760px), rồi hẹp.
+**Kết quả mong đợi:** ở mức vừa phải, Updated ẩn trước, Repository và Assignee vẫn hiện. Khi hẹp, mỗi dòng chỉ còn ID, Title, **Status** và **Open**.
 
 ### TC-BOARD-16 Đang tải, Load more, Refresh
 

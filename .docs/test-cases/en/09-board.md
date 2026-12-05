@@ -97,8 +97,8 @@ TC-BOARD-01 Menu item position · TC-BOARD-02 No board, no menu item · TC-BOARD
 ### TC-BOARD-15 Narrow window
 
 **Setup:** `multi-repo/`.
-**Steps:** Make the window narrow.
-**Expected:** only ID, Title, **Status** and **Open** remain on each row.
+**Steps:** Make the window narrower in two stages: first to a medium width (about 760px), then narrow.
+**Expected:** at medium width Updated is hidden first, and Repository and Assignee still show. When narrow, only ID, Title, **Status** and **Open** remain on each row.
 
 ### TC-BOARD-16 Loading, Load more, Refresh
 

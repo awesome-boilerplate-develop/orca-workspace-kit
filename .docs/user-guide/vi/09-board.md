@@ -42,7 +42,7 @@ Bên dưới là các bộ lọc, rồi đến danh sách.
 
 ID, Title, **Status**, Repository, Assignee và Updated, kèm nút **Open** mở mục đó trên website của provider. Tiêu đề có thể kèm nhãn như story, bug, task và feature cha. Dòng feature hiện tiến độ, ví dụ "2/4 done". **Status** hiện cột của board kèm chấm màu. Nếu scope chỉ là issue của một repo thì hiện **Open** hoặc **Closed**.
 
-Cửa sổ hẹp chỉ giữ ID, Title, **Status** và **Open**.
+Khi khung vừa phải, Updated ẩn trước nên vẫn thấy Assignee. Cửa sổ hẹp chỉ giữ ID, Title, **Status** và **Open**.
 
 ## Các bước
 

@@ -42,7 +42,7 @@ Below it are the filters, then the list.
 
 ID, Title, **Status**, Repository, Assignee and Updated, plus an **Open** button that opens the item on the provider's website. The title can carry a label such as story, bug or task and the parent feature. A feature row shows its progress, for example "2/4 done". **Status** shows the board column with a coloured dot. If the scope is only the issues of a repository, it shows **Open** or **Closed**.
 
-In a narrow window only ID, Title, **Status** and **Open** stay.
+In a medium-width pane Updated is hidden first, so you still see Assignee. In a narrow window only ID, Title, **Status** and **Open** stay.
 
 ## Steps
 
