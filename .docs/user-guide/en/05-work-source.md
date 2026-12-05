@@ -57,23 +57,28 @@ You see **Choose what this workspace reads**. The fields are projects or teams *
 
 The lists load from your account, from the top field down: when you change a project, the team list loads again. While a list loads you see **Loading…**. If it fails, a message appears under the field with **Retry**. A field with only one choice picks it by itself, and Aurox pre-selects the project that matches your repository remote.
 
-| Provider     | Fields                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------ |
-| Azure DevOps | **Azure DevOps project** → **Team** (**All teams** reads the whole project and locks **Board**) → **Board**  |
-| Jira         | **Jira project** → **Board or filter** (**Whole project** reads everything)                                  |
-| GitHub       | **GitHub repository** → **GitHub Project** (**None (repository issues)** reads the issues of the repository) |
-| GitLab       | **GitLab project or group**                                                                                  |
-| Linear       | **Linear team** → **Linear project** (**All projects**)                                                      |
+| Provider     | Fields                                                                                                      |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Azure DevOps | **Azure DevOps project** → **Team** (**All teams** reads the whole project and locks **Board**) → **Board** |
+| Jira         | **Jira project** → **Board or filter** (**Whole project** reads everything)                                 |
+| GitHub       | One field, **GitHub Project** (see below)                                                                   |
+| GitLab       | **GitLab project or group**                                                                                 |
+| Linear       | **Linear team** → **Linear project** (**All projects**)                                                     |
 
 Leave a narrower field on its first choice to read the whole project.
 
-**Several scopes, one account.** Press **Add another team or project** to add Scope 2, Scope 3 and so on. A new row starts on a choice the rows above do not use yet. Press **×** (**Remove scope N**) to drop a scope; it shows once you have two or more. The same scope twice counts once. **Change account** goes back to stage 1.
+**GitHub reads one GitHub Project.** GitHub has a single field, **GitHub Project**, with no repository field. The list holds the Projects your account can read, grouped by organization or user. Projects linked to a repository of this workspace come first, under **Linked to this workspace**, and the first one is selected for you. When you pick a Project you see how many items it has, the repositories linked to it and **Open on GitHub ↗**. Press **Use this project for this workspace** to go on. Reading the issues of a single repository is no longer an option.
+
+- If the GitHub CLI token cannot read projects, a message under the field says "The GitHub CLI token cannot read projects. Run" followed by a command (`gh auth refresh … -s read:project`), then "in a terminal, then check again." Run it, then press **Check again**.
+- If your account has no Project yet, you see **No GitHub Project for <account> yet**. Press **Create a project ↗**, add your issues, then press **Check again**. Or choose **Skip · connect later**.
+
+**Several scopes, one account** (not for GitHub: a workspace reads one GitHub Project). Press **Add another team or project** to add Scope 2, Scope 3 and so on. A new row starts on a choice the rows above do not use yet. Press **×** (**Remove scope N**) to drop a scope; it shows once you have two or more. The same scope twice counts once. **Change account** goes back to stage 1.
 
 When every field has loaded and the account can read the board, press **Use this scope for this workspace** (**Use these scopes for this workspace** with several). You can also press **Continue** straight away once a full, loaded choice is shown.
 
 ### 3 · Ready
 
-A green box says **This workspace reads this scope** (or **This workspace reads N scopes**). It lists the **Account**, each scope and "N work items readable." (only when the provider can count). It also says "Read only." and "Saved for this workspace when you apply." Press **Change** to go back and edit the scopes.
+A green box says **This workspace reads this scope** (or **This workspace reads N scopes**). For GitHub it says **This workspace reads <Project title>** and lists **Account**, **Project** (owner, number and title), **Items** and **Open on GitHub ↗**. It lists the **Account**, each scope and "N work items readable." (only when the provider can count). It also says "Read only." and "Saved for this workspace when you apply." Press **Change** to go back and edit the scopes.
 
 ## Skip it
 
@@ -91,11 +96,12 @@ Choose **Skip · connect later**. The step gets the yellow **Skipped** label in 
 
 ## Change it later
 
-Open **Project Setup** after setup and find the **Work Source** group. It shows the provider, the account, a **Read only** tag and each scope.
+Open **Project Setup** after setup and find the **Work Source** group. It shows the provider, the account, a **Read only** tag and each scope. For GitHub it shows one **Project** row instead of scopes.
 
 - **Open Tasks** opens the [Board](09-board.md) tab of this workspace.
 - **Change board** opens the wizard at **Work Source**.
 - **Disconnect** removes the board from **this** workspace only. The account stays saved on the computer for other workspaces. Nothing is written until **Apply changes**.
+- A GitHub workspace saved earlier with only a repository shows "Choose a GitHub Project in Project Setup. This workspace was saved with a repository only." and a **Choose a project** button. The [Board](09-board.md) tab says the same until you choose one.
 - No board yet? The group shows "No board connected. Connect one to read its stories and tasks in Tasks." with **Connect board**.
 - If the saved sign-in no longer works, you see **Sign-in expired** and **Reconnect**. Signing in again to a saved account fixes every workspace that uses it.
 
@@ -104,7 +110,7 @@ Open **Project Setup** after setup and find the **Work Source** group. It shows 
 ## Tips and limits
 
 - Only reading is supported. You cannot create or change work items from Aurox.
-- A workspace has **one** account of **one** provider, with up to 20 scopes.
+- A workspace has **one** account of **one** provider, with up to 20 scopes (GitHub: exactly one GitHub Project).
 - The [Board](09-board.md) tab shows the work items, read only. Kanban, "My work" and offline cache come later.
 - Remote (SSH) hosts are not covered yet.
 

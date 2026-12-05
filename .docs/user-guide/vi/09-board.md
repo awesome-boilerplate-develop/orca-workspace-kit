@@ -40,7 +40,7 @@ Bên dưới là các bộ lọc, rồi đến danh sách.
 
 ### Mỗi dòng
 
-ID, Title, **Status**, Repository, Assignee và Updated, kèm nút **Open** mở mục đó trên website của provider. Tiêu đề có thể kèm nhãn như story, bug, task và feature cha. Dòng feature hiện tiến độ, ví dụ "2/4 done". **Status** hiện cột của board kèm chấm màu. Nếu scope chỉ là issue của một repo thì hiện **Open** hoặc **Closed**.
+ID, Title, **Status**, Repository, Assignee và Updated, kèm nút **Open** mở mục đó trên website của provider. Tiêu đề có thể kèm nhãn như story, bug, task và feature cha. Dòng feature hiện tiến độ, ví dụ "2/4 done". **Status** hiện cột của board kèm chấm màu. Với nguồn không có cột board (issue GitLab) thì hiện **Open** hoặc **Closed**.
 
 Khi khung vừa phải, Updated ẩn trước nên vẫn thấy Assignee. Cửa sổ hẹp chỉ giữ ID, Title, **Status** và **Open**.
 
@@ -62,6 +62,7 @@ Khi khung vừa phải, Updated ẩn trước nên vẫn thấy Assignee. Cửa 
 
 ## Lỗi thường gặp
 
+- **Tab báo "Choose a GitHub Project in Project Setup".** Workspace đã lưu từ trước chỉ với một repo. Workspace GitHub giờ đọc một GitHub Project. Bấm **Choose a project**, chọn một Project rồi apply.
 - **Danh sách tải lỗi.** Aurox giữ danh sách lần trước, ghi thời điểm cập nhật và hiện **Retry**. Nhiều scope thì chỉ scope lỗi bị báo.
 - **Sign-in expired.** Bấm **Reconnect**. Nó mở **Work Source** trong Project Setup.
 - **"Connect board".** Board bị Disconnect khi tab đang mở. Bấm **Connect board** để nối lại.

@@ -61,19 +61,24 @@ Danh sách tải từ tài khoản, từ ô trên xuống ô dưới: đổi pro
 | ------------ | -------------------------------------------------------------------------------------------------- |
 | Azure DevOps | **Azure DevOps project** → **Team** (**All teams** đọc cả project và khóa ô **Board**) → **Board** |
 | Jira         | **Jira project** → **Board or filter** (**Whole project** đọc tất cả)                              |
-| GitHub       | **GitHub repository** → **GitHub Project** (**None (repository issues)** đọc issue của repo)       |
+| GitHub       | Một ô **GitHub Project** (xem bên dưới)                                                            |
 | GitLab       | **GitLab project or group**                                                                        |
 | Linear       | **Linear team** → **Linear project** (**All projects**)                                            |
 
 Để ô hẹp hơn ở lựa chọn đầu tiên thì đọc cả project.
 
-**Nhiều phạm vi, một tài khoản.** Bấm **Add another team or project** để thêm Scope 2, Scope 3… Hàng mới bắt đầu ở một lựa chọn mà các hàng trên chưa dùng. Bấm **×** (**Remove scope N**) để bỏ một phạm vi; nút hiện khi có từ hai phạm vi. Cùng một phạm vi hai lần chỉ tính một. **Change account** quay về giai đoạn 1.
+**GitHub đọc một GitHub Project.** GitHub chỉ có một ô, **GitHub Project**, không có ô repository. Danh sách là các Project tài khoản đọc được, gom theo organization hoặc user. Project gắn với repo của workspace này nằm trên cùng, dưới **Linked to this workspace**, và Project đầu tiên được chọn sẵn. Chọn một Project thì bạn thấy số mục, các repo gắn với nó và **Open on GitHub ↗**. Bấm **Use this project for this workspace** để đi tiếp. Đọc issue của riêng một repo không còn là lựa chọn nữa.
+
+- Nếu token của GitHub CLI không đọc được project, dưới ô có thông báo "The GitHub CLI token cannot read projects. Run" kèm một lệnh (`gh auth refresh … -s read:project`), rồi "in a terminal, then check again." Chạy lệnh đó, rồi bấm **Check again**.
+- Nếu tài khoản chưa có Project nào, bạn thấy **No GitHub Project for <account> yet**. Bấm **Create a project ↗**, thêm issue của bạn, rồi bấm **Check again**. Hoặc chọn **Skip · connect later**.
+
+**Nhiều phạm vi, một tài khoản** (trừ GitHub: một workspace đọc một GitHub Project). Bấm **Add another team or project** để thêm Scope 2, Scope 3… Hàng mới bắt đầu ở một lựa chọn mà các hàng trên chưa dùng. Bấm **×** (**Remove scope N**) để bỏ một phạm vi; nút hiện khi có từ hai phạm vi. Cùng một phạm vi hai lần chỉ tính một. **Change account** quay về giai đoạn 1.
 
 Khi mọi ô đã tải xong và tài khoản đọc được board, bấm **Use this scope for this workspace** (**Use these scopes for this workspace** khi có nhiều). Khi đã có một lựa chọn đầy đủ, bạn cũng có thể bấm **Continue** luôn.
 
 ### 3 · Ready
 
-Một khung xanh ghi **This workspace reads this scope** (hoặc **This workspace reads N scopes**). Khung liệt kê **Account**, từng phạm vi và "N work items readable." (chỉ khi nguồn đếm được). Khung cũng ghi "Read only." và "Saved for this workspace when you apply." Bấm **Change** để quay lại sửa phạm vi.
+Một khung xanh ghi **This workspace reads this scope** (hoặc **This workspace reads N scopes**). Với GitHub, khung ghi **This workspace reads <tên Project>** và liệt kê **Account**, **Project** (owner, số và tên), **Items** và **Open on GitHub ↗**. Khung liệt kê **Account**, từng phạm vi và "N work items readable." (chỉ khi nguồn đếm được). Khung cũng ghi "Read only." và "Saved for this workspace when you apply." Bấm **Change** để quay lại sửa phạm vi.
 
 ## Bỏ qua
 
@@ -91,11 +96,12 @@ Chọn **Skip · connect later**. Bước có nhãn **Skipped** màu vàng trong
 
 ## Đổi sau này
 
-Sau khi setup, mở **Project Setup** và tìm nhóm **Work Source**. Nhóm hiện nguồn, tài khoản, nhãn **Read only** và từng phạm vi.
+Sau khi setup, mở **Project Setup** và tìm nhóm **Work Source**. Nhóm hiện nguồn, tài khoản, nhãn **Read only** và từng phạm vi. Với GitHub thì hiện một dòng **Project** thay cho phạm vi.
 
 - **Open Tasks** mở tab [Board](09-board.md) của workspace này.
 - **Change board** mở wizard ở bước **Work Source**.
 - **Disconnect** chỉ gỡ board khỏi workspace **này**. Tài khoản vẫn được lưu trên máy cho workspace khác. Chưa ghi gì cho tới khi bấm **Apply changes**.
+- Workspace GitHub đã lưu từ trước chỉ với một repo thì hiện "Choose a GitHub Project in Project Setup. This workspace was saved with a repository only." kèm nút **Choose a project**. Tab [Board](09-board.md) cũng báo như vậy cho tới khi bạn chọn Project.
 - Chưa có board? Nhóm hiện "No board connected. Connect one to read its stories and tasks in Tasks." kèm **Connect board**.
 - Nếu đăng nhập đã lưu không còn dùng được, bạn thấy **Sign-in expired** và **Reconnect**. Đăng nhập lại một tài khoản đã lưu thì mọi workspace dùng nó đều chạy lại.
 
@@ -104,7 +110,7 @@ Sau khi setup, mở **Project Setup** và tìm nhóm **Work Source**. Nhóm hi�
 ## Mẹo và giới hạn
 
 - Chỉ đọc. Bạn không tạo hay sửa work item từ Aurox được.
-- Một workspace có **một** tài khoản của **một** nguồn, tối đa 20 phạm vi.
+- Một workspace có **một** tài khoản của **một** nguồn, tối đa 20 phạm vi (GitHub: đúng một GitHub Project).
 - Tab [Board](09-board.md) hiện các work item, chỉ đọc. Kanban, "My work" và cache offline sẽ có sau.
 - Remote host qua SSH chưa được hỗ trợ.
 

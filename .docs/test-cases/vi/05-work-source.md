@@ -4,7 +4,7 @@ Fixture: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Các repo fixture nằm 
 
 ## Mục lục
 
-TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later · TC-WS-03 Continue khi chưa xong · TC-WS-04 Nguồn được đoán · TC-WS-05 GitHub: tài khoản và phạm vi · TC-WS-06 Nhiều phạm vi · TC-WS-07 Hàng mới chọn lựa chọn chưa dùng · TC-WS-08 Khung Ready và Change · TC-WS-09 Azure DevOps: tài khoản Azure CLI · TC-WS-10 Azure DevOps: token và All teams · TC-WS-11 Jira Cloud · TC-WS-12 Linear · TC-WS-13 GitLab với glab · TC-WS-14 Sai thông tin đăng nhập, form được giữ · TC-WS-15 Danh sách lỗi và Retry · TC-WS-16 Dòng Review · TC-WS-17 Apply ghi board và không ghi bí mật · TC-WS-18 Dòng Board ở Overview · TC-WS-19 Nhóm trong trang cài đặt · TC-WS-20 Disconnect và Undo · TC-WS-21 Connect board từ trang cài đặt · TC-WS-22 Sign-in expired · TC-WS-23 Finish later giữ bước · TC-WS-24 Hai workspace, hai tài khoản · TC-WS-25 Update with wizard
+TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later · TC-WS-03 Continue khi chưa xong · TC-WS-04 Nguồn được đoán · TC-WS-05 GitHub: tài khoản và Project · TC-WS-06 Nhiều phạm vi · TC-WS-07 Hàng mới chọn lựa chọn chưa dùng · TC-WS-08 Khung Ready và Change · TC-WS-09 Azure DevOps: tài khoản Azure CLI · TC-WS-10 Azure DevOps: token và All teams · TC-WS-11 Jira Cloud · TC-WS-12 Linear · TC-WS-13 GitLab với glab · TC-WS-14 Sai thông tin đăng nhập, form được giữ · TC-WS-15 Danh sách lỗi và Retry · TC-WS-16 Dòng Review · TC-WS-17 Apply ghi board và không ghi bí mật · TC-WS-18 Dòng Board ở Overview · TC-WS-19 Nhóm trong trang cài đặt · TC-WS-20 Disconnect và Undo · TC-WS-21 Connect board từ trang cài đặt · TC-WS-22 Sign-in expired · TC-WS-23 Finish later giữ bước · TC-WS-24 Hai workspace, hai tài khoản · TC-WS-25 Update with wizard · TC-WS-26 GitHub: chưa có Project, hoặc token không đọc được project · TC-WS-27 GitHub: workspace chỉ lưu với repository
 
 ---
 
@@ -34,34 +34,36 @@ TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later �
 **Kết quả mong đợi:** nhãn **Detected** và dòng kiểu "GitHub · the remote of … is …" nêu repo và remote. Thẻ **GitHub** có chữ **Detected**. Chọn **Azure DevOps**: dấu **Detected** vẫn chỉ ở thẻ **GitHub**.
 **Ghi chú:** làm lại nếu có repo remote `dev.azure.com` (đoán Azure DevOps) hoặc một gitlab host.
 
-### TC-WS-05 GitHub: tài khoản và phạm vi
+### TC-WS-05 GitHub: tài khoản và Project
 
-**Chuẩn bị:** TC-WS-01, `gh` đã đăng nhập bằng tài khoản đọc được một repository.
+**Chuẩn bị:** TC-WS-01, `gh` đã đăng nhập (có quyền `read:project`) bằng tài khoản đọc được ít nhất một GitHub Project, tốt nhất là Project gắn với một repo fixture.
 **Các bước:**
 
 1. Chọn **GitHub**.
 2. Ở **Saved GitHub accounts** xem danh sách tài khoản. Bấm **Continue with this account**.
-3. Ở **Choose what this workspace reads** chọn một **GitHub repository**, rồi **GitHub Project** (đầu tiên là **None (repository issues)**).
-4. Bấm **Use this scope for this workspace**.
-   **Kết quả mong đợi:** bước 1 hiện tài khoản `gh` được chọn, kèm **Matches the repository remote** khi host khớp. Sau bước 2: **Checking access…** rồi sang giai đoạn Board. Sau bước 3: danh sách hiện **Loading…** rồi đầy. Sau bước 4: khung xanh "This workspace reads this scope" với **Account**, **Scope 1** và "N work items readable." (nếu GitHub đếm được), "Read only.", "Saved for this workspace when you apply." Thanh **Account → Board → Ready** có Ready đang sáng.
+3. Ở **Choose what this workspace reads** xem các ô, rồi mở **GitHub Project**.
+4. Chọn một Project. Xem các thông tin dưới ô.
+5. Bấm **Use this project for this workspace**.
+   **Kết quả mong đợi:** bước 1 hiện tài khoản `gh` được chọn, kèm **Matches the repository remote** khi host khớp. Sau bước 2: **Checking access…** rồi sang giai đoạn Board. Sau bước 3: chỉ một ô **GitHub Project** (không có ô repository, không có lựa chọn **None (repository issues)**, không có **Add another team or project**); ô hiện **Loading projects** rồi đầy. Project gắn với repo của workspace nằm trên cùng dưới **Linked to this workspace** và Project đầu tiên đã được chọn sẵn, kèm gợi ý "Projects linked to this workspace's repositories come first." Sau bước 4: số mục ("N items"), "Linked repositories: …" và **Open on GitHub ↗** (mở Project trên trình duyệt). Sau bước 5: khung xanh "This workspace reads <tên Project>" với **Account** ("GitHub · <account>"), **Project** (owner · #số tên), **Items** và **Open on GitHub ↗**, rồi "Read only.", "Saved for this workspace when you apply." Thanh **Account → Board → Ready** có Ready đang sáng.
+   **Ghi chú:** nếu chỉ đọc được đúng một Project và không Project nào gắn với repo thì Project đó cũng được chọn sẵn.
 
 ### TC-WS-06 Nhiều phạm vi
 
-**Chuẩn bị:** TC-WS-05 tới giai đoạn Board, tài khoản có hai repository trở lên.
-**Các bước:** Bấm **Add another team or project**. Chọn repository khác ở Scope 2. Thêm hàng thứ ba. Bấm **×** ở Scope 2. Bấm **Use these scopes for this workspace**.
+**Chuẩn bị:** Work Source với **Azure DevOps**, **Jira** hoặc **Linear** (xem TC-WS-09, TC-WS-11, TC-WS-12) tới giai đoạn Board, tài khoản có hai project trở lên.
+**Các bước:** Bấm **Add another team or project**. Chọn project khác ở Scope 2. Thêm hàng thứ ba. Bấm **×** ở Scope 2. Bấm **Use these scopes for this workspace**.
 **Kết quả mong đợi:** các hàng là Scope 1, 2, 3; nút **×** (**Remove scope N**) chỉ hiện khi có từ hai hàng. Sau khi bỏ, các hàng đánh số lại. Chữ trên nút là **Use these scopes …** khi có nhiều hàng và **Use this scope …** khi một hàng. Ready ghi "This workspace reads 2 scopes" và liệt kê cả hai.
-**Ghi chú:** cùng một phạm vi hai lần chỉ tính một: thêm hai hàng giống nhau, Ready liệt kê một lần và ghi "this scope".
+**Ghi chú:** GitHub không có **Add another team or project**: một workspace đọc đúng một GitHub Project (xem TC-WS-05). Cùng một phạm vi hai lần chỉ tính một: thêm hai hàng giống nhau, Ready liệt kê một lần và ghi "this scope".
 
 ### TC-WS-07 Hàng mới chọn lựa chọn chưa dùng
 
-**Chuẩn bị:** TC-WS-06 với danh sách repository có ít nhất ba mục.
+**Chuẩn bị:** TC-WS-06 với danh sách project có ít nhất ba mục.
 **Các bước:** Khi Scope 1 đã điền, bấm **Add another team or project**.
-**Kết quả mong đợi:** hàng mới tải và chọn một repository mà Scope 1 chưa dùng, không chọn lại cùng cái. Nếu mọi lựa chọn đã dùng hết thì ô cuối để trống và **Use these scopes …** bị khóa cho tới khi bạn chọn.
+**Kết quả mong đợi:** hàng mới tải và chọn một project mà Scope 1 chưa dùng, không chọn lại cùng cái. Nếu mọi lựa chọn đã dùng hết thì ô cuối để trống và **Use these scopes …** bị khóa cho tới khi bạn chọn.
 
 ### TC-WS-08 Khung Ready và Change
 
-**Chuẩn bị:** TC-WS-05 đã xong.
-**Các bước:** Bấm **Change**. Đổi project. Dùng phạm vi mới.
+**Chuẩn bị:** TC-WS-05 đã xong, tài khoản có hai GitHub Project.
+**Các bước:** Bấm **Change**. Chọn Project kia. Bấm **Use this project for this workspace**.
 **Kết quả mong đợi:** **Change** quay về giai đoạn Board với lựa chọn của bạn đã điền. Sau khi dùng, Ready hiện phạm vi mới. **Change account** (ở giai đoạn Board) quay về giai đoạn Account.
 
 ### TC-WS-09 Azure DevOps: tài khoản Azure CLI
@@ -111,7 +113,7 @@ TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later �
 
 **Chuẩn bị:** Work Source đã xong (TC-WS-05), wizard ở **Review & Apply**.
 **Các bước:** Đọc dòng **Board**. Bấm **Change**.
-**Kết quả mong đợi:** dòng là một dòng: "GitHub · <account> · <scope> · read only" (nhiều phạm vi nối bằng ";"). **Change** mở lại **Work Source** ở giai đoạn Ready.
+**Kết quả mong đợi:** dòng là một dòng: "GitHub · <account> · <Project> · read only" (nguồn khác: nhiều phạm vi nối bằng ";"). **Change** mở lại **Work Source** ở giai đoạn Ready.
 
 ### TC-WS-17 Apply ghi board và không ghi bí mật
 
@@ -129,7 +131,7 @@ TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later �
 
 **Chuẩn bị:** TC-WS-17 đã xong.
 **Các bước:** Mở **Project Setup** và xem **Work Source**.
-**Kết quả mong đợi:** tên nguồn, tài khoản, nhãn **Read only**, **Address** (khi tài khoản có), **Scope 1…**. Các nút **Open Tasks**, **Change board** và **Disconnect**. **Open Tasks** mở tab **Board** với work item của các phạm vi (xem TC-BOARD-04). **Change board** mở wizard ở **Work Source**.
+**Kết quả mong đợi:** tên nguồn, tài khoản, nhãn **Read only**, **Address** (khi tài khoản có), **Scope 1…** (GitHub: một dòng **Project** gồm owner · #số tên). Các nút **Open Tasks**, **Change board** và **Disconnect**. **Open Tasks** mở tab **Board** với work item của các phạm vi (xem TC-BOARD-04). **Change board** mở wizard ở **Work Source**.
 
 ### TC-WS-20 Disconnect và Undo
 
@@ -166,3 +168,25 @@ TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later �
 **Chuẩn bị:** workspace đã setup xong có board.
 **Các bước:** **Update with wizard**; xem danh sách bước; mở **Work Source**; đổi phạm vi; sang **Review & Apply**; **Apply**.
 **Kết quả mong đợi:** mọi bước đều mở và **Work Source** hiện ✓ (hoặc **Skipped** nếu đã bỏ qua). Bước hiện board đã lưu ở giai đoạn Ready. Chấm xanh đánh dấu bước đã đổi. Chỉ phần board của `.workspace/instructions.md` thay đổi.
+
+### TC-WS-26 GitHub: chưa có Project, hoặc token không đọc được project
+
+**Chuẩn bị:** TC-WS-01 đã chọn **GitHub** và xong giai đoạn Account. Cần (a) một tài khoản chưa có GitHub Project nào, và (b) token `gh` thiếu quyền `read:project` (ví dụ sau `gh auth refresh -h github.com -r read:project`).
+**Các bước:**
+
+1. Với tài khoản (a), tới giai đoạn Board.
+2. Bấm **Create a project ↗**, tạo một Project trên trình duyệt, quay lại và bấm **Check again**.
+3. Với tài khoản (b), tới giai đoạn Board. Chạy lệnh được hiện trong terminal. Bấm **Check again**.
+4. Với tài khoản chưa có Project, chọn **Skip · connect later**.
+   **Kết quả mong đợi:** sau bước 1: **No GitHub Project for <account> yet** kèm "Aurox reads a GitHub Project as this workspace's board. Create one for your organization, add its issues, then check again. Or choose Skip and connect later.", **Create a project ↗** và **Check again**; **Use this project …** bị khóa. Sau bước 2: Project mới hiện ra và được chọn. Sau bước 3: lỗi dưới ô "The GitHub CLI token cannot read projects. Run `gh auth refresh -h <host> -s read:project` in a terminal, then check again." kèm **Check again**; ô bị khóa. Chạy lệnh rồi **Check again** thì Project tải được. Sau bước 4: bước được bỏ qua và không ghi gì về board.
+
+### TC-WS-27 GitHub: workspace chỉ lưu với repository
+
+**Chuẩn bị:** một workspace đã lưu từ trước với GitHub và phạm vi là một repository (kiểu lựa chọn cũ, chưa có Project).
+**Các bước:**
+
+1. Mở tab **Board**.
+2. Bấm **Choose a project**.
+3. Mở **Project Setup** và xem nhóm **Work Source**.
+   **Kết quả mong đợi:** sau bước 1: "Choose a GitHub Project in Project Setup" kèm "This workspace was connected to a repository. A workspace reads one GitHub Project as its board now." và **Choose a project**. Sau bước 2: Project Setup mở ở **Work Source** để bạn chọn Project. Sau bước 3 (khi chưa chọn): cảnh báo "Choose a GitHub Project in Project Setup. This workspace was saved with a repository only." và **Choose a project**. Sau khi apply một Project, nhóm hiện dòng **Project** (owner · #số tên) thay cho **Scope 1**, và dòng đầu tab Board là "GitHub · @account · <tên Project> · read only".
+   **Ghi chú:** khi đã lưu một GitHub Project, **Open Tasks** và tab **Board** chạy như TC-WS-19 và TC-BOARD-04.

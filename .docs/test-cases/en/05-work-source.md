@@ -4,7 +4,7 @@ Fixtures: `/Volumes/Data/itsme/study/ai/owk-test-cases`. The fixture repos live 
 
 ## Contents
 
-TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03 Continue before finishing · TC-WS-04 Detected provider · TC-WS-05 GitHub: account and scope · TC-WS-06 Several scopes · TC-WS-07 New row picks an unused choice · TC-WS-08 Ready box and Change · TC-WS-09 Azure DevOps: Azure CLI account · TC-WS-10 Azure DevOps: token and All teams · TC-WS-11 Jira Cloud · TC-WS-12 Linear · TC-WS-13 GitLab with glab · TC-WS-14 Wrong credentials keep the form · TC-WS-15 List fails and Retry · TC-WS-16 Review row · TC-WS-17 Apply writes the board and no secret · TC-WS-18 Overview Board line · TC-WS-19 Settings group · TC-WS-20 Disconnect and its Undo · TC-WS-21 Connect board from settings · TC-WS-22 Sign-in expired · TC-WS-23 Finish later keeps the step · TC-WS-24 Two workspaces, two accounts · TC-WS-25 Update with wizard
+TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03 Continue before finishing · TC-WS-04 Detected provider · TC-WS-05 GitHub: account and Project · TC-WS-06 Several scopes · TC-WS-07 New row picks an unused choice · TC-WS-08 Ready box and Change · TC-WS-09 Azure DevOps: Azure CLI account · TC-WS-10 Azure DevOps: token and All teams · TC-WS-11 Jira Cloud · TC-WS-12 Linear · TC-WS-13 GitLab with glab · TC-WS-14 Wrong credentials keep the form · TC-WS-15 List fails and Retry · TC-WS-16 Review row · TC-WS-17 Apply writes the board and no secret · TC-WS-18 Overview Board line · TC-WS-19 Settings group · TC-WS-20 Disconnect and its Undo · TC-WS-21 Connect board from settings · TC-WS-22 Sign-in expired · TC-WS-23 Finish later keeps the step · TC-WS-24 Two workspaces, two accounts · TC-WS-25 Update with wizard · TC-WS-26 GitHub: no Project, or token cannot read projects · TC-WS-27 GitHub: workspace saved with a repository only
 
 ---
 
@@ -34,34 +34,36 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
 **Expected:** a **Detected** badge and a line like "GitHub · the remote of … is …" naming the repos and the remote. The **GitHub** card shows **Detected**. Choose **Azure DevOps** instead: the **Detected** mark stays on the **GitHub** card only.
 **Notes:** repeat if you have a repo with a `dev.azure.com` remote (Azure DevOps detected) or a gitlab host.
 
-### TC-WS-05 GitHub: account and scope
+### TC-WS-05 GitHub: account and Project
 
-**Setup:** TC-WS-01, `gh` signed in with an account that can read some repository.
+**Setup:** TC-WS-01, `gh` signed in (with the `read:project` permission) with an account that can read at least one GitHub Project, ideally one linked to a fixture repository.
 **Steps:**
 
 1. Choose **GitHub**.
 2. In **Saved GitHub accounts** check the account list. Press **Continue with this account**.
-3. In **Choose what this workspace reads** choose a **GitHub repository**, then **GitHub Project** (**None (repository issues)** first).
-4. Press **Use this scope for this workspace**.
-   **Expected:** step 1 shows the `gh` account selected, with **Matches the repository remote** when its host matches. After 2: **Checking access…**, then the Board stage. After 3: lists show **Loading…** then fill. After 4: a green box "This workspace reads this scope" with **Account**, **Scope 1** and "N work items readable." (if GitHub can count), "Read only.", "Saved for this workspace when you apply." The bar shows **Account → Board → Ready** with Ready active.
+3. In **Choose what this workspace reads** look at the fields, then open **GitHub Project**.
+4. Choose a Project. Look at the facts under the field.
+5. Press **Use this project for this workspace**.
+   **Expected:** step 1 shows the `gh` account selected, with **Matches the repository remote** when its host matches. After 2: **Checking access…**, then the Board stage. After 3: a single field **GitHub Project** (no repository field, no **None (repository issues)** choice, no **Add another team or project**); it shows **Loading projects** then fills. Projects linked to the workspace's repositories are listed first under **Linked to this workspace** and the first is already selected, with the hint "Projects linked to this workspace's repositories come first." After 4: the number of items ("N items"), "Linked repositories: …" and **Open on GitHub ↗** (opens the Project in the browser). After 5: a green box "This workspace reads <Project title>" with **Account** ("GitHub · <account>"), **Project** (owner · #number title), **Items** and **Open on GitHub ↗**, then "Read only.", "Saved for this workspace when you apply." The bar shows **Account → Board → Ready** with Ready active.
+   **Notes:** if exactly one Project is readable and none is linked, it is selected for you too.
 
 ### TC-WS-06 Several scopes
 
-**Setup:** TC-WS-05 up to the Board stage, an account with two or more repositories.
-**Steps:** Press **Add another team or project**. Choose a different repository in Scope 2. Add a third row. Press the **×** on Scope 2. Press **Use these scopes for this workspace**.
+**Setup:** Work Source with **Azure DevOps**, **Jira** or **Linear** (see TC-WS-09, TC-WS-11, TC-WS-12) up to the Board stage, an account with two or more projects.
+**Steps:** Press **Add another team or project**. Choose a different project in Scope 2. Add a third row. Press the **×** on Scope 2. Press **Use these scopes for this workspace**.
 **Expected:** rows are named Scope 1, 2, 3; the **×** (**Remove scope N**) shows only when there are two or more rows. After removing, rows renumber. The button text is **Use these scopes …** with several rows and **Use this scope …** with one. Ready says "This workspace reads 2 scopes" and lists both.
-**Notes:** the same scope twice is counted once: add two identical rows and check Ready lists it once and says "this scope".
+**Notes:** GitHub has no **Add another team or project**: a workspace reads exactly one GitHub Project (see TC-WS-05). The same scope twice is counted once: add two identical rows and check Ready lists it once and says "this scope".
 
 ### TC-WS-07 New row picks an unused choice
 
-**Setup:** TC-WS-06 with a repository list of at least three.
+**Setup:** TC-WS-06 with a project list of at least three.
 **Steps:** With Scope 1 filled, press **Add another team or project**.
-**Expected:** the new row loads and selects a repository that Scope 1 does not use, not the same one. If every choice is used the last field stays empty and **Use these scopes …** stays disabled until you choose.
+**Expected:** the new row loads and selects a project that Scope 1 does not use, not the same one. If every choice is used the last field stays empty and **Use these scopes …** stays disabled until you choose.
 
 ### TC-WS-08 Ready box and Change
 
-**Setup:** TC-WS-05 finished.
-**Steps:** Press **Change**. Change the project. Use the new scope.
+**Setup:** TC-WS-05 finished, and an account with two GitHub Projects.
+**Steps:** Press **Change**. Choose the other Project. Press **Use this project for this workspace**.
 **Expected:** **Change** returns to the Board stage with your choice filled in. After using it, Ready shows the new scope. **Change account** (on the Board stage) goes back to the Account stage.
 
 ### TC-WS-09 Azure DevOps: Azure CLI account
@@ -111,7 +113,7 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
 
 **Setup:** a finished Work Source (TC-WS-05), wizard at **Review & Apply**.
 **Steps:** Read the **Board** row. Press **Change**.
-**Expected:** the row is one line: "GitHub · <account> · <scope> · read only" (several scopes joined with ";"). **Change** reopens **Work Source** at the Ready stage.
+**Expected:** the row is one line: "GitHub · <account> · <Project> · read only" (for other providers, several scopes joined with ";"). **Change** reopens **Work Source** at the Ready stage.
 
 ### TC-WS-17 Apply writes the board and no secret
 
@@ -129,7 +131,7 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
 
 **Setup:** TC-WS-17 done.
 **Steps:** Open **Project Setup** and look at **Work Source**.
-**Expected:** provider name, account, **Read only** tag, **Address** (when the account has one), **Scope 1…**. Buttons **Open Tasks**, **Change board** and **Disconnect**. **Open Tasks** opens the **Board** tab with the work items of the scopes (see TC-BOARD-04). **Change board** opens the wizard at **Work Source**.
+**Expected:** provider name, account, **Read only** tag, **Address** (when the account has one), **Scope 1…** (for GitHub: one **Project** row with owner · #number title). Buttons **Open Tasks**, **Change board** and **Disconnect**. **Open Tasks** opens the **Board** tab with the work items of the scopes (see TC-BOARD-04). **Change board** opens the wizard at **Work Source**.
 
 ### TC-WS-20 Disconnect and its Undo
 
@@ -166,3 +168,25 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
 **Setup:** a finished workspace with a board.
 **Steps:** **Update with wizard**; look at the step list; open **Work Source**; change the scope; go to **Review & Apply**; **Apply**.
 **Expected:** every step is open and **Work Source** shows a ✓ (or **Skipped** if it was skipped). The step shows the saved board at the Ready stage. A blue dot marks the changed step. Only the board part of `.workspace/instructions.md` changes.
+
+### TC-WS-26 GitHub: no Project, or token cannot read projects
+
+**Setup:** TC-WS-01 with **GitHub** chosen and the account stage done. Needs (a) an account with no GitHub Project, and (b) a `gh` token without `read:project` (for example after `gh auth refresh -h github.com -r read:project`).
+**Steps:**
+
+1. With the account of (a), reach the Board stage.
+2. Press **Create a project ↗**, create a Project in the browser, come back and press **Check again**.
+3. With the account of (b), reach the Board stage. Run the shown command in a terminal. Press **Check again**.
+4. With an account with no Project, choose **Skip · connect later**.
+   **Expected:** after 1: **No GitHub Project for <account> yet** with "Aurox reads a GitHub Project as this workspace's board. Create one for your organization, add its issues, then check again. Or choose Skip and connect later.", **Create a project ↗** and **Check again**; **Use this project …** is disabled. After 2: the new Project appears and is selected. After 3: an error under the field "The GitHub CLI token cannot read projects. Run `gh auth refresh -h <host> -s read:project` in a terminal, then check again." with **Check again**; the field is disabled. After running the command and **Check again**: the Projects load. After 4: the step is skipped and nothing about boards is written.
+
+### TC-WS-27 GitHub: workspace saved with a repository only
+
+**Setup:** a workspace that was saved earlier with GitHub and a repository scope (the old kind of choice, with no Project).
+**Steps:**
+
+1. Open the **Board** tab.
+2. Press **Choose a project**.
+3. Open **Project Setup** and look at the **Work Source** group.
+   **Expected:** after 1: "Choose a GitHub Project in Project Setup" with "This workspace was connected to a repository. A workspace reads one GitHub Project as its board now." and **Choose a project**. After 2: Project Setup opens at **Work Source** so you can pick a Project. After 3 (before choosing): a warning "Choose a GitHub Project in Project Setup. This workspace was saved with a repository only." and **Choose a project**. After you apply a Project, the group shows a **Project** row (owner · #number title) instead of **Scope 1**, and the Board tab line reads "GitHub · @account · <Project title> · read only".
+   **Notes:** with a GitHub Project saved, **Open Tasks** and the **Board** tab work as in TC-WS-19 and TC-BOARD-04.

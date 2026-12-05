@@ -40,7 +40,7 @@ Below it are the filters, then the list.
 
 ### Each row
 
-ID, Title, **Status**, Repository, Assignee and Updated, plus an **Open** button that opens the item on the provider's website. The title can carry a label such as story, bug or task and the parent feature. A feature row shows its progress, for example "2/4 done". **Status** shows the board column with a coloured dot. If the scope is only the issues of a repository, it shows **Open** or **Closed**.
+ID, Title, **Status**, Repository, Assignee and Updated, plus an **Open** button that opens the item on the provider's website. The title can carry a label such as story, bug or task and the parent feature. A feature row shows its progress, for example "2/4 done". **Status** shows the board column with a coloured dot. For a source with no board columns (GitLab issues) it shows **Open** or **Closed**.
 
 In a medium-width pane Updated is hidden first, so you still see Assignee. In a narrow window only ID, Title, **Status** and **Open** stay.
 
@@ -62,6 +62,7 @@ In a medium-width pane Updated is hidden first, so you still see Assignee. In a 
 
 ## Common problems
 
+- **The tab says "Choose a GitHub Project in Project Setup".** The workspace was saved earlier with a repository only. A GitHub workspace now reads one GitHub Project. Press **Choose a project**, pick one and apply.
 - **The list failed to load.** Aurox keeps the last list, says when it was updated and shows **Retry**. With several scopes, only the scope that failed is marked.
 - **Sign-in expired.** Press **Reconnect**. It opens **Work Source** in Project Setup.
 - **"Connect board".** The board was disconnected while the tab was open. Press **Connect board** to set it up again.
