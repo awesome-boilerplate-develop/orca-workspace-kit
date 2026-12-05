@@ -32327,7 +32327,6 @@
         "expired": "Sign-in expired",
         "reconnect": "Reconnect",
         "url": "Address",
-        "scopeN": "Scope {{n}}",
         "none": "No board connected. Connect one to read its stories and tasks in Tasks.",
         "loading": "Loading…",
         "savedAccounts": "Saved {{provider}} accounts",
@@ -32345,7 +32344,6 @@
         "testing": "Testing…",
         "saving": "Saving…",
         "saveUse": "Save and use for this workspace",
-        "readsScopes": "This workspace reads {{count}} scopes",
         "readsScope": "This workspace reads this scope",
         "account": "Account",
         "readOnly": "Read only.",
@@ -32357,11 +32355,6 @@
         "retry": "Retry",
         "chooseRead": "Choose what this workspace reads",
         "changeAccount": "Change account",
-        "boardHint": "Where your team tracks work in {{provider}}, separate from the repositories in this workspace. Lists load from your account; leave a narrower field on its first choice to read the whole project.",
-        "removeScope": "Remove scope {{n}}",
-        "addScope": "Add another team or project",
-        "useScopes": "Use these scopes for this workspace",
-        "useScope": "Use this scope for this workspace",
         "lead": "Connect where your team tracks work. Aurox only reads it: stories and tasks show up in Tasks, and later steps can start from a ticket. Sign-ins stay on this computer and are never written to the workspace.",
         "detected": "Detected",
         "detectedReason": "{{provider}} · the remote of {{repos}} is {{remote}}",
@@ -32380,7 +32373,6 @@
         "hosting": "Hosting",
         "orgUrl": "Organization or collection URL",
         "signInWith": "Sign in with",
-        "azureCliHint": "Azure CLI uses the account az is signed in with. For several companies on one computer, a token per organization is simpler.",
         "pat": "Personal access token",
         "patField": "Personal access token",
         "patHint": "Needs the Work Items (Read) scope.",
@@ -32452,7 +32444,22 @@
         "azureCli": "Azure CLI (az login)",
         "jiraCloud": "Jira Cloud",
         "jiraUrlExample": "https://acme.atlassian.net",
-        "jiraFilter": "Filter: {{name}}"
+        "jiraFilter": "Filter: {{name}}",
+        "manyBoardsGroup": "Saved boards",
+        "manyBoardsTitle": "This workspace was saved with {{count}} boards",
+        "manyBoardsDetail": "A workspace reads one board now. Choose the one to keep; Apply writes only that board.",
+        "firstBoard": "First saved",
+        "boardItems": "{{count}} items",
+        "keepBoard": "Keep this board",
+        "board": "Board",
+        "openInProvider": "Open in {{provider}} ↗",
+        "readsBoard": "This workspace reads this board",
+        "items": "Items",
+        "useBoard": "Use this board for this workspace",
+        "azureTenantNotSignedIn": "Azure CLI is not signed in to the directory of this organization ({{tenant}}). Sign in to it, or use a personal access token.",
+        "directory": "Directory {{name}}",
+        "oneBoardHint": "The one board where your team tracks work in {{provider}}, separate from the repositories in this workspace. Lists load from your account; leave a narrower field on its first choice to read the whole project.",
+        "azureCliTenantHint": "Azure CLI signs in with the account of the organization’s directory, found from the URL. Sign in to that directory with az login if it asks."
       }
     },
     "tab": {
@@ -32573,8 +32580,6 @@
       "mine": {
         "label": "Assigned to me"
       },
-      "scopes": "Scopes",
-      "allScopes": "All scopes",
       "state": {
         "open": "Open",
         "done": "Done",
@@ -32603,12 +32608,9 @@
       "emptyTitle": "No work items in this board",
       "noMatchTitle": "Nothing matches",
       "emptyDetail": "This board has no work items yet.",
-      "noMatchDetail": "Try All scopes, All states, or clear the search.",
       "refresh": "Refresh",
       "readOnly": "read only",
-      "scopeFailed": "{{provider}} could not read {{scope}}.",
       "footerCount": "{{shown}} of {{total}} items",
-      "loadMoreScope": "Load more · {{scope}}",
       "loadMore": "Load more",
       "type": {
         "feature": "feature",
@@ -32622,7 +32624,11 @@
       "openBoard": "Open board",
       "stateFilter": "State",
       "mineChip": "Mine",
-      "groupBy": "Group"
+      "groupBy": "Group",
+      "manyBoardsTitle": "This workspace was saved with {{count}} boards; showing the first.",
+      "manyBoardsAction": "Open Project Setup",
+      "boardFailed": "{{provider}} could not read this board.",
+      "noMatchStates": "Try All states, or clear the search."
     }
   }
 }

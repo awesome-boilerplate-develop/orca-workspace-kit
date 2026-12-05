@@ -275,7 +275,7 @@ export function WorkSourceScopeStage({
       </div>
       <p className="text-xs text-muted-foreground">
         {t(
-          'workflow.setup.workSource.boardHint',
+          'workflow.setup.workSource.oneBoardHint',
           'The one board where your team tracks work in {{provider}}, separate from the repositories in this workspace. Lists load from your account; leave a narrower field on its first choice to read the whole project.',
           { provider: provider.name }
         )}

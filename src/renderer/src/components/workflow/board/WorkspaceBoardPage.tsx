@@ -216,7 +216,7 @@ export function WorkspaceBoardPage({ view }: { view: WorkflowWorkspaceView }): R
             detail={
               read.items.length === 0
                 ? t('workflow.board.emptyDetail', 'This board has no work items yet.')
-                : t('workflow.board.noMatchDetail', 'Try All states, or clear the search.')
+                : t('workflow.board.noMatchStates', 'Try All states, or clear the search.')
             }
           />
         ) : (

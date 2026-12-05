@@ -69,7 +69,7 @@ export const azureWorkSource: WorkSourceProvider = {
         initial: 'azure-cli',
         showWhen: [{ key: 'hosting', equals: 'services' }],
         hint: translate(
-          'workflow.setup.workSource.azureCliHint',
+          'workflow.setup.workSource.azureCliTenantHint',
           'Azure CLI signs in with the account of the organization’s directory, found from the URL. Sign in to that directory with az login if it asks.'
         ),
         options: [
