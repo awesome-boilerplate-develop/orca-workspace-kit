@@ -4,7 +4,7 @@ Fixtures: `/Volumes/Data/itsme/study/ai/owk-test-cases`. The fixture repos live 
 
 ## Contents
 
-TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03 Continue before finishing · TC-WS-04 Detected provider · TC-WS-05 GitHub: account and Project · TC-WS-06 Several scopes · TC-WS-07 New row picks an unused choice · TC-WS-08 Ready box and Change · TC-WS-09 Azure DevOps: Azure CLI account · TC-WS-10 Azure DevOps: token and All teams · TC-WS-11 Jira Cloud · TC-WS-12 Linear · TC-WS-13 GitLab with glab · TC-WS-14 Wrong credentials keep the form · TC-WS-15 List fails and Retry · TC-WS-16 Review row · TC-WS-17 Apply writes the board and no secret · TC-WS-18 Overview Board line · TC-WS-19 Settings group · TC-WS-20 Disconnect and its Undo · TC-WS-21 Connect board from settings · TC-WS-22 Sign-in expired · TC-WS-23 Finish later keeps the step · TC-WS-24 Two workspaces, two accounts · TC-WS-25 Update with wizard · TC-WS-26 GitHub: no Project, or token cannot read projects · TC-WS-27 GitHub: workspace saved with a repository only
+TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03 Continue before finishing · TC-WS-04 Detected provider · TC-WS-05 GitHub: account and Project · TC-WS-06 One board, no Add another · TC-WS-07 Azure CLI not signed in to the directory · TC-WS-08 Ready box and Change · TC-WS-09 Azure DevOps: Azure CLI account · TC-WS-10 Azure DevOps: token and All teams · TC-WS-11 Jira Cloud · TC-WS-12 Linear · TC-WS-13 GitLab with glab · TC-WS-14 Wrong credentials keep the form · TC-WS-15 List fails and Retry · TC-WS-16 Review row · TC-WS-17 Apply writes the board and no secret · TC-WS-18 Overview Board line · TC-WS-19 Settings group · TC-WS-20 Disconnect and its Undo · TC-WS-21 Connect board from settings · TC-WS-22 Sign-in expired · TC-WS-23 Finish later keeps the step · TC-WS-24 Two workspaces, two accounts · TC-WS-25 Update with wizard · TC-WS-26 GitHub: no Project, or token cannot read projects · TC-WS-27 GitHub: workspace saved with a repository only · TC-WS-28 Workspace saved with several boards
 
 ---
 
@@ -47,30 +47,31 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
    **Expected:** step 1 shows the `gh` account selected, with **Matches the repository remote** when its host matches. After 2: **Checking access…**, then the Board stage. After 3: a single field **GitHub Project** (no repository field, no **None (repository issues)** choice, no **Add another team or project**); it shows **Loading projects** then fills. Projects linked to the workspace's repositories are listed first under **Linked to this workspace** and the first is already selected, with the hint "Projects linked to this workspace's repositories come first." After 4: the number of items ("N items"), "Linked repositories: …" and **Open on GitHub ↗** (opens the Project in the browser). After 5: a green box "This workspace reads <Project title>" with **Account** ("GitHub · <account>"), **Project** (owner · #number title), **Items** and **Open on GitHub ↗**, then "Read only.", "Saved for this workspace when you apply." The bar shows **Account → Board → Ready** with Ready active.
    **Notes:** if exactly one Project is readable and none is linked, it is selected for you too.
 
-### TC-WS-06 Several scopes
+### TC-WS-06 One board, no Add another
 
 **Setup:** Work Source with **Azure DevOps**, **Jira** or **Linear** (see TC-WS-09, TC-WS-11, TC-WS-12) up to the Board stage, an account with two or more projects.
-**Steps:** Press **Add another team or project**. Choose a different project in Scope 2. Add a third row. Press the **×** on Scope 2. Press **Use these scopes for this workspace**.
-**Expected:** rows are named Scope 1, 2, 3; the **×** (**Remove scope N**) shows only when there are two or more rows. After removing, rows renumber. The button text is **Use these scopes …** with several rows and **Use this scope …** with one. Ready says "This workspace reads 2 scopes" and lists both.
-**Notes:** GitHub has no **Add another team or project**: a workspace reads exactly one GitHub Project (see TC-WS-05). The same scope twice is counted once: add two identical rows and check Ready lists it once and says "this scope".
+**Steps:** Read the Board stage. Pick a project (and a team or board). Wait for the lists to load. Press **Use this board for this workspace**.
+**Expected:** the hint reads "The one board where your team tracks work in <provider>, separate from the repositories in this workspace." There is no **Add another team or project**, no Scope rows and no **×**. When every field has loaded you see "N work items readable." (when the provider can count) and **Open in <provider> ↗**, which opens the board on the provider's site. The button is **Use this board for this workspace**. Ready says **This workspace reads this board** and lists **Account**, **Board**, **Items** and **Open in <provider> ↗**.
+**Notes:** GitHub reads one GitHub Project too (see TC-WS-05). Several accounts of the same provider on one computer are fine (for example two Jira sites): each workspace picks one account and one board.
 
-### TC-WS-07 New row picks an unused choice
+### TC-WS-07 Azure CLI not signed in to the directory
 
-**Setup:** TC-WS-06 with a project list of at least three.
-**Steps:** With Scope 1 filled, press **Add another team or project**.
-**Expected:** the new row loads and selects a project that Scope 1 does not use, not the same one. If every choice is used the last field stays empty and **Use these scopes …** stays disabled until you choose.
+**Setup:** an Azure DevOps organization whose directory `az` is not signed in to (ask the lead for a suitable organization); Work Source at the Account stage.
+**Steps:** Choose **Azure DevOps**. Press **Add another organization…**. Type the organization URL. Under **Sign in with** choose **Azure CLI (az login)**. Press **Test connection**. Run the shown command in a terminal. Press **Check again**.
+**Expected:** the hint reads "Azure CLI signs in with the account of the organization’s directory, found from the URL. Sign in to that directory with az login if it asks." The test fails with a red message under the field: "Azure CLI is not signed in to the directory of this organization (…). Sign in to it, or use a personal access token." The message shows the command (`az login --tenant … --allow-no-subscriptions`) and **Check again**. **Save and use for this workspace** is disabled while the message shows. After you sign in and press **Check again** the message goes away and you can save.
+**Notes:** whether `az` accepts the command for an organization tied to a personal Microsoft account is not confirmed yet; report what you see. The same message with **Check again** shows on the account list when you press **Continue with this account** on a saved Azure CLI account.
 
 ### TC-WS-08 Ready box and Change
 
 **Setup:** TC-WS-05 finished, and an account with two GitHub Projects.
 **Steps:** Press **Change**. Choose the other Project. Press **Use this project for this workspace**.
-**Expected:** **Change** returns to the Board stage with your choice filled in. After using it, Ready shows the new scope. **Change account** (on the Board stage) goes back to the Account stage.
+**Expected:** **Change** returns to the Board stage with your choice filled in. After using it, Ready shows the new board. **Change account** (on the Board stage) goes back to the Account stage.
 
 ### TC-WS-09 Azure DevOps: Azure CLI account
 
 **Setup:** an Azure DevOps Services organization you can read; `az login` done on the test computer.
 **Steps:** Choose **Azure DevOps**. Press **Add another organization…**. Check **Hosting** is **Services (cloud)**. Type the **Organization or collection URL**, `https://dev.azure.com/<org>`. Under **Sign in with** choose **Azure CLI (az login)**. Press **Test connection**. Then **Save and use for this workspace**.
-**Expected:** the example URL placeholder is "https://dev.azure.com/your-organization"; a hint says Azure CLI uses the account `az` is signed in with. **Test connection** shows "Connected as …" and "N projects readable" or similar. After **Save and use…** the Board stage opens: **Azure DevOps project** → **Team** → **Board**. Back on the list the new account has **Just added**.
+**Expected:** the example URL placeholder is "https://dev.azure.com/your-organization"; a hint says Azure CLI signs in with the account of the organization’s directory, found from the URL. **Test connection** shows "Connected as …" and "N projects readable" or similar. After **Save and use…** the Board stage opens: **Azure DevOps project** → **Team** → **Board**. Back on the list the new account has **Just added**.
 
 ### TC-WS-10 Azure DevOps: token and All teams
 
@@ -82,7 +83,7 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
 
 **Setup:** a Jira Cloud site and API token.
 **Steps:** Choose **Jira**, **Add Jira site**. **Jira Cloud** is chosen: fill **Site URL** (`https://acme.atlassian.net` shape), **Email**, **API token**. **Test connection**, **Save and use for this workspace**. In the Board stage choose a **Jira project** and **Board or filter** (try **Whole project**, a board, and a filter shown as "Filter: <name>").
-**Expected:** a hint about self-hosted Jira. "Connected as …" after the test. Ready lists the scope.
+**Expected:** a hint about self-hosted Jira. "Connected as …" after the test. Ready lists the board.
 **Notes:** **Self-hosted**: URL of the server and a personal access token.
 
 ### TC-WS-12 Linear
@@ -107,19 +108,19 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
 
 **Setup:** TC-WS-05 Board stage; turn the network off after the account stage.
 **Steps:** Open or change a field so a list must load. Turn the network back on and press **Retry**.
-**Expected:** while loading the field shows **Loading…**; the failure is a message under the field with **Retry**; **Use this scope …** is disabled. After **Retry** works the list loads.
+**Expected:** while loading the field shows **Loading…**; the failure is a message under the field with **Retry**; **Use this board …** is disabled. After **Retry** works the list loads.
 
 ### TC-WS-16 Review row
 
 **Setup:** a finished Work Source (TC-WS-05), wizard at **Review & Apply**.
 **Steps:** Read the **Board** row. Press **Change**.
-**Expected:** the row is one line: "GitHub · <account> · <Project> · read only" (for other providers, several scopes joined with ";"). **Change** reopens **Work Source** at the Ready stage.
+**Expected:** the row is one line: "GitHub · <account> · <Project> · read only" (for other providers: provider · account · project / team, then read only). **Change** reopens **Work Source** at the Ready stage.
 
 ### TC-WS-17 Apply writes the board and no secret
 
 **Setup:** TC-WS-16.
 **Steps:** Press **Apply**. When done open `.workspace/instructions.md`. Search the workspace for the token or key you typed.
-**Expected:** the file has a board section with provider, account name or address, scopes and read only. No password, token or key appears anywhere in the workspace. Apply a second time with no change: nothing new is written.
+**Expected:** the file has a board section with provider, account name or address, one board and read only. No password, token or key appears anywhere in the workspace. Apply a second time with no change: nothing new is written.
 
 ### TC-WS-18 Overview Board line
 
@@ -131,7 +132,7 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
 
 **Setup:** TC-WS-17 done.
 **Steps:** Open **Project Setup** and look at **Work Source**.
-**Expected:** provider name, account, **Read only** tag, **Address** (when the account has one), **Scope 1…** (for GitHub: one **Project** row with owner · #number title). Buttons **Open Tasks**, **Change board** and **Disconnect**. **Open Tasks** opens the **Board** tab with the work items of the scopes (see TC-BOARD-04). **Change board** opens the wizard at **Work Source**.
+**Expected:** provider name, account, **Read only** tag, **Address** (when the account has one), one **Board** row (for GitHub: one **Project** row with owner · #number title). Buttons **Open Tasks**, **Change board** and **Disconnect**. **Open Tasks** opens the **Board** tab with the work items of the board (see TC-BOARD-04). **Change board** opens the wizard at **Work Source**.
 
 ### TC-WS-20 Disconnect and its Undo
 
@@ -155,18 +156,18 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
 
 **Setup:** TC-WS-05 up to the Board stage.
 **Steps:** Press **Finish later**. Quit and reopen Aurox. Press **Finish setup** and go to **Work Source**.
-**Expected:** your provider, account and chosen scopes are still there at the stage you left. **Skip · connect later** followed by **Connect board** brings back the progress too.
+**Expected:** your provider, account and chosen board are still there at the stage you left. **Skip · connect later** followed by **Connect board** brings back the progress too.
 
 ### TC-WS-24 Two workspaces, two accounts
 
 **Setup:** two workspaces, two accounts of the same provider (for example two Jira sites, or two GitHub accounts).
 **Steps:** In workspace A choose account 1. In workspace B open **Work Source**.
-**Expected:** account 1 shows **Used by: <A>** in B's list; B chooses account 2 and its own scope. A keeps its own choice. **Disconnect** in B leaves A as it was.
+**Expected:** account 1 shows **Used by: <A>** in B's list; B chooses account 2 and its own board. A keeps its own choice. **Disconnect** in B leaves A as it was.
 
 ### TC-WS-25 Update with wizard
 
 **Setup:** a finished workspace with a board.
-**Steps:** **Update with wizard**; look at the step list; open **Work Source**; change the scope; go to **Review & Apply**; **Apply**.
+**Steps:** **Update with wizard**; look at the step list; open **Work Source**; change the board; go to **Review & Apply**; **Apply**.
 **Expected:** every step is open and **Work Source** shows a ✓ (or **Skipped** if it was skipped). The step shows the saved board at the Ready stage. A blue dot marks the changed step. Only the board part of `.workspace/instructions.md` changes.
 
 ### TC-WS-26 GitHub: no Project, or token cannot read projects
@@ -188,5 +189,18 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
 1. Open the **Board** tab.
 2. Press **Choose a project**.
 3. Open **Project Setup** and look at the **Work Source** group.
-   **Expected:** after 1: "Choose a GitHub Project in Project Setup" with "This workspace was connected to a repository. A workspace reads one GitHub Project as its board now." and **Choose a project**. After 2: Project Setup opens at **Work Source** so you can pick a Project. After 3 (before choosing): a warning "Choose a GitHub Project in Project Setup. This workspace was saved with a repository only." and **Choose a project**. After you apply a Project, the group shows a **Project** row (owner · #number title) instead of **Scope 1**, and the Board tab line reads "GitHub · @account · <Project title> · read only".
+   **Expected:** after 1: "Choose a GitHub Project in Project Setup" with "This workspace was connected to a repository. A workspace reads one GitHub Project as its board now." and **Choose a project**. After 2: Project Setup opens at **Work Source** so you can pick a Project. After 3 (before choosing): a warning "Choose a GitHub Project in Project Setup. This workspace was saved with a repository only." and **Choose a project**. After you apply a Project, the group shows a **Project** row (owner · #number title) instead of the **Board** row, and the Board tab line reads "GitHub · @account · <Project title> · read only".
    **Notes:** with a GitHub Project saved, **Open Tasks** and the **Board** tab work as in TC-WS-19 and TC-BOARD-04.
+
+### TC-WS-28 Workspace saved with several boards
+
+**Setup:** a workspace whose `.workspace/instructions.md` was saved with two or more scopes on one connection (an Azure DevOps or Jira workspace from before the one-board change). Ask the lead for one if you have none.
+**Steps:**
+
+1. Open the **Board** tab.
+2. Press **Open Project Setup**.
+3. Look at the **Work Source** tab. Choose the second board.
+4. Press **Apply changes**, then open `.workspace/instructions.md`.
+5. Repeat 1–3, then press **Discard**.
+   **Expected:** after 1: the tab reads the first board and a warning bar says "This workspace was saved with 2 boards; showing the first." with **Open Project Setup**; there are no scope chips. After 2: Project Setup opens at **Work Source**. After 3: a warning "This workspace was saved with 2 boards" with "A workspace reads one board now. Choose the one to keep; Apply changes writes only that board.", radio buttons for the boards, the first marked **First saved** and already selected, an item count next to each when the provider can count. The tab has a blue dot and the **Apply changes** bar already counts one change, before you click anything. Choosing the second board moves the selection. After 4: the file holds exactly one board, the one you chose, and the **Board** tab no longer shows the warning. After 5: the file stays as it was saved, with both boards.
+**Notes:** there is no **Keep this board** button; the selection itself is the pending change.

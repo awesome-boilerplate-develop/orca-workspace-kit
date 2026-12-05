@@ -4,7 +4,7 @@ Fixture: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Chạy `./seed-kanban.sh
 
 ## Mục lục
 
-TC-BOARD-01 Vị trí mục menu · TC-BOARD-02 Chưa có board thì không có mục menu · TC-BOARD-03 Mở từ menu · TC-BOARD-04 Open Tasks và Overview mở cùng tab · TC-BOARD-05 Dòng đầu và Change board · TC-BOARD-06 Một scope không có chip · TC-BOARD-07 Nhiều scope · TC-BOARD-08 Open, Done, All · TC-BOARD-09 Mine · TC-BOARD-10 Search và phím / · TC-BOARD-11 Group theo Status · TC-BOARD-12 Group theo Feature · TC-BOARD-13 Lựa chọn Group thứ ba theo provider · TC-BOARD-14 Nội dung dòng và Open · TC-BOARD-15 Cửa sổ hẹp · TC-BOARD-16 Đang tải, Load more, Refresh · TC-BOARD-17 Tải lỗi và Retry · TC-BOARD-18 Đăng nhập hết hạn · TC-BOARD-19 Disconnect khi tab đang mở · TC-BOARD-20 Hai workspace, hai board · TC-BOARD-21 Không có Start, trang Tasks chung giữ nguyên · TC-BOARD-22 Bàn phím
+TC-BOARD-01 Vị trí mục menu · TC-BOARD-02 Chưa có board thì không có mục menu · TC-BOARD-03 Mở từ menu · TC-BOARD-04 Open Tasks và Overview mở cùng tab · TC-BOARD-05 Dòng đầu và Change board · TC-BOARD-06 Không có chip scope · TC-BOARD-07 Workspace đã lưu với nhiều board · TC-BOARD-08 Open, Done, All · TC-BOARD-09 Mine · TC-BOARD-10 Search và phím / · TC-BOARD-11 Group theo Status · TC-BOARD-12 Group theo Feature · TC-BOARD-13 Lựa chọn Group thứ ba theo provider · TC-BOARD-14 Nội dung dòng và Open · TC-BOARD-15 Cửa sổ hẹp · TC-BOARD-16 Đang tải, Load more, Refresh · TC-BOARD-17 Tải lỗi và Retry · TC-BOARD-18 Đăng nhập hết hạn · TC-BOARD-19 Disconnect khi tab đang mở · TC-BOARD-20 Hai workspace, hai board · TC-BOARD-21 Không có Start, trang Tasks chung giữ nguyên · TC-BOARD-22 Bàn phím
 
 ---
 
@@ -38,18 +38,18 @@ TC-BOARD-01 Vị trí mục menu · TC-BOARD-02 Chưa có board thì không có 
 **Các bước:** Đọc dòng đầu. Bấm **Change board**.
 **Kết quả mong đợi:** dòng ghi dạng "GitHub · @account · Owk multi-repo · read only". Không có thanh chọn nguồn GitHub/GitLab/Linear/Jira và không có ô chọn repo hay project. **Change board** mở **Project Setup** ở tab **Work Source**.
 
-### TC-BOARD-06 Một scope không có chip
+### TC-BOARD-06 Không có chip scope
 
-**Chuẩn bị:** `multi-repo/` với một scope (**Owk multi-repo**).
+**Chuẩn bị:** `multi-repo/` với board duy nhất (**Owk multi-repo**).
 **Các bước:** Nhìn hàng bộ lọc.
 **Kết quả mong đợi:** không có chip **All scopes**. Chỉ có **Open / Done / All**, **Mine**, **Search** và **Group**.
 
-### TC-BOARD-07 Nhiều scope
+### TC-BOARD-07 Workspace đã lưu với nhiều board
 
-**Chuẩn bị:** workspace có hai scope trở lên trên một kết nối (ví dụ hai team Azure DevOps hoặc hai project Jira).
-**Các bước:** Mở **Board**. Chọn một chip, rồi **All scopes**.
-**Kết quả mong đợi:** hiện chip **All scopes · 1. … · 2. …**. Chip thu hẹp danh sách về scope đó. Mục nằm ở cả hai scope chỉ hiện một lần ở **All scopes**.
-**Ghi chú:** cần tài khoản Azure DevOps hoặc Jira thật.
+**Chuẩn bị:** workspace đã lưu hai scope trở lên (xem TC-WS-28).
+**Các bước:** Mở **Board**. Bấm **Open Project Setup**.
+**Kết quả mong đợi:** tab chỉ liệt kê board đầu và hiện cảnh báo "This workspace was saved with N boards; showing the first." kèm **Open Project Setup**. Không có chip scope. **Open Project Setup** mở **Work Source**.
+**Ghi chú:** cần workspace Azure DevOps hoặc Jira thật đã lưu trước khi đổi sang một board.
 
 ### TC-BOARD-08 Open, Done, All
 
@@ -102,16 +102,16 @@ TC-BOARD-01 Vị trí mục menu · TC-BOARD-02 Chưa có board thì không có 
 
 ### TC-BOARD-16 Đang tải, Load more, Refresh
 
-**Chuẩn bị:** board có hơn 50 mục trong một scope, nếu có.
+**Chuẩn bị:** board có hơn 50 mục, nếu có.
 **Các bước:** Mở **Board**. Bấm **Load more**. Bấm **Refresh**.
-**Kết quả mong đợi:** có dòng xương khi tải. Mỗi scope tải 50 mục đầu; **Load more** thêm phần còn lại. **Refresh** đọc lại.
+**Kết quả mong đợi:** có dòng xương khi tải. 50 mục đầu được tải; **Load more** thêm phần còn lại. **Refresh** đọc lại.
 **Ghi chú:** board fixture dưới 50 mục nên không thử được **Load more** bằng chúng.
 
 ### TC-BOARD-17 Tải lỗi và Retry
 
 **Chuẩn bị:** `multi-repo/`, Board đã tải. Tắt mạng, bấm **Refresh**.
 **Các bước:** Đọc trang, bật mạng lại và bấm **Retry**.
-**Kết quả mong đợi:** danh sách trước vẫn còn, kèm thời điểm cập nhật và **Retry**. Nhiều scope thì chỉ scope lỗi bị báo. **Retry** tải lại.
+**Kết quả mong đợi:** danh sách trước vẫn còn, kèm thời điểm cập nhật và **Retry**. Một thanh báo ghi "<nguồn> could not read this board." **Retry** tải lại.
 
 ### TC-BOARD-18 Đăng nhập hết hạn
 

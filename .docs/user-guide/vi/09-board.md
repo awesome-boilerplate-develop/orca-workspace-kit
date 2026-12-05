@@ -23,14 +23,13 @@ Nếu workspace chưa nối board (bạn chọn **Skip · connect later**), mụ
 
 Dòng đầu cho biết danh sách lấy từ đâu, ví dụ "GitHub · @account · Owk multi-repo · read only". **Change board** ở cùng dòng mở **Work Source** trong Project Setup.
 
-Bên dưới là các bộ lọc, rồi đến danh sách.
+Bên dưới là các bộ lọc, rồi đến danh sách. Workspace đọc một board nên không có chip scope. Nếu bộ lọc không ra gì, bạn thấy "Try All states, or clear the search."
 
 ### Bộ lọc
 
 - **Open / Done / All**: mặc định chọn **Open**.
 - **Mine** (icon người): chỉ các mục giao cho tài khoản bạn đã nối. Tooltip ghi "Assigned to me".
 - **Search**: tìm theo tiêu đề, số và repository. Bấm `/` để nhảy vào ô tìm.
-- **Chip scope** (**All scopes · 1. … · 2. …**): chỉ hiện khi workspace đọc từ hai scope trở lên. Chọn một chip để chỉ xem scope đó. Mục nằm ở nhiều scope chỉ hiện một lần.
 
 ### Group
 
@@ -55,7 +54,7 @@ Khi khung vừa phải, Updated ẩn trước nên vẫn thấy Assignee. Cửa 
 
 ## Mẹo và giới hạn
 
-- Mỗi scope tải 50 mục đầu. Bấm **Load more** để xem tiếp.
+- 50 mục đầu của board được tải. Bấm **Load more** để xem tiếp.
 - Chưa có nút **Start** hay **Analyze & Plan**. Biến story thành kế hoạch sẽ có ở phase sau.
 - Kéo thả thẻ, Kanban, "My work" và cache offline sẽ có sau.
 - Trang Tasks chung của Orca vẫn nằm trong command palette, không gắn với workspace nào.
@@ -63,7 +62,8 @@ Khi khung vừa phải, Updated ẩn trước nên vẫn thấy Assignee. Cửa 
 ## Lỗi thường gặp
 
 - **Tab báo "Choose a GitHub Project in Project Setup".** Workspace đã lưu từ trước chỉ với một repo. Workspace GitHub giờ đọc một GitHub Project. Bấm **Choose a project**, chọn một Project rồi apply.
-- **Danh sách tải lỗi.** Aurox giữ danh sách lần trước, ghi thời điểm cập nhật và hiện **Retry**. Nhiều scope thì chỉ scope lỗi bị báo.
+- **Tab ghi "This workspace was saved with N boards; showing the first."** Workspace cũ từng có nhiều board. Tab đọc board đầu. Bấm **Open Project Setup** và chọn board giữ lại ở **Work Source**.
+- **Danh sách tải lỗi.** Aurox giữ danh sách lần trước, ghi thời điểm cập nhật và hiện **Retry**. Một thanh báo ghi "<nguồn> could not read this board."
 - **Sign-in expired.** Bấm **Reconnect**. Nó mở **Work Source** trong Project Setup.
 - **"Connect board".** Board bị Disconnect khi tab đang mở. Bấm **Connect board** để nối lại.
 - **Menu không có Board.** Workspace chưa nối board, hoặc chưa Apply.

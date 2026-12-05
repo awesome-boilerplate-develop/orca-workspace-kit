@@ -23,14 +23,13 @@ If the workspace has no board (you chose **Skip · connect later**), the **Board
 
 The first line says where the list comes from, for example "GitHub · @account · Owk multi-repo · read only". **Change board** on the same line opens **Work Source** in Project Setup.
 
-Below it are the filters, then the list.
+Below it are the filters, then the list. A workspace reads one board, so there are no scope chips. If a filter finds nothing, you see "Try All states, or clear the search."
 
 ### Filters
 
 - **Open / Done / All**: **Open** is selected by default.
 - **Mine** (the person icon): only items assigned to the account you connected with. Its tooltip says "Assigned to me".
 - **Search**: finds words in the title, the number and the repository. Press `/` to jump to it.
-- **Scope chips** (**All scopes · 1. … · 2. …**): shown only when the workspace reads two or more scopes. Pick one to see just that scope. An item in several scopes appears once.
 
 ### Group
 
@@ -55,7 +54,7 @@ In a medium-width pane Updated is hidden first, so you still see Assignee. In a 
 
 ## Tips and limits
 
-- The first 50 items of each scope load. Press **Load more** for the rest.
+- The first 50 items of the board load. Press **Load more** for the rest.
 - There is no **Start** or **Analyze & Plan** button yet. Turning a story into a plan comes in a later phase.
 - Dragging cards, a Kanban view, "My work" and an offline cache come later.
 - The general Tasks page of Orca is still in the command palette. It is not tied to a workspace.
@@ -63,7 +62,8 @@ In a medium-width pane Updated is hidden first, so you still see Assignee. In a 
 ## Common problems
 
 - **The tab says "Choose a GitHub Project in Project Setup".** The workspace was saved earlier with a repository only. A GitHub workspace now reads one GitHub Project. Press **Choose a project**, pick one and apply.
-- **The list failed to load.** Aurox keeps the last list, says when it was updated and shows **Retry**. With several scopes, only the scope that failed is marked.
+- **The tab says "This workspace was saved with N boards; showing the first."** An older workspace had several boards. The tab reads the first one. Press **Open Project Setup** and choose the board to keep in **Work Source**.
+- **The list failed to load.** Aurox keeps the last list, says when it was updated and shows **Retry**. A banner says "<provider> could not read this board."
 - **Sign-in expired.** Press **Reconnect**. It opens **Work Source** in Project Setup.
 - **"Connect board".** The board was disconnected while the tab was open. Press **Connect board** to set it up again.
 - **No Board in the menu.** The workspace has no board connected, or the setup was not applied yet.

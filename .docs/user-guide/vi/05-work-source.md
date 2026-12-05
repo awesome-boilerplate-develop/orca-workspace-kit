@@ -11,7 +11,7 @@
 ## Khi nào dùng
 
 - Team để story và task trên board và bạn muốn xem chúng cạnh code.
-- Bạn làm cho nhiều công ty trên một máy và mỗi workspace cần board và tài khoản riêng.
+- Bạn làm cho nhiều công ty trên một máy và mỗi workspace cần board và tài khoản riêng. Một workspace đọc **một** board; máy có thể lưu nhiều tài khoản cùng một nguồn.
 
 ## Bước này nằm ở đâu
 
@@ -42,7 +42,7 @@ Muốn dùng tài khoản chưa có trong danh sách, bấm **Add another …** 
 | **GitLab**       | Các tài khoản của GitLab CLI (`glab`), kể cả GitLab tự host. Đăng nhập bằng `glab` rồi kiểm tra lại.                                                                                                                                      |
 | **Linear**       | Một **API key** cho mỗi Linear workspace.                                                                                                                                                                                                 |
 
-Cạnh ô token có **Create token** để mở trang của nguồn. Khi một máy dùng cho nhiều công ty, mỗi Azure organization một token dễ hơn dùng Azure CLI.
+Cạnh ô token có **Create token** để mở trang của nguồn. Với **Azure CLI (az login)**, gợi ý ghi: Azure CLI đăng nhập bằng tài khoản của directory của organization, tìm từ URL. Nếu được hỏi, hãy đăng nhập directory đó bằng `az login`. Nếu `az` chưa đăng nhập directory đó, một thông báo đỏ ghi "Azure CLI is not signed in to the directory of this organization (…). Sign in to it, or use a personal access token." kèm lệnh cần chạy (`az login --tenant … --allow-no-subscriptions`) và nút **Check again**. Chạy lệnh trong terminal rồi bấm **Check again**; nút **Save and use for this workspace** chỉ dùng được khi kiểm tra qua. Dòng tài khoản Azure đã lưu có thể hiện **Directory …** với mã directory. Khi một máy dùng cho nhiều công ty, mỗi organization một personal access token là cách dễ hơn.
 
 Form có hai nút:
 
@@ -53,7 +53,7 @@ Form có hai nút:
 
 ### 2 · Board
 
-Bạn thấy **Choose what this workspace reads**. Các ô là project hoặc team **trên board**, không phải repo. Nhãn ô ghi tên nguồn (ví dụ **Azure DevOps project**, **Jira project**).
+Bạn thấy **Choose what this workspace reads** cùng gợi ý "The one board where your team tracks work in <nguồn>, separate from the repositories in this workspace." Một workspace đọc **một** board. Các ô là project hoặc team **trên board**, không phải repo. Nhãn ô ghi tên nguồn (ví dụ **Azure DevOps project**, **Jira project**).
 
 Danh sách tải từ tài khoản, từ ô trên xuống ô dưới: đổi project thì danh sách team tải lại. Đang tải hiện **Loading…**. Tải lỗi thì có thông báo dưới ô kèm **Retry**. Ô chỉ có một lựa chọn thì tự chọn, và Aurox chọn sẵn project khớp remote của repo.
 
@@ -65,20 +65,20 @@ Danh sách tải từ tài khoản, từ ô trên xuống ô dưới: đổi pro
 | GitLab       | **GitLab project or group**                                                                        |
 | Linear       | **Linear team** → **Linear project** (**All projects**)                                            |
 
-Để ô hẹp hơn ở lựa chọn đầu tiên thì đọc cả project.
+Để ô hẹp hơn ở lựa chọn đầu tiên thì đọc cả project. Khi mọi ô đã tải xong, bạn thấy board có bao nhiêu mục ("N work items readable.") và **Open in <nguồn> ↗** để mở board trên trang của nguồn.
 
 **GitHub đọc một GitHub Project.** GitHub chỉ có một ô, **GitHub Project**, không có ô repository. Danh sách là các Project tài khoản đọc được, gom theo organization hoặc user. Project gắn với repo của workspace này nằm trên cùng, dưới **Linked to this workspace**, và Project đầu tiên được chọn sẵn. Chọn một Project thì bạn thấy số mục, các repo gắn với nó và **Open on GitHub ↗**. Bấm **Use this project for this workspace** để đi tiếp. Đọc issue của riêng một repo không còn là lựa chọn nữa.
 
 - Nếu token của GitHub CLI không đọc được project, dưới ô có thông báo "The GitHub CLI token cannot read projects. Run" kèm một lệnh (`gh auth refresh … -s read:project`), rồi "in a terminal, then check again." Chạy lệnh đó, rồi bấm **Check again**.
 - Nếu tài khoản chưa có Project nào, bạn thấy **No GitHub Project for <account> yet**. Bấm **Create a project ↗**, thêm issue của bạn, rồi bấm **Check again**. Hoặc chọn **Skip · connect later**.
 
-**Nhiều phạm vi, một tài khoản** (trừ GitHub: một workspace đọc một GitHub Project). Bấm **Add another team or project** để thêm Scope 2, Scope 3… Hàng mới bắt đầu ở một lựa chọn mà các hàng trên chưa dùng. Bấm **×** (**Remove scope N**) để bỏ một phạm vi; nút hiện khi có từ hai phạm vi. Cùng một phạm vi hai lần chỉ tính một. **Change account** quay về giai đoạn 1.
+Không có cách thêm board thứ hai. Muốn đọc board khác thì đổi các ô. **Change account** quay về giai đoạn 1.
 
-Khi mọi ô đã tải xong và tài khoản đọc được board, bấm **Use this scope for this workspace** (**Use these scopes for this workspace** khi có nhiều). Khi đã có một lựa chọn đầy đủ, bạn cũng có thể bấm **Continue** luôn.
+Khi mọi ô đã tải xong và tài khoản đọc được board, bấm **Use this board for this workspace**. Khi đã có một lựa chọn đầy đủ, bạn cũng có thể bấm **Continue** luôn.
 
 ### 3 · Ready
 
-Một khung xanh ghi **This workspace reads this scope** (hoặc **This workspace reads N scopes**). Với GitHub, khung ghi **This workspace reads <tên Project>** và liệt kê **Account**, **Project** (owner, số và tên), **Items** và **Open on GitHub ↗**. Khung liệt kê **Account**, từng phạm vi và "N work items readable." (chỉ khi nguồn đếm được). Khung cũng ghi "Read only." và "Saved for this workspace when you apply." Bấm **Change** để quay lại sửa phạm vi.
+Một khung xanh ghi **This workspace reads this board**. Với GitHub, khung ghi **This workspace reads <tên Project>** và liệt kê **Account**, **Project** (owner, số và tên), **Items** và **Open on GitHub ↗**. Với nguồn khác, khung liệt kê **Account**, **Board** và **Items** (chỉ khi nguồn đếm được), cùng **Open in <nguồn> ↗**. Khung cũng ghi "Read only." và "Saved for this workspace when you apply." Bấm **Change** để quay lại sửa board.
 
 ## Bỏ qua
 
@@ -91,12 +91,12 @@ Chọn **Skip · connect later**. Bước có nhãn **Skipped** màu vàng trong
 ## Review & Apply
 
 - **Review** có dòng **Board** với một dòng tóm tắt, ví dụ "Azure DevOps · account · project / team; … · read only". Bước bị bỏ qua thì ghi "No board connected — skipped". **Change** mở lại bước.
-- **Apply** lưu lựa chọn board vào cài đặt của workspace, trong `.workspace/instructions.md`: nguồn, tên hoặc địa chỉ tài khoản và các phạm vi. **Không có password, token hay key nào được ghi vào workspace.** Chúng nằm trong kho bảo mật của máy.
+- **Apply** lưu lựa chọn board vào cài đặt của workspace, trong `.workspace/instructions.md`: nguồn, tên hoặc địa chỉ tài khoản và board. **Không có password, token hay key nào được ghi vào workspace.** Chúng nằm trong kho bảo mật của máy.
 - Trang **Overview** hiện dòng **Board** trên thẻ Workspace khi đã nối board.
 
 ## Đổi sau này
 
-Sau khi setup, mở **Project Setup** và tìm nhóm **Work Source**. Nhóm hiện nguồn, tài khoản, nhãn **Read only** và từng phạm vi. Với GitHub thì hiện một dòng **Project** thay cho phạm vi.
+Sau khi setup, mở **Project Setup** và tìm nhóm **Work Source**. Nhóm hiện nguồn, tài khoản, nhãn **Read only** và một dòng **Board**. Với GitHub thì hiện một dòng **Project** thay thế.
 
 - **Open Tasks** mở tab [Board](09-board.md) của workspace này.
 - **Change board** mở wizard ở bước **Work Source**.
@@ -105,12 +105,16 @@ Sau khi setup, mở **Project Setup** và tìm nhóm **Work Source**. Nhóm hi�
 - Chưa có board? Nhóm hiện "No board connected. Connect one to read its stories and tasks in Tasks." kèm **Connect board**.
 - Nếu đăng nhập đã lưu không còn dùng được, bạn thấy **Sign-in expired** và **Reconnect**. Đăng nhập lại một tài khoản đã lưu thì mọi workspace dùng nó đều chạy lại.
 
+### Workspace đã lưu với nhiều board
+
+Workspace cũ có thể đã lưu hai board trở lên. Tab [Board](09-board.md) đọc board đầu tiên và báo điều đó. Trong **Project Setup → Work Source** có cảnh báo "This workspace was saved with N boards" kèm giải thích: "A workspace reads one board now. Choose the one to keep; Apply changes writes only that board." Các board là nút radio, board đầu có nhãn **First saved** và được chọn sẵn, mỗi board hiện số mục nếu nguồn đếm được. Việc chọn tính là một thay đổi chưa áp dụng: tab có chấm và thanh **Apply changes** đếm nó. **Apply changes** ghi đúng board bạn chọn. **Discard** trả file về như đã lưu.
+
 **Undo changes** ở đầu nhóm trả step về giá trị đã lưu, giống các nhóm khác ([Trang cài đặt](07-settings-and-update.md)). **Update with wizard** cũng có bước này.
 
 ## Mẹo và giới hạn
 
 - Chỉ đọc. Bạn không tạo hay sửa work item từ Aurox được.
-- Một workspace có **một** tài khoản của **một** nguồn, tối đa 20 phạm vi (GitHub: đúng một GitHub Project).
+- Một workspace có **một** tài khoản của **một** nguồn và đọc **một** board (GitHub: một GitHub Project). Máy có thể lưu nhiều tài khoản cùng nguồn, ví dụ hai site Jira hoặc hai Azure organization.
 - Tab [Board](09-board.md) hiện các work item, chỉ đọc. Kanban, "My work" và cache offline sẽ có sau.
 - Remote host qua SSH chưa được hỗ trợ.
 

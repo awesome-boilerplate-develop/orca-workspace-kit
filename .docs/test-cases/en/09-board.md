@@ -4,7 +4,7 @@ Fixtures: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Run `./seed-kanban.sh` 
 
 ## Contents
 
-TC-BOARD-01 Menu item position · TC-BOARD-02 No board, no menu item · TC-BOARD-03 Open from the menu · TC-BOARD-04 Open Tasks and Overview open the same tab · TC-BOARD-05 Header line and Change board · TC-BOARD-06 One scope has no scope chips · TC-BOARD-07 Several scopes · TC-BOARD-08 Open, Done, All · TC-BOARD-09 Mine · TC-BOARD-10 Search and the / key · TC-BOARD-11 Group by Status · TC-BOARD-12 Group by Feature · TC-BOARD-13 Third group choice per provider · TC-BOARD-14 Row content and Open · TC-BOARD-15 Narrow window · TC-BOARD-16 Loading, Load more, Refresh · TC-BOARD-17 Load fails and Retry · TC-BOARD-18 Sign-in expired · TC-BOARD-19 Disconnect with the tab open · TC-BOARD-20 Two workspaces, two boards · TC-BOARD-21 No Start button, general Tasks page unchanged · TC-BOARD-22 Keyboard
+TC-BOARD-01 Menu item position · TC-BOARD-02 No board, no menu item · TC-BOARD-03 Open from the menu · TC-BOARD-04 Open Tasks and Overview open the same tab · TC-BOARD-05 Header line and Change board · TC-BOARD-06 No scope chips · TC-BOARD-07 Workspace saved with several boards · TC-BOARD-08 Open, Done, All · TC-BOARD-09 Mine · TC-BOARD-10 Search and the / key · TC-BOARD-11 Group by Status · TC-BOARD-12 Group by Feature · TC-BOARD-13 Third group choice per provider · TC-BOARD-14 Row content and Open · TC-BOARD-15 Narrow window · TC-BOARD-16 Loading, Load more, Refresh · TC-BOARD-17 Load fails and Retry · TC-BOARD-18 Sign-in expired · TC-BOARD-19 Disconnect with the tab open · TC-BOARD-20 Two workspaces, two boards · TC-BOARD-21 No Start button, general Tasks page unchanged · TC-BOARD-22 Keyboard
 
 ---
 
@@ -38,18 +38,18 @@ TC-BOARD-01 Menu item position · TC-BOARD-02 No board, no menu item · TC-BOARD
 **Steps:** Read the first line. Press **Change board**.
 **Expected:** the line reads like "GitHub · @account · Owk multi-repo · read only". There is no GitHub/GitLab/Linear/Jira source picker and no repo or project picker. **Change board** opens **Project Setup** on the **Work Source** tab.
 
-### TC-BOARD-06 One scope has no scope chips
+### TC-BOARD-06 No scope chips
 
-**Setup:** `multi-repo/` with a single scope (**Owk multi-repo**).
+**Setup:** `multi-repo/` with its one board (**Owk multi-repo**).
 **Steps:** Look at the filter row.
 **Expected:** no **All scopes** chips. Only **Open / Done / All**, **Mine**, **Search** and **Group**.
 
-### TC-BOARD-07 Several scopes
+### TC-BOARD-07 Workspace saved with several boards
 
-**Setup:** a workspace with two or more scopes on one connection (for example two Azure DevOps teams or two Jira projects).
-**Steps:** Open **Board**. Pick a chip, then **All scopes**.
-**Expected:** chips **All scopes · 1. … · 2. …** appear. A chip narrows the list to that scope. An item that is in both scopes shows once under **All scopes**.
-**Notes:** needs a real Azure DevOps or Jira account.
+**Setup:** a workspace saved with two or more scopes (see TC-WS-28).
+**Steps:** Open **Board**. Press **Open Project Setup**.
+**Expected:** the tab lists the first board only and shows a warning "This workspace was saved with N boards; showing the first." with **Open Project Setup**. There are no scope chips. **Open Project Setup** opens **Work Source**.
+**Notes:** needs a real Azure DevOps or Jira workspace saved before the one-board change.
 
 ### TC-BOARD-08 Open, Done, All
 
@@ -102,16 +102,16 @@ TC-BOARD-01 Menu item position · TC-BOARD-02 No board, no menu item · TC-BOARD
 
 ### TC-BOARD-16 Loading, Load more, Refresh
 
-**Setup:** a board with more than 50 items in a scope, if you have one.
+**Setup:** a board with more than 50 items, if you have one.
 **Steps:** Open **Board**. Press **Load more**. Press **Refresh**.
-**Expected:** skeleton rows show while loading. The first 50 items per scope load; **Load more** adds the rest. **Refresh** reads again.
+**Expected:** skeleton rows show while loading. The first 50 items load; **Load more** adds the rest. **Refresh** reads again.
 **Notes:** the fixture boards have fewer than 50 items, so **Load more** is not testable with them.
 
 ### TC-BOARD-17 Load fails and Retry
 
 **Setup:** `multi-repo/`, Board loaded. Turn the network off, press **Refresh**.
 **Steps:** Read the page, turn the network on and press **Retry**.
-**Expected:** the previous list stays, with the time it was updated and **Retry**. With several scopes only the failed scope is flagged. **Retry** reloads.
+**Expected:** the previous list stays, with the time it was updated and **Retry**. A banner says "<provider> could not read this board." **Retry** reloads.
 
 ### TC-BOARD-18 Sign-in expired
 
