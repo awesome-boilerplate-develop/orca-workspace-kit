@@ -32447,7 +32447,7 @@
         "jiraFilter": "Filter: {{name}}",
         "manyBoardsGroup": "Saved boards",
         "manyBoardsTitle": "This workspace was saved with {{count}} boards",
-        "manyBoardsDetail": "A workspace reads one board now. Choose the one to keep; Apply writes only that board.",
+        "manyBoardsDetail": "A workspace reads one board now. Choose the one to keep; Apply changes writes only that board.",
         "firstBoard": "First saved",
         "boardItems": "{{count}} items",
         "board": "Board",

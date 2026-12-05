@@ -4155,9 +4155,6 @@
       "undo": {
         "done_one": "{{what}}: {{count}} change undone",
         "done_other": "{{what}}: {{count}} changes undone"
-      },
-      "workSource": {
-        "manyBoardsDetail": "A workspace reads one board now. Choose the one to keep; Apply writes only that board."
       }
     },
     "workspace": {
