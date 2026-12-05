@@ -1,6 +1,7 @@
 import type React from 'react'
 import { cn } from '@/lib/class-names'
 import { Button } from '@/components/ui/button'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { formatUiCoarseRelativeTime } from '@/i18n/relative-time-format'
 import type {
@@ -11,7 +12,7 @@ import { featureProgress } from '../../../../../shared/work-source/workspace-boa
 
 /** Wide: every column. Narrow keeps ID, Title, Status and Open. */
 export const BOARD_ROW_GRID =
-  'grid-cols-[44px_minmax(0,1fr)_104px_56px] @2xl:grid-cols-[56px_minmax(0,1fr)_112px_128px_84px_56px] @4xl:grid-cols-[56px_minmax(0,1fr)_112px_140px_104px_84px_56px]'
+  'grid-cols-[44px_minmax(0,1fr)_104px_56px] @2xl:grid-cols-[56px_minmax(0,1fr)_112px_120px_96px_56px] @4xl:grid-cols-[56px_minmax(0,1fr)_112px_140px_104px_84px_56px]'
 
 const STATUS_DOT: Record<WorkspaceBoardStatusCategory, string> = {
   todo: 'bg-muted-foreground/60',
@@ -106,10 +107,10 @@ export function WorkspaceBoardRow({
       <span className="hidden truncate font-mono text-2xs text-muted-foreground @2xl:block">
         {columnValue ?? '—'}
       </span>
-      <span className="hidden truncate text-xs text-muted-foreground @4xl:block">
+      <span className="hidden truncate text-xs text-muted-foreground @2xl:block">
         {item.assignee ? `@${item.assignee.login}` : '—'}
       </span>
-      <span className="hidden whitespace-nowrap text-xs text-muted-foreground @2xl:block">
+      <span className="hidden whitespace-nowrap text-xs text-muted-foreground @4xl:block">
         {item.updatedAt
           ? formatUiCoarseRelativeTime(new Date(item.updatedAt).getTime() - now, intlLocale)
           : '—'}
@@ -123,7 +124,7 @@ export function WorkspaceBoardRow({
           aria-label={t('workflow.board.openItem', 'Open {{id}}', { id: item.displayId })}
           onClick={(event) => {
             event.stopPropagation()
-            void window.api.shell.openUrl(item.url)
+            openAppHttpLink(item.url, { destination: 'system', event })
           }}
         >
           {t('workflow.board.open', 'Open')}

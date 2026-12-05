@@ -2,6 +2,7 @@ import type React from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { formatUiCoarseRelativeTime } from '@/i18n/relative-time-format'
 import { boardThirdGrouping } from '../../../../../shared/work-source/workspace-board-item'
@@ -123,7 +124,7 @@ export function WorkspaceBoardPage({ view }: { view: WorkflowWorkspaceView }): R
       const url = board.items.find((item) => item.key === selectedKey)?.url
       if (url) {
         event.preventDefault()
-        void window.api.shell.openUrl(url)
+        openAppHttpLink(url, { destination: 'system' })
       }
     }
   }

@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 
-/** The current time, refreshed each minute, so "updated 4 minutes ago" stays true while the board is open. */
+/** The current time, refreshed each minute while the window is visible, so "updated 4 minutes ago" stays true. */
 export function useBoardClock(): number {
   const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
-    return () => window.clearInterval(timer)
-  }, [])
+  useEffect(
+    () =>
+      installWindowVisibilityInterval({
+        run: () => setNow(Date.now()),
+        intervalMs: 60_000,
+        slowWhileUnfocused: true
+      }),
+    []
+  )
   return now
 }

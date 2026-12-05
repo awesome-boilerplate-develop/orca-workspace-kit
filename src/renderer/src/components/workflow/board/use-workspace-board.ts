@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import type { WorkSourceScope } from '../../../../../shared/workspace-kit/workspace-instructions-config'
 import type { WorkSourceConnection } from '../../../../../shared/workflow/workspace-setup-work-source'
@@ -70,10 +70,12 @@ export function useWorkspaceBoard(
   const readers = useRef<BoardScopeReader[]>([])
   const alive = useRef(0)
   const scopesRef = useRef<BoardScopeState[]>([])
-  scopesRef.current = scopes
   const connectionKey = connection ? JSON.stringify(connection) : ''
   const latest = useRef({ root, connection })
-  latest.current = { root, connection }
+  useLayoutEffect(() => {
+    scopesRef.current = scopes
+    latest.current = { root, connection }
+  })
 
   const patch = useCallback((run: number, index: number, update: Partial<BoardScopeState>) => {
     if (alive.current !== run) {

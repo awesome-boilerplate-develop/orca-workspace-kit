@@ -89,8 +89,8 @@ export function BoardColumnHeader({ thirdLabel }: { thirdLabel: string }): React
       <span>{t('workflow.board.column.title', 'Title')}</span>
       <span>{t('workflow.board.column.status', 'Status')}</span>
       <span className="hidden @2xl:block">{thirdLabel}</span>
-      <span className="hidden @4xl:block">{t('workflow.board.column.assignee', 'Assignee')}</span>
-      <span className="hidden @2xl:block">{t('workflow.board.column.updated', 'Updated')}</span>
+      <span className="hidden @2xl:block">{t('workflow.board.column.assignee', 'Assignee')}</span>
+      <span className="hidden @4xl:block">{t('workflow.board.column.updated', 'Updated')}</span>
       <span />
     </div>
   )
@@ -112,8 +112,8 @@ export function BoardSkeleton({ thirdLabel }: { thirdLabel: string }): React.JSX
           />
           <span className="h-3.5 w-16 animate-pulse rounded-sm bg-muted motion-reduce:animate-none" />
           <span className="hidden h-3.5 animate-pulse rounded-sm bg-muted @2xl:block motion-reduce:animate-none" />
-          <span className="hidden h-3.5 animate-pulse rounded-sm bg-muted @4xl:block motion-reduce:animate-none" />
           <span className="hidden h-3.5 animate-pulse rounded-sm bg-muted @2xl:block motion-reduce:animate-none" />
+          <span className="hidden h-3.5 animate-pulse rounded-sm bg-muted @4xl:block motion-reduce:animate-none" />
           <span />
         </div>
       ))}
