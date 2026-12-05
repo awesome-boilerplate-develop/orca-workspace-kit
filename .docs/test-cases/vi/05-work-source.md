@@ -203,4 +203,4 @@ TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later �
 4. Bấm **Apply changes**, rồi mở `.workspace/instructions.md`.
 5. Lặp lại 1–3, rồi bấm **Discard**.
    **Kết quả mong đợi:** sau 1: tab đọc board đầu và một thanh cảnh báo ghi "This workspace was saved with 2 boards; showing the first." kèm **Open Project Setup**; không có chip scope. Sau 2: Project Setup mở ở **Work Source**. Sau 3: cảnh báo "This workspace was saved with 2 boards" kèm "A workspace reads one board now. Choose the one to keep; Apply changes writes only that board.", các board là nút radio, board đầu có nhãn **First saved** và đã được chọn sẵn, cạnh mỗi board có số mục khi nguồn đếm được. Tab có chấm xanh và thanh **Apply changes** đã đếm một thay đổi, trước khi bạn bấm gì. Chọn board thứ hai thì lựa chọn chuyển sang đó. Sau 4: file chỉ còn đúng một board, board bạn chọn, và tab **Board** không còn cảnh báo. Sau 5: file giữ nguyên như đã lưu, vẫn có cả hai board.
-**Ghi chú:** không có nút **Keep this board**; lựa chọn chính là thay đổi chưa áp dụng.
+   **Ghi chú:** không có nút **Keep this board**; lựa chọn chính là thay đổi chưa áp dụng.
