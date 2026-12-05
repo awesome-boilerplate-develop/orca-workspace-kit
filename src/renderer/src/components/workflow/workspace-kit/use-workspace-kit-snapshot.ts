@@ -103,6 +103,13 @@ export function useWorkspaceSetupState(
       useAppStore.getState().setWorkspaceInstructionsPresence(workspaceKey, status !== 'missing')
     }
   }, [status, workspaceKey])
+  const instructions = snapshot?.instructions
+  const boardConnected = instructions?.status === 'ready' && instructions.config.workSource !== null
+  useEffect(() => {
+    if (instructions?.status === 'ready') {
+      useAppStore.getState().setWorkspaceBoardConnected(workspaceKey, boardConnected)
+    }
+  }, [boardConnected, instructions?.status, workspaceKey])
   const applying = progress?.phase === 'applying'
   const wasApplying = useRef(applying)
   useEffect(() => {

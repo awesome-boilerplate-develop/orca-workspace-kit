@@ -119,7 +119,12 @@ function readAssignee(value: unknown): AzureDevOpsWorkItem['assignee'] {
 
 type WorkItemPayload = { id: number; fields?: Record<string, unknown> }
 
-function mapWorkItem(baseUrl: string, payload: WorkItemPayload): AzureDevOpsWorkItem {
+function mapWorkItem(
+  baseUrl: string,
+  payload: WorkItemPayload,
+  categories: Map<string, string>,
+  parentTitles: Map<number, string>
+): AzureDevOpsWorkItem {
   const fields = payload.fields ?? {}
   const text = (name: string): string => {
     const value = fields[name]
@@ -132,14 +137,93 @@ function mapWorkItem(baseUrl: string, payload: WorkItemPayload): AzureDevOpsWork
     title: text('System.Title'),
     type: text('System.WorkItemType'),
     state: text('System.State'),
+    stateCategory:
+      categories.get(
+        stateKey(text('System.TeamProject'), text('System.WorkItemType'), text('System.State'))
+      ) ?? null,
     assignee: readAssignee(fields['System.AssignedTo']),
     parentId: typeof parent === 'number' ? parent : null,
+    parentTitle: typeof parent === 'number' ? (parentTitles.get(parent) ?? null) : null,
     areaPath: text('System.AreaPath'),
     iterationPath: text('System.IterationPath'),
     project,
     url: `${baseUrl}/${encodeURIComponent(project)}/_workitems/edit/${payload.id}`,
     changedDate: text('System.ChangedDate')
   }
+}
+
+const stateKey = (project: string, type: string, state: string): string =>
+  `${project}\0${type}\0${state}`
+
+/** State → category per work item type, so "Active" and "Done" colour the same way in every process. */
+async function readStateCategories(
+  request: AccountRequester,
+  items: WorkItemPayload[]
+): Promise<Map<string, string>> {
+  const categories = new Map<string, string>()
+  const kinds = new Map<string, { project: string; type: string }>()
+  for (const { fields } of items) {
+    const project = String(fields?.['System.TeamProject'] ?? '')
+    const type = String(fields?.['System.WorkItemType'] ?? '')
+    if (project && type) {
+      kinds.set(`${project}\0${type}`, { project, type })
+    }
+  }
+  await Promise.all(
+    [...kinds.values()].map(async ({ project, type }) => {
+      try {
+        const result = await request<{ value?: { name?: string; category?: string }[] }>(
+          `/${encodeURIComponent(project)}/_apis/wit/workitemtypes/${encodeURIComponent(type)}/states`
+        )
+        for (const state of result.value ?? []) {
+          if (state.name && state.category) {
+            categories.set(stateKey(project, type, state.name), state.category)
+          }
+        }
+      } catch {
+        // The row keeps its state name; the reader falls back to well-known names for the colour.
+      }
+    })
+  )
+  return categories
+}
+
+/** Titles of parents the page does not hold itself, so a row can name its feature. */
+async function readParentTitles(
+  request: AccountRequester,
+  items: WorkItemPayload[]
+): Promise<Map<number, string>> {
+  const titles = new Map<number, string>()
+  const own = new Set(items.map((item) => item.id))
+  const wanted = new Set<number>()
+  for (const { fields } of items) {
+    const parent = fields?.['System.Parent']
+    if (typeof parent === 'number') {
+      wanted.add(parent)
+    }
+  }
+  for (const item of items) {
+    if (wanted.has(item.id)) {
+      titles.set(item.id, String(item.fields?.['System.Title'] ?? ''))
+    }
+  }
+  const missing = [...wanted].filter((id) => !own.has(id))
+  if (missing.length === 0) {
+    return titles
+  }
+  try {
+    const result = await request<{ value?: (WorkItemPayload | null)[] }>('/_apis/wit/workitems', {
+      searchParams: { ids: missing.join(','), fields: 'System.Title', errorPolicy: 'Omit' }
+    })
+    for (const parent of result.value ?? []) {
+      if (parent) {
+        titles.set(parent.id, String(parent.fields?.['System.Title'] ?? ''))
+      }
+    }
+  } catch {
+    // A parent the account cannot read just has no title.
+  }
+  return titles
 }
 
 export async function readAzureDevOpsWorkItems(
@@ -167,10 +251,15 @@ export async function readAzureDevOpsWorkItems(
       .filter((item): item is WorkItemPayload => item !== null)
       .map((item) => [item.id, item])
   )
-  const items = pageIds.flatMap((id) => {
+  const payloads = pageIds.flatMap((id) => {
     const payload = byId.get(id)
-    return payload ? [mapWorkItem(baseUrl, payload)] : []
+    return payload ? [payload] : []
   })
+  const [categories, parentTitles] = await Promise.all([
+    readStateCategories(request, payloads),
+    readParentTitles(request, payloads)
+  ])
+  const items = payloads.map((payload) => mapWorkItem(baseUrl, payload, categories, parentTitles))
   const next = offset + pageIds.length
   return {
     items,

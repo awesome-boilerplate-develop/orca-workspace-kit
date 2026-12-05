@@ -1,6 +1,5 @@
 import type React from 'react'
 import { useEffect, useRef, useState, useLayoutEffect } from 'react'
-import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,6 +15,7 @@ import { GroupUndoAction } from '../sections/SetupUndoControls'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
 import { workSourceContextOf } from '../work-source/work-source-context'
 import { workSourceProvider } from '../work-source/work-source-providers'
+import { selectWorkflowItem } from '../../tab/workflow-tab-open'
 
 type Sign = 'checking' | 'ok' | 'expired'
 
@@ -91,7 +91,9 @@ export function SettingsWorkSourceGroup({
                 type="button"
                 size="xs"
                 variant="outline"
-                onClick={() => useAppStore.getState().openTaskPage()}
+                onClick={() =>
+                  void selectWorkflowItem(context.root.key, 'board', context.root.executionHostId)
+                }
               >
                 {t('workflow.setup.workSource.openTasks', 'Open Tasks')}
               </Button>

@@ -10,6 +10,7 @@ import {
   selectWorkflowWorkspaceRoot,
   workflowWorkspaceKeyForWorktree
 } from '../menu/active-workflow-workspace'
+import { WorkspaceBoardPage } from '../board/WorkspaceBoardPage'
 import { WorkflowOverview } from '../overview/WorkflowOverview'
 import { ProjectDocsPage } from '../project-docs/ProjectDocsPage'
 import { ProjectSetupPage } from '../project-setup/ProjectSetupPage'
@@ -49,7 +50,8 @@ export function WorkflowTabContent({
   )
   const sessionReady = useAppStore((s) => s.workspaceSessionReady)
   const storedItemId = useAppStore((s) => s.workflowMenuByWorkspace[workspaceKey])
-  const itemId = resolveWorkflowMenuItemId(storedItemId)
+  // Board resolves even after a Disconnect: the screen then shows its no-board state.
+  const itemId = resolveWorkflowMenuItemId(storedItemId, undefined, { boardConnected: true })
   const label = workflowMenuItemLabels(t)[itemId]
   useEffect(() => {
     syncWorkflowTabLabel(fileId, label)
@@ -92,6 +94,9 @@ export function WorkflowTabContent({
         <ProjectSetupPage key={`${root.executionHostId}\0${workspaceKey}`} view={view} />
       </SetupRightPanelGuard>
     )
+  }
+  if (itemId === 'board') {
+    return <WorkspaceBoardPage view={view} />
   }
   if (itemId === 'project-docs') {
     return <ProjectDocsPage view={view} />

@@ -133,6 +133,14 @@ function SetUpFields({ view }: { view: WorkflowWorkspaceView }): React.JSX.Eleme
             type="button"
             size="inlineText"
             variant="link-underlined"
+            onClick={() => view.showItem('board')}
+          >
+            {t('workflow.board.openBoard', 'Open board')}
+          </Button>{' '}
+          <Button
+            type="button"
+            size="inlineText"
+            variant="link-underlined"
             onClick={() => {
               openSettingsTopic(view.root.key, 'work-source')
               view.showItem('project-setup')

@@ -107,8 +107,11 @@ export type AzureDevOpsWorkItem = {
   title: string
   type: string
   state: string
+  /** The process's state category (Proposed, InProgress, Resolved, Completed, Removed); null when it could not be read. */
+  stateCategory: string | null
   assignee: { displayName: string; email: string | null } | null
   parentId: number | null
+  parentTitle: string | null
   areaPath: string
   iterationPath: string
   project: string

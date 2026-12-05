@@ -28,6 +28,7 @@ import {
 import { selectActiveWorkflowWorkspaceKey } from './active-workflow-workspace'
 import { workflowMenuGroupLabels, workflowMenuItemLabels } from './workflow-menu-labels'
 import { selectWorkflowItem } from '../tab/workflow-tab-open'
+import { useWorkspaceBoardConnection } from './use-workspace-board-connection'
 // Registers where a setup session's "go to" lands before any setup screen opens.
 import '../project-setup/setup-session/workspace-setup-session'
 
@@ -107,8 +108,15 @@ export const WorkflowMenu = React.memo(function WorkflowMenu({
   const storedItemId = useAppStore((s) =>
     workspaceKey ? s.workflowMenuByWorkspace[workspaceKey] : undefined
   )
-  const currentId = workspaceKey ? resolveWorkflowMenuItemId(storedItemId) : null
-  const sections = React.useMemo(() => shippedWorkflowMenuSections(), [])
+  const boardConnected = useWorkspaceBoardConnection(workspaceKey)
+  // A Board screen left open after Disconnect keeps its row selected (hidden) instead of jumping to Overview.
+  const currentId = workspaceKey
+    ? resolveWorkflowMenuItemId(storedItemId, undefined, { boardConnected: true })
+    : null
+  const sections = React.useMemo(
+    () => shippedWorkflowMenuSections(undefined, { boardConnected }),
+    [boardConnected]
+  )
   const groupLabelId = React.useId()
   const menuLabel = t('workflow.menu.title', 'Workflow')
 
@@ -131,7 +139,7 @@ export const WorkflowMenu = React.memo(function WorkflowMenu({
           const headerId = section.group ? `${groupLabelId}-${section.group}` : undefined
           return (
             <div
-              key={`${section.group ?? 'top'}-${index}`}
+              key={section.items[0]?.id}
               role={section.group ? 'group' : undefined}
               aria-labelledby={headerId}
               className={cn('flex flex-col gap-0.5', index > 0 && 'mt-2')}

@@ -32540,6 +32540,67 @@
       "shortcutPrevious": "Previous workspace",
       "shortcutSearch": "Search",
       "loading": "Loading this workspace. It appears when its host answers."
+    },
+    "board": {
+      "group": {
+        "repository": "Repository",
+        "areaPath": "Area path",
+        "project": "Project",
+        "team": "Team",
+        "status": "Status",
+        "feature": "Feature"
+      },
+      "mine": {
+        "label": "Assigned to me"
+      },
+      "scopes": "Scopes",
+      "allScopes": "All scopes",
+      "state": {
+        "open": "Open",
+        "done": "Done",
+        "all": "All"
+      },
+      "search": "Search",
+      "searchPlaceholder": "Search title, ID, repository",
+      "nothingLoaded": "Nothing was loaded yet.",
+      "showingListFrom": "Showing the list from {{when}}.",
+      "column": {
+        "id": "ID",
+        "title": "Title",
+        "status": "Status",
+        "assignee": "Assignee",
+        "updated": "Updated"
+      },
+      "noFeature": "No feature",
+      "noValue": "None",
+      "noBoardTitle": "No board for {{workspace}} yet",
+      "noBoardDetail": "Connect the place your team tracks work (Azure DevOps, Jira, GitHub, GitLab or Linear) in Project Setup. Aurox only reads it.",
+      "expiredTitle": "Sign in again to read this board",
+      "failedTitle": "{{provider}} could not be reached",
+      "expiredDetail": "The saved sign-in for {{account}} no longer works. Sign in again, or choose another saved account in Project Setup.",
+      "emptyTitle": "No work items in this board",
+      "noMatchTitle": "Nothing matches",
+      "emptyDetail": "This board has no work items yet.",
+      "noMatchDetail": "Try All scopes, All states, or clear the search.",
+      "refresh": "Refresh",
+      "readOnly": "read only",
+      "scopeFailed": "{{provider}} could not read {{scope}}.",
+      "footerCount": "{{shown}} of {{total}} items",
+      "loadMoreScope": "Load more · {{scope}}",
+      "loadMore": "Load more",
+      "type": {
+        "feature": "feature",
+        "story": "story",
+        "bug": "bug",
+        "task": "task"
+      },
+      "featureProgress": "{{done}}/{{total}} done",
+      "openItem": "Open {{id}}",
+      "open": "Open",
+      "openBoard": "Open board",
+      "stateFilter": "State",
+      "mineChip": "Mine",
+      "groupBy": "Group"
     }
   }
 }

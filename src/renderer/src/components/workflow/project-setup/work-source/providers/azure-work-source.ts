@@ -59,7 +59,7 @@ function credentialOf(values: Record<string, string>): AzureDevOpsCredentialInpu
 const projectsReadable = (count: number): string =>
   translate('workflow.setup.workSource.projectsReadable', '{{count}} projects readable', { count })
 
-async function scopeOf(
+export async function azureScopeOf(
   accountId: string,
   scope: WorkSourceScope
 ): Promise<AzureDevOpsScope | null> {
@@ -276,7 +276,7 @@ export const azureWorkSource: WorkSourceProvider = {
   },
   async countReadable(account, scope) {
     try {
-      const resolved = await scopeOf(account.id, scope)
+      const resolved = await azureScopeOf(account.id, scope)
       if (!resolved) {
         return null
       }

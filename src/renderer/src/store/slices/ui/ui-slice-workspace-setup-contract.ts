@@ -69,6 +69,8 @@ export type WorkspaceSetupSliceActions = {
   workspaceSetupChatLiveByWorkspace: Readonly<Record<string, WorkspaceSetupChatLive>>
   /** Transient: whether the root has `.workspace/instructions.md`, by workspace key; absent = not known yet. */
   workspaceInstructionsPresenceByWorkspace: Readonly<Record<string, boolean>>
+  /** Transient: whether the workspace's instructions name a work source (shows Board in the menu), by workspace key. */
+  workspaceBoardConnectedByWorkspace: Readonly<Record<string, boolean>>
   /** Creates or replaces the session (the + flow, Run guided setup again, the settings page). */
   putWorkspaceSetupSession: (workspaceKey: string, session: WorkspaceSetupSession) => void
   /**
@@ -124,4 +126,5 @@ export type WorkspaceSetupSliceActions = {
     progress: WorkspaceSetupTaskLiveProgress | null
   ) => void
   setWorkspaceInstructionsPresence: (workspaceKey: string, present: boolean | null) => void
+  setWorkspaceBoardConnected: (workspaceKey: string, connected: boolean) => void
 }

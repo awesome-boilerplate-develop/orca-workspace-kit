@@ -98,7 +98,7 @@ export async function readWorkspaceRootText(
   }
 }
 
-async function readInstructions(
+export async function readInstructions(
   context: RuntimeFileOperationArgs,
   rootPath: string
 ): Promise<WorkspaceInstructionsRead> {

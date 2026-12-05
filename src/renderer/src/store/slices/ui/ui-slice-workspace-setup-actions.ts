@@ -200,6 +200,7 @@ export function createUiWorkspaceSetupActions(set: UISliceSet): Partial<UISlice>
     workspaceSetupWizardActiveKey: null,
     workspaceSetupTaskLiveProgress: {},
     workspaceInstructionsPresenceByWorkspace: {},
+    workspaceBoardConnectedByWorkspace: {},
     putWorkspaceSetupSession: (workspaceKey, session) =>
       set((s) =>
         withSession(
@@ -308,6 +309,17 @@ export function createUiWorkspaceSetupActions(set: UISliceSet): Partial<UISlice>
           workspaceInstructionsPresenceByWorkspace[workspaceKey] = present
         }
         return { workspaceInstructionsPresenceByWorkspace }
-      })
+      }),
+    setWorkspaceBoardConnected: (workspaceKey, connected) =>
+      set((s) =>
+        s.workspaceBoardConnectedByWorkspace[workspaceKey] === connected
+          ? s
+          : {
+              workspaceBoardConnectedByWorkspace: {
+                ...s.workspaceBoardConnectedByWorkspace,
+                [workspaceKey]: connected
+              }
+            }
+      )
   }
 }
