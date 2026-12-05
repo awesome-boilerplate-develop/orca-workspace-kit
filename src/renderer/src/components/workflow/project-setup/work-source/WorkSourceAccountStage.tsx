@@ -9,6 +9,7 @@ import { cn } from '@/lib/class-names'
 import { parseRemoteLocation } from '../../../../../../shared/workflow/workspace-setup-work-source-remotes'
 import type { WorkSourceChosenAccount } from '../../../../../../shared/workflow/workspace-setup-work-source'
 import { WorkSourceAddAccountForm } from './WorkSourceAddAccountForm'
+import { WorkSourceFailureCommand } from './WorkSourceFailureCommand'
 import type { WorkSourceAccountsState } from './use-work-source-accounts'
 import type {
   WorkSourceAccountOption,
@@ -69,7 +70,7 @@ export function WorkSourceAccountStage({
   const [picked, setPicked] = useState<string | null>(chosen?.id ?? null)
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set())
   const [verifying, setVerifying] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ message: string; command?: string } | null>(null)
   // The account matching a repository remote is chosen first (3.7), else the only one.
   useEffect(() => {
     if (state.status !== 'ready' || state.accounts.some((account) => account.id === picked)) {
@@ -90,7 +91,7 @@ export function WorkSourceAccountStage({
     if (result.ok) {
       onContinue(account)
     } else {
-      setError(result.error)
+      setError({ message: result.error, command: result.command })
     }
   }
   if (state.status === 'loading') {
@@ -211,8 +212,15 @@ export function WorkSourceAccountStage({
         </Button>
       </div>
       {error ? (
-        <p id={errorId} role="alert" className="text-xs text-destructive">
-          {error}
+        <p id={errorId} role="alert" className="flex flex-col gap-2 text-xs text-destructive">
+          {error.message}
+          {error.command ? (
+            <WorkSourceFailureCommand
+              command={error.command}
+              checking={verifying}
+              onCheckAgain={() => selected && void verify(selected)}
+            />
+          ) : null}
         </p>
       ) : null}
     </div>

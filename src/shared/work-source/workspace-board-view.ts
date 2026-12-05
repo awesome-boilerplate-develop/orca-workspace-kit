@@ -8,8 +8,6 @@ export type WorkspaceBoardStateFilter = 'open' | 'done' | 'all'
 export type WorkspaceBoardGroupMode = 'status' | 'feature' | WorkspaceBoardThirdGrouping
 
 export type WorkspaceBoardFilter = {
-  /** Index of one scope, or null for all. */
-  scope: number | null
   state: WorkspaceBoardStateFilter
   mine: boolean
   query: string
@@ -32,33 +30,12 @@ export type WorkspaceBoardGroup = {
 export const NO_FEATURE_GROUP_KEY = '\0no-feature'
 export const NO_VALUE_GROUP_KEY = '\0none'
 
-/** Items from each scope's read as one list: an item in several scopes appears once and remembers them all. */
-export function mergeBoardScopes(
-  perScope: readonly (readonly WorkspaceBoardItem[])[]
-): WorkspaceBoardItem[] {
-  const merged = new Map<string, WorkspaceBoardItem>()
-  perScope.forEach((items, index) => {
-    for (const item of items) {
-      const known = merged.get(item.key)
-      if (known) {
-        known.scopes = [...new Set([...known.scopes, index])].sort((a, b) => a - b)
-      } else {
-        merged.set(item.key, { ...item, scopes: [index] })
-      }
-    }
-  })
-  return [...merged.values()]
-}
-
 export function filterBoardItems(
   items: readonly WorkspaceBoardItem[],
   filter: WorkspaceBoardFilter
 ): WorkspaceBoardItem[] {
   const query = filter.query.trim().toLowerCase()
   return items.filter((item) => {
-    if (filter.scope !== null && !item.scopes.includes(filter.scope)) {
-      return false
-    }
     const done = item.status.category === 'done'
     if ((filter.state === 'open' && done) || (filter.state === 'done' && !done)) {
       return false

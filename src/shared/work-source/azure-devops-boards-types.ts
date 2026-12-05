@@ -17,6 +17,10 @@ export type AzureDevOpsAccount = {
   auth: AzureDevOpsAuthMethod
   user: AzureDevOpsAccountUser
   addedAt: number
+  /** Directory (Microsoft Entra tenant) of the organization; Azure CLI tokens are always requested for it. */
+  tenantId?: string
+  /** The directory's name when `az` knows it; the UI falls back to the id. */
+  tenantName?: string
   /** False when the stored PAT is missing or unreadable: the account needs a re-sign-in. */
   signedIn: boolean
 }
@@ -49,6 +53,8 @@ export type AzureDevOpsFailure = {
   message: string
   /** Azure CLI account that is signed in, when `az` works but lacks access. */
   signedInAs?: string
+  /** Directory the failure is about, so the UI can show `az login --tenant`. */
+  tenantId?: string
 }
 
 export type AzureDevOpsResult<T> = ({ ok: true } & T) | AzureDevOpsFailure
@@ -59,6 +65,8 @@ export type AzureDevOpsCredentialInput = {
   auth: AzureDevOpsAuthMethod
   /** Required for `pat`. Sent renderer to main only. */
   pat?: string
+  /** Azure CLI: the directory to sign in to; main finds it from the URL when absent. */
+  tenantId?: string
 }
 
 export type AzureDevOpsVerified = {
@@ -67,6 +75,9 @@ export type AzureDevOpsVerified = {
   organization: string | null
   user: AzureDevOpsAccountUser
   projectCount: number
+  /** Set when the organization was read through Azure CLI. */
+  tenantId?: string
+  tenantName?: string
 }
 
 export type AzureDevOpsRemoteDetection = {

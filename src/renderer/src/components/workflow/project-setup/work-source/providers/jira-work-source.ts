@@ -193,6 +193,10 @@ export const jiraWorkSource: WorkSourceProvider = {
       return failure(error, 'Jira could not be reached.')
     }
   },
+  boardUrl: (account, scope) =>
+    account.url && scope.project
+      ? `${account.url.replace(/\/+$/, '')}/browse/${encodeURIComponent(scope.project)}`
+      : null,
   async countReadable(account, scope) {
     if (!scope.project) {
       return null

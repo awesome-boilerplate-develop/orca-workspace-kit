@@ -13,6 +13,7 @@ import {
   readAzureCliSignedInUser
 } from './azure-cli-token'
 import { readAzureDevOpsPat } from './account-store'
+import { resolveAzureCliTenant } from './azure-account-tenant'
 import { AzureDevOpsFailureError } from './boards-failure'
 
 const REQUEST_TIMEOUT_MS = 20_000
@@ -108,12 +109,15 @@ export type AccountRequester = <T>(path: string, options?: BoardsRequestOptions)
 
 async function accountCredential(
   account: AzureDevOpsAccount,
+  tenantId: string | null,
   forceRefresh: boolean
 ): Promise<BoardsCredential> {
   if (account.auth === 'azure-cli') {
-    const result = await getAzureCliAccessToken(forceRefresh)
+    const result = await getAzureCliAccessToken(tenantId, forceRefresh)
     if (!result.ok) {
-      throw new AzureDevOpsFailureError(result.reason, result.message)
+      throw new AzureDevOpsFailureError(result.reason, result.message, {
+        tenantId: result.tenantId
+      })
     }
     return { kind: 'bearer', token: result.accessToken }
   }
@@ -189,9 +193,12 @@ export async function failureFromHttpError(
 
 /** Requests for a saved account; an Azure CLI 401 refreshes the token once before it counts. */
 export function createAccountRequester(account: AzureDevOpsAccount): AccountRequester {
+  let tenant: Promise<string | null> | null = null
   return async <T>(path: string, options?: BoardsRequestOptions): Promise<T> => {
+    tenant ??= account.auth === 'azure-cli' ? resolveAzureCliTenant(account) : Promise.resolve(null)
+    const tenantId = await tenant
     for (let refreshed = false; ; refreshed = true) {
-      const credential = await accountCredential(account, refreshed)
+      const credential = await accountCredential(account, tenantId, refreshed)
       try {
         return await requestBoardsJson<T>(account.url, path, credential, options)
       } catch (error) {
@@ -201,7 +208,7 @@ export function createAccountRequester(account: AzureDevOpsAccount): AccountRequ
           error instanceof AzureDevOpsHttpError &&
           error.status === 401
         if (isFirstAzureDenied) {
-          clearAzureCliAccessToken()
+          clearAzureCliAccessToken(tenantId)
           continue
         }
         throw await failureFromHttpError(error, account)

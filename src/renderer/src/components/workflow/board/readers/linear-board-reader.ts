@@ -57,8 +57,7 @@ export function mapLinearIssues(
         : null,
       repository: null,
       group: issue.team.name,
-      updatedAt: issue.updatedAt,
-      scopes: []
+      updatedAt: issue.updatedAt
     }
   })
 }

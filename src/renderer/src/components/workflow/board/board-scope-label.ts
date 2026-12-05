@@ -22,8 +22,3 @@ export function boardScopeLabel(provider: WorkSourceProviderId, scope: WorkSourc
   const label = parts.filter(Boolean).join(' / ')
   return label === '' ? '—' : label
 }
-
-/** The hover text of a scope chip: everything the file saved for it. */
-export function boardScopeDetail(scope: WorkSourceScope): string {
-  return [scope.project, scope.team, scope.board].filter(Boolean).join(' / ')
-}

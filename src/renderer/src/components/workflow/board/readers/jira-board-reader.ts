@@ -51,8 +51,7 @@ export function mapJiraIssue(issue: JiraIssue, viewerAccountId: string | null): 
       : null,
     repository: null,
     group: issue.project.key,
-    updatedAt: issue.updatedAt,
-    scopes: []
+    updatedAt: issue.updatedAt
   }
 }
 

@@ -35,10 +35,11 @@ export type WorkSourceFlow = {
   provider: WorkSourceProviderId | null
   stage: WorkSourceStage
   account: WorkSourceChosenAccount | null
-  /** The scope rows being edited; only Use this scope writes them to `workSource`. */
+  /** The board being edited (zero or one entry); only Use this board writes it to `workSource`. */
   scopes: WorkSourceScope[]
 }
 
+/** Older files may hold several scopes; the reader keeps them all so the member can choose, files are written with one. */
 export const MAX_WORK_SOURCE_SCOPES = 20
 
 export function emptyWorkSourceFlow(provider: WorkSourceProviderId | null = null): WorkSourceFlow {
@@ -63,7 +64,7 @@ export function workSourceFlowOf(connection: WorkSourceConnection | null): WorkS
       ...(connection.hosting ? { hosting: connection.hosting } : {}),
       ...(connection.auth ? { auth: connection.auth } : {})
     },
-    scopes: connection.scopes.map((scope) => ({ ...scope }))
+    scopes: connection.scopes.slice(0, 1).map((scope) => ({ ...scope }))
   }
 }
 
@@ -80,16 +81,8 @@ export function workSourceFromFlow(flow: WorkSourceFlow): WorkSourceConnection |
     ...(account.account ? { account: account.account } : {}),
     ...(account.auth ? { auth: account.auth } : {}),
     access: 'read-only',
-    scopes: uniqueScopes(flow.scopes.map(withoutEmpty))
+    scopes: flow.scopes.slice(0, 1).map(withoutEmpty)
   }
-}
-
-export function uniqueScopes(scopes: WorkSourceScope[]): WorkSourceScope[] {
-  const seen = new Set<string>()
-  return scopes.filter((scope) => {
-    const key = JSON.stringify(scope)
-    return !seen.has(key) && seen.add(key)
-  })
 }
 
 function withoutEmpty(scope: WorkSourceScope): WorkSourceScope {

@@ -18,11 +18,8 @@ import type {
   WorkspaceBoardGroupMode,
   WorkspaceBoardStateFilter
 } from '../../../../../shared/work-source/workspace-board-view'
-import type { BoardScopeState } from './use-workspace-board'
-import { boardScopeDetail, boardScopeLabel } from './board-scope-label'
 
 export type WorkspaceBoardFilterState = {
-  scope: number | null
   state: WorkspaceBoardStateFilter
   mine: boolean
   query: string
@@ -45,16 +42,11 @@ export function useThirdGroupingLabel(provider: WorkSourceProviderId): string {
 
 export function WorkspaceBoardFilters({
   provider,
-  scopes,
-  counts,
   filters,
   searchRef,
   onChange
 }: {
   provider: WorkSourceProviderId
-  scopes: readonly BoardScopeState[]
-  /** Items per scope index, and the total as `all`. */
-  counts: { all: number; perScope: number[] }
   filters: WorkspaceBoardFilterState
   searchRef: React.RefObject<HTMLInputElement | null>
   onChange: (next: Partial<WorkspaceBoardFilterState>) => void
@@ -65,38 +57,6 @@ export function WorkspaceBoardFilters({
   const mineLabel = t('workflow.board.mine.label', 'Assigned to me')
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {scopes.length >= 2 ? (
-        <>
-          <ToggleGroup
-            type="single"
-            variant="chip"
-            size="xs"
-            spacing={1}
-            className="flex-wrap"
-            aria-label={t('workflow.board.scopes', 'Scopes')}
-            value={filters.scope === null ? 'all' : String(filters.scope)}
-            onValueChange={(next) =>
-              next && onChange({ scope: next === 'all' ? null : Number(next) })
-            }
-          >
-            <ToggleGroupItem value="all">
-              {t('workflow.board.allScopes', 'All scopes')}{' '}
-              <span className="text-2xs opacity-70">{counts.all}</span>
-            </ToggleGroupItem>
-            {scopes.map((entry, index) => (
-              <ToggleGroupItem
-                key={JSON.stringify(entry.scope)}
-                value={String(index)}
-                title={boardScopeDetail(entry.scope)}
-              >
-                {index + 1}. {boardScopeLabel(provider, entry.scope)}{' '}
-                <span className="text-2xs opacity-70">{counts.perScope[index] ?? 0}</span>
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          <span aria-hidden className="h-5 w-px bg-border" />
-        </>
-      ) : null}
       <ToggleGroup
         type="single"
         variant="segmented-pill"

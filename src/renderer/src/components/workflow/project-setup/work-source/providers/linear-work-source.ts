@@ -112,6 +112,10 @@ export const linearWorkSource: WorkSourceProvider = {
       return failure(error, 'Linear could not be reached.')
     }
   },
+  boardUrl: (account, scope) =>
+    account.url && scope.team
+      ? `${account.url.replace(/\/+$/, '')}/team/${encodeURIComponent(scope.team)}/active`
+      : null,
   async countReadable() {
     return null
   }

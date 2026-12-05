@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { SettingsGroup } from '@/components/settings/section-layout/SettingsGroup'
 import {
   WORK_SOURCE_PROVIDER_NAMES,
+  type WorkSourceChosenAccount,
   type WorkSourceConnection,
   workSourceFlowOf,
   workSourceScopeText
@@ -19,18 +20,23 @@ import { workSourceProvider } from '../work-source/work-source-providers'
 import { githubProjectRefOf } from '../../../../../../shared/workflow/workspace-setup-work-source-github'
 import { githubHostOf } from '../work-source/GitHubProjectStage'
 import { useGitHubProjectOfScope } from '../work-source/use-github-project-of-scope'
+import { SettingsWorkSourceBoardChoice } from './SettingsWorkSourceBoardChoice'
 import { selectWorkflowItem } from '../../tab/workflow-tab-open'
 
 type Sign = 'checking' | 'ok' | 'expired'
 
 /** The saved sign-in still works; checked once when the block opens, never blocking the page. */
-function useSavedSignIn(context: WorkspaceSetupSectionContext): Sign {
+function useSavedSignIn(context: WorkspaceSetupSectionContext): {
+  sign: Sign
+  account: WorkSourceChosenAccount | null
+} {
   const { workSource } = context.draft
   const latest = useRef({ workSource, ctx: workSourceContextOf(context) })
   useLayoutEffect(() => {
     latest.current = { workSource, ctx: workSourceContextOf(context) }
   })
   const [sign, setSign] = useState<Sign>('checking')
+  const [account, setAccount] = useState<WorkSourceChosenAccount | null>(null)
   const key = workSource ? `${workSource.provider}|${workSource.url}|${workSource.account}` : ''
   useEffect(() => {
     const { workSource, ctx } = latest.current
@@ -56,13 +62,14 @@ function useSavedSignIn(context: WorkspaceSetupSectionContext): Sign {
           : null
         if (!stale) {
           setSign(result?.ok ? 'ok' : 'expired')
+          setAccount(found ?? null)
         }
       })
     return () => {
       stale = true
     }
   }, [key])
-  return sign
+  return { sign, account }
 }
 
 /** The GitHub Project the saved scope names (its title and number), or the way to choose one. */
@@ -118,7 +125,9 @@ export function SettingsWorkSourceGroup({
 }): React.JSX.Element {
   const t = useTranslate()
   const { workSource } = context.draft
-  const sign = useSavedSignIn(context)
+  const { sign, account } = useSavedSignIn(context)
+  const provider = workSource ? workSourceProvider(workSource.provider) : null
+  const manyBoards = workSource !== null && workSource.scopes.length > 1
   const title = t('workflow.setup.step.workSource', 'Work Source')
   return (
     <SettingsGroup
@@ -222,15 +231,29 @@ export function SettingsWorkSourceGroup({
                   onChoose={() => void openWizard('work-source')}
                 />
               ) : null}
-              {(workSource.provider === 'github' ? [] : workSource.scopes).map((scope, index) => (
-                <div key={workSourceScopeText(scope)} className="contents">
+              {workSource.provider !== 'github' && workSource.scopes[0] ? (
+                <>
                   <dt className="text-muted-foreground">
-                    {t('workflow.setup.workSource.scopeN', 'Scope {{n}}', { n: index + 1 })}
+                    {t('workflow.setup.workSource.board', 'Board')}
                   </dt>
-                  <dd className="min-w-0 break-words">{workSourceScopeText(scope)}</dd>
-                </div>
-              ))}
+                  <dd className="min-w-0 break-words">
+                    {workSourceScopeText(workSource.scopes[0])}
+                  </dd>
+                </>
+              ) : null}
             </dl>
+            {manyBoards && provider ? (
+              <SettingsWorkSourceBoardChoice
+                provider={provider}
+                workSource={workSource}
+                account={account}
+                ctx={workSourceContextOf(context)}
+                onKeep={(scope) => {
+                  const kept = { ...workSource, scopes: [scope] }
+                  onEdit({ kind: 'work-source', workSource: kept, flow: workSourceFlowOf(kept) })
+                }}
+              />
+            ) : null}
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">

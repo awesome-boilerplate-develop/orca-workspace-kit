@@ -85,8 +85,7 @@ export function mapGitHubProjectRow(
       : null,
     repository: content.repository,
     group: null,
-    updatedAt: row.updatedAt,
-    scopes: []
+    updatedAt: row.updatedAt
   }
 }
 

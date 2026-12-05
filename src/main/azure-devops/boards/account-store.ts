@@ -26,6 +26,8 @@ export type AccountToSave = {
   auth: AzureDevOpsAuthMethod
   user: AzureDevOpsAccountUser
   pat?: string
+  tenantId?: string
+  tenantName?: string
 }
 
 const tokenFileCache = createIntegrationTokenFileCache({
@@ -122,6 +124,9 @@ export async function saveAzureDevOpsAccount(input: AccountToSave): Promise<Azur
     )
     const next: StoredAccount = {
       ...fields,
+      // A re-sign-in keeps the directory it already knew.
+      tenantId: fields.tenantId ?? existing?.tenantId,
+      tenantName: fields.tenantName ?? existing?.tenantName,
       id: existing?.id ?? randomUUID(),
       addedAt: existing?.addedAt ?? Date.now()
     }
@@ -140,6 +145,22 @@ export async function saveAzureDevOpsAccount(input: AccountToSave): Promise<Azur
     return next
   })
   return toPublicAccount(stored)
+}
+
+/** Records the directory found on first use of an account saved before tenants were kept. */
+export async function setAzureDevOpsAccountTenant(
+  id: string,
+  tenant: { tenantId: string; tenantName?: string }
+): Promise<void> {
+  await inRegistryOrder(async () => {
+    const file = await readAccountFile()
+    await writeAccountFile({
+      version: 1,
+      accounts: file.accounts.map((account) =>
+        account.id === id ? { ...account, ...tenant } : account
+      )
+    })
+  })
 }
 
 export async function removeAzureDevOpsAccount(id: string): Promise<void> {

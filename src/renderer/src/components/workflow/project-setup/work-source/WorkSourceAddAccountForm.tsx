@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { WorkSourceFailureCommand } from './WorkSourceFailureCommand'
 import type {
   WorkSourceAccountOption,
   WorkSourceContext,
@@ -28,16 +29,22 @@ function initialValues(
   )
 }
 
+type FieldError = { message: string; command?: string }
+
 function FieldControl({
   field,
   value,
   error,
-  onChange
+  checking,
+  onChange,
+  onCheckAgain
 }: {
   field: WorkSourceFormField
   value: string
-  error: string | undefined
+  error: FieldError | undefined
+  checking: boolean
   onChange: (value: string) => void
+  onCheckAgain: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const id = useId()
@@ -61,8 +68,15 @@ function FieldControl({
           ))}
         </ToggleGroup>
         {error ? (
-          <p role="alert" className="text-xs text-destructive">
-            {error}
+          <p role="alert" className="flex flex-col gap-2 text-xs text-destructive">
+            {error.message}
+            {error.command ? (
+              <WorkSourceFailureCommand
+                command={error.command}
+                checking={checking}
+                onCheckAgain={onCheckAgain}
+              />
+            ) : null}
           </p>
         ) : field.hint ? (
           <p className="text-xs text-muted-foreground">{field.hint}</p>
@@ -106,8 +120,15 @@ function FieldControl({
         onChange={(event) => onChange(event.target.value)}
       />
       {error ? (
-        <p id={errorId} role="alert" className="text-xs text-destructive">
-          {error}
+        <p id={errorId} role="alert" className="flex flex-col gap-2 text-xs text-destructive">
+          {error.message}
+          {error.command ? (
+            <WorkSourceFailureCommand
+              command={error.command}
+              checking={checking}
+              onCheckAgain={onCheckAgain}
+            />
+          ) : null}
         </p>
       ) : field.hint ? (
         <p id={hintId} className="text-xs text-muted-foreground">
@@ -143,7 +164,11 @@ export function WorkSourceAddAccountForm({
   const [values, setValues] = useState(() => initialValues(provider, remoteHost, formHint))
   const [busy, setBusy] = useState<'test' | 'save' | null>(null)
   const [who, setWho] = useState<string | null>(null)
-  const [error, setError] = useState<{ message: string; field?: string } | null>(null)
+  const [error, setError] = useState<{
+    message: string
+    field?: string
+    command?: string
+  } | null>(null)
   const set = (key: string, value: string): void => {
     setValues((current) => ({ ...current, [key]: value }))
     setWho(null)
@@ -157,7 +182,7 @@ export function WorkSourceAddAccountForm({
     if (result.ok) {
       setWho(result.value.who)
     } else {
-      setError({ message: result.error, field: result.field })
+      setError({ message: result.error, field: result.field, command: result.command })
     }
   }
   const save = async (): Promise<void> => {
@@ -168,7 +193,7 @@ export function WorkSourceAddAccountForm({
     if (result.ok) {
       onSaved(result.value)
     } else {
-      setError({ message: result.error, field: result.field })
+      setError({ message: result.error, field: result.field, command: result.command })
     }
   }
   const visible = (field: WorkSourceFormField): boolean =>
@@ -202,8 +227,10 @@ export function WorkSourceAddAccountForm({
               key={field.key}
               field={field}
               value={values[field.key] ?? ''}
-              error={error && errorField === field.key ? error.message : undefined}
+              error={error && errorField === field.key ? error : undefined}
+              checking={busy === 'test'}
               onChange={(value) => set(field.key, value)}
+              onCheckAgain={() => void test()}
             />
           ))}
         </div>
@@ -253,7 +280,11 @@ export function WorkSourceAddAccountForm({
           {busy === 'test' ? <LoadingSpinner /> : null}
           {busy === 'test' ? t('workflow.setup.workSource.testing', 'Testing…') : form.testLabel}
         </Button>
-        <Button type="button" disabled={busy !== null} onClick={() => void save()}>
+        <Button
+          type="button"
+          disabled={busy !== null || Boolean(error?.command)}
+          onClick={() => void save()}
+        >
           {busy === 'save' ? <LoadingSpinner /> : null}
           {busy === 'save'
             ? t('workflow.setup.workSource.saving', 'Saving…')

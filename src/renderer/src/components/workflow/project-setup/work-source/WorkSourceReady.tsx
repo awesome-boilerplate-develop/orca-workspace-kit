@@ -1,47 +1,16 @@
 import type React from 'react'
-import { useEffect, useRef, useState, useLayoutEffect } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import {
-  uniqueScopes,
   workSourceScopeText,
   type WorkSourceChosenAccount
 } from '../../../../../../shared/workflow/workspace-setup-work-source'
 import type { WorkSourceScope } from '../../../../../../shared/workspace-kit/workspace-instructions-config'
 import type { WorkSourceContext, WorkSourceProvider } from './work-source-provider'
+import { useBoardReadableCount } from './use-board-readable-count'
+import { WorkSourceBoardFacts } from './WorkSourceBoardFacts'
 
-/** The work items the scopes read, summed; null while counting or when the provider cannot count. */
-function useReadableCount(
-  provider: WorkSourceProvider,
-  account: WorkSourceChosenAccount,
-  scopes: readonly WorkSourceScope[],
-  ctx: WorkSourceContext
-): number | null {
-  const [count, setCount] = useState<number | null>(null)
-  const key = JSON.stringify([account.id, scopes])
-  const latest = useRef({ account, scopes, ctx })
-  useLayoutEffect(() => {
-    latest.current = { account, scopes, ctx }
-  })
-  useEffect(() => {
-    let stale = false
-    const { account: who, scopes: read, ctx: where } = latest.current
-    setCount(null)
-    void Promise.all(read.map((scope) => provider.countReadable(who, scope, where))).then(
-      (counts) => {
-        if (!stale && counts.length > 0 && counts.every((entry) => entry !== null)) {
-          setCount(counts.reduce<number>((sum, entry) => sum + (entry ?? 0), 0))
-        }
-      }
-    )
-    return () => {
-      stale = true
-    }
-  }, [provider, key])
-  return count
-}
-
-/** 3.7 step 3: what this workspace reads, with the count and Change. */
+/** 3.7 step 3: the account, the board and its item count, with Change. */
 export function WorkSourceReady({
   provider,
   account,
@@ -56,8 +25,8 @@ export function WorkSourceReady({
   onChange: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const read = uniqueScopes([...scopes])
-  const count = useReadableCount(provider, account, read, ctx)
+  const scope = scopes[0]
+  const count = useBoardReadableCount(provider, account, scope, ctx)
   return (
     <div className="flex flex-col gap-3">
       <div
@@ -65,11 +34,7 @@ export function WorkSourceReady({
         className="flex flex-col gap-2 rounded-lg border border-status-success/40 bg-status-success/10 p-3"
       >
         <span className="text-sm font-medium">
-          {read.length > 1
-            ? t('workflow.setup.workSource.readsScopes', 'This workspace reads {{count}} scopes', {
-                count: read.length
-              })
-            : t('workflow.setup.workSource.readsScope', 'This workspace reads this scope')}
+          {t('workflow.setup.workSource.readsBoard', 'This workspace reads this board')}
         </span>
         <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted-foreground">
@@ -78,22 +43,24 @@ export function WorkSourceReady({
           <dd className="min-w-0 break-words">
             {provider.name} · {account.label}
           </dd>
-          {read.map((scope, index) => (
-            <div key={workSourceScopeText(scope)} className="contents">
+          <dt className="text-muted-foreground">{t('workflow.setup.workSource.board', 'Board')}</dt>
+          <dd className="min-w-0 break-words">{scope ? workSourceScopeText(scope) : '—'}</dd>
+          {count !== null ? (
+            <>
               <dt className="text-muted-foreground">
-                {t('workflow.setup.workSource.scopeN', 'Scope {{n}}', { n: index + 1 })}
+                {t('workflow.setup.workSource.items', 'Items')}
               </dt>
-              <dd className="min-w-0 break-words">{workSourceScopeText(scope)}</dd>
-            </div>
-          ))}
+              <dd>{count}</dd>
+            </>
+          ) : null}
         </dl>
+        <WorkSourceBoardFacts
+          providerName={provider.name}
+          count={null}
+          url={scope ? (provider.boardUrl?.(account, scope) ?? null) : null}
+        />
         <p className="text-xs text-muted-foreground">
           {t('workflow.setup.workSource.readOnly', 'Read only.')}{' '}
-          {count !== null
-            ? t('workflow.setup.workSource.countReadable', '{{count}} work items readable.', {
-                count
-              })
-            : ''}{' '}
           {t('workflow.setup.workSource.savedOnApply', 'Saved for this workspace when you apply.')}
         </p>
       </div>

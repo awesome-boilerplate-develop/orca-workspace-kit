@@ -6,7 +6,13 @@ import type {
 import type { WorkSourceChosenAccount } from '../../../../../../shared/workflow/workspace-setup-work-source'
 
 /** `field`: the add-account form field the error belongs under (its key); absent: the form's main field. */
-export type WorkSourceFailure = { ok: false; error: string; field?: string }
+export type WorkSourceFailure = {
+  ok: false
+  error: string
+  field?: string
+  /** A terminal command that fixes it (Azure CLI sign-in to a directory); shown under the field with Check again. */
+  command?: string
+}
 export type WorkSourceResult<T> = { ok: true; value: T } | WorkSourceFailure
 
 /** A saved account (machine-wide) as the Account stage lists it. */
@@ -121,6 +127,8 @@ export type WorkSourceProvider = {
     scope: WorkSourceScope,
     ctx: WorkSourceContext
   ) => Promise<number | null>
+  /** Where the board opens on the provider's site; absent when it has no board page. */
+  boardUrl?: (account: WorkSourceChosenAccount, scope: WorkSourceScope) => string | null
 }
 
 export function failure(error: unknown, fallback: string, field?: string): WorkSourceFailure {

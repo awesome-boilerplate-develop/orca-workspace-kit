@@ -30,7 +30,7 @@ export class AzureDevOpsFailureError extends Error {
   constructor(
     reason: AzureDevOpsFailureReason,
     message: string,
-    extra: Pick<AzureDevOpsFailure, 'signedInAs'> = {}
+    extra: Pick<AzureDevOpsFailure, 'signedInAs' | 'tenantId'> = {}
   ) {
     super(message)
     this.name = 'AzureDevOpsFailureError'

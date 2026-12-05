@@ -76,8 +76,7 @@ export function mapAzureWorkItem(
       : null,
     repository: null,
     group: item.areaPath || null,
-    updatedAt: item.changedDate || null,
-    scopes: []
+    updatedAt: item.changedDate || null
   }
 }
 

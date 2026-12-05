@@ -12,17 +12,21 @@ const FALLBACK_TOKEN_LIFETIME_MS = 5 * 60_000
 export type AzureCliTokenFailure = {
   reason: 'az-not-installed' | 'az-not-signed-in' | 'az-failed'
   message: string
+  tenantId?: string
 }
 
 export type AzureCliTokenResult =
   | { ok: true; accessToken: string }
   | ({ ok: false } & AzureCliTokenFailure)
 
-const tokenCache: { value: { token: string; expiresAt: number } | null } = { value: null }
+const NO_TENANT = ''
+
+/** One token per directory, so two organizations of two tenants never share a token. */
+const tokenCache = new Map<string, { token: string; expiresAt: number }>()
 
 /** @internal - exposed for tests only */
 export function _resetAzureCliTokenCache(): void {
-  tokenCache.value = null
+  tokenCache.clear()
 }
 
 async function runAz(args: string[]): Promise<string> {
@@ -55,7 +59,11 @@ function isMissing(error: unknown): boolean {
   )
 }
 
-export function classifyAzureCliFailure(error: unknown): AzureCliTokenFailure {
+/** `az` words its errors per locale; the AADSTS code and the `az login` command are the stable parts. */
+export function classifyAzureCliFailure(
+  error: unknown,
+  tenantId: string | null = null
+): AzureCliTokenFailure {
   if (isMissing(error)) {
     return {
       reason: 'az-not-installed',
@@ -67,12 +75,22 @@ export function classifyAzureCliFailure(error: unknown): AzureCliTokenFailure {
       stderrOf(error)
     )
   ) {
-    return {
-      reason: 'az-not-signed-in',
-      message: 'Azure CLI is not signed in. Run az login, then try again.'
-    }
+    return tenantId
+      ? {
+          reason: 'az-not-signed-in',
+          message: 'Azure CLI is not signed in to the directory of this organization.',
+          tenantId
+        }
+      : {
+          reason: 'az-not-signed-in',
+          message: 'Azure CLI is not signed in. Run az login, then try again.'
+        }
   }
-  return { reason: 'az-failed', message: 'Azure CLI could not provide a token. Run az login.' }
+  return {
+    reason: 'az-failed',
+    message: 'Azure CLI could not provide a token. Run az login.',
+    ...(tenantId ? { tenantId } : {})
+  }
 }
 
 function expiryMs(parsed: Record<string, unknown>): number {
@@ -86,8 +104,12 @@ function expiryMs(parsed: Record<string, unknown>): number {
 }
 
 /** The token stays in main memory for reuse until shortly before it expires; it is never persisted. */
-export async function getAzureCliAccessToken(forceRefresh = false): Promise<AzureCliTokenResult> {
-  const cached = tokenCache.value
+export async function getAzureCliAccessToken(
+  tenantId: string | null,
+  forceRefresh = false
+): Promise<AzureCliTokenResult> {
+  const key = tenantId ?? NO_TENANT
+  const cached = tokenCache.get(key)
   if (!forceRefresh && cached && cached.expiresAt - TOKEN_REUSE_MARGIN_MS > Date.now()) {
     return { ok: true, accessToken: cached.token }
   }
@@ -97,6 +119,7 @@ export async function getAzureCliAccessToken(forceRefresh = false): Promise<Azur
       'get-access-token',
       '--resource',
       AZURE_DEVOPS_RESOURCE_ID,
+      ...(tenantId ? ['--tenant', tenantId] : []),
       '--output',
       'json'
     ])
@@ -104,16 +127,32 @@ export async function getAzureCliAccessToken(forceRefresh = false): Promise<Azur
     if (!isRecord(parsed) || typeof parsed.accessToken !== 'string' || !parsed.accessToken) {
       return { ok: false, reason: 'az-failed', message: 'Azure CLI returned no access token.' }
     }
-    tokenCache.value = { token: parsed.accessToken, expiresAt: expiryMs(parsed) }
+    tokenCache.set(key, { token: parsed.accessToken, expiresAt: expiryMs(parsed) })
     return { ok: true, accessToken: parsed.accessToken }
   } catch (error) {
-    tokenCache.value = null
-    return { ok: false, ...classifyAzureCliFailure(error) }
+    tokenCache.delete(key)
+    return { ok: false, ...classifyAzureCliFailure(error, tenantId) }
   }
 }
 
-export function clearAzureCliAccessToken(): void {
-  tokenCache.value = null
+export function clearAzureCliAccessToken(tenantId: string | null): void {
+  tokenCache.delete(tenantId ?? NO_TENANT)
+}
+
+/** The directory's display name from az's own account list; null when az does not know it. */
+export async function readAzureCliDirectoryName(tenantId: string): Promise<string | null> {
+  try {
+    const parsed: unknown = JSON.parse(
+      await runAz(['account', 'list', '--all', '--output', 'json'])
+    )
+    const entry = Array.isArray(parsed)
+      ? parsed.find((item) => isRecord(item) && item.tenantId === tenantId)
+      : null
+    const name = isRecord(entry) ? (entry.tenantDisplayName ?? entry.tenantDefaultDomain) : null
+    return typeof name === 'string' && name ? name : null
+  } catch {
+    return null
+  }
 }
 
 export async function readAzureCliSignedInUser(): Promise<string | null> {

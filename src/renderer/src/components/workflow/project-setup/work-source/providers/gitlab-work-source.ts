@@ -112,6 +112,8 @@ export const gitlabWorkSource: WorkSourceProvider = {
     }
     return { ok: true, value: [...paths].map((path) => ({ value: path, label: path })) }
   },
+  boardUrl: (account, scope) =>
+    account.url && scope.project ? `${account.url.replace(/\/+$/, '')}/${scope.project}` : null,
   async countReadable() {
     return null
   }

@@ -1,63 +1,10 @@
 import { translate } from '@/i18n/i18n'
-import type {
-  AzureDevOpsAccount,
-  AzureDevOpsCredentialInput,
-  AzureDevOpsFailure,
-  AzureDevOpsScope
-} from '../../../../../../../shared/work-source/azure-devops-boards-types'
+import type { AzureDevOpsScope } from '../../../../../../../shared/work-source/azure-devops-boards-types'
 import type { WorkSourceScope } from '../../../../../../../shared/workspace-kit/workspace-instructions-config'
-import {
-  failure,
-  type WorkSourceAccountOption,
-  type WorkSourceFailure,
-  type WorkSourceProvider
-} from '../work-source-provider'
+import { failure, type WorkSourceProvider } from '../work-source-provider'
+import { accountOf, credentialOf, fail, projectsReadable } from './azure-work-source-mapping'
 
 const api = (): typeof window.api.azureDevOpsBoards => window.api.azureDevOpsBoards
-
-/** The form field each failure sits under, per the Boards client's `field`. */
-const FIELD_KEYS: Record<AzureDevOpsFailure['field'], string> = {
-  url: 'url',
-  credential: 'token',
-  'azure-cli': 'auth',
-  scope: 'token',
-  general: 'url'
-}
-
-function fail(error: AzureDevOpsFailure): WorkSourceFailure {
-  return { ok: false, error: error.message, field: FIELD_KEYS[error.field] }
-}
-
-function accountOf(account: AzureDevOpsAccount): WorkSourceAccountOption {
-  const who = account.user.email ?? account.user.displayName
-  return {
-    id: account.id,
-    label: account.organization ?? new URL(account.url).host,
-    detail: `${account.url.replace(/^https?:\/\//, '')} · ${who} · ${
-      account.auth === 'azure-cli' ? 'Azure CLI' : 'PAT'
-    }`,
-    host: new URL(account.url).host,
-    url: account.url,
-    account: who,
-    hosting: account.hosting,
-    auth: account.auth,
-    ...(account.signedIn ? {} : { expired: true })
-  }
-}
-
-function credentialOf(values: Record<string, string>): AzureDevOpsCredentialInput {
-  const server = values.hosting === 'server'
-  const auth = server ? 'pat' : values.auth === 'azure-cli' ? 'azure-cli' : 'pat'
-  return {
-    hosting: server ? 'server' : 'services',
-    url: values.url.trim(),
-    auth,
-    ...(auth === 'pat' ? { pat: values.token.trim() } : {})
-  }
-}
-
-const projectsReadable = (count: number): string =>
-  translate('workflow.setup.workSource.projectsReadable', '{{count}} projects readable', { count })
 
 export async function azureScopeOf(
   accountId: string,
@@ -123,7 +70,7 @@ export const azureWorkSource: WorkSourceProvider = {
         showWhen: [{ key: 'hosting', equals: 'services' }],
         hint: translate(
           'workflow.setup.workSource.azureCliHint',
-          'Azure CLI uses the account az is signed in with. For several companies on one computer, a token per organization is simpler.'
+          'Azure CLI signs in with the account of the organization’s directory, found from the URL. Sign in to that directory with az login if it asks.'
         ),
         options: [
           {
@@ -215,7 +162,7 @@ export const azureWorkSource: WorkSourceProvider = {
       const result = await api().verifyAccount({ accountId: account.id })
       return result.ok
         ? { ok: true, value: { summary: projectsReadable(result.verified.projectCount) } }
-        : { ok: false, error: result.message }
+        : fail(result)
     } catch (error) {
       return failure(error, 'Azure DevOps could not be reached.')
     }
@@ -273,6 +220,13 @@ export const azureWorkSource: WorkSourceProvider = {
     } catch (error) {
       return failure(error, 'Azure DevOps could not be reached.')
     }
+  },
+  boardUrl(account, scope) {
+    if (!account.url || !scope.project) {
+      return null
+    }
+    const base = `${account.url.replace(/\/+$/, '')}/${encodeURIComponent(scope.project)}/_boards`
+    return scope.team ? `${base}/board/t/${encodeURIComponent(scope.team)}` : base
   },
   async countReadable(account, scope) {
     try {

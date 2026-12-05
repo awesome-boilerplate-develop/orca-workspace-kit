@@ -38,8 +38,7 @@ export function mapGitLabIssue(issue: GitLabWorkItem, projectPath: string): Work
     assignee: null,
     repository: projectPath,
     group: null,
-    updatedAt: issue.updatedAt || null,
-    scopes: []
+    updatedAt: issue.updatedAt || null
   }
 }
 

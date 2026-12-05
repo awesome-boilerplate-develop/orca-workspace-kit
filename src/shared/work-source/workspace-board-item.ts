@@ -8,7 +8,7 @@ export type WorkspaceBoardItemType = 'feature' | 'story' | 'bug' | 'task' | 'oth
 /** One work item of a workspace's board, in the same shape for every provider. */
 export type WorkspaceBoardItem = {
   provider: WorkSourceProviderId
-  /** Unique within the provider's account: dedupes an item present in several scopes and links children to parents. */
+  /** Unique within the provider's account: links children to parents. */
   key: string
   /** What the row shows in the ID column: `#12`, `ENG-4`, `PROJ-7`. */
   displayId: string
@@ -23,8 +23,6 @@ export type WorkspaceBoardItem = {
   /** The provider's third grouping: Azure area path, Jira project, Linear team. */
   group: string | null
   updatedAt: string | null
-  /** Indexes into the workspace's scopes that returned this item. */
-  scopes: number[]
 }
 
 export type WorkspaceBoardThirdGrouping = 'repository' | 'area-path' | 'project' | 'team'

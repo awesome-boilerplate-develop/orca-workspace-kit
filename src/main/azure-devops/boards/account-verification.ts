@@ -4,7 +4,8 @@ import type {
   AzureDevOpsVerified
 } from '../../../shared/work-source/azure-devops-boards-types'
 import { normalizeAzureDevOpsAccountUrl } from './account-url'
-import { getAzureCliAccessToken } from './azure-cli-token'
+import { getAzureCliAccessToken, readAzureCliDirectoryName } from './azure-cli-token'
+import { discoverAzureDevOpsTenant } from './azure-tenant-discovery'
 import { AzureDevOpsFailureError } from './boards-failure'
 import {
   failureFromHttpError,
@@ -36,13 +37,22 @@ function readUser(data: ConnectionData): AzureDevOpsAccountUser {
   return { id: user.id, displayName, email: account || null }
 }
 
-async function credentialForInput(input: AzureDevOpsCredentialInput): Promise<BoardsCredential> {
+type VerifiedCredential = {
+  credential: BoardsCredential
+  tenantId?: string
+  tenantName?: string
+}
+
+async function credentialForInput(
+  input: AzureDevOpsCredentialInput,
+  organizationUrl: string
+): Promise<VerifiedCredential> {
   if (input.auth === 'pat') {
     const pat = input.pat?.trim()
     if (!pat) {
       throw new AzureDevOpsFailureError('pat-required', 'Enter a personal access token.')
     }
-    return { kind: 'pat', pat }
+    return { credential: { kind: 'pat', pat } }
   }
   if (input.hosting === 'server') {
     throw new AzureDevOpsFailureError(
@@ -50,11 +60,17 @@ async function credentialForInput(input: AzureDevOpsCredentialInput): Promise<Bo
       'Azure DevOps Server needs a personal access token.'
     )
   }
-  const token = await getAzureCliAccessToken(true)
+  const tenantId = input.tenantId ?? (await discoverAzureDevOpsTenant(organizationUrl))
+  const token = await getAzureCliAccessToken(tenantId, true)
   if (!token.ok) {
-    throw new AzureDevOpsFailureError(token.reason, token.message)
+    throw new AzureDevOpsFailureError(token.reason, token.message, { tenantId: token.tenantId })
   }
-  return { kind: 'bearer', token: token.accessToken }
+  const tenantName = tenantId ? await readAzureCliDirectoryName(tenantId) : null
+  return {
+    credential: { kind: 'bearer', token: token.accessToken },
+    ...(tenantId ? { tenantId } : {}),
+    ...(tenantName ? { tenantName } : {})
+  }
 }
 
 /** Reads the signed-in user, lists projects and probes work item read; the PAT never leaves this process. */
@@ -70,7 +86,7 @@ export async function verifyAzureDevOpsCredential(
         : 'Enter the organization URL, like https://dev.azure.com/your-org.'
     )
   }
-  const credential = await credentialForInput(input)
+  const { credential, tenantId, tenantName } = await credentialForInput(input, normalized.url)
   const shape = { hosting: normalized.hosting, auth: input.auth }
   const request: AccountRequester = async (path, options) => {
     try {
@@ -110,6 +126,8 @@ export async function verifyAzureDevOpsCredential(
     organization: normalized.organization,
     user,
     projectCount: projects.length,
+    ...(tenantId ? { tenantId } : {}),
+    ...(tenantName ? { tenantName } : {}),
     credential
   }
 }

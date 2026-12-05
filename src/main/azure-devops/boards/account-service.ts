@@ -16,7 +16,8 @@ import {
   readAzureDevOpsPat,
   listAzureDevOpsAccounts,
   removeAzureDevOpsAccount,
-  saveAzureDevOpsAccount
+  saveAzureDevOpsAccount,
+  setAzureDevOpsAccountTenant
 } from './account-store'
 import { verifyAzureDevOpsCredential } from './account-verification'
 import { AzureDevOpsFailureError } from './boards-failure'
@@ -66,7 +67,9 @@ export async function addAzureDevOpsAccount(
     organization: verified.organization,
     auth: input.auth,
     user: verified.user,
-    pat: input.auth === 'pat' ? input.pat?.trim() : undefined
+    pat: input.auth === 'pat' ? input.pat?.trim() : undefined,
+    tenantId: verified.tenantId,
+    tenantName: verified.tenantName
   })
   return { account, verified: withoutCredential(verified) }
 }
@@ -75,12 +78,22 @@ export async function addAzureDevOpsAccount(
 export async function verifyAzureDevOpsAccount(accountId: string): Promise<AzureDevOpsVerified> {
   const account = await requireAccount(accountId)
   const pat = account.auth === 'pat' ? await readSavedPat(account) : undefined
-  return testAzureDevOpsConnection({
-    hosting: account.hosting,
-    url: account.url,
-    auth: account.auth,
-    pat
-  })
+  const verified = withoutCredential(
+    await verifyAzureDevOpsCredential({
+      hosting: account.hosting,
+      url: account.url,
+      auth: account.auth,
+      pat,
+      tenantId: account.tenantId
+    })
+  )
+  if (account.auth === 'azure-cli' && !account.tenantId && verified.tenantId) {
+    await setAzureDevOpsAccountTenant(account.id, {
+      tenantId: verified.tenantId,
+      tenantName: verified.tenantName
+    })
+  }
+  return verified
 }
 
 async function readSavedPat(account: AzureDevOpsAccount): Promise<string | undefined> {
@@ -104,7 +117,8 @@ export async function resignInAzureDevOpsAccount(
     hosting: account.hosting,
     url: account.url,
     auth: account.auth,
-    pat
+    pat,
+    tenantId: account.tenantId
   })
   if (verified.user.id !== account.user.id) {
     throw new AzureDevOpsFailureError(
@@ -118,7 +132,9 @@ export async function resignInAzureDevOpsAccount(
     organization: account.organization,
     auth: account.auth,
     user: verified.user,
-    pat: account.auth === 'pat' ? pat?.trim() : undefined
+    pat: account.auth === 'pat' ? pat?.trim() : undefined,
+    tenantId: verified.tenantId,
+    tenantName: verified.tenantName
   })
   return { account: saved, verified: withoutCredential(verified) }
 }
