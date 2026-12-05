@@ -166,7 +166,15 @@ Chốt 2026-12-04, đưa vào Phase 1. [Mockup](https://claude.ai/artifact/GeiMp
 - **3 · Ready:** _This workspace reads …_ kèm tài khoản, từng phạm vi và số work item đọc được; **Change**.
 - Lỗi verify hoặc tải nằm **ngay dưới trường** liên quan, được đọc bởi trình đọc màn hình; form giữ nguyên để thử lại. Bấm Continue khi đang kết nối dở thì hiện _"Finish connecting the board, or choose Skip · connect later."_
 - **Lưu ở đâu:** lựa chọn của workspace (nguồn, tài khoản đang dùng, các phạm vi) ghi vào `workSource` trong `instructions.md` khi Apply (mục 4), không có credential. Đăng nhập lại một tài khoản đã lưu thì mọi workspace dùng nó chạy lại; **Disconnect** chỉ gỡ khỏi workspace này.
-- **Sau Apply:** trang **Tasks** hiện work item của mọi phạm vi (chỉ đọc), lọc được theo phạm vi. Board List/Kanban riêng của Aurox, My Work, cache offline vẫn ở Phase 5.
+- **Sau Apply · mục Board (chốt 2026-12-05, mockup https://claude.ai/artifact/AEevzM1syHhW8QsvVZUvfz bản 8):** mục **Board** của menu Workflow hiện từ Phase 1, giữa Overview và Project Docs, **chỉ khi workspace đã nối board** (Skip thì không có). Bấm Board mở work tab **Board** của workspace (một tab mỗi workspace); **Open Tasks** ở trang cấu hình và dòng Board ở Overview mở tab này. Trang Tasks chung của Orca (command palette) giữ nguyên.
+  - Tab chỉ đọc board của workspace: không có thanh chọn nguồn GitHub/GitLab/Linear/Jira, không dùng lựa chọn repo/project chung của app; đổi workspace là đổi board. Dòng đầu: _<Provider> · <tài khoản> · <board> · read only_ và **Change board** (mở tab Work Source của Project Setup).
+  - Một danh sách chung cho cả 5 provider, kể cả Azure DevOps. Mỗi scope tải riêng, mục có ở nhiều scope chỉ hiện một lần. Chip scope (_All scopes · 1. … · 2. …_) **chỉ hiện khi có từ 2 scope**.
+  - Lọc: trạng thái **Open / Done / All** (mặc định Open), chip **Mine** có icon người (tooltip và tên đọc màn hình _Assigned to me_; là mục giao cho tài khoản đang dùng), ô tìm (tiêu đề, số, repo; phím `/`).
+  - **Group:** **Status** (mặc định; nhóm theo cột trạng thái của board, nhóm Done thu gọn), **Feature** (theo mục cha: GitHub sub-issue, Azure Feature → User Story, Jira Epic, Linear parent issue, GitLab epic/parent; mục con thụt dưới; không có cha vào _No feature_), và lựa chọn thứ ba theo provider: **Repository** (GitHub/GitLab), **Area path** hoặc **Team** (Azure), **Project** (Jira), **Team** (Linear).
+  - Mỗi dòng: ID, Title (nhãn loại story/bug/task/feature, tính năng cha, với feature là tiến độ _n/m done_), **Status** (chấm màu + tên trạng thái của board, luôn hiện kể cả khi gom theo Status; scope chỉ là issue của repo thì _Open/Closed_), Repository, Assignee, Updated, nút **Open** (mở trên provider). Cửa sổ hẹp chỉ giữ ID, Title, Status, Open.
+  - **Không có Start ở Phase 1:** bắt đầu làm một story là **Analyze & Plan** của Phase 2, thêm vào dòng khi tới phase đó; chưa tới thì ẩn như menu.
+  - Trạng thái: đang tải (dòng xương), tải lỗi (giữ danh sách lần trước, ghi thời điểm, **Retry**; nhiều scope thì báo riêng scope lỗi), đăng nhập hết hạn (**Reconnect** mở tab Work Source), board bị Disconnect khi tab đang mở (**Connect board**). Tải 50 mục đầu mỗi scope, **Load more**, **Refresh**. Phím ↑↓ chọn dòng, Enter mở.
+  - Board kanban kéo thả, sửa trạng thái, My Work, cache offline vẫn ở Phase 5.
 
 ### 3.8 Agent Instructions
 
