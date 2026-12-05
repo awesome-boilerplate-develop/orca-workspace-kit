@@ -8,7 +8,10 @@ export function useGitHubProjectOfScope(
   host: string,
   scope: WorkSourceScope | undefined
 ): { project: GitHubProjectSummary | null; loading: boolean } {
-  const key = `${host}|${scope?.project ?? ''}|${scope?.board ?? ''}`
+  // Primitives, not the scope object, so a new object per render does not reload.
+  const project = scope?.project
+  const board = scope?.board
+  const key = `${host}|${project ?? ''}|${board ?? ''}`
   const [found, setFound] = useState<{ key: string; project: GitHubProjectSummary | null } | null>(
     null
   )
@@ -18,16 +21,14 @@ export function useGitHubProjectOfScope(
       if (!stale) {
         setFound({
           key,
-          project: listing.ok ? githubProjectOfScope(listing.projects, scope) : null
+          project: listing.ok ? githubProjectOfScope(listing.projects, { project, board }) : null
         })
       }
     })
     return () => {
       stale = true
     }
-    // The scope's text is the key; the object is a new one per render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [host, key])
+  }, [host, key, project, board])
   return found?.key === key
     ? { project: found.project, loading: false }
     : { project: null, loading: true }

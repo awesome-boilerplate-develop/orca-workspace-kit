@@ -94,11 +94,11 @@ export function GitHubProjectStage({
   const host = githubHostOf(account)
   const [listing, setListing] = useState<GitHubProjectListing | null>(null)
   const [attempt, setAttempt] = useState(0)
+  // The remotes list is a new array per render; its contents are the key.
+  const remotesKey = ctx.remotes.join('\n')
   const slugs = useMemo(
-    () => workspaceRepositorySlugs(ctx.remotes, host),
-    // The remotes list is a new array per render; its contents are the key.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ctx.remotes.join(','), host]
+    () => workspaceRepositorySlugs(remotesKey ? remotesKey.split('\n') : [], host),
+    [remotesKey, host]
   )
   useEffect(() => {
     let stale = false
