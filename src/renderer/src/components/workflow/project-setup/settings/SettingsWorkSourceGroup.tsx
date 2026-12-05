@@ -127,7 +127,8 @@ export function SettingsWorkSourceGroup({
   const { workSource } = context.draft
   const { sign, account } = useSavedSignIn(context)
   const provider = workSource ? workSourceProvider(workSource.provider) : null
-  const manyBoards = workSource !== null && workSource.scopes.length > 1
+  const savedBoards = context.undo?.saved.workSource?.scopes ?? []
+  const manyBoards = workSource !== null && savedBoards.length > 1
   const title = t('workflow.setup.step.workSource', 'Work Source')
   return (
     <SettingsGroup
@@ -246,9 +247,10 @@ export function SettingsWorkSourceGroup({
               <SettingsWorkSourceBoardChoice
                 provider={provider}
                 workSource={workSource}
+                boards={savedBoards}
                 account={account}
                 ctx={workSourceContextOf(context)}
-                onKeep={(scope) => {
+                onChoose={(scope) => {
                   const kept = { ...workSource, scopes: [scope] }
                   onEdit({ kind: 'work-source', workSource: kept, flow: workSourceFlowOf(kept) })
                 }}

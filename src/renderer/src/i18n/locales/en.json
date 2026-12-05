@@ -32450,7 +32450,6 @@
         "manyBoardsDetail": "A workspace reads one board now. Choose the one to keep; Apply writes only that board.",
         "firstBoard": "First saved",
         "boardItems": "{{count}} items",
-        "keepBoard": "Keep this board",
         "board": "Board",
         "openInProvider": "Open in {{provider}} ↗",
         "readsBoard": "This workspace reads this board",

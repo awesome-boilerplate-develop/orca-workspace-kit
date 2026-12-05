@@ -1,8 +1,7 @@
 import type React from 'react'
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import {
   workSourceScopeText,
@@ -49,21 +48,39 @@ function useBoardCounts(
 export function SettingsWorkSourceBoardChoice({
   provider,
   workSource,
+  boards,
   account,
   ctx,
-  onKeep
+  onChoose
 }: {
   provider: WorkSourceProvider
+  /** The draft's connection: its first scope is the chosen board. */
   workSource: WorkSourceConnection
+  /** The boards the saved file holds. */
+  boards: readonly WorkSourceScope[]
   /** The saved account the connection names, once found on this computer. */
   account: WorkSourceChosenAccount | null
   ctx: WorkSourceContext
-  onKeep: (scope: WorkSourceScope) => void
+  onChoose: (scope: WorkSourceScope) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const name = useId()
-  const [picked, setPicked] = useState(0)
-  const counts = useBoardCounts(provider, account, workSource.scopes, ctx)
+  const counts = useBoardCounts(provider, account, boards, ctx)
+  const chosen = workSource.scopes.length === 1 ? workSource.scopes[0] : boards[0]
+  const picked = Math.max(
+    0,
+    boards.findIndex((scope) => workSourceScopeText(scope) === workSourceScopeText(chosen))
+  )
+  // Opening the tab makes the first board a pending change; Discard returns to the saved file.
+  const onChooseEvent = useEffectEvent(onChoose)
+  const opened = useRef(false)
+  const pending = workSource.scopes.length > 1
+  useEffect(() => {
+    if (!opened.current && pending) {
+      opened.current = true
+      onChooseEvent(boards[0])
+    }
+  }, [pending, boards])
   return (
     <div
       role="group"
@@ -76,17 +93,17 @@ export function SettingsWorkSourceBoardChoice({
         {t(
           'workflow.setup.workSource.manyBoardsTitle',
           'This workspace was saved with {{count}} boards',
-          { count: workSource.scopes.length }
+          { count: boards.length }
         )}
       </p>
       <p className="text-xs text-muted-foreground">
         {t(
           'workflow.setup.workSource.manyBoardsDetail',
-          'A workspace reads one board now. Choose the one to keep; Apply writes only that board.'
+          'A workspace reads one board now. Choose the one to keep; Apply changes writes only that board.'
         )}
       </p>
       <div role="radiogroup" className="flex flex-col gap-1.5">
-        {workSource.scopes.map((scope, index) => (
+        {boards.map((scope, index) => (
           <label
             key={workSourceScopeText(scope)}
             className={cn(
@@ -98,7 +115,7 @@ export function SettingsWorkSourceBoardChoice({
               type="radio"
               name={name}
               checked={index === picked}
-              onChange={() => setPicked(index)}
+              onChange={() => onChoose(scope)}
             />
             <span className="min-w-0 flex-1 break-words">{workSourceScopeText(scope)}</span>
             {index === 0 ? (
@@ -115,11 +132,6 @@ export function SettingsWorkSourceBoardChoice({
             ) : null}
           </label>
         ))}
-      </div>
-      <div>
-        <Button type="button" size="xs" onClick={() => onKeep(workSource.scopes[picked])}>
-          {t('workflow.setup.workSource.keepBoard', 'Keep this board')}
-        </Button>
       </div>
     </div>
   )
