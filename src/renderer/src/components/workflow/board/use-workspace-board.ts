@@ -3,6 +3,7 @@ import { useAppStore } from '@/store'
 import type { WorkSourceScope } from '../../../../../shared/workspace-kit/workspace-instructions-config'
 import type { WorkSourceConnection } from '../../../../../shared/workflow/workspace-setup-work-source'
 import type { WorkspaceBoardItem } from '../../../../../shared/work-source/workspace-board-item'
+import { githubNeedsProject } from '../../../../../shared/workflow/workspace-setup-work-source-github'
 import { mergeBoardScopes } from '../../../../../shared/work-source/workspace-board-view'
 import type { WorkflowWorkspaceRoot } from '../menu/active-workflow-workspace'
 import { workspaceMemberRepos } from '../menu/active-workflow-workspace'
@@ -18,6 +19,8 @@ export type BoardScopeState = {
   items: WorkspaceBoardItem[]
   nextOffset: number | null
   error: { kind: 'expired' | 'failed'; message: string } | null
+  /** The scope's own name, once read. */
+  label: string | null
   /** When `items` were last read successfully. */
   loadedAt: number | null
 }
@@ -26,6 +29,8 @@ export type WorkspaceBoardPhase =
   | 'no-board'
   | 'checking'
   | 'ready'
+  /** A GitHub connection saved without a Project (an older file): the member must choose one. */
+  | 'needs-project'
   /** The saved sign-in does not work (every scope, or the account itself). */
   | 'expired'
   /** The account could not be looked up at all. */
@@ -49,6 +54,7 @@ const emptyScope = (scope: WorkSourceScope): BoardScopeState => ({
   items: [],
   nextOffset: null,
   error: null,
+  label: null,
   loadedAt: null
 })
 
@@ -100,6 +106,7 @@ export function useWorkspaceBoard(
           items: page.items,
           nextOffset: page.nextOffset,
           error: null,
+          label: page.label ?? null,
           loadedAt: Date.now()
         })
       } catch (error) {
@@ -120,6 +127,12 @@ export function useWorkspaceBoard(
       readers.current = []
       setScopes([])
       setPhase('no-board')
+      return
+    }
+    if (saved.provider === 'github' && githubNeedsProject(saved.scopes)) {
+      readers.current = []
+      setScopes([])
+      setPhase('needs-project')
       return
     }
     setPhase((previous) => (previous === 'ready' ? previous : 'checking'))

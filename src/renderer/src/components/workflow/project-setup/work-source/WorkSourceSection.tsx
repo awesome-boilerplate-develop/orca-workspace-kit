@@ -24,6 +24,8 @@ import { WORK_SOURCE_PROVIDER_LIST, workSourceProvider } from './work-source-pro
 import { useWorkSourceAccounts } from './use-work-source-accounts'
 import { useWorkSourceHint } from './use-work-source-hint'
 import { WorkSourceAccountStage } from './WorkSourceAccountStage'
+import { GitHubProjectReady } from './GitHubProjectReady'
+import { GitHubProjectStage } from './GitHubProjectStage'
 import { WorkSourceReady } from './WorkSourceReady'
 import { WorkSourceScopeStage } from './WorkSourceScopeStage'
 import { WorkSourceStepper } from './WorkSourceStepper'
@@ -190,6 +192,16 @@ export function WorkSourceSection({
                   onContinue={chooseAccount}
                   onOpenTerminal={onOpenTerminal}
                 />
+              ) : current.stage === 'scope' && provider.id === 'github' ? (
+                <GitHubProjectStage
+                  account={current.account}
+                  ctx={ctx}
+                  scopes={current.scopes}
+                  onScopes={setScopes}
+                  onComplete={markComplete}
+                  onChangeAccount={backToAccount}
+                  onConfirm={confirmScopes}
+                />
               ) : current.stage === 'scope' ? (
                 <WorkSourceScopeStage
                   provider={provider}
@@ -201,6 +213,12 @@ export function WorkSourceSection({
                   onComplete={markComplete}
                   onChangeAccount={backToAccount}
                   onConfirm={confirmScopes}
+                />
+              ) : provider.id === 'github' ? (
+                <GitHubProjectReady
+                  account={current.account}
+                  scopes={current.scopes}
+                  onChange={backToScope}
                 />
               ) : (
                 <WorkSourceReady

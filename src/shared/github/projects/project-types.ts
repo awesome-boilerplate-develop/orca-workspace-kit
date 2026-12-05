@@ -203,6 +203,9 @@ export type GitHubProjectSummary = {
   title: string
   url: string
   source: 'viewer' | `org:${string}`
+  /** Discovery-only facts: items on the project and the repositories linked to it (`owner/name`). */
+  itemCount?: number
+  linkedRepositories?: string[]
 }
 
 export type GitHubProjectViewSummary = {

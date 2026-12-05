@@ -1,10 +1,6 @@
 import { translate } from '@/i18n/i18n'
 import type { GhAuthAccount } from '../../../../../../../shared/github/accounts/auth-types'
 import {
-  parseRemoteLocation,
-  workSourceProviderOfHost
-} from '../../../../../../../shared/workflow/workspace-setup-work-source-remotes'
-import {
   failure,
   type WorkSourceAccountOption,
   type WorkSourceContext,
@@ -59,17 +55,8 @@ export const githubWorkSource: WorkSourceProvider = {
       'Aurox uses the accounts of the GitHub CLI. Sign in with gh in a terminal; GitHub Enterprise hosts work too.'
     )
   },
-  levels: [
-    {
-      key: 'project',
-      label: translate('workflow.setup.workSource.githubRepo', 'GitHub repository')
-    },
-    {
-      key: 'board',
-      label: translate('workflow.setup.workSource.githubProject', 'GitHub Project'),
-      whole: translate('workflow.setup.workSource.noProject', 'None (repository issues)')
-    }
-  ],
+  // The Board stage is GitHubProjectStage: one GitHub Project, no scope levels.
+  levels: [],
   async listAccounts(ctx) {
     try {
       return { ok: true, value: (await listGhAccounts(ctx)).map(accountOf) }
@@ -118,38 +105,8 @@ export const githubWorkSource: WorkSourceProvider = {
       return failure(error, 'gh is not installed.')
     }
   },
-  async listOptions(account, level, parents, ctx) {
-    try {
-      if (level === 'project') {
-        const slugs = new Set<string>()
-        for (const remote of new Set<string>(ctx.remotes)) {
-          const location = parseRemoteLocation(remote)
-          if (
-            location?.host === hostOf(account) &&
-            workSourceProviderOfHost(location.host) === 'github'
-          ) {
-            slugs.add(location.path.split('/').slice(0, 2).join('/'))
-          }
-        }
-        return { ok: true, value: [...slugs].map((slug) => ({ value: slug, label: slug })) }
-      }
-      const result = await window.api.gh.listAccessibleProjects({ host: hostOf(account) })
-      if (!result.ok) {
-        return failure(result.error.message, 'GitHub Projects could not be listed.')
-      }
-      const owner = parents.project?.split('/')[0]
-      return {
-        ok: true,
-        value: result.projects
-          .filter((project) => !owner || project.owner.toLowerCase() === owner.toLowerCase())
-          .map((project) => ({
-            value: `${project.owner}/${project.title}`,
-            label: project.title
-          }))
-      }
-    } catch (error) {
-      return failure(error, 'GitHub could not be reached.')
-    }
+  async listOptions() {
+    return { ok: true, value: [] }
   },
   async countReadable() {
     return null

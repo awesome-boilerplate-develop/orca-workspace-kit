@@ -19,6 +19,19 @@ const DISCOVERY_PROJECTS_PER_OWNER = 40
 const DISCOVERY_MAX_ORGS = 20
 const DISCOVERY_ORG_PAGE_SIZE = 20
 const DISCOVERY_PROJECTS_PER_ORG = 20
+const DISCOVERY_LINKED_REPOS = 10
+
+function projectFacts(node: {
+  items?: { totalCount?: number }
+  repositories?: { nodes?: ({ nameWithOwner?: string } | null)[] }
+}): Pick<GitHubProjectSummary, 'itemCount' | 'linkedRepositories'> {
+  return {
+    ...(typeof node.items?.totalCount === 'number' ? { itemCount: node.items.totalCount } : {}),
+    linkedRepositories: (node.repositories?.nodes ?? []).flatMap((repo) =>
+      repo?.nameWithOwner ? [repo.nameWithOwner] : []
+    )
+  }
+}
 
 type RawViewerDiscovery = {
   viewer?: {
@@ -32,6 +45,8 @@ type RawViewerDiscovery = {
         title?: string
         url?: string
         owner?: { __typename?: string; login?: string }
+        items?: { totalCount?: number }
+        repositories?: { nodes?: ({ nameWithOwner?: string } | null)[] }
       } | null)[]
     }
     organizations?: {
@@ -40,7 +55,14 @@ type RawViewerDiscovery = {
         login?: string
         projectsV2?: {
           pageInfo?: { hasNextPage?: boolean; endCursor?: string | null }
-          nodes?: ({ id?: string; number?: number; title?: string; url?: string } | null)[]
+          nodes?: ({
+            id?: string
+            number?: number
+            title?: string
+            url?: string
+            items?: { totalCount?: number }
+            repositories?: { nodes?: ({ nameWithOwner?: string } | null)[] }
+          } | null)[]
         }
       } | null)[]
     }
@@ -75,6 +97,8 @@ export async function listAccessibleProjects(
             pageInfo { hasNextPage endCursor }
             nodes {
               id number title url
+              items { totalCount }
+              repositories(first:${DISCOVERY_LINKED_REPOS}) { nodes { nameWithOwner } }
               owner { __typename ... on Organization { login } ... on User { login } }
             }
           }
@@ -118,7 +142,8 @@ export async function listAccessibleProjects(
         number: n.number,
         title: n.title ?? '',
         url: n.url ?? '',
-        source: 'viewer'
+        source: 'viewer',
+        ...projectFacts(n)
       })
       viewerFetched++
       if (viewerFetched >= DISCOVERY_PROJECTS_PER_OWNER) {
@@ -146,7 +171,11 @@ export async function listAccessibleProjects(
               login
               projectsV2(first:${DISCOVERY_PROJECTS_PER_ORG}) {
                 pageInfo { hasNextPage endCursor }
-                nodes { id number title url }
+                nodes {
+                  id number title url
+                  items { totalCount }
+                  repositories(first:${DISCOVERY_LINKED_REPOS}) { nodes { nameWithOwner } }
+                }
               }
             }
           }
@@ -192,7 +221,8 @@ export async function listAccessibleProjects(
           number: n.number,
           title: n.title ?? '',
           url: n.url ?? '',
-          source: `org:${login}`
+          source: `org:${login}`,
+          ...projectFacts(n)
         })
         ownerCount++
       }

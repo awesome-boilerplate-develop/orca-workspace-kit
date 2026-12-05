@@ -1,5 +1,6 @@
 import type { GitHubProjectRow } from '../../../../../../shared/github/projects/project-types'
-import type { GitHubWorkItem } from '../../../../../../shared/github/work-items/work-item-types'
+import { githubProjectRefOf } from '../../../../../../shared/workflow/workspace-setup-work-source-github'
+import type { GitHubProjectRef } from '../../../../../../shared/workflow/workspace-setup-work-source-github'
 import type {
   WorkspaceBoardItem,
   WorkspaceBoardItemType
@@ -89,9 +90,13 @@ export function mapGitHubProjectRow(
   }
 }
 
-function projectReader(ctx: BoardReadContext, owner: string, title: string): BoardScopeReader {
+function projectReader(
+  ctx: BoardReadContext,
+  ref: Exclude<GitHubProjectRef, { kind: 'repository' }>
+): BoardScopeReader {
   const host = hostOf(ctx)
   let rows: WorkspaceBoardItem[] | null = null
+  let label: string | undefined
   const load = async (): Promise<WorkspaceBoardItem[]> => {
     const listed = await window.api.gh.listAccessibleProjects({ host: apiHost(host) })
     if (!listed.ok) {
@@ -104,11 +109,16 @@ function projectReader(ctx: BoardReadContext, owner: string, title: string): Boa
     }
     const project = listed.projects.find(
       (candidate) =>
-        candidate.owner.toLowerCase() === owner.toLowerCase() && candidate.title === title
+        candidate.owner.toLowerCase() === ref.owner.toLowerCase() &&
+        (ref.kind === 'number' ? candidate.number === ref.number : candidate.title === ref.title)
     )
     if (!project) {
-      throw new BoardReadError('failed', `GitHub Project "${owner}/${title}" was not found.`)
+      throw new BoardReadError(
+        'failed',
+        `GitHub Project "${ref.owner}/${ref.kind === 'number' ? ref.number : ref.title}" was not found.`
+      )
     }
+    label = project.title
     // An empty query clears the saved view's filter, so Done items are read too.
     const table = await window.api.gh.getProjectViewTable({
       owner: project.owner,
@@ -141,84 +151,7 @@ function projectReader(ctx: BoardReadContext, owner: string, title: string): Boa
         }
         const items = rows.slice(offset, offset + BOARD_PAGE_SIZE)
         const next = offset + items.length
-        return { items, nextOffset: next < rows.length ? next : null }
-      } catch (error) {
-        throw boardErrorOf(error)
-      }
-    }
-  }
-}
-
-function issueOf(
-  ctx: BoardReadContext,
-  item: Omit<GitHubWorkItem, 'repoId'>,
-  repo: string
-): WorkspaceBoardItem {
-  const assignee = item.assignees?.[0]
-  const closed = item.state === 'closed'
-  return {
-    provider: 'github',
-    key: `${repo}#${item.number}`,
-    displayId: `#${item.number}`,
-    title: item.title,
-    url: item.url,
-    type: typeOf(null, item.labels),
-    status: closed ? { name: 'Closed', category: 'done' } : { name: 'Open', category: 'todo' },
-    parent: null,
-    assignee: assignee
-      ? { login: assignee.login, name: assignee.name, mine: viewerIs(ctx, assignee.login) }
-      : null,
-    repository: repo,
-    group: null,
-    updatedAt: item.updatedAt,
-    scopes: []
-  }
-}
-
-/** The scope's repository must be one of the workspace's own: the issue client reads through a registered checkout. */
-async function registeredRepoFor(
-  ctx: BoardReadContext,
-  slug: string
-): Promise<{ id: string; path: string }> {
-  for (const repo of ctx.repos) {
-    const found = await window.api.gh
-      .repoSlug({ repoPath: repo.path, repoId: repo.id })
-      .catch(() => null)
-    if (found && `${found.owner}/${found.repo}`.toLowerCase() === slug.toLowerCase()) {
-      return repo
-    }
-  }
-  throw new BoardReadError('failed', `${slug} is not one of this workspace's repositories.`)
-}
-
-function issuesReader(ctx: BoardReadContext, slug: string): BoardScopeReader {
-  return {
-    async read(offset) {
-      try {
-        const repo = await registeredRepoFor(ctx, slug)
-        const page = Math.floor(offset / BOARD_PAGE_SIZE) + 1
-        const result = await window.api.gh.listWorkItems({
-          repoPath: repo.path,
-          repoId: repo.id,
-          limit: BOARD_PAGE_SIZE,
-          page,
-          query: 'is:issue',
-          noCache: offset === 0
-        })
-        const failed = result.errors?.issues
-        if (failed && result.items.length === 0) {
-          throw new BoardReadError(
-            failed.type === 'permission_denied' ? 'expired' : 'failed',
-            failed.message
-          )
-        }
-        const items = result.items
-          .filter((item) => item.type === 'issue')
-          .map((item) => issueOf(ctx, item, slug))
-        return {
-          items,
-          nextOffset: result.items.length >= BOARD_PAGE_SIZE ? offset + BOARD_PAGE_SIZE : null
-        }
+        return { items, nextOffset: next < rows.length ? next : null, label }
       } catch (error) {
         throw boardErrorOf(error)
       }
@@ -227,10 +160,13 @@ function issuesReader(ctx: BoardReadContext, slug: string): BoardScopeReader {
 }
 
 export const githubBoardReader: BoardScopeFactory = (ctx, scope) => {
-  const slug = scope.project ?? ''
-  if (scope.board) {
-    const [owner, ...rest] = scope.board.split('/')
-    return projectReader(ctx, owner, rest.join('/'))
+  const ref = githubProjectRefOf(scope)
+  if (!ref || ref.kind === 'repository') {
+    return {
+      async read() {
+        throw new BoardReadError('failed', 'Choose a GitHub Project in Project Setup.')
+      }
+    }
   }
-  return issuesReader(ctx, slug)
+  return projectReader(ctx, ref)
 }

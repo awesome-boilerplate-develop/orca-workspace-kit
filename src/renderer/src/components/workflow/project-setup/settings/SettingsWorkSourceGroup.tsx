@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { SettingsGroup } from '@/components/settings/section-layout/SettingsGroup'
 import {
   WORK_SOURCE_PROVIDER_NAMES,
+  type WorkSourceConnection,
   workSourceFlowOf,
   workSourceScopeText
 } from '../../../../../../shared/workflow/workspace-setup-work-source'
@@ -15,6 +16,9 @@ import { GroupUndoAction } from '../sections/SetupUndoControls'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
 import { workSourceContextOf } from '../work-source/work-source-context'
 import { workSourceProvider } from '../work-source/work-source-providers'
+import { githubProjectRefOf } from '../../../../../../shared/workflow/workspace-setup-work-source-github'
+import { githubHostOf } from '../work-source/GitHubProjectStage'
+import { useGitHubProjectOfScope } from '../work-source/use-github-project-of-scope'
 import { selectWorkflowItem } from '../../tab/workflow-tab-open'
 
 type Sign = 'checking' | 'ok' | 'expired'
@@ -59,6 +63,47 @@ function useSavedSignIn(context: WorkspaceSetupSectionContext): Sign {
     }
   }, [key])
   return sign
+}
+
+/** The GitHub Project the saved scope names (its title and number), or the way to choose one. */
+function GitHubProjectRows({
+  workSource,
+  onChoose
+}: {
+  workSource: WorkSourceConnection
+  onChoose: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const scope = workSource.scopes[0]
+  const ref = scope ? githubProjectRefOf(scope) : null
+  const { project } = useGitHubProjectOfScope(
+    githubHostOf({ id: '', label: '', url: workSource.url }),
+    scope
+  )
+  if (!ref || ref.kind === 'repository') {
+    return (
+      <div className="col-span-2 flex flex-wrap items-center gap-2 text-sm text-status-warning-text">
+        {t(
+          'workflow.setup.workSource.githubChooseProject',
+          'Choose a GitHub Project in Project Setup. This workspace was saved with a repository only.'
+        )}
+        <Button type="button" size="xs" variant="outline" onClick={onChoose}>
+          {t('workflow.setup.workSource.githubChooseButton', 'Choose a project')}
+        </Button>
+      </div>
+    )
+  }
+  const fallback = ref.kind === 'number' ? `${ref.owner} · #${ref.number}` : ref.title
+  return (
+    <>
+      <dt className="text-muted-foreground">
+        {t('workflow.setup.workSource.githubProjectRow', 'Project')}
+      </dt>
+      <dd className="min-w-0 break-words">
+        {project ? `${project.owner} · #${project.number} ${project.title}` : fallback}
+      </dd>
+    </>
+  )
 }
 
 /** 3.11 Work Source block: the connected account and scopes, Change board, Disconnect, Reconnect. */
@@ -171,7 +216,13 @@ export function SettingsWorkSourceGroup({
               ) : null}
             </div>
             <dl className="grid grid-cols-[max-content_1fr] content-start gap-x-4 gap-y-1 text-sm">
-              {workSource.scopes.map((scope, index) => (
+              {workSource.provider === 'github' ? (
+                <GitHubProjectRows
+                  workSource={workSource}
+                  onChoose={() => void openWizard('work-source')}
+                />
+              ) : null}
+              {(workSource.provider === 'github' ? [] : workSource.scopes).map((scope, index) => (
                 <div key={workSourceScopeText(scope)} className="contents">
                   <dt className="text-muted-foreground">
                     {t('workflow.setup.workSource.scopeN', 'Scope {{n}}', { n: index + 1 })}

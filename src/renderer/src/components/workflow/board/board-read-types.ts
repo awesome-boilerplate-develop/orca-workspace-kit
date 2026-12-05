@@ -18,6 +18,8 @@ export type BoardPage = {
   items: WorkspaceBoardItem[]
   /** Offset for the next page; null on the last. */
   nextOffset: number | null
+  /** What the scope is called once read (a GitHub Project's title). */
+  label?: string
 }
 
 /** One scope's reader; `read(0)` starts over and may cache what it fetched for the next pages. */

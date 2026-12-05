@@ -165,6 +165,18 @@ export function WorkspaceBoardPage({ view }: { view: WorkflowWorkspaceView }): R
         onAction={changeBoard}
       />
     )
+  } else if (board.phase === 'needs-project') {
+    body = (
+      <BoardEmpty
+        title={t('workflow.board.needsProjectTitle', 'Choose a GitHub Project in Project Setup')}
+        detail={t(
+          'workflow.board.needsProjectDetail',
+          'This workspace was connected to a repository. A workspace reads one GitHub Project as its board now.'
+        )}
+        actionLabel={t('workflow.setup.workSource.githubChooseButton', 'Choose a project')}
+        onAction={changeBoard}
+      />
+    )
   } else if (board.phase === 'expired' || board.phase === 'failed') {
     body = (
       <BoardEmpty
@@ -276,8 +288,13 @@ export function WorkspaceBoardPage({ view }: { view: WorkflowWorkspaceView }): R
               {providerName} · {connection.account ?? connection.url}
             </b>
             <span>
-              · {connection.scopes.map((scope) => boardScopeLabel(provider, scope)).join('; ')} ·{' '}
-              {t('workflow.board.readOnly', 'read only')}
+              ·{' '}
+              {connection.scopes
+                .map(
+                  (scope, index) => board.scopes[index]?.label ?? boardScopeLabel(provider, scope)
+                )
+                .join('; ')}{' '}
+              · {t('workflow.board.readOnly', 'read only')}
             </span>
             <Button type="button" size="inlineText" variant="link-underlined" onClick={changeBoard}>
               {t('workflow.setup.workSource.changeBoard', 'Change board')}
