@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Check, ExternalLink } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { WorkSourceFailureCommand } from './WorkSourceFailureCommand'
 import type {
   WorkSourceAccountOption,
   WorkSourceContext,
+  WorkSourceFieldNotice,
   WorkSourceFormField,
   WorkSourceProvider
 } from './work-source-provider'
@@ -31,19 +32,42 @@ function initialValues(
 
 type FieldError = { message: string; command?: string }
 
+function FieldNotice({
+  notice,
+  onApply
+}: {
+  notice: WorkSourceFieldNotice
+  onApply: () => void
+}): React.JSX.Element {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-theme-accent/30 bg-theme-accent/10 px-3 py-2 text-xs">
+      <p className="min-w-[16rem] flex-1">
+        <span className="font-medium">{notice.title}</span> {notice.detail}
+      </p>
+      <Button type="button" size="xs" variant="outline" onClick={onApply}>
+        {notice.actionLabel}
+      </Button>
+    </div>
+  )
+}
+
 function FieldControl({
   field,
   value,
   error,
   checking,
+  notice,
   onChange,
+  onApplyNotice,
   onCheckAgain
 }: {
   field: WorkSourceFormField
   value: string
   error: FieldError | undefined
   checking: boolean
+  notice: WorkSourceFieldNotice | null
   onChange: (value: string) => void
+  onApplyNotice: () => void
   onCheckAgain: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -52,7 +76,7 @@ function FieldControl({
   const errorId = useId()
   if (field.kind === 'choice') {
     return (
-      <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+      <div data-field={field.key} className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
         <Label id={id}>{field.label}</Label>
         <ToggleGroup
           type="single"
@@ -86,6 +110,7 @@ function FieldControl({
   }
   return (
     <div
+      data-field={field.key}
       className={
         field.half ? 'flex min-w-0 flex-col gap-1.5' : 'flex min-w-0 flex-col gap-1.5 sm:col-span-2'
       }
@@ -119,6 +144,7 @@ function FieldControl({
         }
         onChange={(event) => onChange(event.target.value)}
       />
+      {notice ? <FieldNotice notice={notice} onApply={onApplyNotice} /> : null}
       {error ? (
         <p id={errorId} role="alert" className="flex flex-col gap-2 text-xs text-destructive">
           {error.message}
@@ -164,6 +190,7 @@ export function WorkSourceAddAccountForm({
   const [values, setValues] = useState(() => initialValues(provider, remoteHost, formHint))
   const [busy, setBusy] = useState<'test' | 'save' | null>(null)
   const [who, setWho] = useState<string | null>(null)
+  const [switched, setSwitched] = useState<{ message: string; focusKey: string } | null>(null)
   const [error, setError] = useState<{
     message: string
     field?: string
@@ -172,8 +199,24 @@ export function WorkSourceAddAccountForm({
   const set = (key: string, value: string): void => {
     setValues((current) => ({ ...current, [key]: value }))
     setWho(null)
+    setSwitched(null)
     setError(null)
   }
+  const applyNotice = (notice: WorkSourceFieldNotice): void => {
+    setValues((current) => ({ ...current, ...notice.apply }))
+    setWho(null)
+    setError(null)
+    setSwitched({ message: notice.announce, focusKey: notice.focusKey })
+  }
+  useEffect(() => {
+    if (!switched) {
+      return
+    }
+    const target = document.querySelector<HTMLElement>(
+      `[data-field="${switched.focusKey}"] input, [data-field="${switched.focusKey}"] [data-state="on"]`
+    )
+    target?.focus()
+  }, [switched])
   const test = async (): Promise<void> => {
     setBusy('test')
     setError(null)
@@ -198,6 +241,13 @@ export function WorkSourceAddAccountForm({
   }
   const visible = (field: WorkSourceFormField): boolean =>
     !field.showWhen || field.showWhen.some((when) => values[when.key] === when.equals)
+  const notices =
+    form.kind === 'fields'
+      ? Object.fromEntries(
+          form.fields.filter(visible).map((field) => [field.key, field.notice?.(values) ?? null])
+        )
+      : {}
+  const blocked = Object.values(notices).some(Boolean)
   // The error belongs under the secret when the form has one, else under the first field.
   const fieldKeys =
     form.kind === 'fields' ? form.fields.filter(visible).map((field) => field.key) : []
@@ -229,6 +279,13 @@ export function WorkSourceAddAccountForm({
               value={values[field.key] ?? ''}
               error={error && errorField === field.key ? error : undefined}
               checking={busy === 'test'}
+              notice={notices[field.key] ?? null}
+              onApplyNotice={() => {
+                const notice = notices[field.key]
+                if (notice) {
+                  applyNotice(notice)
+                }
+              }}
               onChange={(value) => set(field.key, value)}
               onCheckAgain={() => void test()}
             />
@@ -264,6 +321,9 @@ export function WorkSourceAddAccountForm({
           </div>
         </div>
       )}
+      <p role="status" aria-live="polite" className="sr-only">
+        {switched?.message}
+      </p>
       {who ? (
         <p role="status" className="flex items-center gap-1.5 text-xs text-status-success">
           <Check className="size-3.5" aria-hidden />
@@ -274,7 +334,7 @@ export function WorkSourceAddAccountForm({
         <Button
           type="button"
           variant="outline"
-          disabled={busy !== null}
+          disabled={busy !== null || blocked}
           onClick={() => void test()}
         >
           {busy === 'test' ? <LoadingSpinner /> : null}
@@ -282,7 +342,7 @@ export function WorkSourceAddAccountForm({
         </Button>
         <Button
           type="button"
-          disabled={busy !== null || Boolean(error?.command)}
+          disabled={busy !== null || blocked || Boolean(error?.command)}
           onClick={() => void save()}
         >
           {busy === 'save' ? <LoadingSpinner /> : null}

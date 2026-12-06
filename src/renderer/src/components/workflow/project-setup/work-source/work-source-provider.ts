@@ -25,6 +25,19 @@ export type WorkSourceAccountOption = WorkSourceChosenAccount & {
   expired?: boolean
 }
 
+/** A message under a field that depends on the typed values; while one shows, the form cannot be tested or saved. */
+export type WorkSourceFieldNotice = {
+  title: string
+  detail: string
+  actionLabel: string
+  /** Values the action sets; nothing changes until the member presses it. */
+  apply: Record<string, string>
+  /** Read out politely once the action ran. */
+  announce: string
+  /** Key of the field that takes focus after the action. */
+  focusKey: string
+}
+
 export type WorkSourceFormField = {
   key: string
   label: string
@@ -38,6 +51,7 @@ export type WorkSourceFormField = {
   showWhen?: readonly { key: string; equals: string }[]
   tokenLink?: string
   half?: boolean
+  notice?: (values: Record<string, string>) => WorkSourceFieldNotice | null
 }
 
 /** How the add-account form signs in: fields the app tests, or a CLI the member runs in a terminal. */

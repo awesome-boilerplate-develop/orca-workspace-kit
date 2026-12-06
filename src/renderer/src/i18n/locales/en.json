@@ -32458,7 +32458,13 @@
         "azureTenantNotSignedIn": "Azure CLI is not signed in to the directory of this organization ({{tenant}}). Sign in to it, or use a personal access token.",
         "directory": "Directory {{name}}",
         "oneBoardHint": "The one board where your team tracks work in {{provider}}, separate from the repositories in this workspace. Lists load from your account; leave a narrower field on its first choice to read the whole project.",
-        "azureCliTenantHint": "Azure CLI signs in with the account of the organization’s directory, found from the URL. Sign in to that directory with az login if it asks."
+        "azureCliTenantHint": "Azure CLI signs in with the account of the organization’s directory, found from the URL. Sign in to that directory with az login if it asks.",
+        "azureCloudAddress": "This is an Azure DevOps Services (cloud) address.",
+        "azureCloudAddressDetail": "Server (self-hosted) is for your own Azure DevOps Server.",
+        "azureServerAddress": "This looks like an Azure DevOps Server address.",
+        "azureServerAddressDetail": "Services (cloud) is for dev.azure.com organizations.",
+        "switchTo": "Switch to {{hosting}}",
+        "hostingSwitched": "Hosting switched to {{hosting}}."
       }
     },
     "tab": {

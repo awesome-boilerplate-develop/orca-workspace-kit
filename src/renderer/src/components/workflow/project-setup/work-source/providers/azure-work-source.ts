@@ -2,6 +2,7 @@ import { translate } from '@/i18n/i18n'
 import type { AzureDevOpsScope } from '../../../../../../../shared/work-source/azure-devops-boards-types'
 import type { WorkSourceScope } from '../../../../../../../shared/workspace-kit/workspace-instructions-config'
 import { failure, type WorkSourceProvider } from '../work-source-provider'
+import { azureHostingMismatchNotice } from './azure-hosting-mismatch'
 import { accountOf, credentialOf, fail, projectsReadable } from './azure-work-source-mapping'
 
 const api = (): typeof window.api.azureDevOpsBoards => window.api.azureDevOpsBoards
@@ -60,7 +61,8 @@ export const azureWorkSource: WorkSourceProvider = {
         placeholder: translate(
           'workflow.setup.workSource.azureUrlExample',
           'https://dev.azure.com/your-organization'
-        )
+        ),
+        notice: azureHostingMismatchNotice
       },
       {
         key: 'auth',

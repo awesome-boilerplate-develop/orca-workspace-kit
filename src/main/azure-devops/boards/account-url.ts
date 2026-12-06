@@ -3,6 +3,7 @@ import type {
   AzureDevOpsHosting,
   AzureDevOpsRemoteDetection
 } from '../../../shared/work-source/azure-devops-boards-types'
+import { isAzureDevOpsServicesHost } from '../../../shared/work-source/azure-devops-hosting-of-url'
 import { parseAzureDevOpsRepoRef, type AzureDevOpsRepoRef } from '../repository-ref'
 
 export type NormalizedAccountUrl = {
@@ -58,11 +59,13 @@ export function normalizeAzureDevOpsAccountUrl(
   }
   const host = url.hostname.toLowerCase()
   const segments = url.pathname.split('/').filter(Boolean).map(decodeSegment)
-  if (host === 'dev.azure.com') {
-    return hosting === 'server' ? null : servicesUrl(segments[0] ?? '')
-  }
-  if (host.endsWith('.visualstudio.com')) {
-    return hosting === 'server' ? null : servicesUrl(host.slice(0, -'.visualstudio.com'.length))
+  if (isAzureDevOpsServicesHost(host)) {
+    if (hosting === 'server') {
+      return null
+    }
+    return servicesUrl(
+      host === 'dev.azure.com' ? (segments[0] ?? '') : host.slice(0, -'.visualstudio.com'.length)
+    )
   }
   if (hosting === 'services') {
     return null
