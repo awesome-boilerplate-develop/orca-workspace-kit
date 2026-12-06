@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Check, ExternalLink } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,14 @@ function initialValues(
   )
 }
 
+const NOTICE_SETTLE_MS = 400
+// Keystrokes settle after a pause; paste, drop and autofill apply at once.
+const TYPING_INPUT_TYPES: ReadonlySet<string> = new Set([
+  'insertText',
+  'deleteContentBackward',
+  'deleteContentForward'
+])
+
 type FieldError = { message: string; command?: string }
 
 function FieldNotice({
@@ -58,6 +66,7 @@ function FieldControl({
   checking,
   notice,
   onChange,
+  onSettle,
   onApplyNotice,
   onCheckAgain
 }: {
@@ -66,7 +75,8 @@ function FieldControl({
   error: FieldError | undefined
   checking: boolean
   notice: WorkSourceFieldNotice | null
-  onChange: (value: string) => void
+  onChange: (value: string, typing: boolean) => void
+  onSettle: () => void
   onApplyNotice: () => void
   onCheckAgain: () => void
 }): React.JSX.Element {
@@ -83,7 +93,7 @@ function FieldControl({
           variant="segmented-pill"
           aria-labelledby={id}
           value={value}
-          onValueChange={(next) => next && onChange(next)}
+          onValueChange={(next) => next && onChange(next, false)}
         >
           {field.options?.map((option) => (
             <ToggleGroupItem key={option.value} value={option.value}>
@@ -142,7 +152,13 @@ function FieldControl({
           [error ? errorId : null, field.hint ? hintId : null].filter(Boolean).join(' ') ||
           undefined
         }
-        onChange={(event) => onChange(event.target.value)}
+        onBlur={onSettle}
+        onChange={(event) =>
+          onChange(
+            event.target.value,
+            TYPING_INPUT_TYPES.has((event.nativeEvent as InputEvent).inputType)
+          )
+        }
       />
       {notice ? <FieldNotice notice={notice} onApply={onApplyNotice} /> : null}
       {error ? (
@@ -196,13 +212,41 @@ export function WorkSourceAddAccountForm({
     field?: string
     command?: string
   } | null>(null)
-  const set = (key: string, value: string): void => {
+  // Field notices read the values as they were before the keystrokes still being typed.
+  const [typing, setTyping] = useState<{ key: string; before: string } | null>(null)
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const settle = (): void => {
+    if (settleTimer.current) {
+      clearTimeout(settleTimer.current)
+      settleTimer.current = null
+    }
+    setTyping(null)
+  }
+  useEffect(
+    () => () => {
+      if (settleTimer.current) {
+        clearTimeout(settleTimer.current)
+      }
+    },
+    []
+  )
+  const set = (key: string, value: string, isTyping = false): void => {
+    if (isTyping && (!typing || typing.key === key)) {
+      setTyping(typing ?? { key, before: values[key] ?? '' })
+      if (settleTimer.current) {
+        clearTimeout(settleTimer.current)
+      }
+      settleTimer.current = setTimeout(settle, NOTICE_SETTLE_MS)
+    } else {
+      settle()
+    }
     setValues((current) => ({ ...current, [key]: value }))
     setWho(null)
     setSwitched(null)
     setError(null)
   }
   const applyNotice = (notice: WorkSourceFieldNotice): void => {
+    settle()
     setValues((current) => ({ ...current, ...notice.apply }))
     setWho(null)
     setError(null)
@@ -241,10 +285,13 @@ export function WorkSourceAddAccountForm({
   }
   const visible = (field: WorkSourceFormField): boolean =>
     !field.showWhen || field.showWhen.some((when) => values[when.key] === when.equals)
+  const noticeValues = typing ? { ...values, [typing.key]: typing.before } : values
   const notices =
     form.kind === 'fields'
       ? Object.fromEntries(
-          form.fields.filter(visible).map((field) => [field.key, field.notice?.(values) ?? null])
+          form.fields
+            .filter(visible)
+            .map((field) => [field.key, field.notice?.(noticeValues) ?? null])
         )
       : {}
   const blocked = Object.values(notices).some(Boolean)
@@ -286,7 +333,8 @@ export function WorkSourceAddAccountForm({
                   applyNotice(notice)
                 }
               }}
-              onChange={(value) => set(field.key, value)}
+              onChange={(value, isTyping) => set(field.key, value, isTyping)}
+              onSettle={settle}
               onCheckAgain={() => void test()}
             />
           ))}
