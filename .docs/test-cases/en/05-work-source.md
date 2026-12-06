@@ -204,3 +204,17 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
 5. Repeat 1–3, then press **Discard**.
    **Expected:** after 1: the tab reads the first board and a warning bar says "This workspace was saved with 2 boards; showing the first." with **Open Project Setup**; there are no scope chips. After 2: Project Setup opens at **Work Source**. After 3: a warning "This workspace was saved with 2 boards" with "A workspace reads one board now. Choose the one to keep; Apply changes writes only that board.", radio buttons for the boards, the first marked **First saved** and already selected, an item count next to each when the provider can count. The tab has a blue dot and the **Apply changes** bar already counts one change, before you click anything. Choosing the second board moves the selection. After 4: the file holds exactly one board, the one you chose, and the **Board** tab no longer shows the warning. After 5: the file stays as it was saved, with both boards.
    **Notes:** there is no **Keep this board** button; the selection itself is the pending change.
+
+### TC-WS-29 Azure DevOps: URL does not match Hosting
+
+**Setup:** Work Source at the Account stage, provider **Azure DevOps**. No real organization is needed: nothing is saved.
+**Steps:**
+
+1. Press **Add another organization…**. Leave **Hosting** on **Server (self-hosted)**. Paste `https://dev.azure.com/acme` into the URL field.
+2. Look under the field and at the buttons. Press **Switch to Services (cloud)**.
+3. Clear the field and type `https://dev.azure.com/acme` one character at a time. Watch the box while you type.
+4. With **Hosting** on **Services (cloud)**, replace the URL with `https://tfs.example.com/tfs/DefaultCollection`. Press **Switch to Server (self-hosted)**.
+5. With **Services (cloud)** selected and a token typed, paste a server URL, then press the switch. Repeat with no token typed.
+6. Type `abc` in the URL field.
+   **Expected:** after 1: a box "This is an Azure DevOps Services (cloud) address. Server (self-hosted) is for your own Azure DevOps Server." with **Switch to Services (cloud)**; **Test connection** and **Save and use for this workspace** are locked. After 2: **Hosting** becomes **Services (cloud)**, the URL stays, the box goes away, the buttons unlock, and a short message says "Hosting switched to Services (cloud)." After 3: the box does not flash while you type `dev.az…`; it only shows after a pause if the address still does not match. After 4: a box "This looks like an Azure DevOps Server address. Services (cloud) is for dev.azure.com organizations." with **Switch to Server (self-hosted)**; after the switch the URL stays. After 5: with a token typed, switching to Services selects **Personal access token** and keeps the token; with no token, **Azure CLI (az login)** is selected. After 6: no box and no lock.
+   **Notes:** Aurox never switches by itself. `*.visualstudio.com` counts as Services. The URL kind is read from the text only, with no network call.

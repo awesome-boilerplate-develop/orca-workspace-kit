@@ -204,3 +204,17 @@ TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later �
 5. Lặp lại 1–3, rồi bấm **Discard**.
    **Kết quả mong đợi:** sau 1: tab đọc board đầu và một thanh cảnh báo ghi "This workspace was saved with 2 boards; showing the first." kèm **Open Project Setup**; không có chip scope. Sau 2: Project Setup mở ở **Work Source**. Sau 3: cảnh báo "This workspace was saved with 2 boards" kèm "A workspace reads one board now. Choose the one to keep; Apply changes writes only that board.", các board là nút radio, board đầu có nhãn **First saved** và đã được chọn sẵn, cạnh mỗi board có số mục khi nguồn đếm được. Tab có chấm xanh và thanh **Apply changes** đã đếm một thay đổi, trước khi bạn bấm gì. Chọn board thứ hai thì lựa chọn chuyển sang đó. Sau 4: file chỉ còn đúng một board, board bạn chọn, và tab **Board** không còn cảnh báo. Sau 5: file giữ nguyên như đã lưu, vẫn có cả hai board.
    **Ghi chú:** không có nút **Keep this board**; lựa chọn chính là thay đổi chưa áp dụng.
+
+### TC-WS-29 Azure DevOps: URL không khớp Hosting
+
+**Chuẩn bị:** Work Source ở giai đoạn Account, nguồn **Azure DevOps**. Không cần organization thật: không lưu gì cả.
+**Các bước:**
+
+1. Bấm **Add another organization…**. Để **Hosting** ở **Server (self-hosted)**. Dán `https://dev.azure.com/acme` vào ô URL.
+2. Nhìn dưới ô và các nút. Bấm **Switch to Services (cloud)**.
+3. Xóa ô, gõ `https://dev.azure.com/acme` từng ký tự. Quan sát khung trong lúc gõ.
+4. Với **Hosting** là **Services (cloud)**, thay URL bằng `https://tfs.example.com/tfs/DefaultCollection`. Bấm **Switch to Server (self-hosted)**.
+5. Với **Services (cloud)** đang chọn và đã gõ token, dán URL server rồi bấm nút đổi. Lặp lại khi chưa gõ token.
+6. Gõ `abc` vào ô URL.
+   **Kết quả mong đợi:** sau 1: hiện khung "This is an Azure DevOps Services (cloud) address. Server (self-hosted) is for your own Azure DevOps Server." kèm **Switch to Services (cloud)**; **Test connection** và **Save and use for this workspace** bị khóa. Sau 2: **Hosting** thành **Services (cloud)**, URL giữ nguyên, khung biến mất, nút mở khóa, và có thông báo ngắn "Hosting switched to Services (cloud)." Sau 3: khung không nhấp nháy khi bạn gõ `dev.az…`; chỉ hiện sau một nhịp dừng nếu địa chỉ vẫn không khớp. Sau 4: khung "This looks like an Azure DevOps Server address. Services (cloud) is for dev.azure.com organizations." kèm **Switch to Server (self-hosted)**; đổi xong URL giữ nguyên. Sau 5: có token thì chuyển sang Services chọn **Personal access token** và giữ token; chưa có token thì chọn **Azure CLI (az login)**. Sau 6: không có khung, không khóa.
+   **Ghi chú:** Aurox không tự đổi. `*.visualstudio.com` tính là Services. Loại URL chỉ đọc từ chuỗi, không gọi mạng.
