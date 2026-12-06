@@ -93,7 +93,7 @@ Choose **Skip · connect later**. The step gets the yellow **Skipped** label in 
 ## Review & Apply
 
 - **Review** has a **Board** row with one line, for example "Azure DevOps · account · project / team; … · read only". If the step was skipped it says "No board connected — skipped". **Change** reopens the step.
-- **Apply** saves the board choice in the workspace settings, in `.workspace/instructions.md`. It contains the provider, the account name or address and the board. **No password, token or key is ever written to the workspace.** Those stay in your computer's secure storage.
+- **Apply** saves the board choice in the workspace settings, in `.workspace/instructions.md`. It contains the provider, the account name or address and the board. **No password, token or key is ever written to the workspace.** Those stay in your computer's secure storage (your keychain on macOS, the credential store on Windows, the keyring on Linux). If a computer has no keyring (some Linux setups), Aurox keeps the key in a private file only you can read, and writes a warning to its log.
 - The **Overview** page shows a **Board** line on the Workspace card once a board is connected.
 
 ## Change it later

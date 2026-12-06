@@ -4,7 +4,7 @@ Fixture: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Các repo fixture nằm 
 
 ## Mục lục
 
-TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later · TC-WS-03 Continue khi chưa xong · TC-WS-04 Nguồn được đoán · TC-WS-05 GitHub: tài khoản và Project · TC-WS-06 Một board, không có Add another · TC-WS-07 Azure CLI chưa đăng nhập directory · TC-WS-08 Khung Ready và Change · TC-WS-09 Azure DevOps: tài khoản Azure CLI · TC-WS-10 Azure DevOps: token và All teams · TC-WS-11 Jira Cloud · TC-WS-12 Linear · TC-WS-13 GitLab với glab · TC-WS-14 Sai thông tin đăng nhập, form được giữ · TC-WS-15 Danh sách lỗi và Retry · TC-WS-16 Dòng Review · TC-WS-17 Apply ghi board và không ghi bí mật · TC-WS-18 Dòng Board ở Overview · TC-WS-19 Nhóm trong trang cài đặt · TC-WS-20 Disconnect và Undo · TC-WS-21 Connect board từ trang cài đặt · TC-WS-22 Sign-in expired · TC-WS-23 Finish later giữ bước · TC-WS-24 Hai workspace, hai tài khoản · TC-WS-25 Update with wizard · TC-WS-26 GitHub: chưa có Project, hoặc token không đọc được project · TC-WS-27 GitHub: workspace chỉ lưu với repository · TC-WS-28 Workspace đã lưu với nhiều board
+TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later · TC-WS-03 Continue khi chưa xong · TC-WS-04 Nguồn được đoán · TC-WS-05 GitHub: tài khoản và Project · TC-WS-06 Một board, không có Add another · TC-WS-07 Azure CLI chưa đăng nhập directory · TC-WS-08 Khung Ready và Change · TC-WS-09 Azure DevOps: tài khoản Azure CLI · TC-WS-10 Azure DevOps: token và All teams · TC-WS-11 Jira Cloud · TC-WS-12 Linear · TC-WS-13 GitLab với glab · TC-WS-14 Sai thông tin đăng nhập, form được giữ · TC-WS-15 Danh sách lỗi và Retry · TC-WS-16 Dòng Review · TC-WS-17 Apply ghi board và không ghi bí mật · TC-WS-18 Dòng Board ở Overview · TC-WS-19 Nhóm trong trang cài đặt · TC-WS-20 Disconnect và Undo · TC-WS-21 Connect board từ trang cài đặt · TC-WS-22 Sign-in expired · TC-WS-23 Finish later giữ bước · TC-WS-24 Hai workspace, hai tài khoản · TC-WS-25 Update with wizard · TC-WS-26 GitHub: chưa có Project, hoặc token không đọc được project · TC-WS-27 GitHub: workspace chỉ lưu với repository · TC-WS-28 Workspace đã lưu với nhiều board · TC-WS-29 Key được lưu ở đâu
 
 ---
 
@@ -218,3 +218,14 @@ TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later �
 6. Gõ `abc` vào ô URL.
    **Kết quả mong đợi:** sau 1: hiện khung "This is an Azure DevOps Services (cloud) address. Server (self-hosted) is for your own Azure DevOps Server." kèm **Switch to Services (cloud)**; **Test connection** và **Save and use for this workspace** bị khóa. Sau 2: **Hosting** thành **Services (cloud)**, URL giữ nguyên, khung biến mất, nút mở khóa, và có thông báo ngắn "Hosting switched to Services (cloud)." Sau 3: khung không nhấp nháy khi bạn gõ `dev.az…`; chỉ hiện sau một nhịp dừng nếu địa chỉ vẫn không khớp. Sau 4: khung "This looks like an Azure DevOps Server address. Services (cloud) is for dev.azure.com organizations." kèm **Switch to Server (self-hosted)**; đổi xong URL giữ nguyên. Sau 5: có token thì chuyển sang Services chọn **Personal access token** và giữ token; chưa có token thì chọn **Azure CLI (az login)**. Sau 6: không có khung, không khóa.
    **Ghi chú:** Aurox không tự đổi. `*.visualstudio.com` tính là Services. Loại URL chỉ đọc từ chuỗi, không gọi mạng.
+
+### TC-WS-29 Key được lưu ở đâu
+
+**Chuẩn bị:** workspace có tài khoản dùng token (Jira hoặc Azure DevOps), đã Apply (TC-WS-17).
+**Các bước:**
+
+1. Tìm đoạn token trong thư mục workspace, kể cả `.workspace/instructions.md`.
+2. Xem nơi Aurox giữ các key đã lưu: thư mục `~/.aurox`, và keychain hoặc kho credential của máy.
+3. Trên Linux không có keyring, lặp lại bước 2 và xem quyền của file và log.
+   **Kết quả mong đợi:** token không có trong workspace. Nó nằm trong kho bảo mật của máy, hoặc khi không có keyring thì nằm trong file chỉ bạn đọc được (quyền 0600) kèm cảnh báo trong log.
+   **Ghi chú:** giống cách `gh` và `az` giữ key. **Disconnect** chỉ gỡ board khỏi workspace này.

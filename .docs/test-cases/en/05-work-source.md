@@ -4,7 +4,7 @@ Fixtures: `/Volumes/Data/itsme/study/ai/owk-test-cases`. The fixture repos live 
 
 ## Contents
 
-TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03 Continue before finishing · TC-WS-04 Detected provider · TC-WS-05 GitHub: account and Project · TC-WS-06 One board, no Add another · TC-WS-07 Azure CLI not signed in to the directory · TC-WS-08 Ready box and Change · TC-WS-09 Azure DevOps: Azure CLI account · TC-WS-10 Azure DevOps: token and All teams · TC-WS-11 Jira Cloud · TC-WS-12 Linear · TC-WS-13 GitLab with glab · TC-WS-14 Wrong credentials keep the form · TC-WS-15 List fails and Retry · TC-WS-16 Review row · TC-WS-17 Apply writes the board and no secret · TC-WS-18 Overview Board line · TC-WS-19 Settings group · TC-WS-20 Disconnect and its Undo · TC-WS-21 Connect board from settings · TC-WS-22 Sign-in expired · TC-WS-23 Finish later keeps the step · TC-WS-24 Two workspaces, two accounts · TC-WS-25 Update with wizard · TC-WS-26 GitHub: no Project, or token cannot read projects · TC-WS-27 GitHub: workspace saved with a repository only · TC-WS-28 Workspace saved with several boards
+TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03 Continue before finishing · TC-WS-04 Detected provider · TC-WS-05 GitHub: account and Project · TC-WS-06 One board, no Add another · TC-WS-07 Azure CLI not signed in to the directory · TC-WS-08 Ready box and Change · TC-WS-09 Azure DevOps: Azure CLI account · TC-WS-10 Azure DevOps: token and All teams · TC-WS-11 Jira Cloud · TC-WS-12 Linear · TC-WS-13 GitLab with glab · TC-WS-14 Wrong credentials keep the form · TC-WS-15 List fails and Retry · TC-WS-16 Review row · TC-WS-17 Apply writes the board and no secret · TC-WS-18 Overview Board line · TC-WS-19 Settings group · TC-WS-20 Disconnect and its Undo · TC-WS-21 Connect board from settings · TC-WS-22 Sign-in expired · TC-WS-23 Finish later keeps the step · TC-WS-24 Two workspaces, two accounts · TC-WS-25 Update with wizard · TC-WS-26 GitHub: no Project, or token cannot read projects · TC-WS-27 GitHub: workspace saved with a repository only · TC-WS-28 Workspace saved with several boards · TC-WS-29 Where the key is stored
 
 ---
 
@@ -218,3 +218,14 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
 6. Type `abc` in the URL field.
    **Expected:** after 1: a box "This is an Azure DevOps Services (cloud) address. Server (self-hosted) is for your own Azure DevOps Server." with **Switch to Services (cloud)**; **Test connection** and **Save and use for this workspace** are locked. After 2: **Hosting** becomes **Services (cloud)**, the URL stays, the box goes away, the buttons unlock, and a short message says "Hosting switched to Services (cloud)." After 3: the box does not flash while you type `dev.az…`; it only shows after a pause if the address still does not match. After 4: a box "This looks like an Azure DevOps Server address. Services (cloud) is for dev.azure.com organizations." with **Switch to Server (self-hosted)**; after the switch the URL stays. After 5: with a token typed, switching to Services selects **Personal access token** and keeps the token; with no token, **Azure CLI (az login)** is selected. After 6: no box and no lock.
    **Notes:** Aurox never switches by itself. `*.visualstudio.com` counts as Services. The URL kind is read from the text only, with no network call.
+
+### TC-WS-29 Where the key is stored
+
+**Setup:** a workspace with a Jira or Azure DevOps token account, set up and applied (TC-WS-17).
+**Steps:**
+
+1. Look for your token text in the workspace folder, including `.workspace/instructions.md`.
+2. Check where Aurox keeps its saved keys: the `~/.aurox` folder, and your computer's keychain or credential store.
+3. On Linux with no keyring, repeat step 2 and look at the file permissions and the log.
+   **Expected:** the token is not in the workspace. It is in your computer's secure storage, or, with no keyring, in a file only you can read (permissions 0600) with a warning in the log.
+   **Notes:** the same way `gh` and `az` keep their keys. **Disconnect** only removes the board from this workspace.

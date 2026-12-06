@@ -93,7 +93,7 @@ Chọn **Skip · connect later**. Bước có nhãn **Skipped** màu vàng trong
 ## Review & Apply
 
 - **Review** có dòng **Board** với một dòng tóm tắt, ví dụ "Azure DevOps · account · project / team; … · read only". Bước bị bỏ qua thì ghi "No board connected — skipped". **Change** mở lại bước.
-- **Apply** lưu lựa chọn board vào cài đặt của workspace, trong `.workspace/instructions.md`: nguồn, tên hoặc địa chỉ tài khoản và board. **Không có password, token hay key nào được ghi vào workspace.** Chúng nằm trong kho bảo mật của máy.
+- **Apply** lưu lựa chọn board vào cài đặt của workspace, trong `.workspace/instructions.md`: nguồn, tên hoặc địa chỉ tài khoản và board. **Không có password, token hay key nào được ghi vào workspace.** Chúng nằm trong kho bảo mật của máy (keychain trên macOS, kho credential trên Windows, keyring trên Linux). Máy không có keyring (một số máy Linux) thì Aurox giữ key trong một file riêng chỉ bạn đọc được, và ghi cảnh báo vào log.
 - Trang **Overview** hiện dòng **Board** trên thẻ Workspace khi đã nối board.
 
 ## Đổi sau này
