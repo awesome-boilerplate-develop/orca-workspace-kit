@@ -156,7 +156,8 @@ function FieldControl({
         onChange={(event) =>
           onChange(
             event.target.value,
-            TYPING_INPUT_TYPES.has((event.nativeEvent as InputEvent).inputType)
+            event.nativeEvent instanceof InputEvent &&
+              TYPING_INPUT_TYPES.has(event.nativeEvent.inputType)
           )
         }
       />

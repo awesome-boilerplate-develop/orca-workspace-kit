@@ -5,11 +5,10 @@ export function isAzureDevOpsServicesHost(hostname: string): boolean {
   return host === 'dev.azure.com' || host.endsWith('.visualstudio.com')
 }
 
-const SERVICES_HOSTS = ['dev.azure.com', '.visualstudio.com']
-
 /** The host is a proper prefix of a Services host, so the member is still typing it. */
 function isTypingServicesHost(host: string): boolean {
-  const [direct, suffix] = SERVICES_HOSTS as [string, string]
+  const direct = 'dev.azure.com'
+  const suffix = '.visualstudio.com'
   if (direct.startsWith(host) && host !== direct) {
     return true
   }
