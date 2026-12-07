@@ -55,9 +55,23 @@ Mỗi dòng ghi đường dẫn, rồi docs thuộc về đâu và là loại g�
 
 Personal docs không bao giờ được đưa cho agent: đó là tài liệu riêng của bạn.
 
-1. Bấm **Suggest rules from team docs**. Nút này chỉ hiện khi có ít nhất một nguồn **Readable now**. Nếu không có nguồn nào, câu ghi chú dưới khối nguồn nói rõ lý do. Giống các prompt có sẵn khác, chữ trên nút theo ngôn ngữ chat (tiếng Việt là **Gợi ý rule từ team docs**).
-2. Agent đọc các nguồn đó (không sửa gì), rồi thêm rule rút ra từ tài liệu và **doc link** tới tài liệu có sẵn. Agent link tới tài liệu chứ không chép nội dung thành rule.
-3. Mỗi gợi ý vào bên phải kèm ✦ như các gợi ý khác, và có một dòng nhỏ **from <file>** bên dưới để bạn biết nó lấy từ đâu. Dòng này chỉ để bạn xem, không được ghi vào file rule.
+Không có nút riêng cho team docs. Khi bạn nhờ gợi ý rule, bằng **Suggest rules for this repo** hay tự gõ, agent vẫn rà các repo như bình thường. Nếu có ít nhất một nguồn **Readable now**, agent đọc thêm các nguồn đó. Câu ghi chú dưới khối nguồn nói rõ điều này: "When suggesting rules, Claude also reads the ones marked Readable now. Folders cloned on Apply can be linked but not read yet."
+
+1. Bấm **Suggest rules for this repo**, hoặc gõ một yêu cầu như "gợi ý vài rule".
+2. Agent đọc repo và các nguồn đọc được (không sửa gì). Agent thêm rule rút từ code, rule rút từ tài liệu và **doc link** tới tài liệu có sẵn. Agent link tới tài liệu chứ không chép nội dung thành rule.
+3. Mỗi gợi ý vào bên phải kèm ✦. Rule rút từ tài liệu có một dòng nhỏ **from <file>** bên dưới để bạn biết nó lấy từ đâu. Rule rút từ code thì không có dòng này. Dòng này chỉ để bạn xem, không được ghi vào file rule.
+
+Không có nguồn nào **Readable now** (hoặc workspace không có team docs) thì gợi ý chỉ lấy từ repo, như trước.
+
+### Đổi team docs khi chat Rules đang chạy
+
+Nếu bạn quay lại **Docs** đổi team docs trong lúc chat Rules đang mở, Aurox báo danh sách mới cho agent một lần, khi bạn trở lại **Rules**:
+
+- Aurox chờ agent xong lượt và mọi nguồn đã kiểm tra xong (không còn nguồn nào **Checking…**);
+- Aurox gửi một lượt ngắn chỉ để báo danh sách mới. Agent trả lời một dòng, không gợi ý gì và không đổi bên phải;
+- mỗi lần đổi chỉ gửi một lần, và workspace không có team docs thì không bao giờ có lượt này.
+
+Nếu agent chạy trong terminal, Aurox không gửi lượt này; prompt có sẵn kế tiếp bạn bấm sẽ mang theo danh sách mới.
 
 ### Quay lại Docs và bỏ một nguồn
 
@@ -85,7 +99,7 @@ Khi mở lại Rules từ workspace đã setup, nửa bên phải hiện **toàn
 - rule được chuyển thì sang file mới;
 - file rule không còn rule nào thì bị xóa, cùng link của nó.
 
-Team docs đã Apply đều là **Readable now** ở đây, nên **Suggest rules from team docs** đọc được chúng. Tab **Rules** trong trang cấu hình workspace cũng có cùng khối team docs, nút và thông báo link hỏng.
+Team docs đã Apply đều là **Readable now** ở đây, nên mỗi lần bạn nhờ gợi ý, agent đọc cả chúng. Tab **Rules** trong trang cấu hình workspace cũng có cùng khối team docs và thông báo link hỏng.
 
 Chỉ các dòng rule Aurox đọc được an toàn mới bị đụng tới; mọi thứ khác bạn tự viết trong file vẫn giữ nguyên. Nếu file có nội dung Aurox không sửa an toàn được, Review báo "<file> has content Aurox can't edit safely - edit it by hand or undo the change". Những rule đã lưu như vậy có thể hiện chỉ-đọc; hãy sửa bằng tay trong `.workspace/`.
 
@@ -104,6 +118,7 @@ Rule every-task nằm trong phần **Always** của `.workspace/instructions.md`
 
 - **Chat xong mà bên phải không đổi.** Đợi agent báo "Waiting for you". Bảng cập nhật khi agent kết thúc lượt.
 - **"Rule plan has problems".** Bấm **Ask <agent> to fix**.
-- **Không thấy nút Suggest rules from team docs.** Không có nguồn nào **Readable now**: team docs của bạn là repo Aurox chỉ clone lúc Apply. Trỏ **Docs** tới một folder trên máy, hoặc Apply trước rồi dùng **Update with wizard**.
+- **Không rule nào có dòng from <file>.** Không có nguồn nào **Readable now**, nên gợi ý chỉ lấy từ repo. Có thể team docs của bạn là repo Aurox chỉ clone lúc Apply: trỏ **Docs** tới một folder trên máy, hoặc Apply trước rồi dùng **Update with wizard**. Cũng có thể agent không thấy gì trong docs đáng thành rule.
+- **Nút Suggest rules from team docs đâu rồi?** Nút này đã bỏ. **Suggest rules for this repo** (hoặc tự gõ nhờ gợi ý) giờ đọc luôn team docs đọc được.
 - **Apply bị chặn vì doc link hỏng.** Bạn đã bỏ nguồn của nó ở **Docs**. Bấm **Go to Rules**, rồi **Remove link** hoặc chọn doc khác.
 - **Rule nằm ở "Waiting for you".** Aurox chỉ giữ ở đó bản có thể là viết lại của rule bạn đã sửa, hoặc gợi ý từ tin nhắn do Aurox tự gửi (không phải bạn gõ). Bấm **Add “…”** để giữ một rule. Gợi ý bạn nhờ trong chat không chờ ở đây; chúng hiện trong bảng kèm ✦.
