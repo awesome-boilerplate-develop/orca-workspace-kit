@@ -4,7 +4,7 @@ Fixtures: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Most cases need a signe
 
 ## Contents
 
-TC-RULES-01 Add a rule by hand (no chat) · TC-RULES-02 Edit a rule: Enter, Shift+Enter, Esc · TC-RULES-03 Empty text removes a rule · TC-RULES-04 Move a rule with file pills · TC-RULES-05 Custom file in rules/ · TC-RULES-06 Link to a doc · TC-RULES-07 Remove with × · TC-RULES-08 Undo per line · TC-RULES-09 Ask the agent for a rule · TC-RULES-10 Suggestions with ✦ · TC-RULES-11 Skip step · TC-RULES-12 Continue while the agent is working · TC-RULES-13 Saved rules in Update with wizard · TC-RULES-14 Rule file with no "when" · TC-RULES-15 Single repo keeps AGENTS.md untouched · TC-RULES-16 Unsent Rules chat text survives a restart · TC-RULES-17 Suggestions typed in chat go straight to the right side · TC-RULES-18 Docs comes before Rules · TC-RULES-19 Team docs Claude can read: Readable now and After Apply · TC-RULES-20 Suggest rules from team docs · TC-RULES-21 Only After Apply sources: no suggest button, link with after Apply · TC-RULES-22 Removing a source in Docs marks its doc links · TC-RULES-23 Apply blocked by a broken doc link · TC-RULES-24 Update with wizard: applied team docs are Readable now · TC-RULES-25 A setup left half-way reopens at the right step
+TC-RULES-01 Add a rule by hand (no chat) · TC-RULES-02 Edit a rule: Enter, Shift+Enter, Esc · TC-RULES-03 Empty text removes a rule · TC-RULES-04 Move a rule with file pills · TC-RULES-05 Custom file in rules/ · TC-RULES-06 Link to a doc · TC-RULES-07 Remove with × · TC-RULES-08 Undo per line · TC-RULES-09 Ask the agent for a rule · TC-RULES-10 Suggestions with ✦ · TC-RULES-11 Skip step · TC-RULES-12 Continue while the agent is working · TC-RULES-13 Saved rules in Update with wizard · TC-RULES-14 Rule file with no "when" · TC-RULES-15 Single repo keeps AGENTS.md untouched · TC-RULES-16 Unsent Rules chat text survives a restart · TC-RULES-17 Suggestions typed in chat go straight to the right side · TC-RULES-18 Docs comes before Rules · TC-RULES-19 Team docs Claude can read: Readable now and After Apply · TC-RULES-20 Suggest rules from team docs · TC-RULES-21 Only After Apply sources: no suggest button, link with after Apply · TC-RULES-22 Removing a source in Docs marks its doc links · TC-RULES-23 Apply blocked by a broken doc link · TC-RULES-24 Update with wizard: applied team docs are Readable now · TC-RULES-25 A setup left half-way reopens at the right step · TC-RULES-26 Not found for a missing local folder · TC-RULES-27 Team docs tools in the settings Rules tab · TC-RULES-28 The button follows the chat language
 
 ---
 
@@ -140,7 +140,8 @@ These cases follow the spec decision of 2026-12-07 (Docs before Rules; the Rules
 
 1. Press **Continue** to reach **Rules**.
 2. Read the block **Team docs Claude can read** at the top of the chat.
-   **Expected:** the whole-workspace docs and the `admin-web` folder show **Readable now**. The `sso` docs show **After Apply**. Personal docs are not listed. **Suggest rules from team docs** is shown. Nothing has been cloned: `owk-test-multi-repo-sso-docs` does not exist in the root yet.
+   **Expected:** the whole-workspace docs and the `admin-web` folder show **Readable now**. The `sso` docs show **After Apply**. Each line shows its path and a hint: "whole workspace · github.com/awesome-boilerplate-develop/owk-test-multi-repo-docs", "docs of sso · github.com/…/owk-test-multi-repo-sso-docs", "docs of admin-web · local folder". Under the list: "Claude reads the ones marked Readable now. Folders cloned on Apply can be linked but not read yet." Personal docs are not listed. **Suggest rules from team docs** is shown. Nothing has been cloned: `owk-test-multi-repo-sso-docs` does not exist in the root yet.
+   **Notes:** right after opening the step a source may show **Checking…** for a moment.
 
 ### TC-RULES-20 Suggest rules from team docs
 
@@ -161,7 +162,7 @@ These cases follow the spec decision of 2026-12-07 (Docs before Rules; the Rules
 1. Continue to **Rules** and read the team docs block and the ready prompts.
 2. In the chat ask: `Link our release guide from the team docs.`
 3. Finish with **Apply** and open the linked path.
-   **Expected:** step 1: the source shows **After Apply**; **Suggest rules from team docs** is hidden and the block says the docs are cloned on Apply, so they can be linked but not read yet. Step 2: the agent may add a doc link whose row carries **after Apply**; it does not claim to have read the docs. Step 3: after the clone the linked path exists.
+   **Expected:** step 1: the source shows **After Apply**; **Suggest rules from team docs** is hidden and the note reads "<path> is cloned when you apply, so Claude can link to it but can’t read it yet. Suggestions come from the repositories only." Step 2: the agent may add a doc link whose row carries **after Apply**; it does not claim to have read the docs. Step 3: after the clone the linked path exists.
    **Notes:** with no team docs at all, the button is hidden too.
 
 ### TC-RULES-22 Removing a source in Docs marks its doc links
@@ -171,7 +172,7 @@ These cases follow the spec decision of 2026-12-07 (Docs before Rules; the Rules
 
 1. Press **Back** to **Docs**, untick `admin-web`, press **Continue**.
 2. Look at the top of **Rules** and at the doc links.
-   **Expected:** the top of the step says how many doc links are broken. Each link into the removed folder is highlighted with **This doc is no longer in the workspace** and a **Remove link** button; Aurox did not remove it. Normal rules that came from that folder are still there.
+   **Expected:** the top of the step shows a yellow line "N doc links point to docs you removed in Docs." ("1 doc link points…" for one) with **Show**; **Show** scrolls to the first broken link. Each link into the removed folder is yellow with "This doc is no longer in the workspace." and a **Remove link** button; Aurox did not remove it. Normal rules that came from that folder, and links to other files (for example a repository README), are not marked.
 
 ### TC-RULES-23 Apply blocked by a broken doc link
 
@@ -180,7 +181,7 @@ These cases follow the spec decision of 2026-12-07 (Docs before Rules; the Rules
 
 1. Go to **Review & Apply** and try to apply.
 2. Press **Go to Rules**, press **Remove link** on each broken link, then return to **Review & Apply** and apply.
-   **Expected:** step 1: Apply is refused with the broken-link problem and **Go to Rules**. Step 2: **Go to Rules** opens **Rules**; after every link is removed the count disappears and Apply succeeds.
+   **Expected:** step 1: Apply is refused; the problem reads "“<link>” links to docs that are no longer in the workspace; remove the link on Rules." with **Go to Rules**. Step 2: **Go to Rules** opens **Rules**; after every link is removed the count disappears and Apply succeeds.
 
 ### TC-RULES-24 Update with wizard: applied team docs are Readable now
 
@@ -194,3 +195,26 @@ These cases follow the spec decision of 2026-12-07 (Docs before Rules; the Rules
 **Steps:** open the new build and open the workspace.
 **Expected:** the wizard reopens on the same step it was left on (**Rules** or **Docs**), with its answers kept, and the step list shows the new order. Steps already reached keep their ✓.
 **Notes:** needs an older build to make the saved setup; skip if none is available.
+
+### TC-RULES-26 A local folder that is not there shows Not found
+
+**Setup:** `multi-repo/`, fresh. On **Docs**: **Whole workspace** → **Local folder** `no-such-docs` (a folder that does not exist; ignore the path warning if Docs shows one).
+**Steps:** Continue to **Rules** and read the team docs block.
+**Expected:** the source shows **Not found**. The note reads "These folders are not on this host, so Claude can’t read them. Check the paths on Docs." **Suggest rules from team docs** is hidden.
+**Notes:** if **Docs** refuses to continue with a missing folder, record that and skip this case.
+
+### TC-RULES-27 The same team docs tools in the settings Rules tab
+
+**Setup:** a signed-in AI; `multi-repo/` applied with the docs of TC-RULES-19.
+**Steps:**
+
+1. Open the workspace settings page and the **Rules** tab.
+2. Read the area above **Talk to Claude**.
+   **Expected:** the block **Team docs Claude can read** is shown with every source **Readable now**, and **Suggest rules from team docs** is among the ready prompts. Pressing it opens the Rules chat with that request.
+   **Notes:** a workspace with no team docs shows no block and no button.
+
+### TC-RULES-28 The button follows the chat language
+
+**Setup:** as TC-RULES-19, with the workspace language set to Vietnamese on **Agent**.
+**Steps:** at **Rules**, read the ready prompts.
+**Expected:** the button reads **Gợi ý rule từ team docs**, next to **Gợi ý rule cho repo này**. The block title and statuses stay in English.
