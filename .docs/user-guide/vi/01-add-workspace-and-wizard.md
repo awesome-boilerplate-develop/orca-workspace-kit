@@ -31,9 +31,9 @@ Aurox xem folder và tự quyết định:
 | 1   | **Choose AI**          | **Choose AI**          |
 | 2   | **Start**              | **Repository**         |
 | 3   | **Repositories**       | **Local files**        |
-| 4   | **Workspace Git**      | **Rules**              |
-| 5   | **Rules**              | **Docs**               |
-| 6   | **Docs**               | **Work Source**        |
+| 4   | **Workspace Git**      | **Docs**               |
+| 5   | **Docs**               | **Rules**              |
+| 6   | **Rules**              | **Work Source**        |
 | 7   | **Work Source**        | **Agent Instructions** |
 | 8   | **Agent Instructions** | **Review & Apply**     |
 | 9   | **Review & Apply**     |                        |
@@ -93,9 +93,9 @@ Xem [Repositories](02-repositories.md). Với single repo, bước này hiện r
 
 Aurox giữ `.workspace/` và `.personal-docs/` ngoài Git của team bằng cách ghi chúng vào một file exclude chỉ có trên máy bạn. `.gitignore` của repo không bị sửa.
 
-### Rules, Docs, Work Source, Agent Instructions
+### Docs, Rules, Work Source, Agent Instructions
 
-Mỗi bước có trang riêng: [Rules](03-rules.md), [Docs](04-docs.md), [Work Source](05-work-source.md), [Agent Instructions](06-agent-instructions.md).
+Mỗi bước có trang riêng: [Docs](04-docs.md), [Rules](03-rules.md), [Work Source](05-work-source.md), [Agent Instructions](06-agent-instructions.md).
 
 ### Review & Apply
 

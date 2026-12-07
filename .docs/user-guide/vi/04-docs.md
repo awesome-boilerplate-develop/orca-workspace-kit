@@ -11,6 +11,8 @@ Bước **Docs** cho agent biết tài liệu nằm ở đâu:
 
 Đặt Team docs khi team bạn giữ spec, quyết định hoặc hướng dẫn trong một repo hay một folder mà agent nên đọc.
 
+**Docs** đứng trước **Rules**. Ở bước tiếp theo, agent có thể đọc team docs để gợi ý rule từ đó (xem [Rules](03-rules.md)). Personal docs không bao giờ được đưa cho agent.
+
 ## Bạn thấy gì
 
 Dưới **Team docs** (thẻ **Optional**) có một khối và một dòng tóm tắt: "No team docs: agents read only personal docs." hoặc "Team docs: whole workspace + 2 repositories. Read-only; Aurox never changes or checks them out."
@@ -77,6 +79,8 @@ Mỗi repo đã tick sẽ có "· team docs:" ở dòng của nó trong `instruc
 - Ở giai đoạn này, Team docs chỉ đọc.
 - Nếu bạn mở workspace đã lưu từ trước khi có form này, nó hiện như docs "whole workspace" và không bị ghi lại trừ khi bạn sửa.
 - Apply ghi folder docs sắp clone vào luật ignore trước, rồi mới clone.
+- Repo docs chỉ được clone lúc Apply, nên trong lúc setup agent bước Rules chỉ link tới được, chưa đọc được. Folder trên máy thì đọc được ngay.
+- Đã có rule mà bỏ một nguồn ở đây thì các doc link trỏ vào nguồn đó bị đánh dấu ở **Rules**; Apply chờ tới khi bạn sửa xong.
 
 ## Vấn đề thường gặp
 

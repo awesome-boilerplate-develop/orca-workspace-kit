@@ -31,9 +31,9 @@ Aurox looks at the folder and decides for you:
 | 1   | **Choose AI**          | **Choose AI**          |
 | 2   | **Start**              | **Repository**         |
 | 3   | **Repositories**       | **Local files**        |
-| 4   | **Workspace Git**      | **Rules**              |
-| 5   | **Rules**              | **Docs**               |
-| 6   | **Docs**               | **Work Source**        |
+| 4   | **Workspace Git**      | **Docs**               |
+| 5   | **Docs**               | **Rules**              |
+| 6   | **Rules**              | **Work Source**        |
 | 7   | **Work Source**        | **Agent Instructions** |
 | 8   | **Agent Instructions** | **Review & Apply**     |
 | 9   | **Review & Apply**     |                        |
@@ -93,9 +93,9 @@ See [Repositories](02-repositories.md). For a single repo this step shows the re
 
 Aurox keeps `.workspace/` and `.personal-docs/` out of your team's Git by listing them in a local exclude file that exists only on your computer. The repository's own `.gitignore` is not touched.
 
-### Rules, Docs, Work Source, Agent Instructions
+### Docs, Rules, Work Source, Agent Instructions
 
-Each has its own page: [Rules](03-rules.md), [Docs](04-docs.md), [Work Source](05-work-source.md), [Agent Instructions](06-agent-instructions.md).
+Each has its own page: [Docs](04-docs.md), [Rules](03-rules.md), [Work Source](05-work-source.md), [Agent Instructions](06-agent-instructions.md).
 
 ### Review & Apply
 

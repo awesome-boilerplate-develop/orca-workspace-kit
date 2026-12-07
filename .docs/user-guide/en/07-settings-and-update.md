@@ -13,8 +13,8 @@ Under the page title is a row of **tabs**, one per topic. Click a tab to see tha
 - **Agent**: the Setup AI, the switch that makes it the workspace's default agent, and the **Language** settings.
 - **Repositories** (or **Repository**): roles of each repository and adding repositories (paste clone URLs).
 - **Workspace Git** (or **Local files**): the Git status, **Add remote…** (opens a terminal at the root with the command to run) and a preview of the Aurox block.
-- **Rules**: the rule files with their "when" line, **Open**, ready prompts and **Open Rules chat**. The same two halves as the wizard, but the left half has no message box. See [Rules](03-rules.md).
 - **Docs**: **Personal docs** with **Open in Explorer**, and the same Team docs form as in the wizard ([Docs](04-docs.md)).
+- **Rules**: the rule files with their "when" line, **Open**, ready prompts and **Open Rules chat**. The same two halves as the wizard, but the left half has no message box. See [Rules](03-rules.md).
 - **Work Source**: the connected board, with **Open Tasks**, **Change board** and **Disconnect**, or **Connect board** when none is connected. See [Work Source](05-work-source.md).
 - **Agent Instructions**: preview of `AGENTS.md` and `instructions.md`.
 

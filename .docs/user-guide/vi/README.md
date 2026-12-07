@@ -4,8 +4,8 @@ Hướng dẫn cho developer thiết lập workspace trong Aurox. Hãy đọc c�
 
 1. [Thêm workspace và thiết lập](01-add-workspace-and-wizard.md): một repo hay nhiều repo, từng bước, Finish later, Cancel setup và Apply ghi gì.
 2. [Repositories](02-repositories.md): quét, role và clone bằng URL.
-3. [Rules](03-rules.md): sửa rule tại chỗ, pill file, Undo.
-4. [Docs](04-docs.md): personal docs và team docs.
+3. [Docs](04-docs.md): personal docs và team docs.
+4. [Rules](03-rules.md): sửa rule tại chỗ, pill file, Undo, rule lấy từ team docs.
 5. [Work Source](05-work-source.md): nối board nơi team theo dõi công việc, chỉ đọc.
 6. [Agent Instructions](06-agent-instructions.md): khối Aurox trong `AGENTS.md` và Claude Code.
 7. [Trang cài đặt và Update with wizard](07-settings-and-update.md): đổi workspace sau khi setup; Undo và Redo.

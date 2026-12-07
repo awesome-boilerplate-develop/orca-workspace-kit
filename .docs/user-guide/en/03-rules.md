@@ -40,6 +40,30 @@ At the bottom of the right side:
 
 Your own edits always win over the agent's later changes.
 
+## Rules from your team docs
+
+**Rules** comes right after **Docs**, so the agent on this step knows the team docs you set there.
+
+At the top of the chat, the block **Team docs Claude can read** lists each team docs source with its status:
+
+- **Readable now**: a local folder, or a repository URL that is already one of the workspace's repositories. The agent can read it.
+- **After Apply**: a docs repository that Aurox clones only when you apply. The agent cannot read it yet, but it can link to the path the docs will have, with an **after Apply** label on the row.
+
+Personal docs are never shown to the agent: they belong to you only.
+
+1. Press **Suggest rules from team docs**. The button only appears when at least one source is **Readable now**. If none is, the block says why.
+2. The agent reads those sources (it never changes them), then adds rules taken from them and **doc links** to the existing documents. It links to a document instead of copying its content into a rule.
+3. Each suggestion lands on the right side with a ✦, like other suggestions, and shows a small line **from <file>** under it so you know where it came from. That line is only for you; it is not written into the rule file.
+
+### Going back to Docs and removing a source
+
+If you go back to **Docs** and remove a source after you made rules:
+
+- each doc link that pointed into it is marked **This doc is no longer in the workspace**, with a **Remove link** button. Aurox never removes it for you;
+- normal rules that came from that source stay as they are: they are your rules now;
+- the top of **Rules** shows how many links are broken;
+- **Review & Apply** will not apply while a broken link is left, and offers **Go to Rules**.
+
 ## Continue or skip
 
 - **Continue** writes exactly what the right side shows. If the agent is still working, you get **Continue with current table**.
@@ -54,6 +78,8 @@ When you reopen Rules from a workspace that is already set up, the right side sh
 - an edited rule is replaced in place;
 - a moved rule goes to the new file;
 - a rule file with no rules left is deleted, with its link.
+
+Team docs you already applied are all **Readable now** here, so **Suggest rules from team docs** can read them.
 
 Only the rule lines Aurox can read safely are touched; anything else you wrote in those files stays. If a file has content Aurox cannot edit safely, Review says "<file> has content Aurox can't edit safely - edit it by hand or undo the change". Such saved rules may be shown read-only; edit them by hand in `.workspace/`.
 
@@ -72,4 +98,6 @@ Every-task rules go in the **Always** part of `.workspace/instructions.md`. Auro
 
 - **The right side did not change after chatting.** Wait until the agent says "Waiting for you". The table updates when it finishes its turn.
 - **"Rule plan has problems".** Press **Ask <agent> to fix**.
+- **No Suggest rules from team docs button.** No source is **Readable now**: your team docs are a repository that Aurox clones on Apply. Point **Docs** at a local folder, or apply first and use **Update with wizard**.
+- **Apply is blocked by a broken doc link.** You removed its source in **Docs**. Press **Go to Rules**, then **Remove link** or pick another doc.
 - **A rule is under "Waiting for you".** Aurox only holds a possible rewrite of a rule you changed, or a suggestion from a message Aurox sent for you (not one you typed). Press **Add “…”** to keep one. Suggestions you asked for in the chat do not wait here; they appear in the table with a ✦.

@@ -13,8 +13,8 @@ Dưới tiêu đề trang là một hàng **tab**, mỗi chủ đề một tab. 
 - **Agent**: Setup AI, công tắc đặt nó làm agent mặc định của workspace, và phần **Language**.
 - **Repositories** (hoặc **Repository**): role của từng repo và thêm repo (dán clone URL).
 - **Workspace Git** (hoặc **Local files**): trạng thái Git, **Add remote…** (mở terminal ở folder gốc kèm lệnh cần chạy) và bản xem trước khối Aurox.
-- **Rules**: các file rule kèm dòng "when", **Open**, prompt có sẵn và **Open Rules chat**. Cùng hai nửa như trong wizard, nhưng nửa trái không có ô nhắn. Xem [Rules](03-rules.md).
 - **Docs**: **Personal docs** với **Open in Explorer**, và đúng form Team docs như trong wizard ([Docs](04-docs.md)).
+- **Rules**: các file rule kèm dòng "when", **Open**, prompt có sẵn và **Open Rules chat**. Cùng hai nửa như trong wizard, nhưng nửa trái không có ô nhắn. Xem [Rules](03-rules.md).
 - **Work Source**: board đang nối, với **Open Tasks**, **Change board** và **Disconnect**, hoặc **Connect board** khi chưa nối. Xem [Work Source](05-work-source.md).
 - **Agent Instructions**: bản xem trước `AGENTS.md` và `instructions.md`.
 

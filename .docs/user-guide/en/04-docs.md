@@ -11,6 +11,8 @@ The **Docs** step tells agents where documents live:
 
 Set Team docs when your team keeps specs, decisions or guides in a repository or a folder that agents should read.
 
+**Docs** comes before **Rules**. On the next step the agent can read your team docs and suggest rules from them (see [Rules](03-rules.md)). Personal docs are never shown to it.
+
 ## What you see
 
 Under **Team docs** (tag **Optional**) there is one block and a summary line: "No team docs: agents read only personal docs." or "Team docs: whole workspace + 2 repositories. Read-only; Aurox never changes or checks them out."
@@ -77,6 +79,8 @@ Each ticked repository shows as "· team docs:" on its line in `instructions.md`
 - Team docs are read-only at this stage.
 - If you open a workspace saved before this form existed, it appears as "whole workspace" docs and nothing is rewritten unless you change it.
 - Apply lists a cloned docs folder in the ignore rules first, then clones it.
+- A docs repository is cloned only on Apply, so during setup the Rules agent can link to it but cannot read it. A local folder can be read right away.
+- Removing a source here after you made rules marks the doc links that pointed into it on **Rules**; Apply waits until you fix them.
 
 ## Common problems
 

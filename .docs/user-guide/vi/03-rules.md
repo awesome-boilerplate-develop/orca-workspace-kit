@@ -40,6 +40,30 @@ Cuối nửa bên phải:
 
 Chỉnh sửa của bạn luôn thắng những thay đổi sau đó của agent.
 
+## Rule lấy từ team docs
+
+**Rules** đứng ngay sau **Docs**, nên agent ở bước này biết các team docs bạn vừa đặt.
+
+Đầu khung chat có khối **Team docs Claude can read**, liệt kê từng nguồn team docs kèm trạng thái:
+
+- **Readable now**: một folder trên máy, hoặc repository URL trùng với một repo đã có trong workspace. Agent đọc được ngay.
+- **After Apply**: repo docs mà Aurox chỉ clone lúc Apply. Agent chưa đọc được, nhưng vẫn tạo được link theo đường dẫn mà docs sẽ có, kèm nhãn **after Apply** trên dòng.
+
+Personal docs không bao giờ được đưa cho agent: đó là tài liệu riêng của bạn.
+
+1. Bấm **Suggest rules from team docs**. Nút này chỉ hiện khi có ít nhất một nguồn **Readable now**. Nếu không có nguồn nào, khối nguồn ghi rõ lý do.
+2. Agent đọc các nguồn đó (không sửa gì), rồi thêm rule rút ra từ tài liệu và **doc link** tới tài liệu có sẵn. Agent link tới tài liệu chứ không chép nội dung thành rule.
+3. Mỗi gợi ý vào bên phải kèm ✦ như các gợi ý khác, và có một dòng nhỏ **from <file>** bên dưới để bạn biết nó lấy từ đâu. Dòng này chỉ để bạn xem, không được ghi vào file rule.
+
+### Quay lại Docs và bỏ một nguồn
+
+Nếu đã có rule mà bạn quay lại **Docs** và bỏ một nguồn:
+
+- mỗi doc link trỏ vào nguồn đó được đánh dấu **This doc is no longer in the workspace**, kèm nút **Remove link**. Aurox không tự xóa;
+- các rule thường lấy từ nguồn đó vẫn giữ nguyên: giờ chúng là rule của bạn;
+- đầu bước **Rules** báo có bao nhiêu link hỏng;
+- **Review & Apply** không cho Apply khi còn link hỏng, và đưa ra **Go to Rules**.
+
 ## Continue hoặc Skip
 
 - **Continue** ghi đúng những gì nửa bên phải đang hiện. Nếu agent còn đang chạy, bạn thấy **Continue with current table**.
@@ -54,6 +78,8 @@ Khi mở lại Rules từ workspace đã setup, nửa bên phải hiện **toàn
 - rule được sửa thì thay tại chỗ;
 - rule được chuyển thì sang file mới;
 - file rule không còn rule nào thì bị xóa, cùng link của nó.
+
+Team docs đã Apply đều là **Readable now** ở đây, nên **Suggest rules from team docs** đọc được chúng.
 
 Chỉ các dòng rule Aurox đọc được an toàn mới bị đụng tới; mọi thứ khác bạn tự viết trong file vẫn giữ nguyên. Nếu file có nội dung Aurox không sửa an toàn được, Review báo "<file> has content Aurox can't edit safely - edit it by hand or undo the change". Những rule đã lưu như vậy có thể hiện chỉ-đọc; hãy sửa bằng tay trong `.workspace/`.
 
@@ -72,4 +98,6 @@ Rule every-task nằm trong phần **Always** của `.workspace/instructions.md`
 
 - **Chat xong mà bên phải không đổi.** Đợi agent báo "Waiting for you". Bảng cập nhật khi agent kết thúc lượt.
 - **"Rule plan has problems".** Bấm **Ask <agent> to fix**.
+- **Không thấy nút Suggest rules from team docs.** Không có nguồn nào **Readable now**: team docs của bạn là repo Aurox chỉ clone lúc Apply. Trỏ **Docs** tới một folder trên máy, hoặc Apply trước rồi dùng **Update with wizard**.
+- **Apply bị chặn vì doc link hỏng.** Bạn đã bỏ nguồn của nó ở **Docs**. Bấm **Go to Rules**, rồi **Remove link** hoặc chọn doc khác.
 - **Rule nằm ở "Waiting for you".** Aurox chỉ giữ ở đó bản có thể là viết lại của rule bạn đã sửa, hoặc gợi ý từ tin nhắn do Aurox tự gửi (không phải bạn gõ). Bấm **Add “…”** để giữ một rule. Gợi ý bạn nhờ trong chat không chờ ở đây; chúng hiện trong bảng kèm ✦.
