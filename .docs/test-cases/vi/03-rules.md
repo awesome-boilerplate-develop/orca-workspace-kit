@@ -4,7 +4,7 @@ Fixture: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Hầu hết case cần m
 
 ## Mục lục
 
-TC-RULES-01 Thêm rule bằng tay (no chat) · TC-RULES-02 Sửa rule: Enter, Shift+Enter, Esc · TC-RULES-03 Chữ rỗng xóa rule · TC-RULES-04 Chuyển rule bằng pill file · TC-RULES-05 Custom file in rules/ · TC-RULES-06 Link to a doc · TC-RULES-07 Xóa bằng × · TC-RULES-08 Undo từng dòng · TC-RULES-09 Nhờ agent thêm rule · TC-RULES-10 Gợi ý có ✦ · TC-RULES-11 Skip step · TC-RULES-12 Continue khi agent đang chạy · TC-RULES-13 Rule đã lưu trong Update with wizard · TC-RULES-14 File rule không có "when" · TC-RULES-15 Single repo không đụng AGENTS.md của team · TC-RULES-16 Chữ chưa gửi trong chat Rules còn sau khi khởi động lại · TC-RULES-17 Gợi ý gõ trong chat vào thẳng bên phải · TC-RULES-18 Docs đứng trước Rules · TC-RULES-19 Team docs Claude can read: Readable now và After Apply · TC-RULES-20 Suggest rules from team docs · TC-RULES-21 Chỉ có nguồn After Apply: không có nút gợi ý, link kèm after Apply · TC-RULES-22 Bỏ một nguồn ở Docs thì doc link của nó bị đánh dấu · TC-RULES-23 Apply bị chặn vì doc link hỏng · TC-RULES-24 Update with wizard: team docs đã Apply đều Readable now · TC-RULES-25 Setup làm dở mở lại đúng bước · TC-RULES-26 Local folder không tồn tại hiện Not found · TC-RULES-27 Tab Rules trong trang cấu hình có cùng công cụ team docs · TC-RULES-28 Chữ trên nút theo ngôn ngữ chat
+TC-RULES-01 Thêm rule bằng tay (no chat) · TC-RULES-02 Sửa rule: Enter, Shift+Enter, Esc · TC-RULES-03 Chữ rỗng xóa rule · TC-RULES-04 Chuyển rule bằng pill file · TC-RULES-05 Custom file in rules/ · TC-RULES-06 Link to a doc · TC-RULES-07 Xóa bằng × · TC-RULES-08 Undo từng dòng · TC-RULES-09 Nhờ agent thêm rule · TC-RULES-10 Gợi ý có ✦ · TC-RULES-11 Skip step · TC-RULES-12 Continue khi agent đang chạy · TC-RULES-13 Rule đã lưu trong Update with wizard · TC-RULES-14 File rule không có "when" · TC-RULES-15 Single repo không đụng AGENTS.md của team · TC-RULES-16 Chữ chưa gửi trong chat Rules còn sau khi khởi động lại · TC-RULES-17 Gợi ý gõ trong chat vào thẳng bên phải · TC-RULES-18 Docs đứng trước Rules · TC-RULES-19 Team docs Claude can read: Readable now và After Apply · TC-RULES-20 Suggest rules for this repo đọc thêm team docs · TC-RULES-21 Chỉ có nguồn After Apply: gợi ý từ repo, link kèm after Apply · TC-RULES-22 Bỏ một nguồn ở Docs thì doc link của nó bị đánh dấu · TC-RULES-23 Apply bị chặn vì doc link hỏng · TC-RULES-24 Update with wizard: team docs đã Apply đều Readable now · TC-RULES-25 Setup làm dở mở lại đúng bước · TC-RULES-26 Local folder không tồn tại hiện Not found · TC-RULES-27 Tab Rules trong trang cấu hình có cùng công cụ team docs · TC-RULES-28 Prompt có sẵn theo ngôn ngữ chat, không có prompt team docs · TC-RULES-29 Tự gõ nhờ gợi ý cũng đọc team docs · TC-RULES-30 Đổi team docs khi chat Rules đang chạy · TC-RULES-31 Không có team docs: không có lượt thừa · TC-RULES-32 Agent trong terminal: prompt có sẵn kế tiếp mang theo team docs mới
 
 ---
 
@@ -140,30 +140,32 @@ Các case này theo quyết định của spec ngày 2026-12-07 (Docs trước R
 
 1. Bấm **Continue** để tới **Rules**.
 2. Đọc khối **Team docs Claude can read** ở đầu khung chat.
-   **Kết quả mong đợi:** docs whole workspace và folder của `admin-web` hiện **Readable now**. Docs của `sso` hiện **After Apply**. Mỗi dòng ghi đường dẫn và gợi ý: "whole workspace · github.com/awesome-boilerplate-develop/owk-test-multi-repo-docs", "docs of sso · github.com/…/owk-test-multi-repo-sso-docs", "docs of admin-web · local folder". Dưới danh sách: "Claude reads the ones marked Readable now. Folders cloned on Apply can be linked but not read yet." Personal docs không có trong danh sách. Có nút **Suggest rules from team docs**. Chưa clone gì: trong root chưa có `owk-test-multi-repo-sso-docs`.
+   **Kết quả mong đợi:** docs whole workspace và folder của `admin-web` hiện **Readable now**. Docs của `sso` hiện **After Apply**. Mỗi dòng ghi đường dẫn và gợi ý: "whole workspace · github.com/awesome-boilerplate-develop/owk-test-multi-repo-docs", "docs of sso · github.com/…/owk-test-multi-repo-sso-docs", "docs of admin-web · local folder". Dưới danh sách: "When suggesting rules, Claude also reads the ones marked Readable now. Folders cloned on Apply can be linked but not read yet." Personal docs không có trong danh sách. Không có nút **Suggest rules from team docs**; các prompt có sẵn vẫn như cũ, đầu tiên là **Suggest rules for this repo**. Chưa clone gì: trong root chưa có `owk-test-multi-repo-sso-docs`.
    **Ghi chú:** ngay khi mở bước, một nguồn có thể hiện **Checking…** trong giây lát.
 
-### TC-RULES-20 Suggest rules from team docs
+### TC-RULES-20 Suggest rules for this repo đọc thêm team docs
 
 **Chuẩn bị:** như TC-RULES-19, đang ở **Rules**.
 **Các bước:**
 
-1. Bấm **Suggest rules from team docs** và chờ tới "Waiting for you".
+1. Bấm **Suggest rules for this repo** và chờ tới "Waiting for you".
 2. Xem các dòng mới bên phải.
 3. Chạy `git status` trong `multi-repo-docs/`.
 4. Bấm **Continue**, hoàn tất bằng **Apply**, rồi mở các file trong `.workspace/rules/` và `.workspace/instructions.md`.
-   **Kết quả mong đợi:** bước 2: có rule và doc link mới kèm ✦, mỗi dòng có dòng nhỏ **from <file>** ghi tên một file thuộc nguồn **Readable now**. Doc link trỏ tới tài liệu có sẵn; rule không chép nguyên đoạn tài liệu. Không có gì lấy từ nội dung docs của `sso`. Bước 3: sạch, agent không sửa gì. Bước 4: rule và link được ghi; không file nào có chữ **from <file>**.
+   **Kết quả mong đợi:** bước 2: có rule và doc link mới kèm ✦. Rule rút từ code không có dòng **from**. Rule rút từ docs có dòng nhỏ **from <file>** ghi tên một file thuộc nguồn **Readable now**. Doc link trỏ tới tài liệu có sẵn; rule không chép nguyên đoạn tài liệu. Không có gì lấy từ nội dung docs của `sso`. Bước 3: sạch, agent không sửa gì. Bước 4: rule và link được ghi; không file nào có chữ **from <file>**.
+   **Ghi chú:** một lần trả lời nên có cả hai loại (lần chạy thật với Claude ra 7 rule từ code, 5 rule từ team docs và 2 doc link). Nếu chỉ có rule từ code, không dòng nào có **from**, thì nên báo lỗi.
 
-### TC-RULES-21 Chỉ có nguồn After Apply: không có nút gợi ý, link kèm after Apply
+### TC-RULES-21 Chỉ có nguồn After Apply: gợi ý từ repo, link kèm after Apply
 
 **Chuẩn bị:** đã đăng nhập AI; `one-repo/`, mới. Ở **Docs**: **Repository URL** `https://github.com/awesome-boilerplate-develop/owk-test-one-repo-docs.git`.
 **Các bước:**
 
-1. Continue tới **Rules**, đọc khối team docs và các prompt có sẵn.
-2. Trong chat gõ: `Link our release guide from the team docs.`
-3. Hoàn tất bằng **Apply** rồi mở đường dẫn đã link.
-   **Kết quả mong đợi:** bước 1: nguồn hiện **After Apply**; nút **Suggest rules from team docs** bị ẩn và ghi chú là "<path> is cloned when you apply, so Claude can link to it but can’t read it yet. Suggestions come from the repositories only." Bước 2: agent có thể thêm doc link, dòng đó có nhãn **after Apply**; agent không nói là đã đọc docs. Bước 3: sau khi clone, đường dẫn đã link tồn tại.
-   **Ghi chú:** khi không có team docs nào, nút cũng bị ẩn.
+1. Continue tới **Rules**, đọc khối team docs.
+2. Bấm **Suggest rules for this repo** và chờ tới "Waiting for you".
+3. Trong chat gõ: `Link our release guide from the team docs.`
+4. Hoàn tất bằng **Apply** rồi mở đường dẫn đã link.
+   **Kết quả mong đợi:** bước 1: nguồn hiện **After Apply**, ghi chú là "<path> is cloned when you apply, so Claude can link to it but can’t read it yet. Suggestions come from the repositories only." Bước 2: gợi ý lấy từ repo; không dòng nào có **from <file>**. Bước 3: agent có thể thêm doc link, dòng đó có nhãn **after Apply**; agent không nói là đã đọc docs. Bước 4: sau khi clone, đường dẫn đã link tồn tại.
+   **Ghi chú:** khi không có team docs nào, khối bị ẩn và gợi ý chỉ lấy từ repo.
 
 ### TC-RULES-22 Bỏ một nguồn ở Docs thì doc link của nó bị đánh dấu
 
@@ -186,7 +188,7 @@ Các case này theo quyết định của spec ngày 2026-12-07 (Docs trước R
 ### TC-RULES-24 Update with wizard: team docs đã Apply đều Readable now
 
 **Chuẩn bị:** đã đăng nhập AI; `multi-repo/` đã Apply với docs như TC-RULES-19 (nên `owk-test-multi-repo-sso-docs` đã được clone).
-**Các bước:** **Update with wizard** → **Rules**; đọc khối team docs rồi bấm **Suggest rules from team docs**.
+**Các bước:** **Update with wizard** → **Rules**; đọc khối team docs rồi bấm **Suggest rules for this repo**.
 **Kết quả mong đợi:** mọi nguồn, kể cả docs của `sso`, đều hiện **Readable now**. Gợi ý có thể lấy cả từ docs của `sso`, mỗi dòng kèm **from <file>**.
 
 ### TC-RULES-25 Setup làm dở mở lại đúng bước
@@ -200,7 +202,7 @@ Các case này theo quyết định của spec ngày 2026-12-07 (Docs trước R
 
 **Chuẩn bị:** `multi-repo/`, mới. Ở **Docs**: **Whole workspace** → **Local folder** `no-such-docs` (folder không tồn tại; bỏ qua cảnh báo đường dẫn nếu Docs có).
 **Các bước:** Continue tới **Rules**, đọc khối team docs.
-**Kết quả mong đợi:** nguồn hiện **Not found**. Ghi chú là "These folders are not on this host, so Claude can’t read them. Check the paths on Docs." Nút **Suggest rules from team docs** bị ẩn.
+**Kết quả mong đợi:** nguồn hiện **Not found**. Ghi chú là "These folders are not on this host, so Claude can’t read them. Check the paths on Docs." **Suggest rules for this repo** chỉ gợi ý từ repo, không dòng nào có **from <file>**.
 **Ghi chú:** nếu **Docs** không cho Continue với folder không tồn tại, ghi nhận lại và bỏ qua case này.
 
 ### TC-RULES-27 Tab Rules trong trang cấu hình có cùng công cụ team docs
@@ -210,11 +212,50 @@ Các case này theo quyết định của spec ngày 2026-12-07 (Docs trước R
 
 1. Mở trang cấu hình workspace, chọn tab **Rules**.
 2. Đọc phần phía trên **Talk to Claude**.
-   **Kết quả mong đợi:** có khối **Team docs Claude can read**, mọi nguồn đều **Readable now**, và **Suggest rules from team docs** nằm trong các prompt có sẵn. Bấm nút thì chat Rules mở với yêu cầu đó.
-   **Ghi chú:** workspace không có team docs thì không có khối và không có nút.
+3. Bấm **Suggest rules for this repo** và chờ tới "Waiting for you".
+   **Kết quả mong đợi:** bước 2: có khối **Team docs Claude can read**, mọi nguồn đều **Readable now**, ghi chú bắt đầu bằng "When suggesting rules, Claude also reads…". Các prompt có sẵn không có **Suggest rules from team docs**. Bước 3: gợi ý có cả rule từ code và rule kèm **from <file>** từ team docs.
+   **Ghi chú:** workspace không có team docs thì không có khối.
 
-### TC-RULES-28 Chữ trên nút theo ngôn ngữ chat
+### TC-RULES-28 Prompt có sẵn theo ngôn ngữ chat, không có prompt team docs
 
 **Chuẩn bị:** như TC-RULES-19, ngôn ngữ workspace đặt là tiếng Việt ở **Agent**.
 **Các bước:** ở **Rules**, đọc các prompt có sẵn.
-**Kết quả mong đợi:** nút ghi **Gợi ý rule từ team docs**, cạnh **Gợi ý rule cho repo này**. Tiêu đề khối và các trạng thái vẫn bằng tiếng Anh.
+**Kết quả mong đợi:** prompt đầu ghi **Gợi ý rule cho repo này**; không có **Gợi ý rule từ team docs**. Tiêu đề khối, các trạng thái và ghi chú vẫn bằng tiếng Anh.
+
+### TC-RULES-29 Tự gõ nhờ gợi ý cũng đọc team docs
+
+**Chuẩn bị:** như TC-RULES-19, đang ở **Rules**.
+**Các bước:** trong chat gõ `Suggest a few rules for this workspace.` rồi chờ tới "Waiting for you".
+**Kết quả mong đợi:** như TC-RULES-20: rule từ code không có dòng **from**, rule từ docs đọc được có **from <file>**, tất cả kèm ✦ bên phải.
+
+### TC-RULES-30 Đổi team docs khi chat Rules đang chạy
+
+**Chuẩn bị:** đã đăng nhập AI dùng chat có sẵn (không phải agent trong terminal); `multi-repo/`, mới. Ở **Docs**: chỉ **Whole workspace** → **Repository URL** `https://github.com/awesome-boilerplate-develop/owk-test-multi-repo-docs.git`.
+**Các bước:**
+
+1. Continue tới **Rules**, bấm **Suggest rules for this repo**, chờ tới "Waiting for you". Ghi lại các dòng bên phải.
+2. Bấm **Back** về **Docs**, tick `admin-web` → **Local folder** `multi-repo-docs/teams/clinic-ops`, bấm **Continue**.
+3. Theo dõi chat tới khi agent rảnh lại.
+4. Bấm **Back**, rồi **Continue** mà không đổi gì.
+5. Gõ `Suggest more rules.` rồi chờ tới "Waiting for you".
+   **Kết quả mong đợi:** bước 2: khối nguồn có thêm folder của `admin-web`, có thể hiện **Checking…** trước. Bước 3: khi mọi nguồn đã kiểm tra xong và agent rảnh, Aurox gửi một tin ngắn kèm danh sách team docs mới; agent trả lời một dòng, không gợi ý gì; bên phải không đổi. Bước 4: không có tin mới nào được gửi. Bước 5: gợi ý mới có thể kèm **from <file>** ghi tên một file trong `multi-repo-docs/teams/clinic-ops`.
+   **Ghi chú:** nếu agent còn bận khi bạn quay lại, tin này chờ tới khi agent xong lượt. Tin không bao giờ được gửi khi còn nguồn **Checking…**.
+
+### TC-RULES-31 Không có team docs: không có lượt thừa
+
+**Chuẩn bị:** đã đăng nhập AI dùng chat có sẵn; `one-repo/`, mới, không có team docs ở **Docs**.
+**Các bước:**
+
+1. Continue tới **Rules**, bấm **Suggest rules for this repo**, chờ tới "Waiting for you".
+2. Bấm **Back** về **Docs**, rồi **Continue** mà không thêm team docs.
+   **Kết quả mong đợi:** bước 1: không có khối team docs. Bước 2: Aurox không gửi tin nào cho agent; chat giữ nguyên.
+
+### TC-RULES-32 Agent trong terminal: prompt có sẵn kế tiếp mang theo team docs mới
+
+**Chuẩn bị:** một AI agent chạy trong terminal (Aurox hiện **Copy message** thay vì tự gửi); `multi-repo/` như bước 1 của TC-RULES-30.
+**Các bước:**
+
+1. Làm bước 2 của TC-RULES-30.
+2. Quay lại **Rules**, bấm **Suggest rules for this repo** rồi copy tin nhắn.
+   **Kết quả mong đợi:** bước 1: Aurox không tự gửi gì. Bước 2: tin nhắn copy được bắt đầu bằng danh sách team docs mới (có folder của `admin-web`), sau đó là lời của prompt.
+   **Ghi chú:** bỏ qua nếu chưa cài agent chạy trong terminal.
