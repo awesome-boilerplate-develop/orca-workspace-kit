@@ -38,7 +38,12 @@ import {
 } from '../engine/workspace-setup-root'
 import { readWorkspaceHostPlatform } from '../sections/use-workspace-host-platform'
 import { workspaceSetupSessionOwner } from './workspace-setup-session'
-import { rulesPromptTeamDocsFor } from './rules-team-docs-sources'
+import {
+  readTeamDocsPathStates,
+  rulesPromptTeamDocs,
+  rulesPromptTeamDocsFor
+} from './rules-team-docs-sources'
+import { rulesTeamDocsSources } from '../../../../../../shared/workflow/workspace-setup-rules-team-docs'
 import {
   teamDocsSignature,
   type RulesPromptTeamDocs
@@ -172,8 +177,9 @@ export async function rulesPromptInput(
 }
 
 /**
- * The team docs now when a Rules chat was told something else (3.5): the next message into it carries them; null
- * before the rules prompt (it lists them itself) or when nothing changed.
+ * The team docs now when a Rules chat was told something else (3.5): the next message into it carries them. Null
+ * before the rules prompt (it lists them itself), when nothing changed, or while the host is still checking a source
+ * (a settled list goes once, never a partial one). A chat with no record was told none.
  */
 export function changedTeamDocs({
   workspaceKey,
@@ -183,9 +189,14 @@ export function changedTeamDocs({
   if (!session.chat?.rulesStarted) {
     return null
   }
-  const teamDocs = rulesPromptTeamDocsFor(workspaceKey, session.draft, root)
+  const sources = rulesTeamDocsSources(session.draft, readTeamDocsPathStates(workspaceKey))
+  if (sources.some((source) => source.status === 'checking')) {
+    return null
+  }
+  const teamDocs = rulesPromptTeamDocs(sources, root)
   const signature = teamDocsSignature(teamDocs)
-  return signature === session.chat.teamDocsSent ? null : { teamDocs, signature }
+  const told = session.chat.teamDocsSent ?? teamDocsSignature(undefined)
+  return signature === told ? null : { teamDocs, signature }
 }
 
 /** A running session; one whose start failed (not signed in) is not, so Start launches again. */
