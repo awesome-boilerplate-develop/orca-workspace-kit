@@ -30,6 +30,7 @@ import {
 } from './workspace-setup-saved-rule-rows'
 import type { WorkspaceSetupPlanProblem } from './workspace-setup-plan-types'
 import { alwaysRuleTarget, ruleFileWhen, ruleTableOutputs } from './workspace-setup-rule-outputs'
+import { withKnownTeamDocs } from './workspace-setup-rules-team-docs'
 
 type Destination = { kind: 'dropped' | 'kept' | 'always' | 'docs' } | { kind: 'rule'; file: string }
 
@@ -215,11 +216,14 @@ export function savedWorkspaceDraft(
     tooMany ||
     parsed.alwaysLines.length > MAX_SAVED_RULE_ROWS ||
     parsed.alwaysLines.some((line) => line.length > MAX_SAVED_LINE_CHARS)
-  const base = draftFromWorkspaceConfig(parsed.config, {
-    docLinks: parsed.docLinks,
-    rules: [],
-    alwaysLines: readOnly ? [] : parsed.alwaysLines
-  })
+  // Applied team docs are known: a doc link into one the member then removes reads as broken (3.5).
+  const base = withKnownTeamDocs(
+    draftFromWorkspaceConfig(parsed.config, {
+      docLinks: parsed.docLinks,
+      rules: [],
+      alwaysLines: readOnly ? [] : parsed.alwaysLines
+    })
+  )
   const notice = savedRulesNotice({ instructionsText, ruleFiles }, readOnly)
   const signed = new Set(decisions.flatMap((row) => (row.saved?.file ? [row.saved.file] : [])))
   return {

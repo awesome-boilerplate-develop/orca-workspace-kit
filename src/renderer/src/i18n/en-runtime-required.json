@@ -4133,10 +4133,16 @@
         "ruleLeftOut_other": "{{count}} suggestions left out"
       },
       "rules": {
+        "brokenDocLinks_one": "{{count}} doc link points to docs you removed in Docs.",
+        "brokenDocLinks_other": "{{count}} doc links point to docs you removed in Docs.",
         "paneFiles_one": "{{count}} file",
         "paneFiles_other": "{{count}} files",
         "paneRules_one": "{{count}} rule",
-        "paneRules_other": "{{count}} rules"
+        "paneRules_other": "{{count}} rules",
+        "teamDocs": {
+          "noteAfterApply_one": "{{paths}} is cloned when you apply, so {{agent}} can link to it but can’t read it yet. Suggestions come from the repositories only.",
+          "noteAfterApply_other": "{{paths}} are cloned when you apply, so {{agent}} can link to them but can’t read them yet. Suggestions come from the repositories only."
+        }
       },
       "scan": {
         "reasonUnreadable_one": "{{count}} folder could not be read: {{names}}{{more}}. Rescan, or add it on the Repositories step.",

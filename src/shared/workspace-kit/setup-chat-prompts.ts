@@ -10,8 +10,11 @@ import { FORK_PRODUCT_IDENTITY } from '../app-lifecycle/identity/fork-product-id
 import { workspaceLanguagePromptName, type WorkspaceLanguage } from './workspace-language'
 import { numberedAgentsMd } from './setup-chat-agents-md-excerpt'
 import { SETUP_CHAT_PROMPT_HEADER, setupChatMemberMarker } from './setup-chat-prompt-fold'
+import { teamDocsLines, type RulesPromptTeamDocs } from './setup-chat-team-docs-lines'
 
-export const SETUP_CHAT_PROMPT_VERSION = 3
+export type { RulesPromptTeamDocs, RulesPromptTeamDocsSource } from './setup-chat-team-docs-lines'
+
+export const SETUP_CHAT_PROMPT_VERSION = 4
 
 export type SetupChatDraftKind = 'setup-plan' | 'rule-plan'
 
@@ -48,6 +51,8 @@ export type RulePlanPromptInput = SetupChatPromptHost & {
   /** What the member said to start the rules chat (a prompt chip or their rules), shown after the instructions. */
   chatRules: readonly string[]
   existingRuleFiles: readonly { file: string; when: string | null }[]
+  /** Team docs from the Docs step (3.5); personal docs are never here. Absent or empty: none. */
+  teamDocs?: RulesPromptTeamDocs
 }
 
 /** This session's CLI; without ORCA_CLI_COMMAND, this product's PATH command (never upstream's `orca`). */
@@ -221,6 +226,7 @@ export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
           .join('; ')}. Reuse one when it fits.`
       : 'There are no rule files in .workspace/rules/ yet.',
     '',
+    ...(teamDocsLines(input.teamDocs).length > 0 ? [...teamDocsLines(input.teamDocs), ''] : []),
     'Decisions:',
     '- `always`: a rule for every task; Aurox writes it in the "Every task" section of .workspace/instructions.md.',
     ...(single
@@ -229,7 +235,7 @@ export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
           '- `keep-in-agents-md`: only for a rule already in AGENTS.md that every agent must always see; it stays there.'
         ]),
     '- `rule-file`: a topic rule in `.workspace/rules/<file>.md`; `when` says in which situation an agent opens that file (e.g. "When committing, branching or opening a PR"). Items in one file share one `when`.',
-    '- `doc-link`: a pointer to documentation that already exists (README, docs/…); `text` is "<path> — what it covers". Never copy a document into a rule.',
+    '- `doc-link`: a pointer to documentation that already exists (README, docs/…, team docs); `text` is "<path> — what it covers" with the path relative to the workspace root. Never copy a document into a rule.',
     ...(single ? [] : ['- `merge-into-skill`: the rule belongs in an agent skill.']),
     '',
     'How to work:',
@@ -248,6 +254,26 @@ export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
     '',
     `Each later message from the member adds, changes, moves or drops rules: update ${target}, run the check again, reply briefly saying what changed (and any question), and end your turn.`,
     ...memberMessageLines(input.promptNonce, input.chatRules.join('\n'))
+  ].join('\n')
+}
+
+/**
+ * Suggest rules from team docs (3.5), into a Rules chat already running: the sources as they are now (the member may
+ * have changed Docs since the rules prompt), then the member's chip words after the launch's marker.
+ */
+export function buildTeamDocsRulesRequest(
+  input: Pick<RulePlanPromptInput, 'teamDocs' | 'language' | 'promptNonce' | 'platform' | 'roles'>,
+  memberWords: string
+): string {
+  return [
+    `${SETUP_CHAT_PROMPT_HEADER} team-docs request v${SETUP_CHAT_PROMPT_VERSION}`,
+    '',
+    ...teamDocsLines(input.teamDocs),
+    '',
+    `Suggest rules from the readable team docs: add them to ${SETUP_CHAT_DRAFT_PATHS['rule-plan']} as \`suggested\` items with \`source\`, keep every earlier item, and reply briefly with what you read and added.`,
+    followUpLanguageLine(input.language),
+    ...checkAndEndLines('rule-plan', input),
+    ...memberMessageLines(input.promptNonce, memberWords)
   ].join('\n')
 }
 

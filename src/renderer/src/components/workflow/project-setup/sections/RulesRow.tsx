@@ -23,6 +23,7 @@ import { groupKindOf } from './rule-table-groups'
 import { focusRuleDestination } from './rules-pane-focus'
 import { useRulesFieldText } from './RulesTableFields'
 import { CustomFileForm, DocLinkForm, rulesPath } from './RulesFileForms'
+import { AfterApplyPill, RuleDocMarkLines, type RuleDocMark } from './RuleDocMarks'
 
 /** Where a row goes, as the file pill names it. */
 export type RuleDestination =
@@ -152,6 +153,7 @@ export function RulesRow({
   canPlace,
   checkDoc,
   fresh,
+  docMark,
   onText,
   onRemove,
   onDestination
@@ -166,6 +168,8 @@ export function RulesRow({
   /** Whether a workspace-relative path is an existing file; null hides Link to a doc. */
   checkDoc: ((path: string) => Promise<boolean>) | null
   fresh: boolean
+  /** Team docs marks (3.5): the suggestion's source doc, an after-Apply link, a broken link. */
+  docMark: RuleDocMark | null
   onText: (row: WorkspaceSetupRuleDecision, text: string) => void
   onRemove: (row: WorkspaceSetupRuleDecision) => void
   onDestination: (row: WorkspaceSetupRuleDecision, destination: RuleDestination) => void
@@ -200,15 +204,21 @@ export function RulesRow({
   return (
     <li
       ref={rowRef}
-      className={cn(ROW_CLASS, fresh ? 'bg-accent' : '')}
+      className={cn(
+        ROW_CLASS,
+        fresh ? 'bg-accent' : '',
+        docMark?.broken ? 'border-status-warning-border bg-status-warning-background' : ''
+      )}
       data-setup-rule={row.id}
       data-setup-rule-new={fresh ? true : undefined}
+      data-setup-rule-broken={docMark?.broken ? true : undefined}
     >
       <RuleTextField
         row={row}
         onText={(text) => onText(row, text)}
         onRemove={() => onRemove(row)}
       />
+      {docMark ? <RuleDocMarkLines mark={docMark} row={row} onRemove={onRemove} /> : null}
       <div className="flex min-w-0 items-center gap-2">
         <Select
           value={form === 'custom' ? CUSTOM_VALUE : form === 'doc' ? DOC_VALUE : current}
@@ -276,6 +286,7 @@ export function RulesRow({
             ✦
           </span>
         ) : null}
+        {docMark?.afterApply ? <AfterApplyPill /> : null}
         <RemoveRuleButton row={row} onRemove={onRemove} />
       </div>
       {form === 'custom' ? (

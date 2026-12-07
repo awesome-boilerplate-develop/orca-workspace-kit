@@ -51,7 +51,12 @@ export function createRulePlanSchema() {
       when: planLine(200)
         .optional()
         .describe('When an agent opens the rule file; only for rule-file.'),
-      why: planLine(240)
+      why: planLine(240),
+      source: planLine(260)
+        .optional()
+        .describe(
+          'Root-relative path of the team doc a suggested item was drawn from, e.g. api/docs/database.md.'
+        )
     })
     .strict()
     .superRefine((value, ctx) => {

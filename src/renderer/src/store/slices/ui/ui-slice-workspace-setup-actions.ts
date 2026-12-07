@@ -8,7 +8,7 @@ import type {
 } from '../../../../../shared/workflow/workspace-setup-session'
 import {
   interruptWorkspaceSetupRun,
-  wizardMovedToStep,
+  sessionMovedToStep,
   workspaceSetupProgressForSession
 } from '../../../../../shared/workflow/workspace-setup-session'
 import { normalizeWorkspaceSetupSessions } from '../../../../../shared/workflow/workspace-setup-session-schema'
@@ -232,11 +232,7 @@ export function createUiWorkspaceSetupActions(set: UISliceSet): Partial<UISlice>
     setWorkspaceSetupDetection: (workspaceKey, detection) =>
       updateSession(workspaceKey, (session) => ({ ...session, detection }), true),
     setWorkspaceSetupWizardStep: (workspaceKey, stepId, options) =>
-      updateSession(
-        workspaceKey,
-        (session) => ({ ...session, wizard: wizardMovedToStep(session.wizard, stepId, options) }),
-        true
-      ),
+      updateSession(workspaceKey, (session) => sessionMovedToStep(session, stepId, options), true),
     setWorkspaceSetupWizardActive: (workspaceKey, active) =>
       set((s) => {
         const next = active

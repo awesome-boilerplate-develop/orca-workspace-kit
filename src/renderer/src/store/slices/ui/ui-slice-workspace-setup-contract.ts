@@ -2,6 +2,7 @@ import type { WorkspaceSetupDraft } from '../../../../../shared/workflow/workspa
 import type { SetupChatDraftRead } from '../../../../../shared/workflow/workspace-setup-chat-drafts'
 import type { RulePlan } from '../../../../../shared/workspace-kit/rule-plan-schema'
 import type { SetupPlan } from '../../../../../shared/workspace-kit/setup-plan-schema'
+import type { WorkspaceSetupPathState } from '../../../../../shared/workflow/workspace-setup-host-ops'
 import type { OwnedAgentSessionRefusal } from '@/lib/agent-session/owned/owned-agent-session'
 import type { WorkspaceSetupMemberEdit } from '../../../../../shared/workflow/workspace-setup-member-edits'
 import type {
@@ -54,6 +55,8 @@ export type WorkspaceSetupChatLive = {
   refusal: WorkspaceSetupChatRefusal | null
   /** Rows the last merged rule plan added or moved, for the Rules pane to point out briefly. */
   ruleHighlights?: { ids: string[]; at: number } | null
+  /** The host's answer for the Docs draft's team docs folders (3.5), from the last plan read; absent until one. */
+  teamDocsPaths?: Readonly<Record<string, WorkspaceSetupPathState>> | null
 }
 
 export type WorkspaceSetupSliceActions = {

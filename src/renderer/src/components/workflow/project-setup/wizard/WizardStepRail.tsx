@@ -95,7 +95,8 @@ export function WizardStepRail({
       <ol className="flex flex-col gap-0.5">
         {steps.map((stepId, index) => {
           const current = stepId === currentStepId
-          const reached = unlocked || reachedStepIds.includes(stepId)
+          // A step before the furthest reached one is open: a session saved before Docs moved ahead of Rules (D18).
+          const reached = unlocked || index < furthest || reachedStepIds.includes(stepId)
           const skipped = skippedStepIds.includes(stepId)
           const done = unlocked ? !current : reached && !current && index < furthest
           const open = reached && !current && !locked

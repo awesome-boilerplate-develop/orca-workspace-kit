@@ -3,7 +3,6 @@ import { cloneBranchError } from '../git/clone/clone-target-check'
 import type { WorkspaceRuleLink } from '../workspace-kit/workspace-instructions-body'
 import type { WorkspaceTeamDocs } from '../workspace-kit/workspace-instructions-config'
 import {
-  isTeamDocsEmpty,
   validateWorkspaceInstructionsConfig,
   WORKSPACE_ROOT_REPO_PATH
 } from '../workspace-kit/workspace-instructions-config'
@@ -25,6 +24,14 @@ import { includedDraftRepos, workspaceConfigFromDraft } from './workspace-setup-
 import type { WorkspaceSetupPlanProblem } from './workspace-setup-plan-types'
 import { relativeLinkMoveProblems } from './workspace-setup-saved-rules'
 import { ruleTableOutputs, ruleTableProblems } from './workspace-setup-rule-outputs'
+import { brokenTeamDocLinkProblems } from './workspace-setup-rules-team-docs'
+import { draftTeamDocsEntries } from './workspace-setup-team-docs-entries'
+
+export {
+  draftTeamDocsEntries,
+  repoDocsField,
+  TEAM_DOCS_FIELD
+} from './workspace-setup-team-docs-entries'
 
 function cloneRequestError(clone: { url: string; branch: string | null }): string | null {
   return workspaceCloneUrlError(clone.url) ?? (clone.branch ? cloneBranchError(clone.branch) : null)
@@ -151,7 +158,11 @@ export function checkDraft(
     }
   }
   if (!draft.rules.skipped) {
-    problems.push(...ruleTableProblems(ruleTableOutputs(draft)), ...relativeLinkMoveProblems(draft))
+    problems.push(
+      ...ruleTableProblems(ruleTableOutputs(draft)),
+      ...relativeLinkMoveProblems(draft),
+      ...brokenTeamDocLinkProblems(draft)
+    )
   }
   // The config check repeats the path rules above; it only speaks when nothing more specific did.
   if (problems.length === 0) {
@@ -161,29 +172,6 @@ export function checkDraft(
     }
   }
   return { problems, repoPaths, teamClones }
-}
-
-/** The `docs.team` field prefix of the whole-workspace docs; a repository's docs use {@link repoDocsField}. */
-export const TEAM_DOCS_FIELD = 'docs.team'
-export const repoDocsField = (path: string): string => `docs.repos.${path}`
-
-/** Every team docs entry of the draft with the problem-field prefix it reports under; blank forms are no entry. */
-export function draftTeamDocsEntries(
-  draft: WorkspaceSetupDraft
-): { field: string; docs: WorkspaceTeamDocs; repoPath: string | null }[] {
-  const whole = draft.docs.team
-  return [
-    ...(whole && !isTeamDocsEmpty(whole)
-      ? [{ field: TEAM_DOCS_FIELD, docs: whole, repoPath: null }]
-      : []),
-    ...(draft.kind === 'multi-repo'
-      ? includedDraftRepos(draft).flatMap((repo) =>
-          repo.docs && !isTeamDocsEmpty(repo.docs)
-            ? [{ field: repoDocsField(repo.path), docs: repo.docs, repoPath: repo.path }]
-            : []
-        )
-      : [])
-  ]
 }
 
 /**

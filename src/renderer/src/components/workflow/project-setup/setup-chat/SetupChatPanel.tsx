@@ -43,6 +43,8 @@ import { scannedRepos } from '../wizard/StartStep'
 import { RulesChatTools } from './RulesChatTools'
 import { QueuedRules } from './QueuedRules'
 import { capitalizeSentenceStarts } from '../setup-copy-sentences'
+import { useRulesTeamDocsSources } from '../setup-session/rules-team-docs-sources'
+import { RulesTeamDocsBlock } from './RulesTeamDocsBlock'
 
 /** A chat the agent has runs in Orca's native chat; one without runs its terminal UI, not verified here yet. */
 function untested(
@@ -133,6 +135,7 @@ function ChatPanel({
   const agent = recorded && isTuiAgent(recorded) ? recorded : chosenAgent
   const agentLabel = agent ? getAgentLabel(agent) : t('workflow.setup.start.theAi', 'the setup AI')
   const unavailable = workspaceSetupChatAvailability(workspaceKey)
+  const teamDocsSources = useRulesTeamDocsSources(workspaceKey, session.draft)
   const refusal = unavailable ?? view.refusal
 
   const run = (kind: Exclude<Busy, null>, action: () => Promise<unknown>): void => {
@@ -255,6 +258,7 @@ function ChatPanel({
             {t('workflow.setup.chat.changeAi', 'Change AI')}
           </Button>
         </div>
+        {rules ? <RulesTeamDocsBlock sources={teamDocsSources} agentLabel={agentLabel} /> : null}
         {rulesStatus ? (
           <p
             className="flex items-center gap-2 text-xs text-muted-foreground"

@@ -97,8 +97,8 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
     await expect(orcaPage.getByText('Found 3 Git repositories under the root.')).toBeVisible()
     await pressWizardPrimary(orcaPage, 'Repositories')
     await pressWizardPrimary(orcaPage, 'Workspace Git')
-    await pressWizardPrimary(orcaPage, 'Rules')
     await pressWizardPrimary(orcaPage, 'Docs')
+    await pressWizardPrimary(orcaPage, 'Rules')
     await pressWizardPrimary(orcaPage, 'Work Source')
     // Work Source is optional: Skip step moves on without a board.
     await orcaPage.getByRole('button', { name: 'Skip step' }).click()

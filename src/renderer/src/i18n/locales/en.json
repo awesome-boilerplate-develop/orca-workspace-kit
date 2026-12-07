@@ -31882,7 +31882,8 @@
         "summaryBoth_one": "Team docs: whole workspace + {{count}} repository.",
         "summaryBoth_other": "Team docs: whole workspace + {{count}} repositories.",
         "summaryRepos_one": "Team docs: {{count}} repository.",
-        "summaryRepos_other": "Team docs: {{count}} repositories."
+        "summaryRepos_other": "Team docs: {{count}} repositories.",
+        "lead": "Where agents read your team’s documentation. Rules come next, and {{agent}} can read these docs to suggest rules from them."
       },
       "local": {
         "lead": "This repository belongs to your team. Aurox lists its own folders in a Git exclude file that exists only on this machine, so teammates never see them.",
@@ -31993,7 +31994,32 @@
         "paneHeldSub": "Not written unless you add them: suggestions you did not ask for, or a possible repeat of a rule you changed",
         "addHeld": "Add “{{rule}}”",
         "paneAgentsMdKept": "Stays in AGENTS.md · not written by setup",
-        "savedToFileFor": "Saved to file for: {{rule}}"
+        "savedToFileFor": "Saved to file for: {{rule}}",
+        "afterApplyPill": "after Apply",
+        "brokenDocLink": "This doc is no longer in the workspace.",
+        "brokenDocLinks_one": "{{count}} doc link points to docs you removed in Docs.",
+        "brokenDocLinks_other": "{{count}} doc links point to docs you removed in Docs.",
+        "fromSource": "from {{file}}",
+        "removeLink": "Remove link",
+        "showBrokenLink": "Show",
+        "teamDocs": {
+          "afterApply": "After Apply",
+          "checking": "Checking…",
+          "externalFolder": "folder outside the workspace",
+          "localFolder": "local folder",
+          "missing": "Not found",
+          "noteAfterApply_one": "{{paths}} is cloned when you apply, so {{agent}} can link to it but can’t read it yet. Suggestions come from the repositories only.",
+          "noteAfterApply_other": "{{paths}} are cloned when you apply, so {{agent}} can link to them but can’t read them yet. Suggestions come from the repositories only.",
+          "noteChecking": "Aurox is checking which of these folders are on this host.",
+          "noteMissing": "These folders are not on this host, so {{agent}} can’t read them. Check the paths on Docs.",
+          "noteReadable": "{{agent}} reads the ones marked Readable now. Folders cloned on Apply can be linked but not read yet.",
+          "ofRepo": "docs of {{repo}}",
+          "readable": "Readable now",
+          "region": "Team docs",
+          "repository": "repository",
+          "title": "Team docs {{agent}} can read",
+          "whole": "whole workspace"
+        }
       },
       "task": {
         "unchanged": "Unchanged",
@@ -32135,7 +32161,8 @@
         "agentGone": "No coding agent is available on this host now. Change AI: install or enable one, then Check again.",
         "startNoRepos": "At least one repository is needed. Describe the workspace with the setup chat, or add clone URLs on Repositories.",
         "openRepositories": "Add clone URLs on Repositories",
-        "workSource": "Finish connecting the board, or choose Skip · connect later."
+        "workSource": "Finish connecting the board, or choose Skip · connect later.",
+        "openRules": "Go to Rules"
       },
       "discardRerunTitle": "Discard these changes?",
       "discardRerunDescription": "The answers you changed are discarded. The saved settings stay as they are.",

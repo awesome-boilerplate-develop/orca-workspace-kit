@@ -16,6 +16,9 @@ import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/work
 import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
 import { RulesResultPane } from '../sections/RulesResultPane'
 import { RulesTwoPanes } from '../sections/RulesTwoPanes'
+import { BrokenDocLinksNotice, ruleDocMarks } from '../sections/RuleDocMarks'
+import { useRulesTeamDocsSources } from '../setup-session/rules-team-docs-sources'
+import { RulesTeamDocsBlock } from '../setup-chat/RulesTeamDocsBlock'
 import { useRuleDocCheck } from '../sections/RulesSection'
 import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
 import {
@@ -81,7 +84,11 @@ export function SettingsRulesGroup({
   const t = useTranslate()
   const language = workspaceSetupResolvedLanguage(draft).prompt
   const checkDoc = useRuleDocCheck(context)
+  const sources = useRulesTeamDocsSources(view.root.key, context.draft)
   const chips: SetupChatMemberCopyKey[] = [
+    ...(sources.some((source) => source.status === 'readable')
+      ? (['suggestFromTeamDocs'] as const)
+      : []),
     ...(onOrganize ? (['organizeAgentsMd'] as const) : []),
     'suggestRules',
     'addNoPushMain',
@@ -161,6 +168,7 @@ export function SettingsRulesGroup({
       {existing.length === 0 && added.length === 0 && read?.status !== 'unavailable' ? (
         <SettingsRow label={t('workflow.setup.noRules', 'No topic rules')} control={null} />
       ) : null}
+      <BrokenDocLinksNotice draft={context.draft} />
       {/* The Rules step's two panes (3.11): AI work opens the wizard's Rules step with the words queued for its chat. */}
       <div data-settings-row="" className="py-3" data-settings-block="rules-panes">
         <RulesTwoPanes
@@ -169,6 +177,7 @@ export function SettingsRulesGroup({
               <span className="text-sm font-semibold">
                 {t('workflow.setup.chat.rulesTitle', 'Talk to {{agent}}', { agent: agentLabel })}
               </span>
+              <RulesTeamDocsBlock sources={sources} agentLabel={agentLabel} />
               <p className="text-xs text-muted-foreground">
                 {t(
                   'workflow.setup.settings.rulesChatHint',
@@ -220,6 +229,7 @@ export function SettingsRulesGroup({
                 )
               }
               checkDoc={checkDoc}
+              docMarks={ruleDocMarks(context.draft, sources)}
               className="flex-1"
             />
           }

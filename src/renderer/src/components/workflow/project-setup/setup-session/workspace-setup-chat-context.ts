@@ -38,6 +38,7 @@ import {
 } from '../engine/workspace-setup-root'
 import { readWorkspaceHostPlatform } from '../sections/use-workspace-host-platform'
 import { workspaceSetupSessionOwner } from './workspace-setup-session'
+import { rulesPromptTeamDocsFor } from './rules-team-docs-sources'
 
 /**
  * `state` (launches only): `started` once the agent proved its start, `starting` while the host has published the
@@ -57,10 +58,16 @@ export type WorkspaceSetupChatMessage =
   | { kind: 'plan-answers'; answers: SetupPlanAnswer[] }
   /** Organize with … (3.5): the rules prompt; starts the session when none runs. */
   | { kind: 'organize-rules'; chatRules?: string[] }
+  /** Suggest rules from team docs (3.5) into a Rules chat already running: the sources as they are now. */
+  | { kind: 'team-docs-rules'; memberWords: string }
   /** Ask … to fix (3.12): the problems Orca found in that draft. */
   | { kind: 'fix'; draft: SetupChatDraftKind }
 
-export type SetupChatContext = { session: WorkspaceSetupSession; root: WorkspaceSetupRoot }
+export type SetupChatContext = {
+  workspaceKey: string
+  session: WorkspaceSetupSession
+  root: WorkspaceSetupRoot
+}
 
 export function refuse(
   workspaceKey: string,
@@ -81,7 +88,7 @@ export function clearRefusal(workspaceKey: string): void {
 export function contextFor(workspaceKey: string): SetupChatContext | null {
   const session = selectWorkspaceSetupSession(workspaceKey)
   const root = resolveWorkspaceSetupRoot(workspaceKey)
-  return session && root ? { session, root } : null
+  return session && root ? { workspaceKey, session, root } : null
 }
 
 export function chosenAgent(session: WorkspaceSetupSession): TuiAgent | null {
@@ -138,7 +145,7 @@ export function setupPromptInput({ session, root }: SetupChatContext): SetupPlan
 }
 
 export async function rulesPromptInput(
-  { session, root }: SetupChatContext,
+  { workspaceKey, session, root }: SetupChatContext,
   chatRules: readonly string[]
 ): Promise<RulePlanPromptInput> {
   const [agentsMd, rules] = await Promise.all([
@@ -152,6 +159,7 @@ export async function rulesPromptInput(
     language: workspaceSetupResolvedLanguage(session.draft),
     agentsMd: agentsMd?.kind === 'text' ? agentsMd.text : null,
     chatRules,
+    teamDocs: rulesPromptTeamDocsFor(workspaceKey, session.draft, root),
     existingRuleFiles:
       rules.status === 'ready'
         ? rules.rules.map((rule) => ({ file: rule.file, when: rule.when }))

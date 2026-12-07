@@ -142,12 +142,12 @@ export function wizardStepAlert(
     problems,
     planCurrent,
     refusal,
-    onOpenRepositories
+    onOpenStep
   }: {
     problems: readonly WorkspaceSetupPlanProblem[]
     planCurrent: boolean
     refusal: WizardAlert | null
-    onOpenRepositories: () => void
+    onOpenStep: (stepId: 'repositories' | 'rules') => void
   }
 ): WizardAlert | null {
   if (!blocker) {
@@ -162,9 +162,14 @@ export function wizardStepAlert(
             'workflow.setup.gate.openRepositories',
             'Add clone URLs on Repositories'
           ),
-          run: onOpenRepositories
+          run: () => onOpenStep('repositories')
         }
-      : null
+      : stepId === 'review-apply' && problems.some((problem) => problem.field.startsWith('rules.'))
+        ? {
+            label: translate('workflow.setup.gate.openRules', 'Go to Rules'),
+            run: () => onOpenStep('rules')
+          }
+        : null
   return { text: blocker, details, ...(action ? { actions: [action] } : {}) }
 }
 

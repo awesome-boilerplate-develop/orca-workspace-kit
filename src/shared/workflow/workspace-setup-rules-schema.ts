@@ -7,6 +7,9 @@ import {
   MAX_READ_ONLY_DISPLAY_ROWS
 } from './workspace-setup-read-only-rules'
 
+/** A suggestion's source doc path (3.5); only shown, never written. */
+const MAX_RULE_SOURCE_CHARS = 260
+
 const clampTo =
   (max: number) =>
   (value: string): string =>
@@ -35,6 +38,7 @@ export function rulesDraftSchema() {
           .optional()
           .catch(undefined),
         removed: z.boolean().optional(),
+        source: z.string().transform(clampTo(MAX_RULE_SOURCE_CHARS)).optional().catch(undefined),
         saved: z
           .object({
             place: z.enum(['always', 'docs', 'rule']),

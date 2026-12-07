@@ -189,7 +189,7 @@ describe('workspace setup sessions', () => {
       phase: 'paused',
       stepId: 'docs',
       stepLabel: 'Docs',
-      stepsLeft: 4
+      stepsLeft: 5
     })
   })
 

@@ -15,6 +15,25 @@ import { sendMemberRules } from '../setup-session/workspace-setup-chat-queued-ru
 import { readWorkspaceSetupDrafts } from '../setup-session/workspace-setup-draft-reader'
 import { SetupChatDraftState } from './SetupChatDraftState'
 import { SetupChatComposer } from './SetupChatComposer'
+import { contextFor, hasLiveSession } from '../setup-session/workspace-setup-chat-context'
+import { useRulesTeamDocsSources } from '../setup-session/rules-team-docs-sources'
+
+/**
+ * Suggest rules from team docs (3.5): into a Rules chat already sorting rules, Aurox's request with the sources as
+ * they are now; otherwise the chip's words start the rules prompt, which lists the same sources.
+ */
+function sendTeamDocsChip(workspaceKey: string, memberWords: string): Promise<boolean> {
+  const context = contextFor(workspaceKey)
+  const running =
+    context !== null &&
+    hasLiveSession(workspaceKey, context.root) &&
+    context.session.chat?.rulesStarted === true
+  return running
+    ? sendWorkspaceSetupChat(workspaceKey, { kind: 'team-docs-rules', memberWords }).then(
+        (result) => result.ok || result.refusal.reason === 'manual-delivery'
+      )
+    : sendRulesChatMessage(workspaceKey, memberWords)
+}
 
 /** Sends the member's words in the Rules chat (starting it with the rules prompt when none runs). */
 export function sendRulesChatMessage(workspaceKey: string, text: string): Promise<boolean> {
@@ -56,7 +75,11 @@ export function RulesChatTools({
   const read = view.drafts['rule-plan']
   const launchRead = read && view.chat && read.pin.launchId === view.chat.launchId ? read : null
   const working = view.phase === 'working' || view.phase === 'starting'
+  const readable = useRulesTeamDocsSources(workspaceKey, session.draft).some(
+    (source) => source.status === 'readable'
+  )
   const chips: SetupChatMemberCopyKey[] = [
+    ...(readable ? (['suggestFromTeamDocs'] as const) : []),
     ...(organize ? (['organizeAgentsMd'] as const) : []),
     'suggestRules',
     'addNoPushMain',
@@ -68,9 +91,12 @@ export function RulesChatTools({
   )
   const send = (key: SetupChatMemberCopyKey): void => {
     setSending(true)
-    void sendRulesChatMessage(workspaceKey, setupChatMemberCopy(language, key)).finally(() =>
-      setSending(false)
-    )
+    const words = setupChatMemberCopy(language, key)
+    void (
+      key === 'suggestFromTeamDocs'
+        ? sendTeamDocsChip(workspaceKey, words)
+        : sendRulesChatMessage(workspaceKey, words)
+    ).finally(() => setSending(false))
   }
   const fix = (): void => {
     setFixing(true)

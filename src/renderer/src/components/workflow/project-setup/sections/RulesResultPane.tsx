@@ -18,6 +18,7 @@ import { SavedRulesReadOnlyNotice } from './SavedRulesReadOnlyNotice'
 import { focusAddRule, focusRuleText } from './rules-pane-focus'
 import { rulesUndoDepth, subscribeRulesUndo } from './rules-pane-undo'
 import { useRulesPaneActions } from './use-rules-pane-actions'
+import type { RuleDocMark } from './RuleDocMarks'
 
 const FLASH_MS = 900
 /** Groups whose rows Apply does not write (they stay in AGENTS.md, or wait for skill support). */
@@ -63,6 +64,7 @@ export function RulesResultPane({
   highlights,
   onPlaceRule,
   checkDoc,
+  docMarks,
   className
 }: {
   /** Whose Undo stack this pane uses (the setup). */
@@ -78,6 +80,8 @@ export function RulesResultPane({
   onPlaceRule: ((row: WorkspaceSetupRuleDecision) => void) | null
   /** Whether a workspace-relative path is an existing file (Link to a doc); null hides that choice. */
   checkDoc: ((path: string) => Promise<boolean>) | null
+  /** Team docs marks per row (3.5); absent: none. */
+  docMarks?: (row: WorkspaceSetupRuleDecision) => RuleDocMark | null
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -316,6 +320,7 @@ export function RulesResultPane({
                     canPlace={onPlaceRule !== null}
                     checkDoc={checkDoc}
                     fresh={isFresh(row.id)}
+                    docMark={docMarks?.(row) ?? null}
                     onText={(target, title) => {
                       edit([{ kind: 'rule', id: target.id, patch: { title } }])
                       flag([target.id])

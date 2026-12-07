@@ -7,8 +7,8 @@ export const SETTINGS_TOPICS = [
   'agent',
   'repositories',
   'git',
-  'rules',
   'docs',
+  'rules',
   'work-source',
   'agent-instructions'
 ] as const

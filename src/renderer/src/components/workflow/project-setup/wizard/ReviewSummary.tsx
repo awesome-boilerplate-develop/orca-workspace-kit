@@ -141,8 +141,8 @@ function summaryLines(
                 )
               : t('workflow.setup.review.gitBlock', 'Aurox block in .gitignore')
         },
-    { stepId: 'rules', text: rulesText(draft, skipped, t) },
     { stepId: 'docs', text: docsLines(draft, t) },
+    { stepId: 'rules', text: rulesText(draft, skipped, t) },
     {
       stepId: 'work-source',
       label: t('workflow.setup.review.board', 'Board'),

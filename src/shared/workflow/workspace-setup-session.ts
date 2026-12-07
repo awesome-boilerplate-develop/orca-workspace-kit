@@ -7,16 +7,17 @@ import type { SetupPlanMergeNote } from './workspace-setup-chat-plan'
 import type { SetupDraftBaseline, SetupDraftClaim } from './workspace-setup-chat-drafts'
 import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
 import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
+import { withKnownTeamDocs } from './workspace-setup-rules-team-docs'
 
-/** D18 Phase 1 rails: Work Source sits between Docs and Agent Instructions. */
+/** D18 Phase 1 rails: Docs comes before Rules (its team docs feed the Rules agent), then Work Source. */
 export const WORKSPACE_SETUP_STEPS: Record<WorkspaceSetupKind, readonly WorkspaceSetupStepId[]> = {
   'multi-repo': [
     'choose-ai',
     'start',
     'repositories',
     'workspace-git',
-    'rules',
     'docs',
+    'rules',
     'work-source',
     'agent-instructions',
     'review-apply'
@@ -25,8 +26,8 @@ export const WORKSPACE_SETUP_STEPS: Record<WorkspaceSetupKind, readonly Workspac
     'choose-ai',
     'repository',
     'local-files',
-    'rules',
     'docs',
+    'rules',
     'work-source',
     'agent-instructions',
     'review-apply'
@@ -294,6 +295,20 @@ export function wizardMovedToStep(
       ? wizard.reachedStepIds
       : [...wizard.reachedStepIds, stepId],
     skippedStepIds: [...skipped]
+  }
+}
+
+/** The session after moving to `stepId`; leaving Docs remembers its team docs, so links into one removed later break (3.5). */
+export function sessionMovedToStep(
+  session: WorkspaceSetupSession,
+  stepId: WorkspaceSetupStepId,
+  options?: Parameters<typeof wizardMovedToStep>[2]
+): WorkspaceSetupSession {
+  const leavesDocs = session.wizard.stepId === 'docs' && stepId !== 'docs'
+  return {
+    ...session,
+    draft: leavesDocs ? withKnownTeamDocs(session.draft) : session.draft,
+    wizard: wizardMovedToStep(session.wizard, stepId, options)
   }
 }
 

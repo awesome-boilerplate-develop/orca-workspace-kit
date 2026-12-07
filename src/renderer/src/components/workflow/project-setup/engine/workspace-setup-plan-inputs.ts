@@ -1,5 +1,13 @@
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
-import type { WorkspaceSetupHostFacts } from '../../../../../../shared/workflow/workspace-setup-host-ops'
+import type {
+  WorkspaceSetupHostFacts,
+  WorkspaceSetupPathState
+} from '../../../../../../shared/workflow/workspace-setup-host-ops'
+import { teamDocsHostPaths } from '../../../../../../shared/workflow/workspace-setup-rules-team-docs'
+import {
+  isMissingRuntimePathError,
+  statRuntimePath
+} from '@/runtime/files/metadata/runtime-file-metadata-client'
 import type {
   WorkspaceSetupPlan,
   WorkspaceSetupPlanInput
@@ -17,6 +25,7 @@ import {
   WorkspaceSetupHostOutdatedError,
   workspaceSetupHostOutdated,
   workspaceSetupHostSupport,
+  workspaceSetupPath,
   type WorkspaceSetupRoot
 } from './workspace-setup-root'
 
@@ -33,7 +42,32 @@ export async function loadWorkspaceSetupHostFacts(
   if (!facts.folders) {
     throw workspaceSetupHostOutdated()
   }
-  return facts
+  return { ...facts, paths: { ...facts.paths, ...(await teamDocsPathStates(root, session.draft)) } }
+}
+
+/**
+ * 3.5: whether each team docs folder is on the host, read with the same facts by a stat on that host (folders inside
+ * a child repository included, which the setup's own path states leave out). Never fails the plan read.
+ */
+async function teamDocsPathStates(
+  root: WorkspaceSetupRoot,
+  draft: WorkspaceSetupSession['draft']
+): Promise<Record<string, WorkspaceSetupPathState>> {
+  const { relative, external } = teamDocsHostPaths(draft)
+  const states = await Promise.all(
+    [
+      ...relative.map((path) => [path, workspaceSetupPath(root, path)] as const),
+      ...external.map((path) => [path, path] as const)
+    ].map(async ([key, absolute]): Promise<[string, WorkspaceSetupPathState] | null> => {
+      try {
+        const stat = await statRuntimePath(root.files, absolute)
+        return [key, stat.isDirectory ? 'directory' : 'file']
+      } catch (error) {
+        return isMissingRuntimePathError(error) ? [key, 'missing'] : null
+      }
+    })
+  )
+  return Object.fromEntries(states.filter((entry) => entry !== null))
 }
 
 /** Everything {@link buildWorkspaceSetupPlan} needs; an SSH host gets an up-front problem and no host call. */

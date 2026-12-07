@@ -291,7 +291,7 @@ export function WizardScreen({
         problems,
         planCurrent: plan.status === 'current',
         refusal,
-        onOpenRepositories: () => goTo('repositories')
+        onOpenStep: (target) => goTo(target)
       })
     : null
 

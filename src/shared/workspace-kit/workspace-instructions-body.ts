@@ -107,7 +107,7 @@ function sectionLines(generatedLines: readonly string[], heading: string): strin
 export function readWorkspaceDocLinks(generatedLines: readonly string[]): WorkspaceDocLink[] {
   return sectionLines(generatedLines, DOCS_HEADING).map((line) => ({
     line,
-    target: parseDocTarget(line)
+    target: parseWorkspaceDocTarget(line)
   }))
 }
 
@@ -170,7 +170,8 @@ function teamDocsTarget(team: WorkspaceTeamDocs): string {
   return `${link}${branch}`
 }
 
-function parseDocTarget(line: string): WorkspaceDocTarget | null {
+/** A Docs line's link target, as a root-relative path or URL; null when it has none Aurox can follow. */
+export function parseWorkspaceDocTarget(line: string): WorkspaceDocTarget | null {
   const start = LINK_START_RE.exec(line)
   const destination = start ? readLinkDestination(line, start[0].length) : null
   if (!destination || destination.startsWith('/')) {

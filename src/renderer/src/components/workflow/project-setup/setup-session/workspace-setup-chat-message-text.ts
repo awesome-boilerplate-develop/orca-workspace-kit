@@ -1,7 +1,8 @@
 // What each setup chat message says (3.2, 3.5, 3.12): the member's words, answers, the rules prompt or a fix request.
 import {
   buildRulePlanPrompt,
-  buildSetupChatFixMessage
+  buildSetupChatFixMessage,
+  buildTeamDocsRulesRequest
 } from '../../../../../../shared/workspace-kit/setup-chat-prompts'
 import {
   buildSetupChatAnswersMessage,
@@ -46,6 +47,16 @@ export async function setupChatMessageText(
           ? { promptNonce: context.session.chat.promptNonce }
           : {})
       })
+    case 'team-docs-rules':
+      return buildTeamDocsRulesRequest(
+        {
+          ...(await rulesPromptInput(context, [])),
+          ...(context.session.chat?.promptNonce
+            ? { promptNonce: context.session.chat.promptNonce }
+            : {})
+        },
+        message.memberWords
+      )
     case 'fix': {
       const read = liveDraft(workspaceKey, message.draft)
       if (read?.status !== 'invalid' || read.issues.length === 0) {

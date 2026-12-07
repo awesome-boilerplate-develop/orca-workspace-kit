@@ -16,6 +16,9 @@ import type {
 } from './setup-section-props'
 import { SECTION_PROBLEM_FIELDS, sectionProblems } from './setup-section-props'
 import { RulesResultPane } from './RulesResultPane'
+import { BrokenDocLinksNotice, ruleDocMarks } from './RuleDocMarks'
+import { useRulesTeamDocsSources } from '../setup-session/rules-team-docs-sources'
+import { brokenTeamDocLinks } from '../../../../../../shared/workflow/workspace-setup-rules-team-docs'
 
 /** The rule files saved in `.workspace/rules/`; null until the first read answers (or when it cannot). */
 export function useSavedRuleFiles(
@@ -68,9 +71,15 @@ export function RulesSection({
 }): React.JSX.Element {
   const existing = useSavedRuleFiles(context) ?? []
   const checkDoc = useRuleDocCheck(context)
-  const problems = sectionProblems(context.problems, SECTION_PROBLEM_FIELDS.rules)
+  const sources = useRulesTeamDocsSources(context.root.key, context.draft)
+  // Broken doc links have their own status line and row note; the list below keeps the other problems.
+  const broken = new Set(brokenTeamDocLinks(context.draft).map((row) => `rules.${row.id}`))
+  const problems = sectionProblems(context.problems, SECTION_PROBLEM_FIELDS.rules).filter(
+    (problem) => !broken.has(problem.field)
+  )
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <BrokenDocLinksNotice draft={context.draft} />
       <RulesResultPane
         undoKey={undoKey}
         rules={value}
@@ -81,6 +90,7 @@ export function RulesSection({
         highlights={highlights}
         onPlaceRule={onPlaceRule}
         checkDoc={checkDoc}
+        docMarks={ruleDocMarks(context.draft, sources)}
         className="flex-1"
       />
       {problems.length > 0 ? (

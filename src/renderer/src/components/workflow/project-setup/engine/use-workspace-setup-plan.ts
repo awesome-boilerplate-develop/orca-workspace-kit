@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAppStore } from '@/store'
+import { isDeepEqual } from '../../../../../../shared/workflow/canonical-deep-equal'
 import type { WorkspaceSetupHostFacts } from '../../../../../../shared/workflow/workspace-setup-host-ops'
 import { claudeCheckInput } from '../../../../../../shared/workflow/workspace-setup-host-ops'
 import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
@@ -102,6 +103,15 @@ export function useWorkspaceSetupPlan(
           if (record && input.host.supported) {
             recordClaudeFacts(workspaceKey, draft, input.facts)
           }
+          // The Rules chat reads team docs sources from these same facts (3.5), never from a second scan.
+          const paths = input.host.supported ? input.facts.paths : null
+          useAppStore
+            .getState()
+            .setWorkspaceSetupChatLive(workspaceKey, (chat) =>
+              isDeepEqual(chat.teamDocsPaths ?? null, paths)
+                ? chat
+                : { ...chat, teamDocsPaths: paths }
+            )
         })
         .catch((error: unknown) => {
           if (live) {

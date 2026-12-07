@@ -39,6 +39,7 @@ function decisionFromItem(
     ruleFile: toFile ? (item.ruleFile ?? null) : null,
     ...(toFile && item.when !== undefined ? { when: item.when } : {}),
     ...(item.sourceLine !== undefined ? { sourceLine: item.sourceLine } : {}),
+    ...(item.source !== undefined ? { source: item.source } : {}),
     origin: item.origin
   }
 }

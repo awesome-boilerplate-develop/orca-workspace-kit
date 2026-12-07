@@ -88,6 +88,8 @@ export type WorkspaceSetupRuleDecision = {
   aliases?: string[]
   /** The member removed the row; kept so a later rule plan does not bring it back. */
   removed?: boolean
+  /** The team doc a suggestion was drawn from (3.5), shown while it is a suggestion; never written to any file. */
+  source?: string
   /** A rule already saved in the workspace (a rerun): the line Apply edits, moves or removes when the row changes. */
   saved?: WorkspaceSavedRuleAnchor
 }
@@ -181,6 +183,11 @@ export type WorkspaceSetupDraft = {
     teamFromConfig?: boolean
     /** The instructions body's Docs section; existing lines are kept byte for byte. */
     links: WorkspaceDocLink[]
+    /**
+     * Link paths of team docs this setup has had (3.5): saved ones, and those the member left Docs with. A doc link
+     * into one that is no longer team docs reads as broken until removed.
+     */
+    knownTeamDocs?: string[]
   }
   /** 3.8. `claudeCheck` is computed before Apply; Apply re-runs it after writing `AGENTS.md`. */
   agentInstructions: {

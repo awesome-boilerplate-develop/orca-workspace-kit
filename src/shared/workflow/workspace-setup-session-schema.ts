@@ -172,6 +172,7 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
       teamSource: z.enum(['workspace-repo', 'clone-url', 'local-folder']).nullable(),
       teamChosenByMember: z.boolean().optional(),
       teamFromConfig: z.boolean().optional(),
+      knownTeamDocs: z.array(z.string().max(4096)).max(64).optional().catch(undefined),
       links: z.array(
         z.union([
           z.object({ line: z.string(), target: docTarget.nullable() }),

@@ -185,6 +185,13 @@ export function WizardStepBody({
     case 'docs':
       return (
         <div className="flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground" data-setup-docs-lead>
+            {t(
+              'workflow.setup.docsStep.lead',
+              'Where agents read your team’s documentation. Rules come next, and {{agent}} can read these docs to suggest rules from them.',
+              { agent: agentLabel }
+            )}
+          </p>
           <SetupPlanNotes notes={notes} only="team-docs" onAccept={acceptNote} />
           <DocsSection value={draft.docs} onEdit={onEdit} context={context} />
         </div>
