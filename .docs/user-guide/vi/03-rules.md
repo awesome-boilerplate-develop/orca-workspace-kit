@@ -48,10 +48,14 @@ Chỉnh sửa của bạn luôn thắng những thay đổi sau đó của agent
 
 - **Readable now**: một folder trên máy, hoặc repository URL trùng với một repo đã có trong workspace. Agent đọc được ngay.
 - **After Apply**: repo docs mà Aurox chỉ clone lúc Apply. Agent chưa đọc được, nhưng vẫn tạo được link theo đường dẫn mà docs sẽ có, kèm nhãn **after Apply** trên dòng.
+- **Not found**: folder không có trên máy đang chạy workspace. Kiểm tra lại đường dẫn ở **Docs**.
+- **Checking…**: Aurox đang kiểm tra folder có ở đó không. Một lát là đổi.
+
+Mỗi dòng ghi đường dẫn, rồi docs thuộc về đâu và là loại gì, ví dụ "whole workspace · local folder", "docs of api · folder outside the workspace" hoặc "whole workspace · github.com/acme/team-docs". Dưới danh sách có một câu ghi chú cho biết agent đọc được gì ngay lúc này. Workspace không có team docs thì khối này ẩn.
 
 Personal docs không bao giờ được đưa cho agent: đó là tài liệu riêng của bạn.
 
-1. Bấm **Suggest rules from team docs**. Nút này chỉ hiện khi có ít nhất một nguồn **Readable now**. Nếu không có nguồn nào, khối nguồn ghi rõ lý do.
+1. Bấm **Suggest rules from team docs**. Nút này chỉ hiện khi có ít nhất một nguồn **Readable now**. Nếu không có nguồn nào, câu ghi chú dưới khối nguồn nói rõ lý do. Giống các prompt có sẵn khác, chữ trên nút theo ngôn ngữ chat (tiếng Việt là **Gợi ý rule từ team docs**).
 2. Agent đọc các nguồn đó (không sửa gì), rồi thêm rule rút ra từ tài liệu và **doc link** tới tài liệu có sẵn. Agent link tới tài liệu chứ không chép nội dung thành rule.
 3. Mỗi gợi ý vào bên phải kèm ✦ như các gợi ý khác, và có một dòng nhỏ **from <file>** bên dưới để bạn biết nó lấy từ đâu. Dòng này chỉ để bạn xem, không được ghi vào file rule.
 
@@ -59,10 +63,12 @@ Personal docs không bao giờ được đưa cho agent: đó là tài liệu ri
 
 Nếu đã có rule mà bạn quay lại **Docs** và bỏ một nguồn:
 
-- mỗi doc link trỏ vào nguồn đó được đánh dấu **This doc is no longer in the workspace**, kèm nút **Remove link**. Aurox không tự xóa;
+- mỗi doc link trỏ vào nguồn đó chuyển màu vàng, kèm ghi chú "This doc is no longer in the workspace." và nút **Remove link**. Aurox không tự xóa;
 - các rule thường lấy từ nguồn đó vẫn giữ nguyên: giờ chúng là rule của bạn;
-- đầu bước **Rules** báo có bao nhiêu link hỏng;
-- **Review & Apply** không cho Apply khi còn link hỏng, và đưa ra **Go to Rules**.
+- đầu bước **Rules** báo có bao nhiêu link hỏng ("1 doc link points to docs you removed in Docs.") kèm nút **Show** để cuộn tới link đầu tiên;
+- **Review & Apply** không cho Apply khi còn link hỏng. Nó nêu tên link ("… links to docs that are no longer in the workspace; remove the link on Rules.") và đưa ra **Go to Rules**.
+
+Link trỏ vào folder vẫn còn là team docs, hoặc vào bất kỳ file nào khác trong workspace, không bao giờ bị đánh dấu.
 
 ## Continue hoặc Skip
 
@@ -79,7 +85,7 @@ Khi mở lại Rules từ workspace đã setup, nửa bên phải hiện **toàn
 - rule được chuyển thì sang file mới;
 - file rule không còn rule nào thì bị xóa, cùng link của nó.
 
-Team docs đã Apply đều là **Readable now** ở đây, nên **Suggest rules from team docs** đọc được chúng.
+Team docs đã Apply đều là **Readable now** ở đây, nên **Suggest rules from team docs** đọc được chúng. Tab **Rules** trong trang cấu hình workspace cũng có cùng khối team docs, nút và thông báo link hỏng.
 
 Chỉ các dòng rule Aurox đọc được an toàn mới bị đụng tới; mọi thứ khác bạn tự viết trong file vẫn giữ nguyên. Nếu file có nội dung Aurox không sửa an toàn được, Review báo "<file> has content Aurox can't edit safely - edit it by hand or undo the change". Những rule đã lưu như vậy có thể hiện chỉ-đọc; hãy sửa bằng tay trong `.workspace/`.
 

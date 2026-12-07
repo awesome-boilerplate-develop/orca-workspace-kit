@@ -11,7 +11,7 @@ Bước **Docs** cho agent biết tài liệu nằm ở đâu:
 
 Đặt Team docs khi team bạn giữ spec, quyết định hoặc hướng dẫn trong một repo hay một folder mà agent nên đọc.
 
-**Docs** đứng trước **Rules**. Ở bước tiếp theo, agent có thể đọc team docs để gợi ý rule từ đó (xem [Rules](03-rules.md)). Personal docs không bao giờ được đưa cho agent.
+Đầu bước có dòng "Where agents read your team’s documentation. Rules come next, and Claude can read these docs to suggest rules from them." (kèm tên agent của bạn). **Docs** đứng trước **Rules**. Ở bước tiếp theo, agent có thể đọc team docs để gợi ý rule từ đó (xem [Rules](03-rules.md)). Personal docs không bao giờ được đưa cho agent.
 
 ## Bạn thấy gì
 

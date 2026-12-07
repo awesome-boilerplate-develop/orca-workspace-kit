@@ -11,7 +11,7 @@ The **Docs** step tells agents where documents live:
 
 Set Team docs when your team keeps specs, decisions or guides in a repository or a folder that agents should read.
 
-**Docs** comes before **Rules**. On the next step the agent can read your team docs and suggest rules from them (see [Rules](03-rules.md)). Personal docs are never shown to it.
+At the top of the step a line reads "Where agents read your team’s documentation. Rules come next, and Claude can read these docs to suggest rules from them." (with the name of your agent). **Docs** comes before **Rules**. On the next step the agent can read your team docs and suggest rules from them (see [Rules](03-rules.md)). Personal docs are never shown to it.
 
 ## What you see
 

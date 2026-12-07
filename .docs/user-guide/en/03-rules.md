@@ -48,10 +48,14 @@ At the top of the chat, the block **Team docs Claude can read** lists each team 
 
 - **Readable now**: a local folder, or a repository URL that is already one of the workspace's repositories. The agent can read it.
 - **After Apply**: a docs repository that Aurox clones only when you apply. The agent cannot read it yet, but it can link to the path the docs will have, with an **after Apply** label on the row.
+- **Not found**: a folder that is not on the machine running the workspace. Check the path on **Docs**.
+- **Checking…**: Aurox is still checking whether the folder is there. It changes in a moment.
+
+Each line shows the path, then where the docs belong and what they are, for example "whole workspace · local folder", "docs of api · folder outside the workspace" or "whole workspace · github.com/acme/team-docs". A short note under the list says what the agent can read now. The block is hidden when the workspace has no team docs.
 
 Personal docs are never shown to the agent: they belong to you only.
 
-1. Press **Suggest rules from team docs**. The button only appears when at least one source is **Readable now**. If none is, the block says why.
+1. Press **Suggest rules from team docs**. The button only appears when at least one source is **Readable now**. If none is, the note under the block says why. Like the other ready prompts, its words follow the chat language (in Vietnamese it reads **Gợi ý rule từ team docs**).
 2. The agent reads those sources (it never changes them), then adds rules taken from them and **doc links** to the existing documents. It links to a document instead of copying its content into a rule.
 3. Each suggestion lands on the right side with a ✦, like other suggestions, and shows a small line **from <file>** under it so you know where it came from. That line is only for you; it is not written into the rule file.
 
@@ -59,10 +63,12 @@ Personal docs are never shown to the agent: they belong to you only.
 
 If you go back to **Docs** and remove a source after you made rules:
 
-- each doc link that pointed into it is marked **This doc is no longer in the workspace**, with a **Remove link** button. Aurox never removes it for you;
+- each doc link that pointed into it turns yellow with the note "This doc is no longer in the workspace." and a **Remove link** button. Aurox never removes it for you;
 - normal rules that came from that source stay as they are: they are your rules now;
-- the top of **Rules** shows how many links are broken;
-- **Review & Apply** will not apply while a broken link is left, and offers **Go to Rules**.
+- the top of **Rules** says how many links are broken ("1 doc link points to docs you removed in Docs.") with a **Show** button that scrolls to the first one;
+- **Review & Apply** will not apply while a broken link is left. It names the link ("… links to docs that are no longer in the workspace; remove the link on Rules.") and offers **Go to Rules**.
+
+A link into a folder that is still one of your team docs, or into any other file of the workspace, is never marked.
 
 ## Continue or skip
 
@@ -79,7 +85,7 @@ When you reopen Rules from a workspace that is already set up, the right side sh
 - a moved rule goes to the new file;
 - a rule file with no rules left is deleted, with its link.
 
-Team docs you already applied are all **Readable now** here, so **Suggest rules from team docs** can read them.
+Team docs you already applied are all **Readable now** here, so **Suggest rules from team docs** can read them. The **Rules** tab of the workspace settings shows the same team docs block, button and broken-link notice.
 
 Only the rule lines Aurox can read safely are touched; anything else you wrote in those files stays. If a file has content Aurox cannot edit safely, Review says "<file> has content Aurox can't edit safely - edit it by hand or undo the change". Such saved rules may be shown read-only; edit them by hand in `.workspace/`.
 
