@@ -32012,7 +32012,7 @@
           "noteAfterApply_other": "{{paths}} are cloned when you apply, so {{agent}} can link to them but can’t read them yet. Suggestions come from the repositories only.",
           "noteChecking": "Aurox is checking which of these folders are on this host.",
           "noteMissing": "These folders are not on this host, so {{agent}} can’t read them. Check the paths on Docs.",
-          "noteReadable": "{{agent}} reads the ones marked Readable now. Folders cloned on Apply can be linked but not read yet.",
+          "noteSuggesting": "When suggesting rules, {{agent}} also reads the ones marked Readable now. Folders cloned on Apply can be linked but not read yet.",
           "ofRepo": "docs of {{repo}}",
           "readable": "Readable now",
           "region": "Team docs",

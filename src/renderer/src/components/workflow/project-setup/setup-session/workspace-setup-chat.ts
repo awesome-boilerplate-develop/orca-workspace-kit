@@ -2,15 +2,9 @@
 // Change AI. Stopping is disposeWorkspaceSetupChat (Cancel, Apply); plans merge only on review (workspace-setup-chat-review).
 import { useAppStore } from '@/store'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
-import {
-  sendToOwnedAgentSession,
-  waitForOwnedAgentStart
-} from '@/lib/agent-session/owned/owned-agent-session-messaging'
+import { waitForOwnedAgentStart } from '@/lib/agent-session/owned/owned-agent-session-messaging'
 import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
-import {
-  ownedAgentSessionSurface,
-  type OwnedAgentSessionLaunch
-} from '@/lib/agent-session/owned/owned-agent-session'
+import type { OwnedAgentSessionLaunch } from '@/lib/agent-session/owned/owned-agent-session'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import {
@@ -25,13 +19,17 @@ import { snapshotSetupDraftBaseline } from './workspace-setup-draft-observe'
 import { watchWorkspaceSetupAgentTurns } from './workspace-setup-draft-reader'
 import { disposeWorkspaceSetupChat, launchWorkspaceSetupSession } from './workspace-setup-session'
 import { runSetupChatExclusive } from './workspace-setup-chat-lock'
-import { setupChatMessageText } from './workspace-setup-chat-message-text'
 import { clearPendingChatText } from './workspace-setup-session-patch'
 import {
-  markSetupChatTurnOrigin,
-  workspaceSetupPlanStillCurrent,
-  type WorkspaceSetupReviewExpected
-} from './workspace-setup-chat-review'
+  deliverSetupChat,
+  recordTeamDocsSent,
+  teamDocsCarried
+} from './workspace-setup-chat-deliver'
+import {
+  teamDocsSignature,
+  type RulesPromptTeamDocs
+} from '../../../../../../shared/workspace-kit/setup-chat-team-docs-lines'
+import type { WorkspaceSetupReviewExpected } from './workspace-setup-chat-review'
 import {
   chosenAgent,
   clearRefusal,
@@ -44,7 +42,6 @@ import {
   refuse,
   pickedLaunchOptions,
   rulesPromptInput,
-  startsOwnTurn,
   setupPromptInput,
   workspaceSetupChatAvailability,
   type SetupChatContext,
@@ -75,6 +72,8 @@ async function launchAndRecord(
   rulesStarted: boolean,
   promptNonce: string,
   ownTurn: boolean,
+  /** The team docs the prompt's rules part lists (3.5); null when it has none. */
+  rulesTeamDocs: RulesPromptTeamDocs | null,
   manualFor?: WorkspaceSetupChatRefusal['manualFor']
 ): Promise<WorkspaceSetupChatResult> {
   const { setupId } = context.session
@@ -119,6 +118,11 @@ async function launchAndRecord(
       reviewed: previous?.reviewed ?? { setupPlan: null, rulePlan: null },
       promptNonce,
       ownTurn: ownTurn ? { after: null } : null,
+      ...(rulesTeamDocs
+        ? { teamDocsSent: teamDocsSignature(rulesTeamDocs) }
+        : previous?.teamDocsSent
+          ? { teamDocsSent: previous.teamDocsSent }
+          : {}),
       ...(description ? { description } : {})
     }
     return { chat, draftFiles: session.draftFiles }
@@ -191,6 +195,8 @@ async function startUnlocked(
     : null
   const setup = { ...setupPromptInput(context), promptNonce }
   const previous = context.session.chat
+  const handoverRules =
+    rules ?? (previous?.rulesStarted ? await rulesPromptInput(context, []) : null)
   const prompt = previous
     ? buildSetupChatHandoverPrompt({
         previousAgentLabel: isTuiAgent(previous.agent)
@@ -198,7 +204,7 @@ async function startUnlocked(
           : previous.agent,
         drafts: ownedDraftPaths(context.session),
         setup,
-        rules: rules ?? (previous.rulesStarted ? await rulesPromptInput(context, []) : null)
+        rules: handoverRules
       })
     : rules
       ? buildRulePlanPrompt(rules)
@@ -213,6 +219,7 @@ async function startUnlocked(
     promptNonce,
     // The member's own words in a launch (typed rules or a chip) make its first turn theirs.
     !options.rules?.chatRules.some((rule) => rule.trim() !== ''),
+    handoverRules?.teamDocs ?? null,
     options.manualFor
   )
 }
@@ -240,48 +247,19 @@ export async function sendWorkspaceSetupChat(
         })
       : refuse(workspaceKey, { action: 'send', reason: 'no-session' })
   }
-  const text = await setupChatMessageText(workspaceKey, context, message)
-  if (typeof text !== 'string') {
-    return refuse(workspaceKey, text)
+  // Claimed before sending, so a chip and the idle update never both carry one change; a refused send gives it back.
+  const carried = teamDocsCarried(context, message)
+  if (!carried) {
+    return { ok: true }
   }
-  if (text.trim() === '') {
-    return refuse(workspaceKey, { action: 'send', reason: 'empty-message' })
+  const teamDocs = carried.signature
+  const priorTeamDocs = context.session.chat?.teamDocsSent ?? null
+  recordTeamDocsSent(workspaceKey, teamDocs)
+  const result = await deliverSetupChat(workspaceKey, context, message, options)
+  if (!result.ok && result.refusal.reason !== 'manual-delivery' && teamDocs !== null) {
+    recordTeamDocsSent(workspaceKey, priorTeamDocs)
   }
-  const expected = options.expectedPlan
-  if (expected && !(await workspaceSetupPlanStillCurrent(workspaceKey, expected.kind, expected))) {
-    // Not stored as the chat's refusal: the questions' own place says the plan changed.
-    return { ok: false, refusal: { action: 'send', reason: 'plan-changed' } }
-  }
-  const owner = ownerOf(workspaceKey, context.root)
-  const markRulesStarted = (): void => {
-    if (message.kind === 'organize-rules') {
-      useAppStore.getState().updateWorkspaceSetupChat(workspaceKey, (session) => ({
-        chat: session.chat ? { ...session.chat, rulesStarted: true } : null,
-        draftFiles: session.draftFiles
-      }))
-    }
-  }
-  if (ownedAgentSessionSurface(useAppStore.getState(), owner) === 'terminal') {
-    markRulesStarted()
-    // Phase 1: setup never types into a terminal agent; the member pastes the message (Copy message).
-    return refuse(workspaceKey, {
-      action: 'send',
-      reason: 'manual-delivery',
-      undelivered: text,
-      ...(options.manualFor ? { manualFor: options.manualFor } : {})
-    })
-  }
-  const priorOrigin = context.session.chat?.ownTurn ?? null
-  markSetupChatTurnOrigin(workspaceKey, startsOwnTurn(message, owner))
-  // Native chat only: the structured send keeps the host's guards (approval menus, sendable status).
-  const sent = await sendToOwnedAgentSession(owner, text)
-  if (sent.status !== 'sent' && sent.status !== 'unconfirmed') {
-    markSetupChatTurnOrigin(workspaceKey, priorOrigin)
-    return refuse(workspaceKey, { action: 'send', reason: 'send-refused', message: sent.status })
-  }
-  markRulesStarted()
-  clearRefusal(workspaceKey)
-  return { ok: true, delivery: sent.status === 'sent' ? 'sent' : 'unconfirmed' }
+  return result
 }
 
 /**
@@ -320,11 +298,12 @@ async function changeAgentUnlocked(
     return refuse(workspaceKey, { action: 'change-ai', reason: 'no-root' })
   }
   const promptNonce = createNonSecureContextUuid()
+  const rules = previous.rulesStarted ? await rulesPromptInput(context, []) : null
   const prompt = buildSetupChatHandoverPrompt({
     previousAgentLabel: isTuiAgent(previous.agent) ? getAgentLabel(previous.agent) : previous.agent,
     drafts: ownedDraftPaths(context.session),
     setup: { ...setupPromptInput(context), promptNonce },
-    rules: previous.rulesStarted ? await rulesPromptInput(context, []) : null
+    rules
   })
   return launchAndRecord(
     workspaceKey,
@@ -334,6 +313,7 @@ async function changeAgentUnlocked(
     'change-ai',
     false,
     promptNonce,
-    true
+    true,
+    rules?.teamDocs ?? null
   )
 }

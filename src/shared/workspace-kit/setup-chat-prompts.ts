@@ -14,7 +14,7 @@ import { teamDocsLines, type RulesPromptTeamDocs } from './setup-chat-team-docs-
 
 export type { RulesPromptTeamDocs, RulesPromptTeamDocsSource } from './setup-chat-team-docs-lines'
 
-export const SETUP_CHAT_PROMPT_VERSION = 4
+export const SETUP_CHAT_PROMPT_VERSION = 5
 
 export type SetupChatDraftKind = 'setup-plan' | 'rule-plan'
 
@@ -258,21 +258,25 @@ export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
 }
 
 /**
- * Suggest rules from team docs (3.5), into a Rules chat already running: the sources as they are now (the member may
- * have changed Docs since the rules prompt), then the member's chip words after the launch's marker.
+ * Team docs changed since the Rules chat was told (3.5): the sources as they are now, before the member's words when a
+ * message carries them; alone (`memberWords` null), a context-only turn that leaves the plan as it is.
  */
-export function buildTeamDocsRulesRequest(
-  input: Pick<RulePlanPromptInput, 'teamDocs' | 'language' | 'promptNonce' | 'platform' | 'roles'>,
-  memberWords: string
+export function buildTeamDocsUpdateMessage(
+  input: Pick<RulePlanPromptInput, 'teamDocs' | 'language' | 'promptNonce'>,
+  memberWords: string | null
 ): string {
+  const lines = teamDocsLines(input.teamDocs)
   return [
-    `${SETUP_CHAT_PROMPT_HEADER} team-docs request v${SETUP_CHAT_PROMPT_VERSION}`,
+    `${SETUP_CHAT_PROMPT_HEADER} team-docs update v${SETUP_CHAT_PROMPT_VERSION}`,
     '',
-    ...teamDocsLines(input.teamDocs),
-    '',
-    `Suggest rules from the readable team docs: add them to ${SETUP_CHAT_DRAFT_PATHS['rule-plan']} as \`suggested\` items with \`source\`, keep every earlier item, and reply briefly with what you read and added.`,
+    'The member changed the team docs on the Docs step. These replace the team docs you were given before.',
+    ...(lines.length > 0
+      ? lines
+      : ['There are no team docs now: suggest rules from the repositories only.']),
+    memberWords === null
+      ? `Use these sources the next time you suggest rules. Do not suggest rules or change ${SETUP_CHAT_DRAFT_PATHS['rule-plan']} now: reply with one short line and end your turn.`
+      : 'Use these sources from now on, then answer the member below.',
     followUpLanguageLine(input.language),
-    ...checkAndEndLines('rule-plan', input),
     ...memberMessageLines(input.promptNonce, memberWords)
   ].join('\n')
 }

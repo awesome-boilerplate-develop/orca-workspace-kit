@@ -86,9 +86,6 @@ export function SettingsRulesGroup({
   const checkDoc = useRuleDocCheck(context)
   const sources = useRulesTeamDocsSources(view.root.key, context.draft)
   const chips: SetupChatMemberCopyKey[] = [
-    ...(sources.some((source) => source.status === 'readable')
-      ? (['suggestFromTeamDocs'] as const)
-      : []),
     ...(onOrganize ? (['organizeAgentsMd'] as const) : []),
     'suggestRules',
     'addNoPushMain',

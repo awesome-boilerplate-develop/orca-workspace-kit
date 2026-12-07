@@ -1,6 +1,7 @@
-// 3.5 Rules reads team docs: what the rules prompt and the team docs request tell the agent about the Docs step's
+// 3.5 Rules reads team docs: what the rules prompt and a team docs update tell the agent about the Docs step's
 // team docs (readable now, or cloned on Apply and only linked).
 import { inlineUntrusted } from '../quoted-text-fence'
+import { englishTextHash } from '../text/english-text-hash'
 
 /** One team docs source as the agent sees it: `scope` in words, the path doc links use, and where to read it. */
 export type RulesPromptTeamDocsSource = {
@@ -17,7 +18,7 @@ export type RulesPromptTeamDocs = {
   afterApply: readonly RulesPromptTeamDocsSource[]
 }
 
-/** Team docs lines of the rules prompt and the team docs request; empty when the Docs step has none. */
+/** Team docs lines of the rules prompt and a team docs update; empty when the Docs step has none. */
 export function teamDocsLines(teamDocs: RulesPromptTeamDocs | undefined): string[] {
   if (!teamDocs || (teamDocs.readable.length === 0 && teamDocs.afterApply.length === 0)) {
     return []
@@ -38,6 +39,11 @@ export function teamDocsLines(teamDocs: RulesPromptTeamDocs | undefined): string
           ...teamDocs.afterApply.map((source) => row(source, source.linkPath))
         ]
       : []),
-    'When you draw rules from team docs: read only the readable folders above. Write each rule you find there as a short `suggested` item and set its `source` to the root-relative path of the doc it came from. Point at documents with `doc-link` items whose path is that root-relative path (the path it will have after Apply for a folder cloned then); never copy a document into a rule.'
+    'Whenever the member asks for rule suggestions: scan the repositories as usual, and also read the readable folders above (read only). Add each rule you find in them as a short `suggested` item with `source` set to the root-relative path of the doc it came from, and add `doc-link` items for the documents worth opening (for a folder cloned on Apply, the path it will have then). Rules drawn from the code have no `source`. Never copy a document into a rule.'
   ]
+}
+
+/** What a Rules chat was told about team docs, so a change since then can be sent once. */
+export function teamDocsSignature(teamDocs: RulesPromptTeamDocs | undefined): string {
+  return englishTextHash(teamDocsLines(teamDocs).join('\n'))
 }

@@ -3,7 +3,6 @@
 
 type MemberCopy = {
   suggestRules: string
-  suggestFromTeamDocs: string
   organizeAgentsMd: string
   addNoPushMain: string
   addConventionalCommits: string
@@ -13,7 +12,6 @@ type MemberCopy = {
 
 const ENGLISH: MemberCopy = {
   suggestRules: 'Suggest rules for this repo',
-  suggestFromTeamDocs: 'Suggest rules from team docs',
   organizeAgentsMd: 'Organize my AGENTS.md',
   addNoPushMain: 'Add: never push directly to main',
   addConventionalCommits: 'Add: use conventional commits',
@@ -24,7 +22,6 @@ const MEMBER_COPY: Record<string, MemberCopy> = {
   en: ENGLISH,
   vi: {
     suggestRules: 'Gợi ý rule cho repo này',
-    suggestFromTeamDocs: 'Gợi ý rule từ team docs',
     organizeAgentsMd: 'Sắp xếp AGENTS.md của tôi',
     addNoPushMain: 'Thêm: không push thẳng lên main',
     addConventionalCommits: 'Thêm: dùng conventional commits',

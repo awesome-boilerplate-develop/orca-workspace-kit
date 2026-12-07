@@ -1,5 +1,5 @@
 // 3.5 Rules reads team docs: the Docs draft's sources with the host's answer from the last plan read, for the
-// Rules chat's block, its chip and every rules prompt (so typed requests know them too).
+// Rules chat's block, every rules prompt and the team docs updates of a running Rules chat.
 import { useAppStore } from '@/store'
 import type { WorkspaceSetupDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
 import type { WorkspaceSetupPathState } from '../../../../../../shared/workflow/workspace-setup-host-ops'

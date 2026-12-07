@@ -58,8 +58,8 @@ function blockNote(
   if (sources.some((source) => source.status === 'readable')) {
     return capitalizeSentenceStarts(
       t(
-        'workflow.setup.rules.teamDocs.noteReadable',
-        '{{agent}} reads the ones marked Readable now. Folders cloned on Apply can be linked but not read yet.',
+        'workflow.setup.rules.teamDocs.noteSuggesting',
+        'When suggesting rules, {{agent}} also reads the ones marked Readable now. Folders cloned on Apply can be linked but not read yet.',
         { agent: agentLabel }
       )
     )

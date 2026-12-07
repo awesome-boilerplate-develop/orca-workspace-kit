@@ -2,7 +2,7 @@
 import {
   buildRulePlanPrompt,
   buildSetupChatFixMessage,
-  buildTeamDocsRulesRequest
+  buildTeamDocsUpdateMessage
 } from '../../../../../../shared/workspace-kit/setup-chat-prompts'
 import {
   buildSetupChatAnswersMessage,
@@ -12,6 +12,7 @@ import type { WorkspaceSetupChatRefusal } from '@/store/slices/ui/ui-slice-works
 import { readWorkspaceHostPlatform } from '../sections/use-workspace-host-platform'
 import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
 import {
+  changedTeamDocs,
   liveDraft,
   rulesPromptInput,
   type SetupChatContext,
@@ -26,7 +27,23 @@ export async function setupChatMessageText(
 ): Promise<string | WorkspaceSetupChatRefusal> {
   switch (message.kind) {
     case 'member':
-      return message.text
+    case 'team-docs-update': {
+      const words = message.kind === 'member' ? message.text : null
+      const changed = changedTeamDocs(context)
+      if (!changed) {
+        return words ?? { action: 'send', reason: 'empty-message' }
+      }
+      return buildTeamDocsUpdateMessage(
+        {
+          teamDocs: changed.teamDocs,
+          language: workspaceSetupResolvedLanguage(context.session.draft),
+          ...(context.session.chat?.promptNonce
+            ? { promptNonce: context.session.chat.promptNonce }
+            : {})
+        },
+        words
+      )
+    }
     case 'answers':
       return buildSetupChatAnswersMessage(
         workspaceSetupResolvedLanguage(context.session.draft),
@@ -47,16 +64,6 @@ export async function setupChatMessageText(
           ? { promptNonce: context.session.chat.promptNonce }
           : {})
       })
-    case 'team-docs-rules':
-      return buildTeamDocsRulesRequest(
-        {
-          ...(await rulesPromptInput(context, [])),
-          ...(context.session.chat?.promptNonce
-            ? { promptNonce: context.session.chat.promptNonce }
-            : {})
-        },
-        message.memberWords
-      )
     case 'fix': {
       const read = liveDraft(workspaceKey, message.draft)
       if (read?.status !== 'invalid' || read.issues.length === 0) {

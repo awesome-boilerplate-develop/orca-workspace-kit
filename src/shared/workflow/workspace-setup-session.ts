@@ -143,6 +143,8 @@ export type WorkspaceSetupChat = {
    * `after` is the turn-end stamp before it (null for a launch). Absent: the member's words started the turn.
    */
   ownTurn?: { after: number | null } | null
+  /** Signature of the team docs this chat was last told about (3.5); a change goes out once with the next turn. */
+  teamDocsSent?: string
 }
 
 export type WorkspaceSetupSession = {
@@ -334,10 +336,9 @@ export function workspaceSetupProgressForSession(
       return { phase: 'needs-attention', failedTaskId: failed.id, failedTaskLabel: failed.label }
     }
     if (run.state === 'needs-attention') {
-      const taskId = run.attention?.taskId ?? null
       return {
         phase: 'needs-attention',
-        failedTaskId: taskId ?? run.runId,
+        failedTaskId: run.attention?.taskId ?? run.runId,
         failedTaskLabel: run.attention?.message ?? 'Setup is not complete'
       }
     }

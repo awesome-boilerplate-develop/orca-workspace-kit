@@ -39,6 +39,10 @@ import {
 import { readWorkspaceHostPlatform } from '../sections/use-workspace-host-platform'
 import { workspaceSetupSessionOwner } from './workspace-setup-session'
 import { rulesPromptTeamDocsFor } from './rules-team-docs-sources'
+import {
+  teamDocsSignature,
+  type RulesPromptTeamDocs
+} from '../../../../../../shared/workspace-kit/setup-chat-team-docs-lines'
 
 /**
  * `state` (launches only): `started` once the agent proved its start, `starting` while the host has published the
@@ -58,8 +62,8 @@ export type WorkspaceSetupChatMessage =
   | { kind: 'plan-answers'; answers: SetupPlanAnswer[] }
   /** Organize with … (3.5): the rules prompt; starts the session when none runs. */
   | { kind: 'organize-rules'; chatRules?: string[] }
-  /** Suggest rules from team docs (3.5) into a Rules chat already running: the sources as they are now. */
-  | { kind: 'team-docs-rules'; memberWords: string }
+  /** Team docs changed since the running Rules chat was told (3.5): a context-only turn with the sources now. */
+  | { kind: 'team-docs-update' }
   /** Ask … to fix (3.12): the problems Orca found in that draft. */
   | { kind: 'fix'; draft: SetupChatDraftKind }
 
@@ -167,6 +171,23 @@ export async function rulesPromptInput(
   }
 }
 
+/**
+ * The team docs now when a Rules chat was told something else (3.5): the next message into it carries them; null
+ * before the rules prompt (it lists them itself) or when nothing changed.
+ */
+export function changedTeamDocs({
+  workspaceKey,
+  session,
+  root
+}: SetupChatContext): { teamDocs: RulesPromptTeamDocs; signature: string } | null {
+  if (!session.chat?.rulesStarted) {
+    return null
+  }
+  const teamDocs = rulesPromptTeamDocsFor(workspaceKey, session.draft, root)
+  const signature = teamDocsSignature(teamDocs)
+  return signature === session.chat.teamDocsSent ? null : { teamDocs, signature }
+}
+
 /** A running session; one whose start failed (not signed in) is not, so Start launches again. */
 export function hasLiveSession(workspaceKey: string, root: WorkspaceSetupRoot): boolean {
   const owner = ownerOf(workspaceKey, root)
@@ -192,6 +213,7 @@ export function startsOwnTurn(
 ): { after: number | null } | null {
   const own =
     message.kind === 'fix' ||
+    message.kind === 'team-docs-update' ||
     (message.kind === 'organize-rules' && !message.chatRules?.some((rule) => rule.trim() !== ''))
   return own
     ? { after: readOwnedAgentSessionStatus(useAppStore.getState(), owner).turnEndedAt }
