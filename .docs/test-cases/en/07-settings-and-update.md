@@ -11,7 +11,7 @@ TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes 
 ### TC-SET-01 Project Setup opens the settings page
 
 **Steps:** Click **Project Setup** in the menu.
-**Expected:** a page with the text "multi-repo is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply.", a **Update with wizard** button, and tabs **Agent, Repositories, Workspace Git, Rules, Docs, Work Source, Agent Instructions**. No wizard.
+**Expected:** a page with the text "multi-repo is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply.", a **Update with wizard** button, and tabs **Agent, Repositories, Workspace Git, Docs, Rules, Work Source, Agent Instructions**. No wizard.
 
 ### TC-SET-02 Edit a form writes nothing
 
@@ -97,7 +97,7 @@ TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes 
 ### TC-SET-18 Single repo settings page
 
 **Setup:** `one-repo/` applied.
-**Expected:** tabs **Agent, Repository, Local files, Rules, Docs, Work Source, Agent Instructions**; Docs has no **Whole workspace** heading nor **Docs per repository**. **Local files** lists `.workspace/` and `.personal-docs/`.
+**Expected:** tabs **Agent, Repository, Local files, Docs, Rules, Work Source, Agent Instructions**; Docs has no **Whole workspace** heading nor **Docs per repository**. **Local files** lists `.workspace/` and `.personal-docs/`.
 
 ### TC-SET-19 Undo for a single repo Docs
 
@@ -125,7 +125,7 @@ TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes 
 2. Click each tab in turn.
 3. Widen the window, then narrow it.
 
-**Expected:** a row of tabs **Agent, Repositories, Workspace Git, Rules, Docs, Work Source, Agent Instructions**, with one topic shown at a time (**Agent** first on a fresh workspace). Content is at most about 1040 px wide. On a wide window **Agent** shows the Setup AI card next to **Language**, and **Docs** shows whole-workspace team docs next to **Docs per repository**; on a narrow window each pair stacks in one column. On a very narrow window the tab row scrolls sideways.
+**Expected:** a row of tabs **Agent, Repositories, Workspace Git, Docs, Rules, Work Source, Agent Instructions**, with one topic shown at a time (**Agent** first on a fresh workspace). Content is at most about 1040 px wide. On a wide window **Agent** shows the Setup AI card next to **Language**, and **Docs** shows whole-workspace team docs next to **Docs per repository**; on a narrow window each pair stacks in one column. On a very narrow window the tab row scrolls sideways.
 **Notes:** with `one-repo/` the tabs are **Agent, Repository, Local files, …** and Docs has a single part.
 
 ### TC-SET-22 Tab dots

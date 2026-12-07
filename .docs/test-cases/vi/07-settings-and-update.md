@@ -11,7 +11,7 @@ TC-SET-01 Project Setup mở trang cài đặt · TC-SET-02 Sửa form không gh
 ### TC-SET-01 Project Setup mở trang cài đặt
 
 **Các bước:** Bấm **Project Setup** trong menu.
-**Kết quả mong đợi:** một trang có dòng "multi-repo is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply.", nút **Update with wizard**, và các tab **Agent, Repositories, Workspace Git, Rules, Docs, Work Source, Agent Instructions**. Không có wizard.
+**Kết quả mong đợi:** một trang có dòng "multi-repo is set up. Change any setting here, or update it step by step with the wizard; nothing is written until you apply.", nút **Update with wizard**, và các tab **Agent, Repositories, Workspace Git, Docs, Rules, Work Source, Agent Instructions**. Không có wizard.
 
 ### TC-SET-02 Sửa form không ghi gì
 
@@ -97,7 +97,7 @@ TC-SET-01 Project Setup mở trang cài đặt · TC-SET-02 Sửa form không gh
 ### TC-SET-18 Trang cài đặt của single repo
 
 **Chuẩn bị:** `one-repo/` đã apply.
-**Kết quả mong đợi:** các tab **Agent, Repository, Local files, Rules, Docs, Work Source, Agent Instructions**; Docs không có tiêu đề **Whole workspace** và không có **Docs per repository**. **Local files** liệt kê `.workspace/` và `.personal-docs/`.
+**Kết quả mong đợi:** các tab **Agent, Repository, Local files, Docs, Rules, Work Source, Agent Instructions**; Docs không có tiêu đề **Whole workspace** và không có **Docs per repository**. **Local files** liệt kê `.workspace/` và `.personal-docs/`.
 
 ### TC-SET-19 Undo cho Docs của single repo
 
@@ -125,7 +125,7 @@ TC-SET-01 Project Setup mở trang cài đặt · TC-SET-02 Sửa form không gh
 2. Bấm lần lượt từng tab.
 3. Kéo rộng cửa sổ, rồi thu hẹp.
 
-**Kết quả mong đợi:** một hàng tab **Agent, Repositories, Workspace Git, Rules, Docs, Work Source, Agent Instructions**, mỗi lần hiện một chủ đề (workspace mới mở thì **Agent** trước). Nội dung rộng tối đa khoảng 1040 px. Cửa sổ rộng: **Agent** hiện thẻ Setup AI cạnh **Language**, **Docs** hiện team docs whole-workspace cạnh **Docs per repository**; cửa sổ hẹp thì mỗi cặp xếp một cột. Cửa sổ rất hẹp thì hàng tab cuộn ngang.
+**Kết quả mong đợi:** một hàng tab **Agent, Repositories, Workspace Git, Docs, Rules, Work Source, Agent Instructions**, mỗi lần hiện một chủ đề (workspace mới mở thì **Agent** trước). Nội dung rộng tối đa khoảng 1040 px. Cửa sổ rộng: **Agent** hiện thẻ Setup AI cạnh **Language**, **Docs** hiện team docs whole-workspace cạnh **Docs per repository**; cửa sổ hẹp thì mỗi cặp xếp một cột. Cửa sổ rất hẹp thì hàng tab cuộn ngang.
 **Ghi chú:** với `one-repo/` các tab là **Agent, Repository, Local files, …** và Docs chỉ có một phần.
 
 ### TC-SET-22 Chấm trên tab

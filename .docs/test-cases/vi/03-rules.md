@@ -4,7 +4,7 @@ Fixture: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Hầu hết case cần m
 
 ## Mục lục
 
-TC-RULES-01 Thêm rule bằng tay (no chat) · TC-RULES-02 Sửa rule: Enter, Shift+Enter, Esc · TC-RULES-03 Chữ rỗng xóa rule · TC-RULES-04 Chuyển rule bằng pill file · TC-RULES-05 Custom file in rules/ · TC-RULES-06 Link to a doc · TC-RULES-07 Xóa bằng × · TC-RULES-08 Undo từng dòng · TC-RULES-09 Nhờ agent thêm rule · TC-RULES-10 Gợi ý có ✦ · TC-RULES-11 Skip step · TC-RULES-12 Continue khi agent đang chạy · TC-RULES-13 Rule đã lưu trong Update with wizard · TC-RULES-14 File rule không có "when" · TC-RULES-15 Single repo không đụng AGENTS.md của team · TC-RULES-16 Chữ chưa gửi trong chat Rules còn sau khi khởi động lại · TC-RULES-17 Gợi ý gõ trong chat vào thẳng bên phải
+TC-RULES-01 Thêm rule bằng tay (no chat) · TC-RULES-02 Sửa rule: Enter, Shift+Enter, Esc · TC-RULES-03 Chữ rỗng xóa rule · TC-RULES-04 Chuyển rule bằng pill file · TC-RULES-05 Custom file in rules/ · TC-RULES-06 Link to a doc · TC-RULES-07 Xóa bằng × · TC-RULES-08 Undo từng dòng · TC-RULES-09 Nhờ agent thêm rule · TC-RULES-10 Gợi ý có ✦ · TC-RULES-11 Skip step · TC-RULES-12 Continue khi agent đang chạy · TC-RULES-13 Rule đã lưu trong Update with wizard · TC-RULES-14 File rule không có "when" · TC-RULES-15 Single repo không đụng AGENTS.md của team · TC-RULES-16 Chữ chưa gửi trong chat Rules còn sau khi khởi động lại · TC-RULES-17 Gợi ý gõ trong chat vào thẳng bên phải · TC-RULES-18 Docs đứng trước Rules · TC-RULES-19 Team docs Claude can read: Readable now và After Apply · TC-RULES-20 Suggest rules from team docs · TC-RULES-21 Chỉ có nguồn After Apply: không có nút gợi ý, link kèm after Apply · TC-RULES-22 Bỏ một nguồn ở Docs thì doc link của nó bị đánh dấu · TC-RULES-23 Apply bị chặn vì doc link hỏng · TC-RULES-24 Update with wizard: team docs đã Apply đều Readable now · TC-RULES-25 Setup làm dở mở lại đúng bước
 
 ---
 
@@ -85,7 +85,7 @@ TC-RULES-01 Thêm rule bằng tay (no chat) · TC-RULES-02 Sửa rule: Enter, Sh
 **Chuẩn bị:** trong `.workspace/rules/` của workspace đã apply, xóa dòng `when` của một file rule, rồi **Update with wizard** → **Rules**.
 **Kết quả mong đợi:** file hiện ghi chú "No "when" line in this rule file" (trang cài đặt) hoặc Apply báo "This rule file has no “when to apply” text, so Aurox didn't write it. Add it on the Rules step and try again."
 
-### TC-RULES-15 Single repo không đụng AGENTS.md của team · TC-RULES-16 Chữ chưa gửi trong chat Rules còn sau khi khởi động lại · TC-RULES-17 Gợi ý gõ trong chat vào thẳng bên phải
+### TC-RULES-15 Single repo không đụng AGENTS.md của team
 
 **Chuẩn bị:** `one-repo/`.
 **Các bước:** Thêm một rule every-task, hoàn tất setup, mở `AGENTS.md` và `.workspace/instructions.md`.
@@ -116,3 +116,81 @@ TC-RULES-01 Thêm rule bằng tay (no chat) · TC-RULES-02 Sửa rule: Enter, Sh
 7. Hoàn tất setup, mở **Update with wizard**, rồi lặp bước 1-3.
    **Kết quả mong đợi:** sau bước 2 các rule mới nằm trong bảng kèm ✦ và "Suggested by <agent>", không bị giấu dưới **Waiting for you**. Bước 4: **×** xóa, **Undo** đưa lại. Sau bước 5 các rule mới được ghi vào file rule; rule đã xóa thì không. Bước 6 và 7 cho kết quả tương tự.
    **Ghi chú:** **Waiting for you** không được chứa các rule này. Nhóm đó chỉ giữ bản có thể là viết lại của rule bạn đã sửa, hoặc gợi ý ở lượt do Aurox tự gửi. Khởi động lại Aurox giữa lúc gửi và lúc agent trả lời không được làm đổi kết quả.
+
+## Rules sau Docs: team docs
+
+Các case này theo quyết định của spec ngày 2026-12-07 (Docs trước Rules; agent bước Rules đọc team docs). Fixture như ở [Docs](04-docs.md): `multi-repo-docs` là repo nằm trong `multi-repo/`; `owk-test-multi-repo-sso-docs` thì không, nên Aurox clone nó lúc Apply.
+
+### TC-RULES-18 Docs đứng trước Rules
+
+**Chuẩn bị:** `multi-repo/`, mới. Sau đó `one-repo/`, mới.
+**Các bước:**
+
+1. Đi wizard tới **Docs**. Đọc danh sách bước và phần đầu bước.
+2. Bấm **Continue**.
+3. Lặp lại với `one-repo/`.
+4. Setup xong `multi-repo/` rồi mở trang cấu hình.
+   **Kết quả mong đợi:** bước 1: **Docs** là bước 5 trên 9, phần mô tả nói Rules là bước tiếp theo và agent có thể đọc các docs này. Bước 2: **Rules** mở ra, là bước 6 trên 9. Bước 3: **Docs** là bước 4 trên 8, **Rules** là bước 5 trên 8. Bước 4: các tab là **Agent, Repositories, Workspace Git, Docs, Rules, Work Source, Agent Instructions**.
+   **Ghi chú:** tổng số bước vẫn là 9 và 8.
+
+### TC-RULES-19 Team docs Claude can read: Readable now và After Apply
+
+**Chuẩn bị:** đã đăng nhập AI; `multi-repo/`, mới. Ở **Docs**: **Whole workspace** → **Repository URL** `https://github.com/awesome-boilerplate-develop/owk-test-multi-repo-docs.git` (đã có trong workspace); tick `sso` → **Repository URL** `https://github.com/awesome-boilerplate-develop/owk-test-multi-repo-sso-docs.git`; tick `admin-web` → **Local folder** `multi-repo-docs/teams/clinic-ops`.
+**Các bước:**
+
+1. Bấm **Continue** để tới **Rules**.
+2. Đọc khối **Team docs Claude can read** ở đầu khung chat.
+   **Kết quả mong đợi:** docs whole workspace và folder của `admin-web` hiện **Readable now**. Docs của `sso` hiện **After Apply**. Personal docs không có trong danh sách. Có nút **Suggest rules from team docs**. Chưa clone gì: trong root chưa có `owk-test-multi-repo-sso-docs`.
+
+### TC-RULES-20 Suggest rules from team docs
+
+**Chuẩn bị:** như TC-RULES-19, đang ở **Rules**.
+**Các bước:**
+
+1. Bấm **Suggest rules from team docs** và chờ tới "Waiting for you".
+2. Xem các dòng mới bên phải.
+3. Chạy `git status` trong `multi-repo-docs/`.
+4. Bấm **Continue**, hoàn tất bằng **Apply**, rồi mở các file trong `.workspace/rules/` và `.workspace/instructions.md`.
+   **Kết quả mong đợi:** bước 2: có rule và doc link mới kèm ✦, mỗi dòng có dòng nhỏ **from <file>** ghi tên một file thuộc nguồn **Readable now**. Doc link trỏ tới tài liệu có sẵn; rule không chép nguyên đoạn tài liệu. Không có gì lấy từ nội dung docs của `sso`. Bước 3: sạch, agent không sửa gì. Bước 4: rule và link được ghi; không file nào có chữ **from <file>**.
+
+### TC-RULES-21 Chỉ có nguồn After Apply: không có nút gợi ý, link kèm after Apply
+
+**Chuẩn bị:** đã đăng nhập AI; `one-repo/`, mới. Ở **Docs**: **Repository URL** `https://github.com/awesome-boilerplate-develop/owk-test-one-repo-docs.git`.
+**Các bước:**
+
+1. Continue tới **Rules**, đọc khối team docs và các prompt có sẵn.
+2. Trong chat gõ: `Link our release guide from the team docs.`
+3. Hoàn tất bằng **Apply** rồi mở đường dẫn đã link.
+   **Kết quả mong đợi:** bước 1: nguồn hiện **After Apply**; nút **Suggest rules from team docs** bị ẩn và khối nguồn nói docs được clone lúc Apply nên chỉ link được, chưa đọc được. Bước 2: agent có thể thêm doc link, dòng đó có nhãn **after Apply**; agent không nói là đã đọc docs. Bước 3: sau khi clone, đường dẫn đã link tồn tại.
+   **Ghi chú:** khi không có team docs nào, nút cũng bị ẩn.
+
+### TC-RULES-22 Bỏ một nguồn ở Docs thì doc link của nó bị đánh dấu
+
+**Chuẩn bị:** làm TC-RULES-20 tới bước 2 (chưa Apply), có ít nhất một doc link trỏ vào `multi-repo-docs/teams/clinic-ops`.
+**Các bước:**
+
+1. Bấm **Back** về **Docs**, bỏ tick `admin-web`, bấm **Continue**.
+2. Xem đầu bước **Rules** và các doc link.
+   **Kết quả mong đợi:** đầu bước báo số doc link hỏng. Mỗi link trỏ vào folder vừa bỏ được tô nổi, ghi **This doc is no longer in the workspace** kèm nút **Remove link**; Aurox không tự xóa. Các rule thường lấy từ folder đó vẫn còn.
+
+### TC-RULES-23 Apply bị chặn vì doc link hỏng
+
+**Chuẩn bị:** đã làm TC-RULES-22.
+**Các bước:**
+
+1. Tới **Review & Apply** và thử Apply.
+2. Bấm **Go to Rules**, bấm **Remove link** trên từng link hỏng, rồi quay lại **Review & Apply** và Apply.
+   **Kết quả mong đợi:** bước 1: Apply bị từ chối, báo link hỏng kèm **Go to Rules**. Bước 2: **Go to Rules** mở **Rules**; bỏ hết link hỏng thì dòng đếm biến mất và Apply thành công.
+
+### TC-RULES-24 Update with wizard: team docs đã Apply đều Readable now
+
+**Chuẩn bị:** đã đăng nhập AI; `multi-repo/` đã Apply với docs như TC-RULES-19 (nên `owk-test-multi-repo-sso-docs` đã được clone).
+**Các bước:** **Update with wizard** → **Rules**; đọc khối team docs rồi bấm **Suggest rules from team docs**.
+**Kết quả mong đợi:** mọi nguồn, kể cả docs của `sso`, đều hiện **Readable now**. Gợi ý có thể lấy cả từ docs của `sso`, mỗi dòng kèm **from <file>**.
+
+### TC-RULES-25 Setup làm dở mở lại đúng bước
+
+**Chuẩn bị:** một lần setup `multi-repo/` dừng ở **Rules** bằng **Finish later**, lưu bởi bản build trước khi Docs lên trước Rules. Rồi một lần khác dừng ở **Docs**.
+**Các bước:** mở bản build mới và mở workspace đó.
+**Kết quả mong đợi:** wizard mở lại đúng bước đã dừng (**Rules** hoặc **Docs**), câu trả lời còn nguyên, danh sách bước theo thứ tự mới. Các bước đã qua vẫn giữ dấu ✓.
+**Ghi chú:** cần bản build cũ để tạo phiên lưu; bỏ qua nếu không có.

@@ -10,9 +10,9 @@ TC-WS-01 Step position and default · TC-WS-02 Skip · connect later · TC-WS-03
 
 ### TC-WS-01 Step position and default
 
-**Setup:** `multi-repo/`, fresh; pass **Choose AI**, **Start**, **Repositories**, **Workspace Git**, **Rules**, **Docs**.
+**Setup:** `multi-repo/`, fresh; pass **Choose AI**, **Start**, **Repositories**, **Workspace Git**, **Docs**, **Rules**.
 **Steps:** Press **Continue** on **Docs**.
-**Expected:** the **Work Source** step opens (step 7 of 9, after **Docs**, before **Agent Instructions**). The switch shows **Connect board** selected. Explanatory text starts "Connect where your team tracks work. Aurox only reads it". Five provider cards: **Azure DevOps**, **Jira**, **GitHub**, **GitLab**, **Linear**. Nothing is written.
+**Expected:** the **Work Source** step opens (step 7 of 9, after **Rules**, before **Agent Instructions**). The switch shows **Connect board** selected. Explanatory text starts "Connect where your team tracks work. Aurox only reads it". Five provider cards: **Azure DevOps**, **Jira**, **GitHub**, **GitLab**, **Linear**. Nothing is written.
 **Notes:** for `one-repo/` the step is 6 of 8.
 
 ### TC-WS-02 Skip · connect later

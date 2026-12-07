@@ -10,9 +10,9 @@ TC-WS-01 Vị trí bước và mặc định · TC-WS-02 Skip · connect later �
 
 ### TC-WS-01 Vị trí bước và mặc định
 
-**Chuẩn bị:** `multi-repo/`, mới; đã qua **Choose AI**, **Start**, **Repositories**, **Workspace Git**, **Rules**, **Docs**.
+**Chuẩn bị:** `multi-repo/`, mới; đã qua **Choose AI**, **Start**, **Repositories**, **Workspace Git**, **Docs**, **Rules**.
 **Các bước:** Bấm **Continue** ở **Docs**.
-**Kết quả mong đợi:** bước **Work Source** mở ra (bước 7 trên 9, sau **Docs**, trước **Agent Instructions**). Nút gạt đang chọn **Connect board**. Đoạn mô tả mở đầu "Connect where your team tracks work. Aurox only reads it". Năm thẻ nguồn: **Azure DevOps**, **Jira**, **GitHub**, **GitLab**, **Linear**. Chưa ghi gì.
+**Kết quả mong đợi:** bước **Work Source** mở ra (bước 7 trên 9, sau **Rules**, trước **Agent Instructions**). Nút gạt đang chọn **Connect board**. Đoạn mô tả mở đầu "Connect where your team tracks work. Aurox only reads it". Năm thẻ nguồn: **Azure DevOps**, **Jira**, **GitHub**, **GitLab**, **Linear**. Chưa ghi gì.
 **Ghi chú:** với `one-repo/` đây là bước 6 trên 8.
 
 ### TC-WS-02 Skip · connect later

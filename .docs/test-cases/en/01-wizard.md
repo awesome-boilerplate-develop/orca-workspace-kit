@@ -16,13 +16,13 @@ TC-WIZ-01 Add a single-repo folder · TC-WIZ-02 Add a multi-repo folder · TC-WI
 1. Click **+** (**Add workspace**) after the last tab.
 2. Pick `one-repo` and confirm.
 3. Look at the new tab and the step list.
-   **Expected:** a tab named `one-repo` with the label **Setting up** appears; **Project Setup** opens. The step list is **Choose AI, Repository, Local files, Rules, Docs, Work Source, Agent Instructions, Review & Apply** (8 steps, no **Start**). The folder was not changed (`git status` is clean).
+   **Expected:** a tab named `one-repo` with the label **Setting up** appears; **Project Setup** opens. The step list is **Choose AI, Repository, Local files, Docs, Rules, Work Source, Agent Instructions, Review & Apply** (8 steps, no **Start**). The folder was not changed (`git status` is clean).
 
 ### TC-WIZ-02 Add a multi-repo folder
 
 **Setup:** `multi-repo/` (5 child repos), fresh.
 **Steps:** Click **+**, pick `multi-repo`, confirm.
-**Expected:** the step list is **Choose AI, Start, Repositories, Workspace Git, Rules, Docs, Work Source, Agent Instructions, Review & Apply** (9 steps). The tab shows **Setting up**. Nothing is written.
+**Expected:** the step list is **Choose AI, Start, Repositories, Workspace Git, Docs, Rules, Work Source, Agent Instructions, Review & Apply** (9 steps). The tab shows **Setting up**. Nothing is written.
 
 ### TC-WIZ-03 Cancel the folder picker
 
@@ -92,7 +92,7 @@ TC-WIZ-01 Add a single-repo folder · TC-WIZ-02 Add a multi-repo folder · TC-WI
 
 **Setup:** `multi-repo/`, wizard at **Review & Apply**.
 **Steps:** Press **Change** on the **Docs** row, change something, then **Continue** through to **Review & Apply**.
-**Expected:** **Change** opens exactly the **Docs** step. The Review row shows the new value. Rows are: **Choose AI, Repositories, Workspace Git, Rules, Docs, Board, Agent Instructions** (single repo: **Local files** instead of **Workspace Git**).
+**Expected:** **Change** opens exactly the **Docs** step. The Review row shows the new value. Rows are: **Choose AI, Repositories, Workspace Git, Docs, Rules, Board, Agent Instructions** (single repo: **Local files** instead of **Workspace Git**).
 
 ### TC-WIZ-11 Apply on a single repo
 
