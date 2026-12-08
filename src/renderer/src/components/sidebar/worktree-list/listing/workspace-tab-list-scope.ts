@@ -5,8 +5,6 @@ import type { ProjectGroup } from '../../../../../../shared/project/groups/proje
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import {
   getRepoExecutionHostId,
-  getRepoExecutionHostIdOrDefault,
-  getSettingsFocusedExecutionHostId,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import { workspaceMemberRepos } from '@/components/workflow/menu/active-workflow-workspace'
@@ -34,7 +32,6 @@ type ScopeState = Pick<
   | 'repos'
   | 'workflowWorkspaceRepoIds'
   | 'projectGroups'
-  | 'settings'
   | 'activeWorktreeId'
   | 'activeRepoId'
   | 'activeWorkspaceExecutionHostId'
@@ -86,8 +83,7 @@ export function selectWorkspaceTabListScope(state: ScopeState): WorkspaceTabList
     tabHost,
     state.repos,
     state.workflowWorkspaceRepoIds,
-    state.projectGroups,
-    state.settings
+    state.projectGroups
   ]
   if (cachedInputs && inputs.every((input, index) => input === cachedInputs?.[index])) {
     return cachedScope
@@ -102,10 +98,7 @@ export function selectWorkspaceTabListScope(state: ScopeState): WorkspaceTabList
   cachedScope = {
     tabRepoId,
     filterRepoIds: [...members.map((repo) => repo.id), NO_LISTED_REPO_ID],
-    hostId:
-      root && hasHostTwin(state.repos, members)
-        ? getRepoExecutionHostIdOrDefault(root, getSettingsFocusedExecutionHostId(state.settings))
-        : undefined,
+    hostId: root && hasHostTwin(state.repos, members) ? getRepoExecutionHostId(root) : undefined,
     projectGroupIds: memberProjectGroupIds(members, state.projectGroups ?? [])
   }
   return cachedScope
