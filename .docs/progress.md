@@ -53,7 +53,7 @@ Worker Codex đối chiếu spec với hai prototype. Đã sửa: không có age
 
 Làm theo thứ tự; đánh `[x]` khi xong.
 
-- [ ] **1. Push `dev`:** chờ bạn đồng ý (đang đi trước remote 18 commit).
+- [x] **1. Push `dev`:** đã push lên origin 2026-12-08 (317ceaa8991). Lần sau vẫn chỉ push khi bạn đồng ý.
 - [ ] **2. Dùng thử Phase 1:** thêm workspace bằng `+` (folder trống, folder nhiều repo, repo đơn), đi hết Project Setup có chat, mở trang cấu hình, chuyển tab workspace, restart. Ghi lỗi và góp ý vào mục "Góp ý sau dùng thử" bên dưới.
 - [x] **3. Golden journey:** `tests/e2e/golden-journeys/golden-project-setup.spec.ts` (`pnpm test:e2e:project-setup-golden`), merge 2026-12-03 (bf76d6f55ec); kèm sửa lỗi thêm Team docs sau setup bị từ chối.
 - [x] **4. Dọn dẹp:** worktree worker Phase 1 đã xóa (chỉ còn `p1-user-guide` của bot tài liệu).

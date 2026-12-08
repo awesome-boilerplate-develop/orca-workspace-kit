@@ -7,7 +7,7 @@ Dán nguyên phần dưới vào session mới.
 Mình tiếp tục dự án **Aurox**, một ADE fork từ Orca.
 
 - Repo: `/Volumes/Data/itsme/study/ai/orca-workspace-kit`
-- Nhánh: `dev`, chỉ có trên máy. Đang đi trước `origin/dev` 127 commit và chưa push, chờ mình đồng ý.
+- Nhánh: `dev`, chỉ có trên máy. Đã push lên `origin/dev` ngày 2026-12-08. Lần sau vẫn chỉ push khi mình đồng ý.
 - Đang làm: **Phase 1**, gồm Project Setup wizard, trang cấu hình, Work Source và Board.
 
 ## Đọc trước
@@ -45,11 +45,10 @@ Mình tiếp tục dự án **Aurox**, một ADE fork từ Orca.
    - Jira: chạy thật bằng API token mình tạo. Board OWKM/OWKO.
    - Linear và GitLab: chưa có token, chưa chạy thật.
 3. **Phần còn lại của Phase 1: gửi tự động cho agent chạy trong terminal** (mục 5 của Việc tiếp theo). Cần mockup trước.
-4. **Push `dev`:** chỉ khi mình đồng ý.
-5. **Phase 2:**
+4. **Phase 2:**
    - Rà lại `.docs/specs/2026-11-30-story-analysis.md` theo góp ý dùng thử, rồi lên plan, rồi triển khai.
    - Sau đó brainstorm Phase 3–5, từng phase một. Phase 3 đang dừng ở câu 3.1: draft plan tạo từ đâu.
-6. **Để sau khi xong mọi phase:**
+5. **Để sau khi xong mọi phase:**
    - SSH và Orca server ghép đôi.
    - Link về Orca gốc ở menu Help.
 
