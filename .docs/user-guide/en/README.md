@@ -11,5 +11,6 @@ Guide for developers who set up a workspace in Aurox. Read the pages in this ord
 7. [Settings page and Update with wizard](07-settings-and-update.md): change a workspace after setup; Undo and Redo.
 8. [Setup chat](08-setup-chat.md): describe the workspace to an AI.
 9. [Board](09-board.md): read the connected board inside the workspace.
+10. [Worktree list](10-worktree-list.md): the worktrees of the open workspace, under the Workflow menu.
 
 Names of buttons, steps and messages stay in English, exactly as the app shows them. The Vietnamese guide is in [../vi/](../vi/README.md). Manual test cases are in [../../test-cases/en/](../../test-cases/en/README.md).
