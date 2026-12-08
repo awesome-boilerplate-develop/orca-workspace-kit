@@ -10,17 +10,29 @@ import {
   getPairedDeviceIdsByEnvironment
 } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
 import type { VisibleWorktreeOptions } from './compute-visible-worktrees'
+import {
+  selectSidebarFilterState,
+  selectSidebarListFilterState,
+  type SidebarListFilterState
+} from '../controls/sidebar-filter-actions'
 import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
 
-/** Isolate store reads so sidebar, palette and keyboard shortcuts can share the pure visibility filter. */
+/**
+ * Isolate store reads so sidebar, palette and keyboard shortcuts can share the pure visibility filter.
+ * `scope: 'filters'` drops the workspace tab scope and keeps only what the user's filters hide.
+ */
 export function buildVisibleWorktreeOptionsFromState(
   state: ReturnType<typeof useAppStore.getState>,
   statuses: RuntimeStatuses,
-  repoMap: Map<string, Repo>
+  repoMap: Map<string, Repo>,
+  scope: 'list' | 'filters' = 'list'
 ): VisibleWorktreeOptions {
   const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
+  const filters: SidebarListFilterState =
+    scope === 'list' ? selectSidebarListFilterState(state) : selectSidebarFilterState(state)
   return {
-    filterRepoIds: state.filterRepoIds,
+    filterRepoIds: filters.filterRepoIds,
+    scopeHostId: filters.scopeHostId,
     showSleepingWorkspaces: state.showSleepingWorkspaces,
     tabsByWorktree: state.tabsByWorktree,
     ptyIdsByTabId: state.ptyIdsByTabId,

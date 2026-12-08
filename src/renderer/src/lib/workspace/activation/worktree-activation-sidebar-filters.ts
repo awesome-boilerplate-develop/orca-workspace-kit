@@ -8,6 +8,7 @@ import {
 } from '../../../../../shared/worktree/visibility/workspace-kinds'
 import { revealRepoInProjectFilter } from '@/components/sidebar/worktree-list/controls/project-filter-reveal'
 import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
+import { selectWorkspaceTabListScope } from '@/components/sidebar/worktree-list/listing/workspace-tab-list-scope'
 import { buildVisibleWorktreeOptionsFromState } from '@/components/sidebar/worktree-list/listing/visible-worktree-options-from-state'
 
 /** Hiding is no filter: opening such a workspace leaves the sidebar's filters and the project hidden. */
@@ -28,7 +29,10 @@ export function liftSidebarFiltersHidingWorktree(wt: Worktree): void {
   if (state.sidebarBody === 'agents') {
     return
   }
-  revealRepoInProjectFilter(state, wt.repoId)
+  // A workspace tab ignores the saved repo filter, so lifting it would only rewrite a hidden choice.
+  if (!selectWorkspaceTabListScope(state)) {
+    revealRepoInProjectFilter(state, wt.repoId)
+  }
   if (state.hideAutomationGeneratedWorkspaces && isAutomationGeneratedWorkspace(wt)) {
     state.setHideAutomationGeneratedWorkspaces(false)
   }

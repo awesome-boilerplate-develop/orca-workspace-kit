@@ -4,7 +4,10 @@ import { useAppStore } from '@/store/index'
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
 import { getVisibleWorktreeShortcutTargets } from '@/components/sidebar/worktree-list/listing/visible-worktrees'
 import { worktreePassesSidebarFilters } from '@/components/sidebar/worktree-list/listing/worktree-filter-visibility'
-import { sidebarHasActiveFilters } from '@/components/sidebar/worktree-list/controls/sidebar-filter-actions'
+import {
+  selectSidebarFilterState,
+  sidebarHasActiveFilters
+} from '@/components/sidebar/worktree-list/controls/sidebar-filter-actions'
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import {
   normalizeExecutionHostId,
@@ -15,7 +18,7 @@ import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-reco
 function wasHiddenBySidebarFilters(worktreeId: string, executionHostId?: ExecutionHostId): boolean {
   const state = useAppStore.getState()
   // Some lightweight callers/tests provide only the activation slice of state.
-  if (!selectWorktreesByRepo(state) || !sidebarHasActiveFilters(state)) {
+  if (!selectWorktreesByRepo(state) || !sidebarHasActiveFilters(selectSidebarFilterState(state))) {
     return false
   }
 

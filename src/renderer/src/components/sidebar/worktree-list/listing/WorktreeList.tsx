@@ -55,6 +55,7 @@ import {
   selectDetectedWorktreesByRepo,
   selectFolderWorkspaces
 } from '@/store/workspaces/catalog/workspace-record-fields'
+import { useWorkspaceTabListCatalog } from './workspace-tab-list-scope'
 
 type WorktreeListProps = {
   scrollOffsetRef: React.MutableRefObject<number>
@@ -137,6 +138,8 @@ const WorktreeList = React.memo(function WorktreeList({
     [projectHostSetupProjection]
   )
 
+  const scopedCatalog = useWorkspaceTabListCatalog(projectGroups, folderWorkspaces)
+
   const agentSendTargetWorktreeId = useAgentSendTargetWorktreeId()
   const { filterState, hasFilters, clearFilters, revealWorkspaceFilters } =
     useSidebarWorktreeFilters()
@@ -155,8 +158,7 @@ const WorktreeList = React.memo(function WorktreeList({
     allWorktrees,
     worktreeMap,
     worktreeLineageById,
-    projectGroups,
-    folderWorkspaces,
+    ...scopedCatalog,
     projectGrouping,
     detectedWorktreesByRepo,
     prCache,

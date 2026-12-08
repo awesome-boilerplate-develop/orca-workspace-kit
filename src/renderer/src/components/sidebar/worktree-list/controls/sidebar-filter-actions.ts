@@ -5,6 +5,10 @@ import {
 } from '../../../../../../shared/workspace-view/workspace-row-filters'
 import { resolveVisibleWorkspaceHostIds } from '../../../../../../shared/workspace-view/workspace-host-visibility'
 import type { AppState } from '../../../../store/types'
+import {
+  selectWorkspaceTabListScope,
+  type WorkspaceTabListScope
+} from '../listing/workspace-tab-list-scope'
 import type {
   ExecutionHostId,
   ExecutionHostScope
@@ -22,6 +26,8 @@ export type SidebarFilterState = {
   alwaysShowDefaultBranchWorkspace?: boolean
   visibleWorkspaceHostIds?: readonly ExecutionHostId[] | null
   workspaceHostScope?: ExecutionHostScope
+  /** The workspace tab's host when its repo ids repeat on another host (workspace-tab-list-scope.ts). */
+  scopeHostId?: ExecutionHostId
 }
 
 export function sidebarWorkspaceRowFilters(state: SidebarFilterState): WorkspaceRowFilters {
@@ -34,23 +40,41 @@ export function sidebarWorkspaceRowFilters(state: SidebarFilterState): Workspace
     hideDetachedHeadWorkspaces: state.hideDetachedHeadWorkspaces,
     hideWorkspacesFromOtherDevices: state.hideWorkspacesFromOtherDevices,
     filterRepoIds: state.filterRepoIds,
-    visibleHostIds: resolveVisibleWorkspaceHostIds(
-      state.visibleWorkspaceHostIds,
-      state.workspaceHostScope
+    visibleHostIds: scopeVisibleHostIds(
+      resolveVisibleWorkspaceHostIds(state.visibleWorkspaceHostIds, state.workspaceHostScope),
+      state.scopeHostId
     )
   }
 }
 
-let cachedSidebarFilterState: Pick<AppState, keyof SidebarFilterState> | undefined
+function scopeVisibleHostIds(
+  visibleHostIds: ExecutionHostId[] | null,
+  scopeHostId: ExecutionHostId | undefined
+): ExecutionHostId[] | null {
+  if (!scopeHostId) {
+    return visibleHostIds
+  }
+  return !visibleHostIds || visibleHostIds.includes(scopeHostId) ? [scopeHostId] : []
+}
 
-/** The store fields behind the sidebar filters, referentially stable while unchanged. */
-export function selectSidebarFilterState(
-  state: AppState
-): Pick<AppState, keyof SidebarFilterState> {
+type StoredSidebarFilterState = Pick<AppState, Exclude<keyof SidebarFilterState, 'scopeHostId'>>
+export type SidebarListFilterState = StoredSidebarFilterState & { scopeHostId?: ExecutionHostId }
+
+const NO_FILTER_REPO_IDS: readonly string[] = []
+let cachedSidebarFilterState: StoredSidebarFilterState | undefined
+
+/** The repo filter the user's options apply: ignored (never cleared) while a workspace tab scopes the list. */
+function userFilterRepoIds(state: AppState): readonly string[] {
+  return selectWorkspaceTabListScope(state) ? NO_FILTER_REPO_IDS : state.filterRepoIds
+}
+
+/** The user's sidebar filters, referentially stable while unchanged; badges, Clear filters and reveal read these. */
+export function selectSidebarFilterState(state: AppState): StoredSidebarFilterState {
+  const filterRepoIds = userFilterRepoIds(state)
   if (
     cachedSidebarFilterState &&
     cachedSidebarFilterState.showSleepingWorkspaces === state.showSleepingWorkspaces &&
-    cachedSidebarFilterState.filterRepoIds === state.filterRepoIds &&
+    cachedSidebarFilterState.filterRepoIds === filterRepoIds &&
     cachedSidebarFilterState.hideDefaultBranchWorkspace === state.hideDefaultBranchWorkspace &&
     cachedSidebarFilterState.hideAutomationGeneratedWorkspaces ===
       state.hideAutomationGeneratedWorkspaces &&
@@ -67,7 +91,7 @@ export function selectSidebarFilterState(
   }
   cachedSidebarFilterState = {
     showSleepingWorkspaces: state.showSleepingWorkspaces,
-    filterRepoIds: state.filterRepoIds,
+    filterRepoIds,
     hideDefaultBranchWorkspace: state.hideDefaultBranchWorkspace,
     hideAutomationGeneratedWorkspaces: state.hideAutomationGeneratedWorkspaces,
     hideCliCreatedWorkspaces: state.hideCliCreatedWorkspaces,
@@ -78,6 +102,27 @@ export function selectSidebarFilterState(
     workspaceHostScope: state.workspaceHostScope
   }
   return cachedSidebarFilterState
+}
+
+let cachedListFilterState:
+  | { base: StoredSidebarFilterState; scope: WorkspaceTabListScope; value: SidebarListFilterState }
+  | undefined
+
+/** The filters the list renders with: the user's, narrowed to the active workspace tab's repos and host. */
+export function selectSidebarListFilterState(state: AppState): SidebarListFilterState {
+  const base = selectSidebarFilterState(state)
+  const scope = selectWorkspaceTabListScope(state)
+  if (!scope) {
+    return base
+  }
+  if (cachedListFilterState?.base !== base || cachedListFilterState.scope !== scope) {
+    cachedListFilterState = {
+      base,
+      scope,
+      value: { ...base, filterRepoIds: scope.filterRepoIds, scopeHostId: scope.hostId }
+    }
+  }
+  return cachedListFilterState.value
 }
 
 export function sidebarHasActiveFilters(state: SidebarFilterState): boolean {

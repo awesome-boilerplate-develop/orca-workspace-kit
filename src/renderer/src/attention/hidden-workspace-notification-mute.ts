@@ -4,7 +4,10 @@ import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktre
 import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
 import { ALL_EXECUTION_HOSTS_SCOPE } from '../../../shared/execution-host/execution-host'
 import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
-import { sidebarHasActiveFilters } from '@/components/sidebar/worktree-list/controls/sidebar-filter-actions'
+import {
+  selectSidebarFilterState,
+  sidebarHasActiveFilters
+} from '@/components/sidebar/worktree-list/controls/sidebar-filter-actions'
 import { computeVisibleWorktreeIds } from '@/components/sidebar/worktree-list/listing/compute-visible-worktrees'
 import { buildVisibleWorktreeOptionsFromState } from '@/components/sidebar/worktree-list/listing/visible-worktree-options-from-state'
 import { NO_HIDDEN_PROJECTS } from '../../../shared/project/catalog/hidden-projects'
@@ -25,12 +28,12 @@ export function isWorkspaceNotificationMutedBySidebarFilters(
     state.settings?.notifications?.notifyHiddenWorkspaces !== false ||
     !state.persistedUIReady ||
     !state.workspaceSessionReady ||
-    !sidebarHasActiveFilters(state)
+    !sidebarHasActiveFilters(selectSidebarFilterState(state))
   ) {
     return false
   }
   const repoMap = getIndexedRepoMap(state.repos)
-  const inputs = buildVisibleWorktreeOptionsFromState(state, statuses, repoMap)
+  const inputs = buildVisibleWorktreeOptionsFromState(state, statuses, repoMap, 'filters')
   const scope = parseWorkspaceKey(workspaceId)
   if (scope?.type === 'folder') {
     const folder = selectFolderWorkspaces(state).find((item) => item.id === scope.folderWorkspaceId)

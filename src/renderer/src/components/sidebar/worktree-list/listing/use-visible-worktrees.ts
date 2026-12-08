@@ -78,7 +78,8 @@ export function useVisibleSidebarWorktrees(args: {
     hideWorkspacesFromOtherDevices,
     alwaysShowDefaultBranchWorkspace,
     visibleWorkspaceHostIds,
-    workspaceHostScope
+    workspaceHostScope,
+    scopeHostId
   } = filterState
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
   const botListedWorktreeIdentities = useBotListedWorktreeIdentities()
@@ -130,6 +131,7 @@ export function useVisibleSidebarWorktrees(args: {
   const recomputedVisibleWorktrees = useMemo(() => {
     const visible = computeVisibleWorktrees(worktreesByRepo, sortedIds, {
       filterRepoIds,
+      scopeHostId,
       showSleepingWorkspaces,
       tabsByWorktree,
       ptyIdsByTabId,
@@ -167,6 +169,7 @@ export function useVisibleSidebarWorktrees(args: {
     sleepingSweepExemptWorktreeIds,
     botListedWorktreeIdentities,
     filterRepoIds,
+    scopeHostId,
     showSleepingWorkspaces,
     hideDefaultBranchWorkspace,
     hideAutomationGeneratedWorkspaces,

@@ -12,7 +12,7 @@ import { computeVisibleWorktrees } from './compute-visible-worktrees'
 import { buildVisibleWorktreeOptionsFromState } from './visible-worktree-options-from-state'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 
-/** Check filters without collapse/order elision; a known host must match so a visible twin cannot qualify another host. */
+/** Check the user's filters (not the workspace tab scope) without collapse/order elision; a known host must match so a visible twin cannot qualify another host. */
 export function worktreePassesSidebarFilters(
   worktreeId: string,
   executionHostId?: ExecutionHostId
@@ -24,7 +24,7 @@ export function worktreePassesSidebarFilters(
   return computeVisibleWorktrees(
     selectWorktreesByRepo(state),
     [],
-    buildVisibleWorktreeOptionsFromState(state, readRuntimeStatuses(), repoMap)
+    buildVisibleWorktreeOptionsFromState(state, readRuntimeStatuses(), repoMap, 'filters')
   ).some((worktree) => {
     if (worktree.id !== worktreeId) {
       return false

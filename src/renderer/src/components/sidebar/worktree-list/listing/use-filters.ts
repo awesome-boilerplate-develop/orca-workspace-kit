@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useAppStore } from '@/store'
 import {
   selectSidebarFilterState,
+  selectSidebarListFilterState,
   sidebarHasActiveFilters,
   sidebarWorkspaceRowFilters
 } from '../controls/sidebar-filter-actions'
@@ -120,7 +121,8 @@ function getRevealTargetHostId(state: AppState, worktree: Worktree, repo: Repo |
 }
 
 export function useSidebarWorktreeFilters() {
-  const filterState = useAppStore(selectSidebarFilterState)
+  const filterState = useAppStore(selectSidebarListFilterState)
+  const userFilterState = useAppStore(selectSidebarFilterState)
 
   const revealWorkspaceFilters = useCallback((worktree: Worktree) => {
     const state = useAppStore.getState()
@@ -132,14 +134,16 @@ export function useSidebarWorktreeFilters() {
       repo,
       targetHostId: getRevealTargetHostId(state, worktree, repo)
     }
-    for (const key of activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state))) {
+    for (const key of activeWorkspaceRowFilterKeys(
+      sidebarWorkspaceRowFilters(selectSidebarFilterState(state))
+    )) {
       REVEAL_WORKSPACE[key](context)
     }
   }, [])
 
   return {
     filterState,
-    hasFilters: sidebarHasActiveFilters(filterState),
+    hasFilters: sidebarHasActiveFilters(userFilterState),
     clearFilters: clearSidebarFiltersKeepingActiveRow,
     revealWorkspaceFilters
   }

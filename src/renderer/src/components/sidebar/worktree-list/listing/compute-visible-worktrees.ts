@@ -22,6 +22,8 @@ import { getLineageAncestorIndex, getSortedWorktreeRankIndex } from './visible-w
 
 export type VisibleWorktreeOptions = {
   filterRepoIds: readonly string[]
+  /** The workspace tab's host when its repos have host twins (workspace-tab-list-scope.ts). */
+  scopeHostId?: ExecutionHostId
   showSleepingWorkspaces: boolean
   tabsByWorktree: Record<string, Pick<TerminalTab, 'id'>[]> | null
   ptyIdsByTabId: Record<string, string[]> | null

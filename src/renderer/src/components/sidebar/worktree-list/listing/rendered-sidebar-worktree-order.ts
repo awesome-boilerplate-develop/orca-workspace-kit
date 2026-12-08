@@ -39,6 +39,12 @@ import {
 } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
 import { selectWorkspaceBoardStatuses } from '@/store/workspaces/status/host-workspace-status-columns'
 import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import { selectSidebarListFilterState } from '../controls/sidebar-filter-actions'
+import {
+  folderWorkspacesInListScope,
+  projectGroupsInListScope,
+  selectWorkspaceTabListScope
+} from './workspace-tab-list-scope'
 
 const EMPTY_REPO_ID_SET: ReadonlySet<string> = Object.freeze(new Set<string>())
 const EMPTY_IMPORTED_BY_REPO: ReadonlyMap<string, ImportedWorktreesCardCandidate> = new Map()
@@ -69,7 +75,8 @@ export function computeRenderedSidebarRows(
     state.visibleWorkspaceHostIds,
     state.workspaceHostScope
   )
-  const projectGroups = state.projectGroups ?? []
+  const listScope = selectWorkspaceTabListScope(state)
+  const projectGroups = projectGroupsInListScope(listScope, state.projectGroups ?? [])
   const { prCache } = selectWorktreeListReviewCacheInputs(
     state,
     state.groupBy,
@@ -102,7 +109,7 @@ export function computeRenderedSidebarRows(
     pendingCreations: EMPTY_PENDING_CREATIONS,
     projectGrouping: { projects: projection.projects, projectHostSetups: projection.setups },
     folderWorkspaces: filterFolderWorkspacesForVisibleHosts(
-      selectFolderWorkspaces(state),
+      folderWorkspacesInListScope(listScope, selectFolderWorkspaces(state)),
       projectGroups,
       visibleHostIdSet,
       defaultHostId
@@ -110,7 +117,7 @@ export function computeRenderedSidebarRows(
     // Why no hostLabelById: it only feeds display-only host context labels, never row order.
     defaultHostId,
     pinnedDisplayPolicy,
-    filterRepoIds: state.filterRepoIds,
+    filterRepoIds: selectSidebarListFilterState(state).filterRepoIds,
     hiddenProjects: indexHiddenProjects(state.repos, defaultHostId)
   }).render(state.collapsedGroups)
 

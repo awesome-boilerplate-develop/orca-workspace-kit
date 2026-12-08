@@ -42,6 +42,7 @@ import { mergeDraggedHostSectionOrder } from '../../../../../../shared/sidebar-l
 import { sidebarWorkspaceRowFilters } from '../controls/sidebar-filter-actions'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { withWindowCreations } from './window-worktree-creations'
+import { selectWorkspaceTabListScope } from './workspace-tab-list-scope'
 export { withWindowCreations } from './window-worktree-creations'
 import { selectPendingWorktreeCreationKeys } from './pending-worktree-creation-keys'
 import { useEffectiveCollapsedGroups } from './use-collapsed-groups'
@@ -133,7 +134,12 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
       workspaceHostOrder
     ]
   )
-  const liveIndex = useMemo(() => indexSidebarFeed(domains, repos), [domains, repos])
+  const listScope = useAppStore(selectWorkspaceTabListScope)
+  const liveIndex = useMemo(() => {
+    const fed = indexSidebarFeed(domains, repos)
+    // Legacy folder workspaces belong to no workspace tab (workspace-tab-list-scope.ts).
+    return listScope ? { ...fed, folderWorkspaces: [] } : fed
+  }, [domains, repos, listScope])
   const ranked = useMemo(() => rankSidebarFeedWorktrees(liveIndex, sortBy), [liveIndex, sortBy])
   const rankedIds = useOrderHeldWhileEngaged(useReusedArrayIdentity(ranked), sortBy)
   const index = useProjectRecencyHeldWhileEngaged(liveIndex, args.projectOrderBy)
