@@ -7,7 +7,7 @@ Dán nguyên phần dưới vào session mới.
 Mình tiếp tục dự án **Aurox**, một ADE fork từ Orca.
 
 - Repo: `/Volumes/Data/itsme/study/ai/orca-workspace-kit`
-- Nhánh: `dev`, chỉ có trên máy. Đã push lên `origin/dev` ngày 2026-12-08. Lần sau vẫn chỉ push khi mình đồng ý.
+- Nhánh: `dev`. Đã push lên `origin/dev` ngày 2026-12-08. Lần sau vẫn chỉ push khi mình đồng ý.
 - Đang làm: **Phase 1**, gồm Project Setup wizard, trang cấu hình, Work Source và Board.
 
 ## Đọc trước
