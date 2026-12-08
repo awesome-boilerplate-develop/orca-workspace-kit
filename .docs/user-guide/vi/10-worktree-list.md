@@ -48,7 +48,7 @@ Các tùy chọn này áp dụng cho cả app, không riêng một workspace. Đ
 ## Mẹo và giới hạn
 
 - Danh sách chỉ chứa repo của workspace này. Muốn thêm repo vào workspace, dùng **Project Setup → Repositories**, hoặc thêm workspace mới bằng **+** trên hàng tab.
-- Nút **Add project** (thư mục có dấu +) trên header **Projects** là của Orca. Nó thêm repo vào app nhưng không tạo tab workspace. Repo đó nằm ngoài mọi thư mục workspace thì bạn sẽ không thấy nó trong danh sách nào.
+- Header **Projects** không có nút **Add project**. Nút này của Orca thêm repo mà không tạo tab workspace, nên repo nằm ngoài mọi thư mục workspace sẽ không hiện ở danh sách nào. Hãy thêm repo và workspace theo cách ở trên.
 - **Workspace board** (chân thanh trái), `Cmd+J` và tìm kiếm vẫn tính mọi repo trên máy, như Orca.
 - **Hidden projects** dưới danh sách hiện mọi project đã ẩn, không chỉ của workspace này.
 - Workspace remote (SSH) và Orca server ghép đôi chưa được chạy thử.

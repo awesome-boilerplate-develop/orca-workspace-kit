@@ -48,7 +48,7 @@ These options apply to the whole app, not to one workspace. Change **Group by** 
 ## Tips and limits
 
 - The list only holds repos of this workspace. To add a repo to a workspace, use **Project Setup → Repositories**, or add a new workspace with **+** on the tab row.
-- The **Add project** button (folder with +) in the **Projects** header is Orca's. It adds a repo to the app but does not create a workspace tab. If that repo is outside every workspace folder, you will not see it in any list.
+- The **Projects** header has no **Add project** button. Orca's version added a repo without a workspace tab, so a repo outside every workspace folder showed in no list. Add repos and workspaces as described above.
 - **Workspace board** (bottom of the sidebar), `Cmd+J` and search still cover every repo on this machine, as in Orca.
 - **Hidden projects** under the list shows every hidden project, not only this workspace's.
 - Remote (SSH) workspaces and paired Orca servers have not been tried yet.
