@@ -20,7 +20,7 @@ import {
 import { splitMarkerEchoCommand } from '../terminal/input/terminal-marker-echo-command'
 import { waitForPtyShellEcho } from '../terminal/lifecycle/terminal-pty-readiness'
 
-// The workflow-only sidebar has no Projects list, so open the composer the way its other entry points do.
+// The sidebar lists worktrees only under a workspace tab, so open the composer the way its other entry points do.
 async function createWorkspace(page: Page, name: string): Promise<void> {
   await page.evaluate(() =>
     window.__store!.getState().openModal('new-workspace-composer', { telemetrySource: 'sidebar' })

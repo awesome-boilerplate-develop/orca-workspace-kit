@@ -128,11 +128,11 @@ export const WorkflowMenu = React.memo(function WorkflowMenu({
         actions={reorderable ? <WorkflowMenuMoveButton /> : null}
         reorderable={reorderable}
       />
-      {/* Own scroller so a short split never lets the rows spill over Bots. */}
+      {/* Own scroller so a short split never lets the rows spill over Bots; the worktree list below takes the rest. */}
       <nav
         aria-label={menuLabel}
         // pt-0.5 keeps the first row's focus ring inside the scroller.
-        className="worktree-sidebar-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pt-0.5 pb-2"
+        className="worktree-sidebar-scrollbar flex min-h-0 flex-col overflow-y-auto px-2 pt-0.5 pb-2"
         data-workflow-menu=""
       >
         {sections.map((section, index) => {

@@ -31,8 +31,12 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import { SIDEBAR_DESTINATION_ROWS_AVAILABLE } from '../../../../shared/workflow/workflow-fork-surfaces'
-import { getActiveSidebarWorkspaceId } from '../../../../shared/workspace/identity/workspace-scope'
+import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
+import { selectWorkspaceTabListScope } from './worktree-list/listing/workspace-tab-list-scope'
+import {
+  getActiveSidebarWorkspaceId,
+  parseWorkspaceKey
+} from '../../../../shared/workspace/identity/workspace-scope'
 import {
   buildBotWorkerOwners,
   resolveSidebarRevealTarget,
@@ -174,9 +178,19 @@ function targetFrom(
     frontTab: selectFrontTab(state),
     activeIsArchived: activeWorkspaceId ? activeIsArchived(state, activeWorkspaceId) : false
   })
-  return target.section === 'projects' && !SIDEBAR_DESTINATION_ROWS_AVAILABLE
+  return target.section === 'projects' && !listsInWorkspaceTab(state, target.worktreeId)
     ? { section: 'none', reason: 'no-projects-list' }
     : target
+}
+
+/** The fork lists worktrees only for the active workspace tab (spec S7), never legacy folder workspaces. */
+function listsInWorkspaceTab(state: AppState, worktreeId: string): boolean {
+  const scope = selectWorkspaceTabListScope(state)
+  return (
+    scope !== null &&
+    parseWorkspaceKey(worktreeId)?.type !== 'folder' &&
+    scope.filterRepoIds.includes(getRepoIdFromWorktreeId(worktreeId))
+  )
 }
 
 /** What "Reveal current" points at right now, for a click or a command. */

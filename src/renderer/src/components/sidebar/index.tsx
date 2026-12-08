@@ -11,11 +11,16 @@ import {
 import { useAppStore } from '@/store/index'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
+import SidebarHeader from './chrome/SidebarHeader'
 import SidebarNav from './chrome/SidebarNav'
 import { setSidebarLiveWidth } from './chrome/sidebar-live-width'
 import SetupScriptPromptCard from './setup-script-prompts/SetupScriptPromptCard'
+import WorktreeList from './worktree-list/listing/WorktreeList'
+import WslMovedProjectsSection from '../wsl-move/WslMovedProjectsSection'
+import HiddenProjectsSection from './hidden-projects/HiddenProjectsSection'
 import SidebarToolbar from './chrome/SidebarToolbar'
 import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
+import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { cn } from '@/lib/class-names'
 import { FolderPlus, Loader2 } from 'lucide-react'
 import { useSidebarProjectDrop } from './project-admission/drop/useSidebarProjectDrop'
@@ -29,6 +34,9 @@ import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
 import { SidebarContentViewport } from './SidebarContentViewport'
 import { SidebarSectionDragOverlay } from './SidebarSectionDragOverlay'
 import { useBotsEnabled } from '@/lib/bot-catalog'
+import { StartupWorktreeRefreshStatus } from './worktree-list/listing/StartupWorktreeRefreshStatus'
+import { WorktreeCardsIntroNotice } from './workspace-card/template/WorktreeCardsIntroNotice'
+import { WorktreeCardsUpdateNotice } from './workspace-card/template/WorktreeCardsUpdateNotice'
 import {
   selectRailPageHidesWorkspaceList,
   selectWorkspaceListOpen,
@@ -74,7 +82,15 @@ const WORKTREE_SIDEBAR_RESIZE_HANDLE_UNDER_DRAWER_CLASS_NAME = '-right-1.5 w-3'
 export const WORKTREE_SIDEBAR_RESIZE_HANDLE_LINE_CLASS_NAME =
   'pointer-events-none absolute -right-px top-0 z-20 h-full w-px bg-transparent transition-colors peer-hover:bg-ring/50 peer-active:bg-ring'
 
-function Sidebar(): React.JSX.Element {
+type SidebarProps = {
+  worktreeScrollOffsetRef: React.MutableRefObject<number>
+  worktreeScrollAnchorRef: React.MutableRefObject<VirtualizedScrollAnchor>
+}
+
+function Sidebar({
+  worktreeScrollOffsetRef,
+  worktreeScrollAnchorRef
+}: SidebarProps): React.JSX.Element {
   // Whether the list shows: collapsed on a rail page (rail on) while the saved choice stays.
   const sidebarOpen = useAppStore(selectWorkspaceListOpen)
   // Why the saved choice: a rail page only hides the rows (zero width, inert), so their open dialogs survive the
@@ -104,8 +120,14 @@ function Sidebar(): React.JSX.Element {
     toggleWorkspaceBoard,
     handleWorkspaceBoardOpenChange,
     setWorkspaceBoardMenuOpen,
-    closeWorkspaceBoard
+    closeWorkspaceBoard,
+    previewWorkspaceBoardFromDrag,
+    solidifyWorkspaceBoardFromDrag,
+    cancelWorkspaceBoardDragPreview
   } = useWorkspaceBoardPanel()
+  const [projectsCollapseTarget, setProjectsCollapseTarget] = React.useState<HTMLDivElement | null>(
+    null
+  )
 
   const repoCount = repos.length
   const previousRepoCountRef = React.useRef(repoCount)
@@ -181,6 +203,28 @@ function Sidebar(): React.JSX.Element {
       {workflowMenuShown ? (
         <SidebarProjectsListSlot botsShown={botsShown}>
           <WorkflowMenu reorderable={botsShown} />
+          {/* The active workspace tab's worktrees, Orca's Projects list scoped to the tab (spec S7). */}
+          <SidebarHeader
+            // Activity stays off in the fork (S2): no bell, and the header is always the list's.
+            activityInbox
+            onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
+            projectsCollapseTarget={setProjectsCollapseTarget}
+          />
+          <StartupWorktreeRefreshStatus />
+          <WorktreeCardsUpdateNotice />
+          <WorktreeCardsIntroNotice />
+          <WorktreeList
+            scrollOffsetRef={worktreeScrollOffsetRef}
+            scrollAnchorRef={worktreeScrollAnchorRef}
+            workspaceBoardOpen={workspaceBoardOpen}
+            onWorktreeCardClick={closeWorkspaceBoard}
+            onWorkspaceBoardDragPreviewStart={previewWorkspaceBoardFromDrag}
+            onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
+            onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
+            projectsCollapseTarget={projectsCollapseTarget}
+          />
+          <WslMovedProjectsSection />
+          <HiddenProjectsSection />
         </SidebarProjectsListSlot>
       ) : null}
     </React.Fragment>

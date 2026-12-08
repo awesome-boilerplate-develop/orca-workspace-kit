@@ -28,7 +28,7 @@ function useReasonText(reason: SidebarRevealNoneReason | null): string | null {
   }
 }
 
-/** Shows what is in front in the sidebar's Bots section; off, with its reason, when nothing lists it. */
+/** Shows what is in front in the sidebar, in Projects or in Bots; off, with its reason, when nothing lists it. */
 export function ScrollToCurrentWorkspaceToolbarButton(): React.JSX.Element {
   const t = useTranslate()
   const reasonText = useReasonText(useSidebarRevealUnavailableReason())

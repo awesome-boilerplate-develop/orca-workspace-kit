@@ -19,7 +19,7 @@ export type SidebarRevealNoneReason =
   | 'archived'
   | 'bots-off'
   | 'bot-hidden'
-  /** Workflow fork: worktrees have no sidebar row until workspace tabs list them. */
+  /** Workflow fork: only the active workspace tab's worktrees have a sidebar row. */
   | 'no-projects-list'
 
 type WorkerRef = Pick<Worktree, 'id' | 'hostId'>

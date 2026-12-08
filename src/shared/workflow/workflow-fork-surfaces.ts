@@ -3,5 +3,5 @@
 /** The app rail and its Activity inbox; forced off for every profile, with its setting hidden. */
 export const APP_RAIL_AVAILABLE: boolean = false
 
-/** The sidebar's destination rows (Tasks, Automations, Artifacts, Skills, Mobile) and the Projects list. */
+/** The sidebar's destination rows (Tasks, Automations, Artifacts, Skills, Mobile); Projects lists only the active workspace tab (S7). */
 export const SIDEBAR_DESTINATION_ROWS_AVAILABLE: boolean = false
