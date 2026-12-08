@@ -28,9 +28,9 @@ Mình tiếp tục dự án **Aurox**, một ADE fork từ Orca.
   - Docs đứng trước Rules. Khi nhờ gợi ý rule, agent đọc thêm team docs đọc được, rule lấy từ docs ghi _from \<file\>_.
   - Khóa (PAT, token) lưu giống Orca.
 - **Bộ test kanban có sẵn:**
-  - GitHub Project #3 (62 mục) và #4 (18 mục).
+  - GitHub Project #3 (68 mục) và #4 (21 mục), có 6 mục bất thường X1–X6 (bảng trong README của `owk-test-cases`).
   - Jira `thanhluanbkhn.atlassian.net`: OWKM (board 3), OWKO (board 4).
-  - Azure org `thanhluanbkhn`: project `owk-test`, team `multi-repo` (62 mục), `one-repo` (18 mục).
+  - Azure org `thanhluanbkhn`: project `owk-test`, team `multi-repo` (68 mục), `one-repo` (21 mục). Jira OWKM 68, OWKO 23.
   - Nội dung mẫu ở `/Volumes/Data/itsme/study/ai/owk-test-cases/kanban/`.
 
 ## Việc tiếp theo, theo thứ tự
