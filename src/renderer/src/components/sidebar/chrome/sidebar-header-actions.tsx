@@ -94,12 +94,14 @@ export function SidebarHeaderActions({
   onWorkspaceBoardMenuOpenChange,
   agentsViewActive = false,
   inboxShowing = false,
+  addProjectShown = true,
   activityOptionsTarget
 }: {
   onWorkspaceBoardMenuOpenChange: (open: boolean) => void
   agentsViewActive?: boolean
   /** Rail on with Activity open: the header is Activity's alone, so the project controls leave. */
   inboxShowing?: boolean
+  addProjectShown?: boolean
   activityOptionsTarget?: React.Ref<HTMLDivElement>
 }): React.JSX.Element {
   const openMenusRef = useRef({ options: false, addProject: false })
@@ -133,10 +135,12 @@ export function SidebarHeaderActions({
       </div>
       {inboxShowing ? null : (
         <>
-          <AddProjectButton
-            preserveWorkspaceBoardOpen
-            onMenuOpenChange={(open) => updateMenuOpen('addProject', open)}
-          />
+          {addProjectShown ? (
+            <AddProjectButton
+              preserveWorkspaceBoardOpen
+              onMenuOpenChange={(open) => updateMenuOpen('addProject', open)}
+            />
+          ) : null}
           <NewWorkspaceButton preserveWorkspaceBoardOpen />
         </>
       )}
