@@ -4,7 +4,7 @@ Fixtures: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Open `one-repo/` and `m
 
 ## Contents
 
-TC-WTL-01 Position under the Workflow menu · TC-WTL-02 One-repo workspace · TC-WTL-03 Multi-repo workspace · TC-WTL-04 Switch tabs · TC-WTL-05 No tab, no list · TC-WTL-06 Worktree outside the root · TC-WTL-07 Child chip · TC-WTL-08 Open a worktree · TC-WTL-09 Create a worktree · TC-WTL-10 Right-click menu · TC-WTL-11 Options menu has no project filter · TC-WTL-12 Saved project filter is kept · TC-WTL-13 Options are app-wide · TC-WTL-14 Collapse all projects · TC-WTL-15 Reveal current · TC-WTL-16 Cmd+1 to Cmd+9 · TC-WTL-17 Menu keeps its height · TC-WTL-18 Nested workspaces · TC-WTL-19 Add project in the header · TC-WTL-20 Machine-wide surfaces
+TC-WTL-01 Position under the Workflow menu · TC-WTL-02 One-repo workspace · TC-WTL-03 Multi-repo workspace · TC-WTL-04 Switch tabs · TC-WTL-05 No tab, no list · TC-WTL-06 Worktree outside the root · TC-WTL-07 Child chip · TC-WTL-08 Open a worktree · TC-WTL-09 Create a worktree · TC-WTL-10 Right-click menu · TC-WTL-11 Options menu has no project filter · TC-WTL-12 Saved project filter is kept · TC-WTL-13 Options are app-wide · TC-WTL-14 Collapse all projects · TC-WTL-15 Reveal current · TC-WTL-16 Cmd+1 to Cmd+9 · TC-WTL-17 Menu keeps its height · TC-WTL-18 Nested workspaces · TC-WTL-19 No Add project in the header · TC-WTL-20 Machine-wide surfaces
 
 ---
 
@@ -118,12 +118,17 @@ TC-WTL-01 Position under the Workflow menu · TC-WTL-02 One-repo workspace · TC
 **Steps:** Look at the list in each tab.
 **Expected:** `api` and its worktrees are listed only in the `api` tab. The `multi-repo` tab lists the root and the other child repos.
 
-### TC-WTL-19 Add project in the header
+### TC-WTL-19 No Add project in the header
 
-**Setup:** `one-repo/` open. Prepare a git repo outside every workspace folder.
-**Steps:** Press **Add project** (folder with +) in the **Projects** header and add that repo.
-**Expected:** the repo is added to the app, but no workspace tab is created and it is not listed in any workspace's list.
-**Notes:** current behaviour, inherited from Orca; the owner has not yet decided whether to hide this button. Re-check after that decision.
+**Setup:** `one-repo/` open.
+**Steps:**
+
+1. Look at the buttons on the right of the **Projects** header.
+2. Press **+** (**Add workspace**) after the last workspace tab, then cancel the picker.
+   **Expected:**
+3. There is no **Add project** button (folder with +). **New workspace** (**+**) is still there.
+4. The folder picker opens; this is the way to bring in a new folder. Cancelling changes nothing.
+   **Notes:** Aurox hides Orca's **Add project** here because a repo added that way got no workspace tab and showed in no list.
 
 ### TC-WTL-20 Machine-wide surfaces
 

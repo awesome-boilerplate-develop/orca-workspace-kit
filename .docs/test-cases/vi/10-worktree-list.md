@@ -4,7 +4,7 @@ Fixture: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Mở `one-repo/` và `mu
 
 ## Mục lục
 
-TC-WTL-01 Vị trí dưới menu Workflow · TC-WTL-02 Workspace một repo · TC-WTL-03 Workspace nhiều repo · TC-WTL-04 Đổi tab · TC-WTL-05 Không có tab thì không có danh sách · TC-WTL-06 Worktree ngoài root · TC-WTL-07 Chip child · TC-WTL-08 Mở worktree · TC-WTL-09 Tạo worktree · TC-WTL-10 Menu chuột phải · TC-WTL-11 Menu tùy chọn không có bộ lọc project · TC-WTL-12 Bộ lọc project đã lưu vẫn giữ · TC-WTL-13 Tùy chọn áp dụng cả app · TC-WTL-14 Collapse all projects · TC-WTL-15 Reveal current · TC-WTL-16 Cmd+1 tới Cmd+9 · TC-WTL-17 Menu giữ chiều cao · TC-WTL-18 Workspace lồng nhau · TC-WTL-19 Add project trên header · TC-WTL-20 Những chỗ vẫn tính cả máy
+TC-WTL-01 Vị trí dưới menu Workflow · TC-WTL-02 Workspace một repo · TC-WTL-03 Workspace nhiều repo · TC-WTL-04 Đổi tab · TC-WTL-05 Không có tab thì không có danh sách · TC-WTL-06 Worktree ngoài root · TC-WTL-07 Chip child · TC-WTL-08 Mở worktree · TC-WTL-09 Tạo worktree · TC-WTL-10 Menu chuột phải · TC-WTL-11 Menu tùy chọn không có bộ lọc project · TC-WTL-12 Bộ lọc project đã lưu vẫn giữ · TC-WTL-13 Tùy chọn áp dụng cả app · TC-WTL-14 Collapse all projects · TC-WTL-15 Reveal current · TC-WTL-16 Cmd+1 tới Cmd+9 · TC-WTL-17 Menu giữ chiều cao · TC-WTL-18 Workspace lồng nhau · TC-WTL-19 Header không có Add project · TC-WTL-20 Những chỗ vẫn tính cả máy
 
 ---
 
@@ -118,12 +118,17 @@ TC-WTL-01 Vị trí dưới menu Workflow · TC-WTL-02 Workspace một repo · T
 **Các bước:** Xem danh sách ở từng tab.
 **Kết quả mong đợi:** `api` và các worktree của nó chỉ hiện ở tab `api`. Tab `multi-repo` hiện root và các repo con còn lại.
 
-### TC-WTL-19 Add project trên header
+### TC-WTL-19 Header không có Add project
 
-**Chuẩn bị:** mở `one-repo/`. Chuẩn bị một git repo nằm ngoài mọi thư mục workspace.
-**Các bước:** Bấm **Add project** (thư mục có dấu +) trên header **Projects** và thêm repo đó.
-**Kết quả mong đợi:** repo được thêm vào app, nhưng không có tab workspace nào được tạo và repo không hiện trong danh sách của workspace nào.
-**Ghi chú:** hành vi hiện tại, kế thừa từ Orca; owner chưa quyết có ẩn nút này không. Kiểm lại sau khi có quyết định.
+**Chuẩn bị:** mở `one-repo/`.
+**Các bước:**
+
+1. Xem các nút bên phải header **Projects**.
+2. Bấm **+** (**Add workspace**) sau tab workspace cuối cùng, rồi hủy hộp chọn.
+   **Kết quả mong đợi:**
+3. Không có nút **Add project** (thư mục có dấu +). **New workspace** (**+**) vẫn còn.
+4. Hộp chọn folder mở ra; đây là cách đưa một thư mục mới vào app. Hủy thì không có gì thay đổi.
+   **Ghi chú:** Aurox ẩn nút **Add project** của Orca ở đây vì repo thêm bằng nút đó không có tab workspace và không hiện ở danh sách nào.
 
 ### TC-WTL-20 Những chỗ vẫn tính cả máy
 
