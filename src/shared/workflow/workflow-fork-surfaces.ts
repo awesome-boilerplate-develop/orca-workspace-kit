@@ -8,3 +8,6 @@ export const SIDEBAR_DESTINATION_ROWS_AVAILABLE: boolean = false
 
 /** The sidebar draws Orca's new worktree cards whatever the saved Card style (S7); the Card style setting is hidden. */
 export const SIDEBAR_NEW_WORKTREE_CARDS_FORCED: boolean = true
+
+/** Cards list each agent on its own line ("N agents" row), whatever the saved agent display; its option is gone with the options menu (S7). */
+export const SIDEBAR_FULL_AGENT_ROWS_FORCED: boolean = true
