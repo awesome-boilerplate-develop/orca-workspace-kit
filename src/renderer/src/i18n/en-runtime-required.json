@@ -4119,10 +4119,10 @@
         "ruleQuestionCount_other": "{{count}} open questions"
       },
       "docsStep": {
-        "summaryBoth_one": "Team docs: whole workspace + {{count}} repository.",
-        "summaryBoth_other": "Team docs: whole workspace + {{count}} repositories.",
-        "summaryRepos_one": "Team docs: {{count}} repository.",
-        "summaryRepos_other": "Team docs: {{count}} repositories."
+        "summaryBoth_one": "Team knowledge: whole workspace + {{count}} repository.",
+        "summaryBoth_other": "Team knowledge: whole workspace + {{count}} repositories.",
+        "summaryRepos_one": "Repo knowledge: {{count}} repository.",
+        "summaryRepos_other": "Repo knowledge: {{count}} repositories."
       },
       "review": {
         "ruleDocLinks_one": "{{count}} doc link",
@@ -4133,8 +4133,8 @@
         "ruleLeftOut_other": "{{count}} suggestions left out"
       },
       "rules": {
-        "brokenDocLinks_one": "{{count}} doc link points to docs you removed in Docs.",
-        "brokenDocLinks_other": "{{count}} doc links point to docs you removed in Docs.",
+        "brokenDocLinks_one": "{{count}} doc link points to team knowledge you removed in Knowledge.",
+        "brokenDocLinks_other": "{{count}} doc links point to team knowledge you removed in Knowledge.",
         "paneFiles_one": "{{count}} file",
         "paneFiles_other": "{{count}} files",
         "paneRules_one": "{{count}} rule",
@@ -4164,8 +4164,8 @@
       }
     },
     "workspace": {
-      "repoDocs_one": "{{count}} repository has its own docs",
-      "repoDocs_other": "{{count}} repositories have their own docs"
+      "repoDocs_one": "{{count}} repository has its own knowledge",
+      "repoDocs_other": "{{count}} repositories have their own knowledge"
     },
     "workspaceRepos": {
       "pullRequestCount_one": "{{count}} pull request",

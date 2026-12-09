@@ -102,7 +102,7 @@ export function TeamDocsForm({
     <div className="flex flex-col gap-3">
       <RadioGroup
         layout="inline"
-        aria-label={t('workflow.setup.docsStep.whereDocs', 'Where these docs are: {{what}}', {
+        aria-label={t('workflow.setup.docsStep.whereDocs', 'Where this knowledge is: {{what}}', {
           what: label
         })}
         value={mode}
@@ -307,7 +307,7 @@ function LocalFolderFields({
   return (
     <div className="flex flex-col gap-2">
       <TextField
-        label={t('workflow.setup.docsStep.folder', 'Docs folder')}
+        label={t('workflow.setup.docsStep.folder', 'Knowledge folder')}
         value={text}
         error={errors.folder}
         mono

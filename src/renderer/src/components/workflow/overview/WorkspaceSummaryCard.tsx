@@ -110,13 +110,13 @@ function SetUpFields({ view }: { view: WorkflowWorkspaceView }): React.JSX.Eleme
       <Field label={t('workflow.workspace.rules', 'Rules')}>
         <RulesValue view={view} />
       </Field>
-      <Field label={t('workflow.workspace.teamDocs', 'Team docs')}>
+      <Field label={t('workflow.workspace.teamDocs', 'Team knowledge')}>
         {team ? <span className="break-all font-mono text-xs">{team}</span> : null}
         {repoDocs > 0 ? (
           <span className="block text-xs text-muted-foreground">
-            {t('workflow.workspace.repoDocs', '{{count}} repositories have their own docs', {
+            {t('workflow.workspace.repoDocs', '{{count}} repositories have their own knowledge', {
               count: repoDocs,
-              defaultValue_one: '{{count}} repository has its own docs'
+              defaultValue_one: '{{count}} repository has its own knowledge'
             })}
           </span>
         ) : null}

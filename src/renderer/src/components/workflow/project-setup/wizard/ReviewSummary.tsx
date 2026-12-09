@@ -31,16 +31,16 @@ type SummaryLine = {
 function docsLines(draft: WorkspaceSetupDraft, t: ReturnType<typeof useTranslate>): string[] {
   const entries = draftTeamDocsEntries(draft)
   if (entries.length === 0) {
-    return [t('workflow.setup.review.teamNone', 'Personal docs · no team docs')]
+    return [t('workflow.setup.review.teamNone', 'Personal docs · no team knowledge')]
   }
   return [
     t('workflow.setup.review.personal', 'Personal docs'),
     ...entries.map((entry) =>
       entry.repoPath === null
-        ? t('workflow.setup.review.teamWhole', 'Team docs, whole workspace · {{where}}', {
+        ? t('workflow.setup.review.teamWhole', 'Team knowledge, whole workspace · {{where}}', {
             where: teamDocsWhere(entry.docs)
           })
-        : t('workflow.setup.review.teamRepo', 'Team docs, {{repo}} · {{where}}', {
+        : t('workflow.setup.review.teamRepo', 'Repo knowledge, {{repo}} · {{where}}', {
             repo: entry.repoPath,
             where: teamDocsWhere(entry.docs)
           })

@@ -188,7 +188,7 @@ describe('workspace setup sessions', () => {
     expect(workspaceSetupProgressForSession({ ...session(), apply: null })).toEqual({
       phase: 'paused',
       stepId: 'docs',
-      stepLabel: 'Docs',
+      stepLabel: 'Knowledge',
       stepsLeft: 5
     })
   })

@@ -27,7 +27,7 @@ function git(cwd: string, ...args: string[]): void {
   })
 }
 
-// A remote URL that is never fetched: Docs matches it to the on-disk repo instead of cloning.
+// A remote URL that is never fetched: Knowledge matches it to the on-disk repo instead of cloning.
 function createLocalRepo(dir: string, remoteUrl: string): void {
   mkdirSync(dir, { recursive: true })
   git(dir, 'init', '-q', '-b', 'main')
@@ -97,7 +97,7 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
     await expect(orcaPage.getByText('Found 3 Git repositories under the root.')).toBeVisible()
     await pressWizardPrimary(orcaPage, 'Repositories')
     await pressWizardPrimary(orcaPage, 'Workspace Git')
-    await pressWizardPrimary(orcaPage, 'Docs')
+    await pressWizardPrimary(orcaPage, 'Knowledge')
     await pressWizardPrimary(orcaPage, 'Rules')
     await pressWizardPrimary(orcaPage, 'Work Source')
     // Work Source is optional: Skip step moves on without a board.
@@ -133,7 +133,7 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
         .getByRole('button', { name: role })
     const unsaved = orcaPage.getByText('1 unsaved change')
     const docsUrl = orcaPage.getByRole('textbox', { name: 'Repository URL' })
-    await orcaPage.getByRole('tab', { name: /^Docs/ }).click()
+    await orcaPage.getByRole('tab', { name: /^Knowledge/ }).click()
     await docsUrl.fill(DOCS_REPO_URL)
     await expect(unsaved).toBeVisible()
     expect(readFileSync(instructions, 'utf8')).toBe(instructionsText)
@@ -147,7 +147,7 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
     await expect(orcaPage.getByText(/Apply changes writes .*instructions\.md/)).toBeVisible()
     await orcaPage.getByRole('button', { name: 'Apply changes' }).click()
     await expect(unsaved).toBeHidden({ timeout: 30_000 })
-    expect(readFileSync(instructions, 'utf8')).toContain('Team docs: [docs](../docs)')
+    expect(readFileSync(instructions, 'utf8')).toContain('Team knowledge: [docs](../docs)')
     expect(readFileSync(instructions, 'utf8')).toContain(DOCS_REPO_URL)
 
     // 6. Leave an unsaved edit, visit another workspace, and come back to the same page.

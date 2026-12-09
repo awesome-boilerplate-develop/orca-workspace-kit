@@ -39,7 +39,9 @@ function sourceHint(source: RulesTeamDocsSource, t: Translate): string {
   const scope =
     source.repoPath === null
       ? t('workflow.setup.rules.teamDocs.whole', 'whole workspace')
-      : t('workflow.setup.rules.teamDocs.ofRepo', 'docs of {{repo}}', { repo: source.repoPath })
+      : t('workflow.setup.rules.teamDocs.ofRepo', 'repo knowledge of {{repo}}', {
+          repo: source.repoPath
+        })
   const kind =
     source.kind === 'repository'
       ? (source.url?.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/\.git$/i, '') ??
@@ -86,7 +88,7 @@ function blockNote(
   }
   return t(
     'workflow.setup.rules.teamDocs.noteMissing',
-    'These folders are not on this host, so {{agent}} can’t read them. Check the paths on Docs.',
+    'These folders are not on this host, so {{agent}} can’t read them. Check the paths on Knowledge.',
     { agent: agentLabel }
   )
 }
@@ -108,12 +110,12 @@ export function RulesTeamDocsBlock({
   }
   return (
     <section
-      aria-label={t('workflow.setup.rules.teamDocs.region', 'Team docs')}
+      aria-label={t('workflow.setup.rules.teamDocs.region', 'Team knowledge')}
       className="flex flex-col gap-1.5 rounded-md border border-border bg-background/60 px-3 py-2"
       data-setup-rules-team-docs
     >
       <span className="text-xs font-semibold">
-        {t('workflow.setup.rules.teamDocs.title', 'Team docs {{agent}} can read', {
+        {t('workflow.setup.rules.teamDocs.title', 'Team knowledge {{agent}} can read', {
           agent: agentLabel
         })}
       </span>

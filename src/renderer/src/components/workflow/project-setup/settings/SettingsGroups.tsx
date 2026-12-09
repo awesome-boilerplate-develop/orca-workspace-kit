@@ -194,12 +194,12 @@ export function SettingsGroups({
     case 'docs':
       return (
         <SettingsGroup
-          title={t('workflow.setup.docs', 'Docs')}
+          title={t('workflow.setup.docs', 'Knowledge')}
           action={
             <GroupUndoAction
               context={context}
               scope={{ kind: 'step', step: 'docs' }}
-              what={t('workflow.setup.docs', 'Docs')}
+              what={t('workflow.setup.docs', 'Knowledge')}
             />
           }
         >

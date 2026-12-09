@@ -42,6 +42,9 @@ export type LocatedBlock = {
 }
 
 export const HEADING_RE = /^#{1,2}[ \t]/
+
+/** The whole-workspace knowledge line; `Team docs:` is the wording of files saved before the rename. */
+export const TEAM_LINE_RE = /^Team (?:knowledge|docs):/
 const HEADING_KINDS = new Map<string, SectionKind>([
   [ALWAYS_HEADING, 'always'],
   [LEGACY_ALWAYS_HEADING, 'always'],
@@ -157,12 +160,29 @@ export function instructionRuleLines(text: string): {
 
 /** The lines Aurox generates in the block, as {@link renderWorkspaceInstructionsBody} gives them. */
 export type GeneratedSections = {
-  /** The `Team docs:` line, null when the settings have none. */
+  /** The `Team knowledge:` line (an older file's `Team docs:` reads too), null when the settings have none. */
   team: string | null
   /** The Repositories section: heading, blank line, bullets, blank line. */
   repositories: string[]
   /** The Rules section; empty when no rule file is linked. */
   rules: string[]
+}
+
+/**
+ * The rendered lines in the old "team docs" wording where the saved file still has them that way, so `before` equals
+ * the file and the next save rewrites the line once instead of refusing it as hand-edited.
+ */
+export function withSavedKnowledgeWording(
+  rendered: readonly string[],
+  savedText: string
+): string[] {
+  const saved = new Set(savedText.split(/\r?\n/).map((line) => line.trimEnd()))
+  return rendered.map((line) => {
+    const old = line.startsWith('Team knowledge:')
+      ? `Team docs:${line.slice('Team knowledge:'.length)}`
+      : line.replace(' · repo knowledge: ', ' · team docs: ')
+    return old !== line && saved.has(old.trimEnd()) ? old : line
+  })
 }
 
 export function generatedSections(lines: readonly string[]): GeneratedSections {
@@ -175,7 +195,7 @@ export function generatedSections(lines: readonly string[]): GeneratedSections {
     return lines.slice(start, next === -1 ? undefined : next)
   }
   return {
-    team: lines.find((line) => line.startsWith('Team docs:')) ?? null,
+    team: lines.find((line) => TEAM_LINE_RE.test(line)) ?? null,
     repositories: sectionAt(REPOSITORIES_HEADING),
     rules: sectionAt(RULES_HEADING)
   }

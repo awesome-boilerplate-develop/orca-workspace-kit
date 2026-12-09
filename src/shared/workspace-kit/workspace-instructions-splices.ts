@@ -119,7 +119,7 @@ function memberUnits(block: LocatedBlock | null, teamLine: string | null): strin
   if (!block) {
     return null
   }
-  // Why: the Team docs line is Aurox's own (teamSplice owns it), so adding or removing it is not a member edit.
+  // Why: the Team knowledge line is Aurox's own (teamSplice owns it), so adding or removing it is not a member edit.
   let teamSkipped = teamLine === null
   return block.units.flatMap((unit) => {
     if (!teamSkipped && unit.text === `paragraph:${teamLine}`) {

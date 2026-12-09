@@ -112,10 +112,11 @@ export function BrokenDocLinksNotice({
       <span className="min-w-0 flex-1">
         {t(
           'workflow.setup.rules.brokenDocLinks',
-          '{{count}} doc links point to docs you removed in Docs.',
+          '{{count}} doc links point to team knowledge you removed in Knowledge.',
           {
             count: broken.length,
-            defaultValue_one: '{{count}} doc link points to docs you removed in Docs.'
+            defaultValue_one:
+              '{{count}} doc link points to team knowledge you removed in Knowledge.'
           }
         )}
       </span>

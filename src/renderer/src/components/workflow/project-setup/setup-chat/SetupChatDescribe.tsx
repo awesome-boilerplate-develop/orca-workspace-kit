@@ -32,7 +32,7 @@ export function SetupChatDescribe({
       <p className="text-sm text-muted-foreground">
         {t(
           'workflow.setup.chat.describeLead',
-          'Tell {{agent}} which repositories to clone, their roles, and where team docs live — or continue and fill the table yourself.',
+          'Tell {{agent}} which repositories to clone, their roles, and where team knowledge lives — or continue and fill the table yourself.',
           { agent: agentLabel }
         )}
       </p>

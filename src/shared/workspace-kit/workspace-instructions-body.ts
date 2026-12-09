@@ -59,7 +59,7 @@ export function renderWorkspaceInstructionsBody(input: WorkspaceInstructionsBody
   lines.push(REPOSITORIES_HEADING, '')
   for (const repo of input.config.repos) {
     const name = repo.path === WORKSPACE_ROOT_REPO_PATH ? 'This repository' : codeSpan(repo.path)
-    const docs = repo.docs ? ` · team docs: ${teamDocsTarget(repo.docs)}` : ''
+    const docs = repo.docs ? ` · repo knowledge: ${teamDocsTarget(repo.docs)}` : ''
     lines.push(`${withDescription(`- ${name}`, repo.roles.join(', '))}${docs}`)
   }
   if (input.config.repos.length === 0) {
@@ -150,10 +150,10 @@ function renderDocLink(link: WorkspaceDocLink): string {
 }
 
 function renderTeamDocsLine(team: WorkspaceTeamDocs): string {
-  return `Team docs: ${teamDocsTarget(team)}`
+  return `Team knowledge: ${teamDocsTarget(team)}`
 }
 
-/** Where team docs are, as the Team docs line and a repository's `· team docs:` tail both write it. */
+/** Where team docs are, as the Team knowledge line and a repository's `· repo knowledge:` tail both write it. */
 function teamDocsTarget(team: WorkspaceTeamDocs): string {
   if ('externalFolder' in team) {
     return `${codeSpan(team.externalFolder)} — outside the workspace`

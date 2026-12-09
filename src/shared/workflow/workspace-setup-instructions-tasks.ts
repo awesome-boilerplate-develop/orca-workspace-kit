@@ -6,7 +6,10 @@ import { readWorkspaceInstructions } from '../workspace-kit/workspace-instructio
 import type { WorkspaceRuleLink } from '../workspace-kit/workspace-instructions-body'
 import { renderWorkspaceInstructionsBody } from '../workspace-kit/workspace-instructions-body'
 import type { WorkspaceInstructionsConfig } from '../workspace-kit/workspace-instructions-config'
-import { generatedSections } from '../workspace-kit/workspace-instructions-blocks'
+import {
+  generatedSections,
+  withSavedKnowledgeWording
+} from '../workspace-kit/workspace-instructions-blocks'
 import { planInstructionsEdit } from '../workspace-kit/workspace-instructions-splices'
 import { WORKSPACE_INSTRUCTIONS_PATH } from '../workspace-kit/workspace-managed-blocks'
 import { rulesForBody } from './workspace-setup-draft-checks'
@@ -47,13 +50,16 @@ function blockAsSaved(input: WorkspaceSetupPlanInput): string[] | null {
     a.file.localeCompare(b.file)
   )
   try {
-    return renderWorkspaceInstructionsBody({
-      workspaceName: input.workspaceName,
-      config: parsed.config,
-      rules,
-      docLinks: parsed.docLinks,
-      alwaysLines: parsed.alwaysLines
-    })
+    return withSavedKnowledgeWording(
+      renderWorkspaceInstructionsBody({
+        workspaceName: input.workspaceName,
+        config: parsed.config,
+        rules,
+        docLinks: parsed.docLinks,
+        alwaysLines: parsed.alwaysLines
+      }),
+      text ?? ''
+    )
   } catch {
     return null
   }

@@ -51,7 +51,7 @@ export type RulePlanPromptInput = SetupChatPromptHost & {
   /** What the member said to start the rules chat (a prompt chip or their rules), shown after the instructions. */
   chatRules: readonly string[]
   existingRuleFiles: readonly { file: string; when: string | null }[]
-  /** Team docs from the Docs step (3.5); personal docs are never here. Absent or empty: none. */
+  /** Team knowledge from the Knowledge step (3.5); personal docs are never here. Absent or empty: none. */
   teamDocs?: RulesPromptTeamDocs
 }
 
@@ -150,7 +150,7 @@ export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
     single
       ? 'You are helping the member set up an Aurox workspace that is a single Git repository: your current folder is that repository and the workspace root.'
       : 'You are helping the member set up an Aurox workspace: your current folder is the workspace root, a folder that holds several Git repositories.',
-    'Your job is a setup plan: which repositories the workspace holds, what each is for (roles), and where the team docs live if the member names them. The member reviews the plan in Aurox; nothing is cloned or written until they approve it.',
+    'Your job is a setup plan: which repositories the workspace holds, what each is for (roles), and where the team knowledge lives if the member names them. The member reviews the plan in Aurox; nothing is cloned or written until they approve it.',
     '',
     ...scanLines(input.scan),
     '',
@@ -166,11 +166,11 @@ export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
     ...SAFETY_LINES,
     ...languageLines(input.language, 'text a person reads in the plan (open questions, notes)'),
     single
-      ? '- This workspace is the root repository itself: leave `repos` empty. Fill `teamDocs` only when the member names where team docs live: a repository URL (`clone-url`, cloned into a folder of this repository that Aurox keeps out of its Git, or the repository itself as `workspace-repo` with repo ".") or a local folder.'
+      ? '- This workspace is the root repository itself: leave `repos` empty. Fill `teamDocs` only when the member names where team knowledge lives: a repository URL (`clone-url`, cloned into a folder of this repository that Aurox keeps out of its Git, or the repository itself as `workspace-repo` with repo ".") or a local folder.'
       : '- List every repository the workspace should hold: `existing` for a folder that is already there, `clone` with its URL for one the member asks to add. Read folders only to choose roles.',
     single
-      ? '- Leave `teamDocs` out unless the member says where team docs live.'
-      : "- Team docs are optional: the top-level `teamDocs` holds docs of the whole workspace, and a repo entry's own `teamDocs` holds docs of that repository only (agents read them when working in it). Leave both out unless the member says where team docs live.",
+      ? '- Leave `teamDocs` out unless the member says where team knowledge lives.'
+      : "- Team knowledge is optional: the top-level `teamDocs` holds knowledge of the whole workspace, and a repo entry's own `teamDocs` holds knowledge of that repository only (agents read it when working in it). Leave both out unless the member says where team knowledge lives.",
     '- When something is unclear (a role, a URL, a branch, which folder), do not guess: put a short question in `openQuestions` and keep the rest of the plan to what you know.',
     `- Write the plan to ${target} as JSON that matches this JSON Schema:`,
     jsonSchemaBlock(setupPlanJsonSchema(input.roles)),
@@ -235,7 +235,7 @@ export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
           '- `keep-in-agents-md`: only for a rule already in AGENTS.md that every agent must always see; it stays there.'
         ]),
     '- `rule-file`: a topic rule in `.workspace/rules/<file>.md`; `when` says in which situation an agent opens that file (e.g. "When committing, branching or opening a PR"). Items in one file share one `when`.',
-    '- `doc-link`: a pointer to documentation that already exists (README, docs/…, team docs); `text` is "<path> — what it covers" with the path relative to the workspace root. Never copy a document into a rule.',
+    '- `doc-link`: a pointer to documentation that already exists (README, docs/…, team knowledge); `text` is "<path> — what it covers" with the path relative to the workspace root. Never copy a document into a rule.',
     ...(single ? [] : ['- `merge-into-skill`: the rule belongs in an agent skill.']),
     '',
     'How to work:',
@@ -258,7 +258,7 @@ export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
 }
 
 /**
- * Team docs changed since the Rules chat was told (3.5): the sources as they are now, before the member's words when a
+ * Team knowledge changed since the Rules chat was told (3.5): the sources as they are now, before the member's words when a
  * message carries them; alone (`memberWords` null), a context-only turn that leaves the plan as it is.
  */
 export function buildTeamDocsUpdateMessage(
@@ -269,10 +269,10 @@ export function buildTeamDocsUpdateMessage(
   return [
     `${SETUP_CHAT_PROMPT_HEADER} team-docs update v${SETUP_CHAT_PROMPT_VERSION}`,
     '',
-    'The member changed the team docs on the Docs step. These replace the team docs you were given before.',
+    'The member changed the team knowledge on the Knowledge step. These replace the team knowledge you were given before.',
     ...(lines.length > 0
       ? lines
-      : ['There are no team docs now: suggest rules from the repositories only.']),
+      : ['There is no team knowledge now: suggest rules from the repositories only.']),
     memberWords === null
       ? `Use these sources the next time you suggest rules. Do not suggest rules or change ${SETUP_CHAT_DRAFT_PATHS['rule-plan']} now: reply with one short line and end your turn.`
       : 'Use these sources from now on, then answer the member below.',

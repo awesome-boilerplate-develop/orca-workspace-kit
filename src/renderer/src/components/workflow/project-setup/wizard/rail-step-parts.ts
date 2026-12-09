@@ -14,7 +14,7 @@ export function railStepParts(draft: WorkspaceSetupDraft, t: Translate): RailSte
     docs: [
       { label: t('workflow.setup.docsStep.personal', 'Personal docs'), setUp: true },
       {
-        label: t('workflow.setup.docsStep.team', 'Team docs'),
+        label: t('workflow.setup.docsStep.team', 'Team knowledge'),
         setUp: draftTeamDocsEntries(draft).length > 0
       }
     ]

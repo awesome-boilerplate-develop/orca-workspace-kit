@@ -174,7 +174,7 @@ describe('workspace instructions file', () => {
       expect(once).toContain(`\r\n${line}\r\n`)
     }
     expect(once).toContain(
-      '\r\nTeam docs: [Mcare21.AgenticAI.V2/team-8](../Mcare21.AgenticAI.V2/team-8) — branch custom/team-8\r\n'
+      '\r\nTeam knowledge: [Mcare21.AgenticAI.V2/team-8](../Mcare21.AgenticAI.V2/team-8) — branch custom/team-8\r\n'
     )
     expect(
       once.endsWith(`<!-- aurox:end — your own notes go below this line -->\r\n\r\n${NOTES}`)
@@ -265,7 +265,7 @@ describe('workspace instructions file', () => {
         '',
         'Personal docs: [.personal-docs/](../.personal-docs/) — stories, analysis, plans, NOW.md, evidence',
         '',
-        'Team docs: `/Users/me/team docs` — outside the workspace',
+        'Team knowledge: `/Users/me/team docs` — outside the workspace',
         '',
         '## Repositories',
         '',

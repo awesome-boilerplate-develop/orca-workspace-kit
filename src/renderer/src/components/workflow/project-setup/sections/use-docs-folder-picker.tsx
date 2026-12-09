@@ -35,10 +35,10 @@ export function useDocsFolderPicker(root: WorkspaceSetupRoot): {
     dialog: (
       <RemoteFolderPickerDialog
         runtimeEnvironmentId={remote ? runtimeEnvironmentId : null}
-        title={t('workflow.setup.docsStep.pickTitle', 'Choose the docs folder')}
+        title={t('workflow.setup.docsStep.pickTitle', 'Choose the knowledge folder')}
         description={t(
           'workflow.setup.docsStep.pickDescription',
-          'Choose the team docs folder on the server.'
+          'Choose the team knowledge folder on the server.'
         )}
         initialPath={rootPath}
         onClose={() => setRemote(null)}

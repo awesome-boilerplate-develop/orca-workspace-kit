@@ -30,7 +30,7 @@ export function settingsTopicTitle(topic: SettingsTopic, single: boolean, t: Tra
     case 'rules':
       return t('workflow.workspace.rules', 'Rules')
     case 'docs':
-      return t('workflow.setup.docs', 'Docs')
+      return t('workflow.setup.docs', 'Knowledge')
     case 'work-source':
       return t('workflow.setup.step.workSource', 'Work Source')
     case 'agent-instructions':

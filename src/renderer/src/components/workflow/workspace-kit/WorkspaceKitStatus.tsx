@@ -109,7 +109,7 @@ export function WorkspaceInstructionsNote({
       <p className="text-xs text-muted-foreground">
         {t(
           'workflow.workspace.notSetUp',
-          'Not set up yet. Project Setup lists the repositories, rules and docs here.'
+          'Not set up yet. Project Setup lists the repositories, rules and knowledge here.'
         )}
       </p>
     )

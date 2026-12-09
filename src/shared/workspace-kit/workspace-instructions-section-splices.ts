@@ -1,9 +1,10 @@
 // The splices that add lines to or replace whole parts of the instructions' generated block: bullets added to Every task
-// and Docs, the Repositories and Rules sections, and the Team docs line. A part the member changed is refused.
+// and Docs, the Repositories and Rules sections, and the Team knowledge line. A part the member changed is refused.
 import { isDeepEqual } from '../workflow/canonical-deep-equal'
 import type { MarkdownLine } from './markdown-line-scan'
 import type { FileSplice } from './workspace-file-splices'
 import type { LocatedBlock, SectionKind } from './workspace-instructions-blocks'
+import { TEAM_LINE_RE } from './workspace-instructions-blocks'
 import { ALWAYS_HEADING, DOCS_HEADING, PERSONAL_DOCS_LINE } from './workspace-instructions-body'
 
 export const trimBlank = (lines: readonly string[]): string[] => {
@@ -136,11 +137,11 @@ export function teamSplice(
   if (was === now) {
     return null
   }
-  const lines = block.lines.filter((line) => line.live && line.text.startsWith('Team docs:'))
+  const lines = block.lines.filter((line) => line.live && TEAM_LINE_RE.test(line.text))
   if (was !== null) {
     const [line, ...extra] = lines
     if (!line || extra.length > 0 || line.text !== was) {
-      return { reason: 'the Team docs line no longer reads as Aurox wrote it' }
+      return { reason: 'the Team knowledge line no longer reads as Aurox wrote it' }
     }
     if (now !== null) {
       return { start: line.start, end: line.end, was: line.text, text: now }
@@ -153,7 +154,7 @@ export function teamSplice(
   const gap =
     personal.length === 1 ? block.lines.find((line) => line.start === personal[0].next) : undefined
   if (lines.length > 0 || !gap || gap.text.trim() !== '' || now === null) {
-    return { reason: 'there is no place Aurox wrote for the Team docs line' }
+    return { reason: 'there is no place Aurox wrote for the Team knowledge line' }
   }
   return { start: gap.next, end: gap.next, was: '', text: now + eol + eol }
 }

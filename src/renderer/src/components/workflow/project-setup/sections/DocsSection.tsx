@@ -32,7 +32,10 @@ const BLANK_DOCS: WorkspaceTeamDocs = { repo: '', url: '' }
 
 function summaryText(t: Translate, counts: { whole: boolean; repos: number }): string {
   if (!counts.whole && counts.repos === 0) {
-    return t('workflow.setup.docsStep.summaryNone', 'No team docs: agents read only personal docs.')
+    return t(
+      'workflow.setup.docsStep.summaryNone',
+      'No team knowledge: agents read only personal docs.'
+    )
   }
   const readOnly = t(
     'workflow.setup.docsStep.summaryReadOnly',
@@ -41,18 +44,18 @@ function summaryText(t: Translate, counts: { whole: boolean; repos: number }): s
   if (counts.whole && counts.repos > 0) {
     return `${t(
       'workflow.setup.docsStep.summaryBoth',
-      'Team docs: whole workspace + {{count}} repositories.',
+      'Team knowledge: whole workspace + {{count}} repositories.',
       {
         count: counts.repos,
-        defaultValue_one: 'Team docs: whole workspace + {{count}} repository.'
+        defaultValue_one: 'Team knowledge: whole workspace + {{count}} repository.'
       }
     )} ${readOnly}`
   }
   return counts.whole
-    ? `${t('workflow.setup.docsStep.summaryWhole', 'Team docs: whole workspace.')} ${readOnly}`
-    : `${t('workflow.setup.docsStep.summaryRepos', 'Team docs: {{count}} repositories.', {
+    ? `${t('workflow.setup.docsStep.summaryWhole', 'Team knowledge: whole workspace.')} ${readOnly}`
+    : `${t('workflow.setup.docsStep.summaryRepos', 'Repo knowledge: {{count}} repositories.', {
         count: counts.repos,
-        defaultValue_one: 'Team docs: {{count}} repository.'
+        defaultValue_one: 'Repo knowledge: {{count}} repository.'
       })} ${readOnly}`
 }
 
@@ -116,7 +119,7 @@ export function DocsSection({
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium">
-              {t('workflow.setup.docsStep.team', 'Team docs')}
+              {t('workflow.setup.docsStep.team', 'Team knowledge')}
             </span>
             <Badge variant="outline">{t('workflow.setup.docsStep.optional', 'Optional')}</Badge>
           </div>
@@ -194,7 +197,7 @@ function PerRepositoryDocs({
   const t = useTranslate()
   const idPrefix = useId()
   const undoName = (path: string): string =>
-    t('workflow.setup.undo.repoDocs', '{{repo}} docs', { repo: path })
+    t('workflow.setup.undo.repoDocs', '{{repo}} knowledge', { repo: path })
   return (
     <div
       className={cn(
@@ -203,12 +206,12 @@ function PerRepositoryDocs({
       )}
     >
       <span className="text-sm font-semibold">
-        {t('workflow.setup.docsStep.perRepo', 'Docs per repository (optional)')}
+        {t('workflow.setup.docsStep.perRepo', 'Repo knowledge (optional)')}
       </span>
       <p className="text-xs text-muted-foreground">
         {t(
           'workflow.setup.docsStep.perRepoLead',
-          'Tick a repository that has its own docs. Agents read them only when working in that repository, on top of the whole-workspace docs.'
+          'Tick a repository that has its own knowledge. Agents read it only when working in that repository, on top of the team knowledge of the whole workspace.'
         )}
       </p>
       <ul className="divide-y divide-border overflow-hidden rounded-md border border-border">

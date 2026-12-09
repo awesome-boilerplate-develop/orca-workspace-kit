@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generatedSections } from './workspace-instructions-blocks'
+import { generatedSections, withSavedKnowledgeWording } from './workspace-instructions-blocks'
 import { renderWorkspaceInstructionsBody } from './workspace-instructions-body'
 import { readWorkspaceInstructions } from './workspace-instructions'
 import type { WorkspaceInstructionsConfig } from './workspace-instructions-config'
@@ -73,7 +73,7 @@ describe('team docs edits to saved instructions', () => {
       return
     }
     const addedText = applyFileSplices(noneText, added.add)
-    expect(addedText).toContain('Team docs: [docs](../docs)')
+    expect(addedText).toContain('Team knowledge: [docs](../docs)')
 
     const changed = planTeamChange(
       fileFor(withDocs('https://example.invalid/a/docs.git'), DOCS_YAML),
@@ -100,9 +100,50 @@ describe('team docs edits to saved instructions', () => {
     expect(withNote.ok).toBe(true)
 
     const handEdited = fileFor(withDocs('https://example.invalid/a/docs.git'), DOCS_YAML).replace(
-      'Team docs: [docs](../docs)',
-      'Team docs: [docs](../docs) and my words'
+      'Team knowledge: [docs](../docs)',
+      'Team knowledge: [docs](../docs) and my words'
     )
     expect(planTeamChange(handEdited, none).ok).toBe(false)
+  })
+
+  it('rewrites an old "Team docs:" file to "Team knowledge:" exactly once', () => {
+    const base = withDocs('https://example.invalid/a/docs.git')
+    const cfg: WorkspaceInstructionsConfig = {
+      ...base,
+      repos: base.repos.map((repo, i) =>
+        i === 0
+          ? { ...repo, docs: { repo: 'docs', url: 'https://example.invalid/a/docs.git' } }
+          : repo
+      )
+    }
+    const rendered = renderWorkspaceInstructionsBody({
+      workspaceName: 'multi-repo',
+      config: cfg,
+      rules: [],
+      docLinks: [],
+      alwaysLines: []
+    })
+    const oldText = fileFor(cfg, DOCS_YAML)
+      .replace('Team knowledge:', 'Team docs:')
+      .replace(' · repo knowledge: ', ' · team docs: ')
+    const after = generatedSections(rendered)
+    const plan = planInstructionsEdit({
+      text: oldText,
+      config: cfg,
+      rows: [],
+      alwaysAdds: [],
+      docAdds: [],
+      before: generatedSections(withSavedKnowledgeWording(rendered, oldText)),
+      after,
+      final: after
+    })
+    expect(plan.ok).toBe(true)
+    if (!plan.ok) {
+      return
+    }
+    const written = applyFileSplices(oldText, plan.add) ?? ''
+    expect(written.match(/Team knowledge:/g)).toHaveLength(1)
+    expect(written.match(/ · repo knowledge: /g)).toHaveLength(1)
+    expect(written).not.toMatch(/team docs:/i)
   })
 })

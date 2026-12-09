@@ -55,7 +55,7 @@ export const WORKSPACE_SETUP_STEP_LABELS: Record<WorkspaceSetupStepId, string> =
   'workspace-git': 'Workspace Git',
   'local-files': 'Local files',
   rules: 'Rules',
-  docs: 'Docs',
+  docs: 'Knowledge',
   'work-source': 'Work Source',
   'agent-instructions': 'Agent Instructions',
   'review-apply': 'Review & Apply'

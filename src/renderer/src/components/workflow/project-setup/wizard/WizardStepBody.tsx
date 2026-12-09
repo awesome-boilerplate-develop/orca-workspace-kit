@@ -188,7 +188,7 @@ export function WizardStepBody({
           <p className="text-sm text-muted-foreground" data-setup-docs-lead>
             {t(
               'workflow.setup.docsStep.lead',
-              'Where agents read your team’s documentation. Rules come next, and {{agent}} can read these docs to suggest rules from them.',
+              'Where agents read your team’s knowledge. Rules come next, and {{agent}} can read this knowledge to suggest rules from it.',
               { agent: agentLabel }
             )}
           </p>

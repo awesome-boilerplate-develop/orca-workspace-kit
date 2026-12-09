@@ -24,7 +24,7 @@ function patchText(t: Translate, patch: RepoPatch): string {
   }
   if (patch.docs) {
     parts.push(
-      t('workflow.setup.notes.repoDocs', 'team docs {{docs}}', { docs: teamText(patch.docs) })
+      t('workflow.setup.notes.repoDocs', 'repo knowledge {{docs}}', { docs: teamText(patch.docs) })
     )
   }
   if (patch.included !== undefined) {
@@ -58,7 +58,7 @@ function noteText(t: Translate, note: SetupPlanMergeNote): string {
     case 'kept-team-docs':
       return t(
         'workflow.setup.notes.keptTeamDocs',
-        'Team docs: the plan suggests {{team}}. Your choice was kept.',
+        'Team knowledge: the plan suggests {{team}}. Your choice was kept.',
         { team: teamText(note.team) }
       )
     case 'not-on-disk':
@@ -82,19 +82,19 @@ function noteText(t: Translate, note: SetupPlanMergeNote): string {
     case 'team-repo-unknown':
       return t(
         'workflow.setup.notes.teamRepoUnknown',
-        'Team docs point at {{path}}, which is not one of the listed repositories.',
+        'Team knowledge points at {{path}}, which is not one of the listed repositories.',
         { path: note.path }
       )
     case 'team-repo-left-out':
       return t(
         'workflow.setup.notes.teamRepoLeftOut',
-        'Team docs point at {{path}}, which you left out.',
+        'Team knowledge points at {{path}}, which you left out.',
         { path: note.path }
       )
     case 'team-repo-conflict':
       return t(
         'workflow.setup.notes.teamRepoConflict',
-        'Team docs point at {{path}} with another URL or branch than the listed repository.',
+        'Team knowledge points at {{path}} with another URL or branch than the listed repository.',
         { path: note.path }
       )
   }

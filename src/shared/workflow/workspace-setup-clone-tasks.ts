@@ -45,7 +45,7 @@ export function teamCloneTasks(
   return teamClones.map(({ field: _field, ...clone }, index) => ({
     ...cloneTask(
       teamCloneTaskId(teamClones[index]),
-      `Clone team docs into ${clone.path}`,
+      `Clone knowledge into ${clone.path}`,
       clone,
       input
     ),

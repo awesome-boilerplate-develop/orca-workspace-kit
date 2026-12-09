@@ -1,4 +1,4 @@
-// `.workspace/setup/setup-plan.json` v1: the setup agent's repos and team docs for the Start step (spec 3.2, 3.12).
+// `.workspace/setup/setup-plan.json` v1: the setup agent's repos and team knowledge for the Start step (spec 3.2, 3.12).
 // Shared by the offline `orca workspace-setup check`, main and renderer so the three never disagree.
 import { z } from 'zod'
 import { cloneBranchError } from '../git/clone/clone-target-check'
@@ -93,7 +93,7 @@ export function createSetupPlanSchema(roles: readonly string[] = DEFAULT_WORKSPA
       roles: z.array(role).min(1),
       teamDocs: teamDocs
         .nullish()
-        .describe("This repository's own team docs; leave out (or null) when it has none."),
+        .describe("This repository's own team knowledge; leave out (or null) when it has none."),
       why
     })
     .strict()
@@ -126,10 +126,10 @@ export function createSetupPlanSchema(roles: readonly string[] = DEFAULT_WORKSPA
       schemaVersion: planSchemaVersion(),
       kind: z.literal(SETUP_PLAN_KIND),
       repos: z.array(repo).max(50),
-      // 3.6 defaults to Skip and the member decides on the Docs step, so null and omission both leave it unchanged.
+      // 3.6 defaults to Skip and the member decides on the Knowledge step, so null and omission both leave it unchanged.
       teamDocs: teamDocs
         .nullish()
-        .describe('Leave out (or null) when the member did not ask for team docs.'),
+        .describe('Leave out (or null) when the member did not ask for team knowledge.'),
       openQuestions: z.array(planLine(240)).max(10).optional()
     })
     .strict()
@@ -163,7 +163,7 @@ export function createSetupPlanSchema(roles: readonly string[] = DEFAULT_WORKSPA
           })
         }
       })
-      // Team docs: the whole workspace's, then each repo's, in plan order. A clone folder is a plan clone (the two
+      // Team knowledge: the whole workspace's, then each repo's, in plan order. A clone folder is a plan clone (the two
       // must be one repository) or a new folder, which two docs entries share only when they name one repository.
       const docsEntries = [
         { team: plan.teamDocs, path: ['teamDocs'] },
