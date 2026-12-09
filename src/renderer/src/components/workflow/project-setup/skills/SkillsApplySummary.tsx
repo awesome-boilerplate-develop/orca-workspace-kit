@@ -70,7 +70,7 @@ export function SkillsApplySummary({
       <span className="font-semibold">
         {t('workflow.setup.skills.applyWrites', 'Apply writes in the root')}
       </span>
-      <span className="min-w-0 flex-1 text-muted-foreground">{parts.join(' · ')}</span>
+      <span className="min-w-48 flex-1 text-muted-foreground">{parts.join(' · ')}</span>
       <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
         {t('workflow.setup.skills.viewDetails', 'View details')}
       </Button>

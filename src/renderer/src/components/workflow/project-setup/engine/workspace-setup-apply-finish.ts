@@ -78,7 +78,10 @@ export async function finish(workspaceKey: string, run: WorkspaceSetupApplyRun):
     return
   }
   store().setWorkspaceInstructionsPresence(workspaceKey, present)
-  const skipped = run.tasks.filter((task) => task.status === 'skipped')
+  const skipped = run.tasks.filter(
+    (task) =>
+      task.status === 'skipped' || task.itemResults?.some((item) => item.status === 'skipped')
+  )
   let attention: string | null = !complete
     ? translate(
         'workflow.setup.apply.notReady',

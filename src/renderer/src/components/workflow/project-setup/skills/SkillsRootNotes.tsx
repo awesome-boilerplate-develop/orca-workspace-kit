@@ -52,6 +52,8 @@ export function SkillsRootNotes({
               '{{count}} rules repeat in the AGENTS.md of {{repos}}. They are suggested in the Rules step, next.',
               {
                 count: repeatedRules.length,
+                defaultValue_one:
+                  '{{count}} rule repeats in the AGENTS.md of {{repos}}. It is suggested in the Rules step, next.',
                 repos: [...new Set(repeatedRules.flatMap((rule) => rule.repos))].join(', ')
               }
             )}
