@@ -4,7 +4,7 @@ Viết từ spec; tính năng có thể chưa được code. Fixture: `/Volumes/
 
 ## Mục lục
 
-TC-SKILL-01 Thứ tự bước ở workspace nhiều repo · TC-SKILL-02 Single repo không có bước · TC-SKILL-03 Danh sách gom theo repo · TC-SKILL-04 Type cho nhóm, Mixed · TC-SKILL-05 In more than one repo và Duplicate · TC-SKILL-06 Link prefix tự đề xuất · TC-SKILL-07 Giới hạn Link prefix · TC-SKILL-08 Subagent trùng name · TC-SKILL-09 Thu gọn, mở và Needs you · TC-SKILL-10 Dòng tóm tắt và View details · TC-SKILL-11 Gợi ý chat và ✦ · TC-SKILL-12 Câu hỏi và Accept recommendations · TC-SKILL-13 Cảnh báo secret trên dòng · TC-SKILL-14 Secret bị chặn khi Apply · TC-SKILL-15 Nothing found · TC-SKILL-16 Skip step · TC-SKILL-17 Already in root và Other tools · TC-SKILL-18 Dòng Apply và ✓ n/n · TC-SKILL-19 Apply có mục lỗi và Retry · TC-SKILL-20 Apply lại không đổi gì · TC-SKILL-21 Repo không bị đụng · TC-SKILL-22 Mục trong instructions.md và khối .gitignore · TC-SKILL-23 Tab cài đặt: Sync, prefix, Open Skills chat · TC-SKILL-24 Quy tắc lặp lại hiện ở Rules
+TC-SKILL-01 Thứ tự bước ở workspace nhiều repo · TC-SKILL-02 Single repo không có bước · TC-SKILL-03 Danh sách gom theo repo · TC-SKILL-04 Type cho nhóm, Mixed · TC-SKILL-05 Cùng tên ở nhiều repo · TC-SKILL-06 Link prefix tự đề xuất · TC-SKILL-07 Giới hạn Link prefix · TC-SKILL-08 Subagent trùng name · TC-SKILL-09 Thu gọn, mở và Needs you · TC-SKILL-10 Dòng tóm tắt và View details · TC-SKILL-11 Gợi ý chat và ✦ · TC-SKILL-12 Câu hỏi và Accept recommendations · TC-SKILL-13 Cảnh báo secret trên dòng · TC-SKILL-14 Secret bị chặn khi Apply · TC-SKILL-15 Nothing found · TC-SKILL-16 Skip step · TC-SKILL-17 Already in root và Other tools · TC-SKILL-18 Dòng Apply và ✓ n/n · TC-SKILL-19 Apply có mục lỗi và Retry · TC-SKILL-20 Apply lại không đổi gì · TC-SKILL-21 Repo không bị đụng · TC-SKILL-22 Mục trong instructions.md và khối .gitignore · TC-SKILL-23 Tab cài đặt: Sync, prefix, Open Skills chat · TC-SKILL-24 Quy tắc lặp lại hiện ở Rules
 
 ---
 
@@ -29,10 +29,12 @@ TC-SKILL-01 Thứ tự bước ở workspace nhiều repo · TC-SKILL-02 Single 
 **Các bước:** Đổi **Type** của một nhóm; mở nhóm và đổi một mục sang loại khác.
 **Kết quả mong đợi:** menu nhóm áp cho mọi mục; sau khi đổi riêng một mục thì hiện **Mixed**. Dòng tóm tắt cập nhật ngay.
 
-### TC-SKILL-05 In more than one repo và Duplicate
+### TC-SKILL-05 Cùng tên ở nhiều repo
 
-**Chuẩn bị:** cùng tên skill ở hai repo.
-**Kết quả mong đợi:** nó nằm trong **In more than one repo** ở đầu. Claude hỏi giữ bản nào và đề xuất bản đổi gần nhất. Sau khi bạn trả lời, Apply chép bản đã chọn lên root.
+**Chuẩn bị:** cùng tên skill ở hai repo, nội dung giống hệt.
+**Các bước:** Mở cả hai nhóm. Rồi sửa nội dung một bản, quét lại và đặt mục đó thành **Shared**.
+**Kết quả mong đợi:** không có nhóm **In more than one repo** và không có loại **Duplicate**; mục mặc định là **Repo-specific** và hiện trong nhóm của từng repo. Dòng lý do ghi "Also in <repo kia>", và nếu nội dung giống hệt thì thêm "Same content in <các repo>" (chỉ là ghi chú, không hỏi). Apply tạo mỗi repo một liên kết, như `/api-deploy` và `/sso-deploy`. Khi nội dung khác nhau và đặt **Shared**, dòng đó hỏi "The copies differ. Which repository's copy goes to the root? The newest commit is proposed." và ghi "<repo> · newest commit" ở bản mới nhất; Apply chép bản đã chọn.
+**Ghi chú:** nội dung giống hệt mà đặt **Shared** thì không hỏi.
 
 ### TC-SKILL-06 Link prefix tự đề xuất
 
@@ -66,7 +68,7 @@ TC-SKILL-01 Thứ tự bước ở workspace nhiều repo · TC-SKILL-02 Single 
 
 ### TC-SKILL-12 Câu hỏi và Accept recommendations
 
-**Chuẩn bị:** còn câu hỏi mở từ TC-SKILL-05.
+**Chuẩn bị:** còn một câu hỏi mở của Claude trong chat.
 **Các bước:** Bấm **Continue**; rồi **Accept recommendations**; rồi **Continue**.
 **Kết quả mong đợi:** lần **Continue** đầu báo lý do chưa đi tiếp được; sau khi nhận đề xuất thì đi tiếp.
 

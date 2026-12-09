@@ -4,7 +4,7 @@ Drafted from the spec; the feature may not be built yet. Fixtures: `/Volumes/Dat
 
 ## Contents
 
-TC-SKILL-01 Step order in a multi-repo workspace · TC-SKILL-02 No step in a single repo · TC-SKILL-03 List grouped by repo · TC-SKILL-04 Type for a group, Mixed · TC-SKILL-05 In more than one repo and Duplicate · TC-SKILL-06 Link prefix proposed by rule · TC-SKILL-07 Link prefix limits · TC-SKILL-08 Subagent name clash · TC-SKILL-09 Collapse, expand and Needs you · TC-SKILL-10 Summary line and View details · TC-SKILL-11 Chat hint and ✦ · TC-SKILL-12 Questions and Accept recommendations · TC-SKILL-13 Secret warning on the row · TC-SKILL-14 Secret blocked on Apply · TC-SKILL-15 Nothing found · TC-SKILL-16 Skip step · TC-SKILL-17 Already in root and Other tools · TC-SKILL-18 Apply rows and ✓ n/n · TC-SKILL-19 Apply with a failed item and Retry · TC-SKILL-20 Apply again changes nothing · TC-SKILL-21 Repositories untouched · TC-SKILL-22 instructions.md section and .gitignore block · TC-SKILL-23 Settings tab: Sync, prefix, Open Skills chat · TC-SKILL-24 Repeated rules appear in Rules
+TC-SKILL-01 Step order in a multi-repo workspace · TC-SKILL-02 No step in a single repo · TC-SKILL-03 List grouped by repo · TC-SKILL-04 Type for a group, Mixed · TC-SKILL-05 Same name in several repos · TC-SKILL-06 Link prefix proposed by rule · TC-SKILL-07 Link prefix limits · TC-SKILL-08 Subagent name clash · TC-SKILL-09 Collapse, expand and Needs you · TC-SKILL-10 Summary line and View details · TC-SKILL-11 Chat hint and ✦ · TC-SKILL-12 Questions and Accept recommendations · TC-SKILL-13 Secret warning on the row · TC-SKILL-14 Secret blocked on Apply · TC-SKILL-15 Nothing found · TC-SKILL-16 Skip step · TC-SKILL-17 Already in root and Other tools · TC-SKILL-18 Apply rows and ✓ n/n · TC-SKILL-19 Apply with a failed item and Retry · TC-SKILL-20 Apply again changes nothing · TC-SKILL-21 Repositories untouched · TC-SKILL-22 instructions.md section and .gitignore block · TC-SKILL-23 Settings tab: Sync, prefix, Open Skills chat · TC-SKILL-24 Repeated rules appear in Rules
 
 ---
 
@@ -29,10 +29,12 @@ TC-SKILL-01 Step order in a multi-repo workspace · TC-SKILL-02 No step in a sin
 **Steps:** Change the **Type** of one group; open it and change one item to a different type.
 **Expected:** the group menu applies to all items; after a single change it reads **Mixed**. The summary line updates at once.
 
-### TC-SKILL-05 In more than one repo and Duplicate
+### TC-SKILL-05 Same name in several repos
 
-**Setup:** the same skill name in two repos.
-**Expected:** it sits in **In more than one repo** at the top. Claude asks which version to keep and suggests the most recently changed one. After you answer, Apply copies the chosen one to the root.
+**Setup:** the same skill name in two repos, with identical content.
+**Steps:** Open both groups. Then change the content of one copy, rescan, and set the item to **Shared**.
+**Expected:** there is no **In more than one repo** group and no **Duplicate** type; the item is **Repo-specific** by default and appears in each repo's group. Its reason says "Also in <other repo>" and, for identical content, "Same content in <repos>" (a note, no question). Apply creates one link per repo, such as `/api-deploy` and `/sso-deploy`. With different content and **Shared**, the row asks "The copies differ. Which repository's copy goes to the root? The newest commit is proposed." and marks the newest one "<repo> · newest commit"; Apply copies the chosen one.
+**Notes:** with identical content and **Shared** there is no question.
 
 ### TC-SKILL-06 Link prefix proposed by rule
 
@@ -66,7 +68,7 @@ TC-SKILL-01 Step order in a multi-repo workspace · TC-SKILL-02 No step in a sin
 
 ### TC-SKILL-12 Questions and Accept recommendations
 
-**Setup:** an open question from TC-SKILL-05.
+**Setup:** an open question from Claude in the chat.
 **Steps:** Press **Continue**; then **Accept recommendations**; then **Continue**.
 **Expected:** the first **Continue** says why it cannot continue; after accepting, it moves on.
 
