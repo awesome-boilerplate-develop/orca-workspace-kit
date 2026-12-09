@@ -22,10 +22,18 @@ Bước này cho Aurox biết workspace gồm những repo nào và mỗi repo d
    - **From chat**: do setup chat đề xuất.
    - **Left out**: bạn đã tắt repo này.
 3. Đặt role bằng các chip trên dòng. Role mặc định: **implementation**, **runtime-verification**, **automation**, **reference**. Một repo có thể có nhiều role. Nếu Aurox gợi ý một role, sẽ có link **Add <role>**.
-4. Muốn bỏ một repo đã quét, tắt công tắc **Include**. Dòng do bạn thêm thì có nút thùng rác thay vào đó.
-5. Bấm **Rescan** sau khi bạn thêm hoặc xóa folder ngoài Aurox. Nếu quét không xong, cùng khung thông báo như ở **Start** hiện dưới nút (hỏng, quét dở, hoặc hơn 20 repo).
+4. Đọc dòng thông tin dưới tên mỗi repo: branch, **commit cuối** (ví dụ "8 days ago"), **Public** hoặc **Private**, và remote. Repo **Will clone** ghi "not cloned yet". Commit cuối hơn một năm thì chữ đổi sang màu cảnh báo; rê chuột vào để xem "No commits in over a year. Keep it in this workspace?".
+5. Điền **What it is** cho từng repo: một dòng, tối đa 100 ký tự, nói repo dùng để làm gì. Nhãn nhỏ bên phải là **From chat** (chat setup đề xuất) hoặc **Edited** (bạn đã sửa). Để trống vẫn bấm **Continue** được.
+6. Muốn bỏ một repo đã quét, tắt công tắc **Include**. Dòng do bạn thêm thì có nút thùng rác thay vào đó.
+7. Bấm **Rescan** sau khi bạn thêm hoặc xóa folder ngoài Aurox. Nếu quét không xong, cùng khung thông báo như ở **Start** hiện dưới nút (hỏng, quét dở, hoặc hơn 20 repo).
 
 Bạn sẽ thấy: khi bấm **Continue**, Aurox kiểm tra từng dòng. Lỗi hiện ngay dưới dòng đó, và đầu màn hình báo "Fix the repositories marked below."
+
+## What it is và khung Preview
+
+- Nếu bạn bỏ qua chat setup, **What it is** ban đầu để trống. Đầu danh sách có dòng "N repositories have no description. <agent> can read them and suggest one line each." Bấm **Suggest with <agent>**: agent chỉ điền các ô còn trống và không đè chữ bạn đã gõ. Hết ô trống thì dòng này biến mất. Aurox không lấy README, vì README thường chỉ là mô tả chung chung.
+- **Public / Private** được hỏi từ host của repo bằng tài khoản Aurox đang đăng nhập. Repo không có remote hiện **Local only**. Chưa đăng nhập, host lạ hoặc lỗi mạng thì không hiện gì và bạn vẫn đi tiếp được. Nhãn này chỉ để xem trên màn hình, không ghi vào file nào. Nó được hỏi khi mở bước và sau **Rescan**, không hỏi lại mỗi lần gõ.
+- Khung **Preview** bên cạnh danh sách hiện các dòng `## Repositories` mà Aurox sẽ ghi vào `instructions.md`. Khung đổi ngay khi bạn sửa **What it is** hoặc role. Cửa sổ hẹp thì khung nằm dưới danh sách.
 
 ## Clone bằng URL
 
@@ -57,6 +65,8 @@ Bước **Repository** hiện repo, branch của nó (hoặc "no branch") và re
 Nếu có repo khác nằm cạnh, Aurox gợi ý thêm folder cha thành workspace multi-repo bằng **+**.
 
 ## Mẹo và giới hạn
+
+- **What it is** và dòng thông tin cũng hiện ở tab **Repositories** của trang settings.
 
 - Repo được tìm ở mọi độ sâu, kể cả khi folder gốc là repo Git đã ignore chúng.
 - Repo bạn thêm được đăng ký trong Aurox như project bình thường, nên dùng được Source Control và pull request cho từng repo.

@@ -22,10 +22,18 @@ It is the **Repositories** step in a multi-repo workspace, and the **Repository*
    - **From chat**: it came from the setup chat.
    - **Left out**: you switched it off.
 3. Set the roles. Click the role chips on a row. The default roles are **implementation**, **runtime-verification**, **automation** and **reference**. A repository can have several roles. If Aurox suggests a role, a link **Add <role>** appears.
-4. To leave a scanned repository out, switch **Include** off. Rows you added yourself have a trash button instead.
-5. Press **Rescan** after you add or remove folders outside Aurox. If the scan cannot finish, the same notice as on **Start** appears under the button (failed, partial, or more than 20 repositories).
+4. Read the info line under each repository name: branch, **last commit** (for example "8 days ago"), **Public** or **Private**, and the remote. A repository that is **Will clone** shows "not cloned yet". If the last commit is more than a year old, the text turns to a warning colour; hover it to see "No commits in over a year. Keep it in this workspace?".
+5. Fill in **What it is** for each repository: one line, up to 100 characters, saying what the repository is for. A small label on the right shows **From chat** (the setup chat suggested it) or **Edited** (you changed it). You can leave it empty and still press **Continue**.
+6. To leave a scanned repository out, switch **Include** off. Rows you added yourself have a trash button instead.
+7. Press **Rescan** after you add or remove folders outside Aurox. If the scan cannot finish, the same notice as on **Start** appears under the button (failed, partial, or more than 20 repositories).
 
 What you see: when you press **Continue**, Aurox checks every row. A problem is shown under the row it belongs to, and a message at the top says "Fix the repositories marked below."
+
+## What it is, and the preview
+
+- If you skipped the setup chat, **What it is** starts empty. A line at the top says "N repositories have no description. <agent> can read them and suggest one line each." Press **Suggest with <agent>**: the agent fills only the empty boxes and never overwrites what you typed. When no box is empty, the line disappears. Aurox does not copy the README, because READMEs are usually generic.
+- **Public / Private** is asked from the repository's host with the account Aurox is already signed in to. A repository with no remote shows **Local only**. If you are not signed in, the host is unknown or the network fails, nothing is shown and you can still continue. This label is only for the screen; it is not saved in any file. It is checked when you open the step and after **Rescan**, not on every keystroke.
+- The **Preview** panel next to the list shows the `## Repositories` lines Aurox will write to `instructions.md`. It updates as you edit **What it is** or the roles. On a narrow window it sits under the list.
 
 ## Clone by URL
 
@@ -57,6 +65,8 @@ The **Repository** step shows the repository, its branch (or "no branch") and it
 If other repositories sit next to this one, Aurox suggests adding the parent folder as a multi-repo workspace with **+**.
 
 ## Tips and limits
+
+- The same **What it is** and info line also appear on the **Repositories** tab of the settings page.
 
 - Repositories are found at any depth, even when the root is a Git repository that ignores them.
 - Repositories you add are registered in Aurox as normal projects, so you can use Source Control and pull requests per repository.

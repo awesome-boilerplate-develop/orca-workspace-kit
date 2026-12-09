@@ -4,7 +4,7 @@ Fixture: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Org của URL: `https://
 
 ## Mục lục
 
-TC-REPO-01 Quét thấy repo · TC-REPO-02 Role trên một dòng · TC-REPO-03 Công tắc Include · TC-REPO-04 Rescan · TC-REPO-05 Clone một URL · TC-REPO-06 Clone nhiều URL và branch · TC-REPO-07 Link trang branch · TC-REPO-08 Dòng lỗi ở lại trong ô · TC-REPO-09 Folder trùng · TC-REPO-10 Sửa dòng Will clone · TC-REPO-11 Continue thêm chữ đã dán · TC-REPO-12 Bước Repository của single repo · TC-REPO-13 Cùng một repo hai lần
+TC-REPO-01 Quét thấy repo · TC-REPO-02 Role trên một dòng · TC-REPO-03 Công tắc Include · TC-REPO-04 Rescan · TC-REPO-05 Clone một URL · TC-REPO-06 Clone nhiều URL và branch · TC-REPO-07 Link trang branch · TC-REPO-08 Dòng lỗi ở lại trong ô · TC-REPO-09 Folder trùng · TC-REPO-10 Sửa dòng Will clone · TC-REPO-11 Continue thêm chữ đã dán · TC-REPO-12 Bước Repository của single repo · TC-REPO-13 Cùng một repo hai lần · TC-REPO-14 Dòng thông tin trên mỗi repo · TC-REPO-15 What it is, gõ tay · TC-REPO-16 Suggest with agent · TC-REPO-17 Khung Preview và Apply · TC-REPO-18 Dòng cũ trong instructions.md được viết lại
 
 ---
 
@@ -91,3 +91,50 @@ Bấm **Add**, rồi apply sau.
 1. Dán `https://github.com/awesome-boilerplate-develop/owk-test-api.git` và bấm **Add**.
 2. Dán `https://github.com/awesome-boilerplate-develop/owk-test-sso.git`, bấm **Add**, rồi **Edit** dòng đó, đặt **Clone URL** thành URL của owk-test-api và **Folder in the workspace** thành `api-copy`. **Save**, rồi bấm **Continue**.
    **Kết quả mong đợi:** lỗi hiện dưới dòng ("… already clones this repository") và đầu màn hình cũng báo; sửa bằng cách đổi lại URL hoặc xóa dòng.
+
+### TC-REPO-14 Dòng thông tin trên mỗi repo
+
+**Chuẩn bị:** `multi-repo/`, mới, wizard ở **Repositories**. Một lần đăng nhập GitHub trong Aurox, một lần chưa đăng nhập.
+**Các bước:**
+
+1. Đọc dòng dưới tên mỗi repo.
+2. Thêm một clone URL (dòng **Will clone**) và đọc dòng của nó.
+3. Đăng xuất GitHub, bấm **Rescan**, đọc lại.
+   **Kết quả mong đợi:** mỗi dòng có branch · commit cuối (như "8 days ago") · **Public** hoặc **Private** · remote. Dòng **Will clone** ghi "not cloned yet". Repo không có remote hiện **Local only**. Khi chưa đăng nhập: không có **Public / Private** và không báo lỗi, **Continue** vẫn dùng được.
+   **Ghi chú:** repo có commit cuối hơn 12 tháng thì chữ màu cảnh báo, tooltip "No commits in over a year. Keep it in this workspace?".
+
+### TC-REPO-15 What it is, gõ tay
+
+**Chuẩn bị:** như TC-REPO-14, bỏ qua chat setup.
+**Các bước:**
+
+1. Gõ một dòng vào **What it is** của `api`. Gõ 110 ký tự ở một dòng khác.
+2. Bấm **Continue** khi các dòng còn lại để trống.
+   **Kết quả mong đợi:** dòng đã gõ hiện **Edited**. Ô dừng ở 100 ký tự. Ô trống không chặn **Continue**.
+
+### TC-REPO-16 Suggest with agent
+
+**Chuẩn bị:** như TC-REPO-14, bỏ qua chat setup, có một agent.
+**Các bước:**
+
+1. Đọc đầu danh sách.
+2. Gõ chữ của bạn vào **What it is** của `api`.
+3. Bấm **Suggest with <agent>**.
+   **Kết quả mong đợi:** dòng "5 repositories have no description. <agent> can read them and suggest one line each." hiện (4 sau bước 2). Sau bước 3 chỉ ô trống được điền, `api` giữ chữ của bạn, ô mới hiện **From chat**, và dòng biến mất khi hết ô trống.
+   **Ghi chú:** Aurox không chép README vào các ô.
+
+### TC-REPO-17 Khung Preview và Apply
+
+**Chuẩn bị:** như TC-REPO-16.
+**Các bước:**
+
+1. Xem **Preview** khi sửa **What it is** và một role.
+2. Thu hẹp cửa sổ.
+3. Hoàn tất setup và **Apply**, rồi mở `.workspace/instructions.md`.
+   **Kết quả mong đợi:** Preview đổi ngay. Cửa sổ hẹp thì khung nằm dưới danh sách. Mỗi dòng repo có dạng ``- `<path>` (<what>): ../<path> — <roles>. Clone from <remote> if missing.``, và kết thúc bằng "Read its AGENTS.md first." chỉ với repo có `AGENTS.md`. Không có ngoặc khi **What it is** trống; không có "Clone from" khi không có remote.
+
+### TC-REPO-18 Dòng cũ trong instructions.md được viết lại
+
+**Chuẩn bị:** workspace đã Apply trước thay đổi này, có các dòng như ``- `api` — implementation``.
+**Các bước:** Mở settings, sửa một thay đổi nhỏ bất kỳ rồi **Apply**.
+**Kết quả mong đợi:** các dòng repo được viết lại một lần theo dạng mới. Aurox không báo là sửa tay.
