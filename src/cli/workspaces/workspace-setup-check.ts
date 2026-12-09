@@ -14,7 +14,7 @@ function planSummary(file: SetupChatPlanFile): string {
   if (file.kind === 'setup-plan') {
     const repos = file.repos.length
     const repoDocs = file.repos.filter((repo) => repo.teamDocs).length
-    return `setup-plan, ${repos} repo${repos === 1 ? '' : 's'}${file.teamDocs ? `, team docs: ${file.teamDocs.source}` : ''}${repoDocs > 0 ? `, ${repoDocs} repo docs` : ''}`
+    return `setup-plan, ${repos} repo${repos === 1 ? '' : 's'}${file.teamDocs ? `, team knowledge: ${file.teamDocs.source}` : ''}${repoDocs > 0 ? `, ${repoDocs} repo knowledge` : ''}`
   }
   const questions = file.questions?.length ?? 0
   return `rule-plan, ${file.items.length} item${file.items.length === 1 ? '' : 's'}, ${questions} question${questions === 1 ? '' : 's'}`
