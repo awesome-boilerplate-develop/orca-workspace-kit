@@ -19,7 +19,7 @@ Mình tiếp tục dự án **Aurox**, một ADE fork từ Orca.
 
 ## Trạng thái hiện tại
 
-- **DMG mới nhất:** `.outputs/aurox-4f35e196a81-macos-arm64.dmg`. Mình đang test bản này.
+- **DMG mới nhất:** `.outputs/aurox-7dc4d6eeb52-macos-arm64.dmg`. Mình đang test bản này.
 - **Đã xong gần đây** (chi tiết và commit trong `progress.md`):
   - Mỗi workspace một kanban.
   - Azure CLI lấy token theo tenant của org.
@@ -36,7 +36,7 @@ Mình tiếp tục dự án **Aurox**, một ADE fork từ Orca.
 
 ## Việc tiếp theo, theo thứ tự
 
-1. **Nhận góp ý của mình** sau khi test DMG `4f35e196a81`:
+1. **Nhận góp ý của mình** sau khi test DMG `7dc4d6eeb52`:
    - Ghi góp ý vào mục "Góp ý sau dùng thử" trong `progress.md`.
    - Sửa từng điểm theo quy trình: giải thích → mockup (nếu có UI) → mình OK → giao worker → review, gate, merge.
 2. **Kiểm chứng còn mở, cần mình thao tác:**
@@ -90,4 +90,4 @@ Mình tiếp tục dự án **Aurox**, một ADE fork từ Orca.
   - Commit message kết thúc bằng dòng Co-Authored-By của Claude.
   - Không push khi chưa được đồng ý.
 
-Bắt đầu bằng việc hỏi mình đã test DMG `4f35e196a81` chưa và có góp ý gì không.
+Bắt đầu bằng việc hỏi mình đã test DMG `7dc4d6eeb52` chưa và có góp ý gì không.
