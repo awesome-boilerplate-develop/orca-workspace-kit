@@ -124,6 +124,20 @@ function Step({ open }: { open: string[] | 'all' }): React.JSX.Element {
 
 export const oneRepoOpen = defineFixture({ width: 760, render: () => <Step open={['api']} /> })
 export const collapsedWithNeedsYou = defineFixture({ width: 760, render: () => <Step open={[]} /> })
+const expandSkills = async (frame: HTMLElement): Promise<void> => {
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  frame.querySelector<HTMLElement>('[data-setup-skill-set="skill"] button')?.click()
+}
+export const sameContentNote = defineFixture({
+  width: 760,
+  render: () => <Step open={['api']} />,
+  interact: expandSkills
+})
+export const whichCopyQuestion = defineFixture({
+  width: 760,
+  render: () => <Step open={['web']} />,
+  interact: expandSkills
+})
 export const typeSelectOpen = defineFixture({
   width: 760,
   render: () => <Step open={['api']} />,
