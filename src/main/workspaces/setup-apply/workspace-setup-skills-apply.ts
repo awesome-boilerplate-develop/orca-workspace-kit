@@ -8,6 +8,7 @@ import {
   readlink,
   realpath,
   rm,
+  rmdir,
   symlink,
   unlink
 } from 'node:fs/promises'
@@ -284,7 +285,7 @@ async function removeLink(
   await unlink(entry.absolute).catch(async (error: unknown) => {
     // A Windows junction is a folder to unlink; removing the link entry never touches its target.
     if (work.kind === 'skill' && process.platform === 'win32') {
-      await rm(entry.absolute, { recursive: false, force: false })
+      await rmdir(entry.absolute)
       return
     }
     throw error
