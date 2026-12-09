@@ -4130,7 +4130,11 @@
         "ruleFiles_one": "{{count}} rule file",
         "ruleFiles_other": "{{count}} rule files",
         "ruleLeftOut_one": "{{count}} suggestion left out",
-        "ruleLeftOut_other": "{{count}} suggestions left out"
+        "ruleLeftOut_other": "{{count}} suggestions left out",
+        "skillsCopies_one": "{{count}} copy in the root",
+        "skillsCopies_other": "{{count}} copies in the root",
+        "skillsLinks_one": "{{count}} link as {{prefixes}}",
+        "skillsLinks_other": "{{count}} links as {{prefixes}}"
       },
       "rules": {
         "brokenDocLinks_one": "{{count}} doc link points to team knowledge you removed in Knowledge.",
@@ -4153,6 +4157,20 @@
         "discarded_other": "Discarded {{count}} changes",
         "unsaved_one": "{{count}} unsaved change",
         "unsaved_other": "{{count}} unsaved changes"
+      },
+      "skills": {
+        "agentsCount_one": "{{count}} subagent",
+        "agentsCount_other": "{{count}} subagents",
+        "applyCopies_one": "{{count}} copy",
+        "applyCopies_other": "{{count}} copies",
+        "applyLinks_one": "{{count}} link",
+        "applyLinks_other": "{{count}} links",
+        "itemCount_one": "{{count}} item",
+        "itemCount_other": "{{count}} items",
+        "rulesRepeat_one": "{{count}} rule repeats in the AGENTS.md of {{repos}}. It is suggested in the Rules step, next.",
+        "rulesRepeat_other": "{{count}} rules repeat in the AGENTS.md of {{repos}}. They are suggested in the Rules step, next.",
+        "skillsCount_one": "{{count}} skill",
+        "skillsCount_other": "{{count}} skills"
       },
       "start": {
         "foundRepos_one": "Found {{count}} Git repository under the root.",
