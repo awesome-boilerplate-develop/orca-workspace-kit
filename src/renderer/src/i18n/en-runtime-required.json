@@ -4148,6 +4148,13 @@
           "noteAfterApply_other": "{{paths}} are cloned when you apply, so {{agent}} can link to them but can’t read them yet. Suggestions come from the repositories only."
         }
       },
+      "run": {
+        "item": {
+          "pending": "Waiting",
+          "skipped": "Skipped",
+          "written": "Written"
+        }
+      },
       "scan": {
         "reasonUnreadable_one": "{{count}} folder could not be read: {{names}}{{more}}. Rescan, or add it on the Repositories step.",
         "reasonUnreadable_other": "{{count}} folders could not be read: {{names}}{{more}}. Rescan, or add them on the Repositories step."

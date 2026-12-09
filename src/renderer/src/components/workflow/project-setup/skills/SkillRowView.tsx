@@ -2,6 +2,7 @@ import type React from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -19,6 +20,7 @@ import type { SkillRow } from './skills-view-model'
 export function SkillRowView({
   row,
   fresh,
+  isNew = false,
   repoSpecificAllowed,
   onType,
   onFrom,
@@ -27,6 +29,8 @@ export function SkillRowView({
 }: {
   row: SkillRow
   fresh: boolean
+  /** Settings page: found in a repository and not yet in the saved config. */
+  isNew?: boolean
   repoSpecificAllowed: boolean
   onType: (type: SkillItemType) => void
   onFrom: (repo: string) => void
@@ -54,6 +58,11 @@ export function SkillRowView({
             {fresh ? '✦ ' : ''}
             {decision.name}
           </span>
+          {isNew ? (
+            <Badge variant="secondary" className="ml-2" data-setup-skill-new>
+              {t('workflow.setup.skills.newItem', 'New')}
+            </Badge>
+          ) : null}
           <span className="block text-xs text-muted-foreground">{why}</span>
         </div>
         {sources.length > 1 && decision.from ? (

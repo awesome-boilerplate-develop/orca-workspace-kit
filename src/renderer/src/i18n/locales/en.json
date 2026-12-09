@@ -32069,7 +32069,8 @@
         "item": {
           "written": "Written",
           "pending": "Waiting",
-          "skipped": "Skipped"
+          "skipped": "Skipped",
+          "skippedCount": "· {{count}} skipped"
         }
       },
       "cancelTitle": "Cancel setup?",
@@ -32590,7 +32591,10 @@
         "expandAll": "Expand all",
         "railSkills": "Skills",
         "railAgents": "Subagents",
-        "hostCannotScan": "This host cannot be scanned."
+        "hostCannotScan": "This host cannot be scanned.",
+        "newItem": "New",
+        "newNote": "{{count}} new · proposed Type",
+        "acceptNew": "Accept new"
       }
     },
     "tab": {

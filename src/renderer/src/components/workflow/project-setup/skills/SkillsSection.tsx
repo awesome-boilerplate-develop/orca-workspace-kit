@@ -20,7 +20,7 @@ import { SkillGroupView, type SkillGroupHandlers } from './SkillGroupView'
 import { SkillsApplySummary } from './SkillsApplySummary'
 import { SkillsQuestions } from './SkillsQuestions'
 import { SkillsRootNotes } from './SkillsRootNotes'
-import { withDecisions, withPrefix } from './skills-edits'
+import { savedSkillsAfterEdit, withDecisions, withNewSkillItems, withPrefix } from './skills-edits'
 import { skillGroups, withSkillType, type SkillGroup, type SkillRow } from './skills-view-model'
 import { useSkillsScan } from './workspace-setup-skills-scan'
 
@@ -63,17 +63,26 @@ export function SkillsSection({
   const repos = useMemo(() => skillStepRepos(draft).map((repo) => repo.path), [draft])
   const scanState = useSkillsScan(workspaceKey, repos, true)
   const scan = scanState.status === 'ready' ? scanState.scan : null
-  const skills: WorkspaceSetupSkillsDraft = value ?? emptySkillsDraft()
+  const saved: WorkspaceSetupSkillsDraft = value ?? emptySkillsDraft()
+  // The settings page shows the saved config as it is; opening it must not create a change (P10).
+  const settingsPage = chatView === null
+  const { skills, newKeys } = useMemo(() => {
+    if (!settingsPage || !scan) {
+      return { skills: saved, newKeys: new Set<string>() }
+    }
+    const merged = withNewSkillItems(saved, refreshSkillsDraft(draft, scan, null).skills)
+    return { skills: merged.view, newKeys: merged.newKeys }
+  }, [settingsPage, scan, saved, draft])
   // The scan places the decisions: new items get the rules' proposal, the member's choices and Claude's plan stay.
   useEffect(() => {
-    if (!scan) {
+    if (!scan || settingsPage) {
       return
     }
     const next = refreshSkillsDraft(draft, scan, null).skills
     if (!isDeepEqual(next, draft.skills ?? null)) {
       onEdit({ kind: 'skills', skills: next })
     }
-  }, [scan, draft, onEdit])
+  }, [scan, draft, onEdit, settingsPage])
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
   const plan = launchPlan(chatView)
   const fresh = useMemo(
@@ -82,9 +91,16 @@ export function SkillsSection({
   )
   const groups: SkillGroup[] = scan ? skillGroups(skills, scan, repos) : []
   const isOpen = (group: SkillGroup): boolean =>
-    openGroups[group.id] ?? (groups.length === 1 || group.needsYou)
+    openGroups[group.id] ??
+    (groups.length === 1 || group.needsYou || group.rows.some((row) => newKeys.has(row.key)))
   const allOpen = groups.length > 0 && groups.every(isOpen)
-  const edit = (next: WorkspaceSetupSkillsDraft): void => onEdit({ kind: 'skills', skills: next })
+  const edit = (next: WorkspaceSetupSkillsDraft): void =>
+    onEdit({
+      kind: 'skills',
+      skills: settingsPage ? savedSkillsAfterEdit(next, saved, false) : next
+    })
+  const acceptNew = (): void =>
+    onEdit({ kind: 'skills', skills: savedSkillsAfterEdit(skills, saved, true) })
   const handlers: SkillGroupHandlers = {
     onRowType: (row, type) => edit(withDecisions(skills, [withSkillType(row, type, repos)])),
     onSetType: (rows: readonly SkillRow[], type) =>
@@ -184,7 +200,7 @@ export function SkillsSection({
       {scan && found > 0 ? (
         <>
           <SkillsApplySummary
-            draft={skills}
+            draft={settingsPage ? saved : skills}
             includedRepos={new Set(repos)}
             agentLinkMode={context.facts?.skills?.agentLinkMode ?? 'link'}
           />
@@ -203,7 +219,16 @@ export function SkillsSection({
                 {t('workflow.setup.skills.foundTitle', 'Found in your repositories')}
               </b>
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                {t('workflow.setup.skills.foundNote', 'Proposal · change any Type')}
+                {newKeys.size > 0
+                  ? t('workflow.setup.skills.newNote', '{{count}} new · proposed Type', {
+                      count: newKeys.size
+                    })
+                  : t('workflow.setup.skills.foundNote', 'Proposal · change any Type')}
+                {newKeys.size > 0 ? (
+                  <Button type="button" size="xs" variant="outline" onClick={acceptNew}>
+                    {t('workflow.setup.skills.acceptNew', 'Accept new')}
+                  </Button>
+                ) : null}
                 {groups.length > 1 ? (
                   <Button
                     type="button"
@@ -234,6 +259,7 @@ export function SkillsSection({
                     .filter(([repo]) => repo !== group.repo)
                     .map(([, prefix]) => prefix)}
                   fresh={fresh}
+                  newKeys={newKeys}
                   handlers={handlers}
                 />
               ))}

@@ -51,7 +51,15 @@ const run: WorkspaceSetupApplyRun = {
       kind: 'create',
       label: 'Skills & subagents in .claude/',
       target: '.claude',
-      op: { type: 'skills', repos: ['api', 'web'], items: [] },
+      op: {
+        type: 'skills',
+        repos: ['api', 'web'],
+        items: [
+          { action: 'link', kind: 'skill', name: 'db-migrate', repo: 'api', prefix: 'api' },
+          { action: 'link', kind: 'agent', name: 'reviewer', repo: 'web', prefix: 'web' },
+          { action: 'copy', kind: 'skill', name: 'review-pr', from: 'api' }
+        ]
+      },
       skippable: true,
       status: 'done',
       error: null,
@@ -60,9 +68,30 @@ const run: WorkspaceSetupApplyRun = {
         {
           key: 'link:agent:web:reviewer',
           status: 'skipped',
-          reason: 'Another file with this name is already in .claude/agents.'
+          reason: 'web-reviewer.md: a file with this name already exists in the root'
         },
         { key: 'copy:skill:review-pr', status: 'unchanged' }
+      ]
+    },
+    {
+      id: 'skills-web',
+      kind: 'create',
+      label: 'Link 2 skills from docs',
+      target: '.claude',
+      op: {
+        type: 'skills',
+        repos: ['docs'],
+        items: [
+          { action: 'link', kind: 'skill', name: 'write-doc', repo: 'docs', prefix: 'docs' },
+          { action: 'link', kind: 'skill', name: 'style', repo: 'docs', prefix: 'docs' }
+        ]
+      },
+      skippable: true,
+      status: 'done',
+      error: null,
+      itemResults: [
+        { key: 'link:skill:docs:write-doc', status: 'written' },
+        { key: 'link:skill:docs:style', status: 'written' }
       ]
     }
   ]

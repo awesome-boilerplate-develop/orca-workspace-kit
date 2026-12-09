@@ -49,6 +49,7 @@ export function SkillGroupView({
   prefix,
   otherPrefixes,
   fresh,
+  newKeys,
   handlers
 }: {
   group: SkillGroup
@@ -57,6 +58,7 @@ export function SkillGroupView({
   prefix: string
   otherPrefixes: readonly string[]
   fresh: ReadonlySet<string>
+  newKeys?: ReadonlySet<string>
   handlers: SkillGroupHandlers
 }): React.JSX.Element {
   const t = useTranslate()
@@ -113,7 +115,10 @@ export function SkillGroupView({
                 })
           return (
             <div key={set.kind} className="px-3 pb-2">
-              <Collapsible data-setup-skill-set={set.kind}>
+              <Collapsible
+                defaultOpen={set.rows.some((row) => newKeys?.has(row.key))}
+                data-setup-skill-set={set.kind}
+              >
                 <div className="flex items-center gap-2 py-1">
                   <div className="min-w-0 flex-1">
                     <CollapsibleTrigger variant="row">
@@ -155,6 +160,7 @@ export function SkillGroupView({
                         key={row.key}
                         row={row}
                         fresh={fresh.has(row.key)}
+                        isNew={newKeys?.has(row.key) ?? false}
                         repoSpecificAllowed={group.repo !== null}
                         onType={(next) => handlers.onRowType(row, next)}
                         onFrom={(repo) => handlers.onFrom(row, repo)}
