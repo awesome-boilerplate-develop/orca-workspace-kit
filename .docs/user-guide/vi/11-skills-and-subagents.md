@@ -75,7 +75,7 @@ Liên kết không cần quét. Việc quét chạy ở bước này như cảnh
 
 ## Apply làm gì với bước này
 
-Ở **Review**, bước có một dòng riêng, kèm **Change** để quay lại. Khi Apply, mỗi nhóm một dòng, ví dụ "Link 7 skills from MCare21.AutomationTest" hay "Copy 2 skills to the root". Mở dòng ra để xem từng mục. Xong hết thì dòng ghi ✓ 7/7. Nếu có mục không làm được thì ghi, ví dụ, "6/7 · 1 skipped"; mở ra đọc lý do từng mục, như "autotest-onboard: a folder with this name already exists in the root". **Retry** và **Skip** áp cho cả nhóm; **Retry** chỉ làm lại các mục chưa xong.
+Ở **Review**, bước có một dòng riêng, kèm **Change** để quay lại. Dòng ghi, ví dụ, "7 links as autotest-*", "2 copies in the root", "1 left as is", hoặc "No skills or subagents linked or copied — skipped" khi không có gì để làm. Khi Apply, mỗi nhóm một dòng, ví dụ "Link 7 skills from MCare21.AutomationTest" hay "Copy 2 skills to the root". Dưới mỗi dòng có bộ đếm như 7/7; bấm vào để xem từng mục, gọi bằng tên bạn dùng: skill đã liên kết theo tên bạn gõ (`/autotest-onboard`), skill đã chép theo tên của nó, subagent theo tên file. Xong hết thì dòng ghi ✓ 7/7. Nếu có mục không làm được thì ghi, ví dụ, "6/7 · 1 skipped" và danh sách tự mở, kèm lý do từng mục, như "autotest-onboard: a folder with this name already exists in the root". Có mục bị skip thì Apply kết thúc kèm lưu ý cần bạn xem lại. **Retry** và **Skip** áp cho cả nhóm; **Retry** chỉ làm lại các mục chưa xong.
 
 Aurox không bao giờ ghi đè thứ nó không tạo: chỗ đặt đã có file, thư mục hay liên kết khác thì dòng đó lỗi, kèm **Retry** và **Skip**. Apply lại thì liên kết đúng được giữ, liên kết thiếu được tạo, và liên kết Aurox đã tạo mà bạn không còn muốn thì bị xóa (chỉ xóa liên kết, không bao giờ xóa đích).
 
@@ -86,6 +86,8 @@ Trên macOS và Linux, liên kết là symlink tương đối, nên dời cả r
 ## Sau khi setup
 
 Trang cài đặt có tab **Skills & subagents** (chỉ nhiều repo) với các mục đã chép và đã liên kết theo repo, **Link prefix**, **Sync** cho bản chép và **Open Skills chat**, nút mở lại bước này trong wizard. Xem [Cài đặt và cập nhật](07-settings-and-update.md).
+
+Mở tab này không tự đổi gì: nó hiện những gì bạn đã lưu. Nếu từ lần lưu đó bạn thêm skill hay subagent vào repo, mục mới hiện kèm nhãn **New** và **Type** đề xuất, tiêu đề ghi "N new · proposed Type", và repo chứa nó tự mở. Bấm **Accept new** để nhận các đề xuất vào lựa chọn đã lưu, hoặc tự đổi **Type** của mục. Chưa làm thì các mục mới chưa được lưu.
 
 ## Mẹo và giới hạn
 

@@ -75,7 +75,7 @@ Links need no check. The check runs here as an early warning on the row, and aga
 
 ## What Apply does with it
 
-On **Review & Apply** the step has its own line on **Review**, with **Change** to come back. When you apply, each group has one row, for example "Link 7 skills from MCare21.AutomationTest" or "Copy 2 skills to the root". Open a row to see each item. When all is done the row shows ✓ 7/7. If some items cannot be done it shows for example "6/7 · 1 skipped"; open it to read the reason of each, such as "autotest-onboard: a folder with this name already exists in the root". **Retry** and **Skip** apply to the whole group; **Retry** only redoes the items not yet done.
+On **Review & Apply** the step has its own line on **Review**, with **Change** to come back. The line reads for example "7 links as autotest-*", "2 copies in the root" and "1 left as is", or "No skills or subagents linked or copied — skipped" when there is nothing to do. When you apply, each group has one row, for example "Link 7 skills from MCare21.AutomationTest" or "Copy 2 skills to the root". Under each row a count such as 7/7 opens the list of items, named the way you use them: a linked skill by the name you type (`/autotest-onboard`), a copied skill by its own name, a subagent by its file name. When all is done the row shows ✓ 7/7. If some items cannot be done it shows for example "6/7 · 1 skipped" and the list opens by itself with the reason of each, such as "autotest-onboard: a folder with this name already exists in the root". A skipped item also makes Apply finish with a note that something needs your attention. **Retry** and **Skip** apply to the whole group; **Retry** only redoes the items not yet done.
 
 Aurox never overwrites something it did not create: a file, folder or link already in the place gives a failed row with **Retry** and **Skip**. Applying again keeps correct links, creates missing ones and removes links Aurox made that you no longer want (only the link, never the target).
 
@@ -86,6 +86,8 @@ On macOS and Linux a link is a relative symbolic link, so moving the whole root 
 ## After setup
 
 The settings page has a **Skills & subagents** tab (multi-repo only) with the copied and linked items per repository, the **Link prefix**, **Sync** for copies and **Open Skills chat**, which opens this step in the wizard. See [Settings and updates](07-settings-and-update.md).
+
+Opening this tab changes nothing by itself: it shows what you saved. If you added a skill or subagent to a repository since then, it appears marked **New** with a proposed **Type**, the header reads "N new · proposed Type", and its repository opens by itself. Press **Accept new** to take the proposals into your saved choices, or change the **Type** of an item yourself. Until you do, the new items are not saved.
 
 ## Tips and limits
 
