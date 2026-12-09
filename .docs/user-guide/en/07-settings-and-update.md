@@ -14,6 +14,7 @@ Under the page title is a row of **tabs**, one per topic. Click a tab to see tha
 - **Repositories** (or **Repository**): roles of each repository and adding repositories (paste clone URLs).
 - **Workspace Git** (or **Local files**): the Git status, **Add remote…** (opens a terminal at the root with the command to run) and a preview of the Aurox block.
 - **Knowledge**: **Personal docs** with **Open in Explorer**, and the same Team knowledge form as in the wizard ([Knowledge](04-docs.md)).
+- **Skills & subagents** (multi-repo only): the copied and linked items per repository, the **Link prefix**, **Sync** for copies that replace a link, and **Open Skills chat**, which opens that step in the wizard. See [Skills & subagents](11-skills-and-subagents.md).
 - **Rules**: the rule files with their "when" line, **Open**, ready prompts and **Open Rules chat**. The same two halves as the wizard, but the left half has no message box. See [Rules](03-rules.md).
 - **Work Source**: the connected board, with **Open Tasks**, **Change board** and **Disconnect**, or **Connect board** when none is connected. See [Work Source](05-work-source.md).
 - **Agent Instructions**: preview of `AGENTS.md` and `instructions.md`.

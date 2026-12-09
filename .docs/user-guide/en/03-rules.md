@@ -42,7 +42,7 @@ Your own edits always win over the agent's later changes.
 
 ## Rules from your team knowledge
 
-**Rules** comes right after **Knowledge**, so the agent on this step knows the team knowledge you set there.
+**Rules** comes after **Knowledge** (in a multi-repo workspace, after **Skills & subagents** too), so the agent on this step knows the team knowledge you set there.
 
 At the top of the chat, the block **Team knowledge Claude can read** lists each team knowledge source with its status:
 

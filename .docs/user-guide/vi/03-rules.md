@@ -42,7 +42,7 @@ Chỉnh sửa của bạn luôn thắng những thay đổi sau đó của agent
 
 ## Rule lấy từ team knowledge
 
-**Rules** đứng ngay sau **Knowledge**, nên agent ở bước này biết các team knowledge bạn vừa đặt.
+**Rules** đứng sau **Knowledge** (với workspace nhiều repo thì sau cả **Skills & subagents**), nên agent ở bước này biết các team knowledge bạn vừa đặt.
 
 Đầu khung chat có khối **Team knowledge Claude can read**, liệt kê từng nguồn team knowledge kèm trạng thái:
 

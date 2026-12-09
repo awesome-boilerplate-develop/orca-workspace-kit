@@ -24,19 +24,20 @@ If you cancel the picker, nothing changes. If the folder is already a workspace,
 Aurox looks at the folder and decides for you:
 
 - **Single repo:** the folder itself is a Git repository and has no repositories inside it. The wizard has **8 steps**.
-- **Multi-repo:** a plain folder, or a folder with repositories inside. The wizard has **9 steps**.
+- **Multi-repo:** a plain folder, or a folder with repositories inside. The wizard has **10 steps**.
 
-| #   | Multi-repo (9 steps)   | Single repo (8 steps)  |
+| #   | Multi-repo (10 steps)  | Single repo (8 steps)  |
 | --- | ---------------------- | ---------------------- |
 | 1   | **Choose AI**          | **Choose AI**          |
 | 2   | **Start**              | **Repository**         |
 | 3   | **Repositories**       | **Local files**        |
 | 4   | **Workspace Git**      | **Knowledge**          |
 | 5   | **Knowledge**          | **Rules**              |
-| 6   | **Rules**              | **Work Source**        |
-| 7   | **Work Source**        | **Agent Instructions** |
-| 8   | **Agent Instructions** | **Review & Apply**     |
-| 9   | **Review & Apply**     |                        |
+| 6   | **Skills & subagents** | **Work Source**        |
+| 7   | **Rules**              | **Agent Instructions** |
+| 8   | **Work Source**        | **Review & Apply**     |
+| 9   | **Agent Instructions** |                        |
+| 10  | **Review & Apply**     |                        |
 
 On the left you see the folder name, its path and the list of steps. Click a step you already passed to go back to it. Steps you have not reached yet show a lock. The small button next to the folder name hides the list so the form has more room; hover over a number to see the step name.
 
@@ -93,9 +94,9 @@ See [Repositories](02-repositories.md). For a single repo this step shows the re
 
 Aurox keeps `.workspace/` and `.personal-docs/` out of your team's Git by listing them in a local exclude file that exists only on your computer. The repository's own `.gitignore` is not touched.
 
-### Knowledge, Rules, Work Source, Agent Instructions
+### Knowledge, Skills & subagents, Rules, Work Source, Agent Instructions
 
-Each has its own page: [Knowledge](04-docs.md), [Rules](03-rules.md), [Work Source](05-work-source.md), [Agent Instructions](06-agent-instructions.md).
+Each has its own page: [Knowledge](04-docs.md), [Skills & subagents](11-skills-and-subagents.md) (multi-repo only), [Rules](03-rules.md), [Work Source](05-work-source.md), [Agent Instructions](06-agent-instructions.md).
 
 ### Review & Apply
 
@@ -103,6 +104,7 @@ Each has its own page: [Knowledge](04-docs.md), [Rules](03-rules.md), [Work Sour
 
 Press **Apply**. Each row shows **Waiting**, **Running**, **Done** or **Failed**. Cloning shows its progress.
 
+- In a multi-repo workspace, skills and subagents get one row per group (for example "Link 7 skills from …"); see [Skills & subagents](11-skills-and-subagents.md).
 - **Run in background:** keep working elsewhere. The tab shows **Applying…** and you get a message when it finishes.
 - If a row fails you can **Retry**, **Open terminal at root** (to sign in to Git, for example) or **Skip** it. Rows that finished are not run again.
 - When everything is done, press **Done**. The tab loses its label and the workspace is ready.
@@ -123,6 +125,7 @@ Aurox never commits or pushes anything.
 | `.personal-docs/`   | the place for your stories, plans and notes (with `stories/`)                 |
 | `AGENTS.md`         | a short Aurox block at the top ([details](06-agent-instructions.md))          |
 | `.gitignore`        | multi-repo only: an Aurox block                                               |
+| `.claude/`          | multi-repo only: copies and `<prefix>-<name>` links of skills and subagents   |
 | `.git/info/exclude` | single repo only: hides `.workspace/` and `.personal-docs/` locally           |
 | Cloned folders      | repositories and team knowledge you asked to clone                            |
 
