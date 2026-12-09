@@ -204,7 +204,11 @@ describe('workspace setup host ops', () => {
     // The capped read never transfers an oversized draft.
     writeFileSync(join(setup, 'rule-plan.json'), 'x'.repeat(256 * 1024 + 1))
     await expect(runWorkspaceSetupHostOp(root, root, { op: 'read-setup-drafts' })).resolves.toEqual(
-      { 'setup-plan.json': { status: 'missing' }, 'rule-plan.json': { status: 'too-large' } }
+      {
+        'setup-plan.json': { status: 'missing' },
+        'rule-plan.json': { status: 'too-large' },
+        'skill-plan.json': { status: 'missing' }
+      }
     )
 
     rmSync(join(setup, 'notes.txt'))

@@ -52,6 +52,7 @@ import { readSetupDraftsOnHost, removeSetupDrafts } from './workspace-setup-draf
 import { claudeFiles, claudeVersion } from './workspace-setup-claude-files'
 import { assertWorkspaceSetupOpAllowed } from './workspace-setup-host-allowlist'
 import { readRemoteBranches } from './workspace-setup-remote-branches'
+import { runWorkspaceSkillsOp } from './workspace-setup-skills-ops'
 
 async function inspect(
   root: string,
@@ -116,7 +117,8 @@ async function inspect(
     clones,
     claude: { files: claude, version },
     appendRuleLines: true,
-    ruleLineEdits: true
+    ruleLineEdits: true,
+    skillsApply: true
   }
 }
 
@@ -317,6 +319,9 @@ export async function runWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['op
         return removeSetupDrafts(root, request.files)
       case 'read-setup-drafts':
         return readSetupDraftsOnHost(root)
+      case 'skills-scan':
+      case 'skills-apply':
+        return runWorkspaceSkillsOp(root, request)
     }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the switch returns the result type of `op.op`, which is K.

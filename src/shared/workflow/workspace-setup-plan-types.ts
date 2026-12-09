@@ -3,6 +3,7 @@ import type { WorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
 import type { WorkspaceRuleLink } from '../workspace-kit/workspace-instructions-body'
 import type { WorkspaceInstructionsConfig } from '../workspace-kit/workspace-instructions-config'
 import type { WorkspaceSetupDraft } from './workspace-setup-draft'
+import type { WorkspaceSetupSkillWork } from './workspace-setup-skills-types'
 import type {
   WorkspaceSetupHostFacts,
   WorkspaceSetupWriteExpectation
@@ -10,6 +11,8 @@ import type {
 import type { WorkspaceSetupApplyTaskKind } from './workspace-setup-session'
 
 export type WorkspaceSetupApplyOp =
+  /** 3.6b: a group of copies or links in the root's `.claude/`; the host reports each item on its own. */
+  | { type: 'skills'; repos: string[]; items: WorkspaceSetupSkillWork[] }
   /** `repos:clone` into `path`; Apply also registers the clone with Orca (D14, F5). */
   | { type: 'clone'; path: string; url: string; branch: string | null }
   /** Registers existing child repos with Orca (D14). Writes nothing. */

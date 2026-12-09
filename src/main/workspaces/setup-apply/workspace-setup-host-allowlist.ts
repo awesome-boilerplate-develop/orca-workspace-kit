@@ -49,8 +49,12 @@ function isOrcaGitignoreBlock(edit: WorkspaceFileEdit): boolean {
     const match = /^\/(.+)\/$/.exec(line)
     return match ? [match[1].replace(/\\([*?[\]])/g, '$1')] : []
   })
+  const prefixes = edit.block.lines.flatMap((line) => {
+    const match = /^\.claude\/skills\/([a-z0-9]{3,14})-\*$/.exec(line)
+    return match ? [match[1]] : []
+  })
   try {
-    return isDeepStrictEqual(edit.block, workspaceGitignoreBlock(repoPaths))
+    return isDeepStrictEqual(edit.block, workspaceGitignoreBlock(repoPaths, prefixes))
   } catch {
     return false
   }
@@ -108,6 +112,11 @@ export function assertWorkspaceSetupOpAllowed(op: WorkspaceSetupHostOp): void {
     !isDeepStrictEqual(op.edit, { type: 'marked-block', block: claudeAgentsImportBlock() })
   ) {
     refuse(`${op.fileName} with that change`)
+  } else if (op.op === 'skills-scan' || op.op === 'skills-apply') {
+    // Repos are child folders by name; the item names and prefixes are checked per item, where a bad one is skipped.
+    op.repos
+      .filter((repo) => repo === '.' || workspaceRelativePathError(repo) !== null)
+      .forEach(refuse)
   }
   // path-states is read-only; clone-admission, info-exclude and remove-setup-drafts validate their own inputs.
 }

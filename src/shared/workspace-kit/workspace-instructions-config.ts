@@ -8,6 +8,8 @@ import {
   workspaceUrlError
 } from './workspace-relative-path'
 import { isWorkspaceLanguageTag } from './workspace-language'
+import { skillItemNameError } from './skill-link-paths'
+import { skillPrefixProblem } from './skill-link-prefix'
 
 export const WORKSPACE_INSTRUCTIONS_SCHEMA_VERSION = 1
 
@@ -94,7 +96,27 @@ export const workspaceInstructionsConfigSchema = lazyZodSchema(() => {
   const repo = z.object({
     path: repoPath,
     roles: emptyAsDefault(z.array(z.string()).default([])),
-    docs: emptyAsDefault(teamDocs.optional())
+    docs: emptyAsDefault(teamDocs.optional()),
+    // The Link prefix of this repo's repo-specific skills and subagents (3.6b); only while it has linked ones.
+    skillPrefix: emptyAsDefault(
+      checkedString((value) =>
+        skillPrefixProblem(value) === null ? null : 'a-z and 0-9, 3-14 characters'
+      ).optional()
+    )
+  })
+  // 3.6b. `null`: the step was skipped; absent: nothing copied or linked, or a single-repo workspace.
+  const skillName = (kind: 'skill' | 'agent') =>
+    checkedString((value) => skillItemNameError(kind, value), 200)
+  const skillItem = <T extends z.ZodRawShape>(extra: T) =>
+    z.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('skill'), name: skillName('skill'), ...extra }),
+      z.object({ kind: z.literal('agent'), name: skillName('agent'), ...extra })
+    ])
+  const skills = z.object({
+    copied: emptyAsDefault(z.array(skillItem({ from: repoPath })).default([])),
+    linked: emptyAsDefault(
+      z.array(skillItem({ repo: repoPath, mode: z.enum(['link', 'copy']).optional() })).default([])
+    )
   })
   // Tolerant: a file without it, or with a value Orca cannot use, reads as the defaults (3.2).
   const languageTag = z.string().refine(isWorkspaceLanguageTag).optional().catch(undefined)
@@ -112,7 +134,8 @@ export const workspaceInstructionsConfigSchema = lazyZodSchema(() => {
       // The AI chosen in Project Setup (3.1/3.11), kept even when `defaultAgent` inherits Aurox's default.
       setupAgent: z.string().optional(),
       roles: emptyAsDefault(z.array(z.string()).default([])),
-      repos: emptyAsDefault(z.array(repo).default([]))
+      repos: emptyAsDefault(z.array(repo).default([])),
+      skills: emptyAsDefault(skills.nullable().optional())
     })
     .superRefine((config, ctx) => {
       const paths = config.repos.map((entry) => entry.path)
@@ -144,6 +167,7 @@ export const workspaceInstructionsConfigSchema = lazyZodSchema(() => {
 
 export type WorkspaceInstructionsConfig = z.infer<typeof workspaceInstructionsConfigSchema>
 export type WorkspaceTeamDocs = NonNullable<WorkspaceInstructionsConfig['docs']['team']>
+export type WorkspaceSkillsConfig = NonNullable<WorkspaceInstructionsConfig['skills']>
 
 /** Team docs that point at nothing (a form the member opened but left blank): written as no docs at all. */
 export function isTeamDocsEmpty(docs: WorkspaceTeamDocs | null | undefined): boolean {
@@ -169,7 +193,8 @@ export const WORKSPACE_INSTRUCTIONS_KEY_ORDER = [
   'defaultAgent',
   'setupAgent',
   'roles',
-  'repos'
+  'repos',
+  'skills'
 ] as const satisfies readonly (keyof WorkspaceInstructionsConfig)[]
 
 export type WorkspaceConfigValidation =

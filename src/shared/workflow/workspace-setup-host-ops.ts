@@ -9,6 +9,12 @@ import {
 } from './workspace-setup-chat-drafts'
 import type { ClaudeMemoryFile } from '../workspace-kit/claude-agents-import'
 import type { WorkspaceFileEdit } from '../workspace-kit/workspace-file-edit'
+import {
+  SkillWorkSchema,
+  type WorkspaceSetupSkillWork,
+  type WorkspaceSetupSkillsApplyResult,
+  type WorkspaceSetupSkillsScan
+} from './workspace-setup-skills-types'
 
 /** Clone destinations: absent or an empty folder; an existing complete clone of the same origin and branch is reused. */
 export type WorkspaceSetupCloneAdmission =
@@ -80,8 +86,12 @@ export type WorkspaceSetupHostFacts = {
   clones: Record<string, WorkspaceSetupCloneAdmission>
   /** 3.8 inputs: root and parent Claude memory files with identity, and `claude --version` on the host. */
   claude: { files: WorkspaceSetupClaudeFileFact[]; version: string | null }
+  /** 3.6b: the dry run of the draft's copies and links; absent when there are none, or from a host that predates them. */
+  skills?: WorkspaceSetupSkillsApplyResult
   /** The host serves `append-rule-lines`; absent from hosts that predate it (they would replace the whole file). */
   appendRuleLines?: boolean
+  /** The host serves `skills-scan` and `skills-apply` (3.6b); absent from hosts that predate them. */
+  skillsApply?: boolean
   /** The host serves the `splice-file` edit (a rerun's exact-range rule edits); absent from hosts that predate it. */
   ruleLineEdits?: boolean
 }
@@ -133,6 +143,13 @@ export type WorkspaceSetupHostOp =
   | { op: 'remove-setup-drafts'; files: SetupDraftClaim[] }
   /** Read-only: both agent drafts, each from one opened file and capped at SETUP_DRAFT_MAX_BYTES. */
   | { op: 'read-setup-drafts' }
+  /** Read-only (3.6b): the skills and subagents each listed repo holds, and what the root's `.claude/` has. */
+  | { op: 'skills-scan'; repos: string[] }
+  /**
+   * The copies and links of 3.6b. `repos` are the workspace's listed repos; a link or copy only reads from one of them.
+   * `dryRun`: answers each item without writing anything (Review, and the settings page's changed rows).
+   */
+  | { op: 'skills-apply'; repos: string[]; items: WorkspaceSetupSkillWork[]; dryRun?: boolean }
 
 /**
  * What the file must be when the host reads it to write: `absent` for a file Apply creates and never overwrites
@@ -173,6 +190,8 @@ export type WorkspaceSetupHostOpResult = {
   /** `kept`: claims the file no longer matches (replaced since); `leftover`: the folder still holds other files. */
   'remove-setup-drafts': { removed: string[]; kept: string[]; leftover: boolean }
   'read-setup-drafts': Record<SetupDraftFileName, SetupDraftHostRead>
+  'skills-scan': WorkspaceSetupSkillsScan
+  'skills-apply': WorkspaceSetupSkillsApplyResult
 }
 
 /** The IPC/RPC envelope: the registered root project and the root path the caller reviewed (a moved root refuses). */
@@ -310,7 +329,14 @@ export const WorkspaceSetupHostOpSchema = lazyZodSchema(() => {
         )
         .max(SETUP_DRAFT_FILE_NAMES.length)
     }),
-    z.object({ op: z.literal('read-setup-drafts') })
+    z.object({ op: z.literal('read-setup-drafts') }),
+    z.object({ op: z.literal('skills-scan'), repos: z.array(z.string().max(512)).max(256) }),
+    z.object({
+      op: z.literal('skills-apply'),
+      repos: z.array(z.string().max(512)).max(256),
+      items: z.array(SkillWorkSchema).max(1000),
+      dryRun: z.boolean().optional()
+    })
   ])
 })
 

@@ -216,6 +216,9 @@ export function SettingsGroups({
           </div>
         </SettingsGroup>
       )
+    case 'skills':
+      // The group itself comes with the settings tab (M2).
+      return null
     case 'work-source':
       return <SettingsWorkSourceGroup context={context} onEdit={onEdit} openWizard={openWizard} />
     case 'agent-instructions':

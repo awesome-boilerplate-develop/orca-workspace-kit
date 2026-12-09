@@ -8,6 +8,7 @@ export const SETTINGS_TOPICS = [
   'repositories',
   'git',
   'docs',
+  'skills',
   'rules',
   'work-source',
   'agent-instructions'
@@ -27,6 +28,8 @@ export function settingsTopicTitle(topic: SettingsTopic, single: boolean, t: Tra
       return single
         ? t('workflow.setup.localFiles', 'Local files')
         : t('workflow.setup.workspaceGit', 'Workspace Git')
+    case 'skills':
+      return t('workflow.setup.step.skills', 'Skills & subagents')
     case 'rules':
       return t('workflow.workspace.rules', 'Rules')
     case 'docs':
@@ -50,6 +53,8 @@ function topicOfChange(change: WorkspaceSettingsChange): SettingsTopic {
     case 'team-docs':
     case 'repo-docs':
       return 'docs'
+    case 'skills':
+      return 'skills'
     case 'rule-file':
     case 'rules':
       return 'rules'
@@ -68,6 +73,7 @@ const PROBLEM_TOPIC_FIELDS: Record<string, SettingsTopic> = {
   workspaceGit: 'git',
   localFiles: 'git',
   rules: 'rules',
+  skills: 'skills',
   docs: 'docs'
 }
 

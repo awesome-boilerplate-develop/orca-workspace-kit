@@ -98,6 +98,9 @@ export function SetupChatDraftState({
     )
   }
   const plan = read.plan
+  if (plan.kind === 'skill-plan') {
+    return null
+  }
   if (plan.kind === 'rule-plan') {
     // The table changes only on the member's Review (6C): a rewrite never lands while the member edits it.
     const questionCount = plan.questions?.length ?? 0

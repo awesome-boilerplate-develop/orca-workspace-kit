@@ -16,6 +16,8 @@ import {
   buildWorkspaceSetupPlan,
   workspaceSetupInspectRequest
 } from '../../../../../../shared/workflow/workspace-setup-plan'
+import { skillsHostRequest } from '../../../../../../shared/workflow/workspace-setup-skill-tasks'
+import { workspaceConfigFromDraft } from '../../../../../../shared/workflow/workspace-setup-draft'
 import { inspectInBatches } from '../../../../../../shared/workflow/workspace-setup-inspect-batches'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { readWorkspaceRules } from '../../workspace-kit/workspace-kit-snapshot'
@@ -42,7 +44,29 @@ export async function loadWorkspaceSetupHostFacts(
   if (!facts.folders) {
     throw workspaceSetupHostOutdated()
   }
-  return { ...facts, paths: { ...facts.paths, ...(await teamDocsPathStates(root, session.draft)) } }
+  const skills = await skillsDryRun(root, session.draft, facts)
+  return {
+    ...facts,
+    paths: { ...facts.paths, ...(await teamDocsPathStates(root, session.draft)) },
+    ...(skills ? { skills } : {})
+  }
+}
+
+/** 3.6b: which copies and links of the draft still have work to do, asked of the host without writing anything. */
+async function skillsDryRun(
+  root: WorkspaceSetupRoot,
+  draft: WorkspaceSetupSession['draft'],
+  facts: WorkspaceSetupHostFacts
+): Promise<WorkspaceSetupHostFacts['skills']> {
+  const request = facts.skillsApply
+    ? skillsHostRequest(
+        workspaceConfigFromDraft(draft, { agentLinkMode: facts.skills?.agentLinkMode }),
+        facts
+      )
+    : null
+  return request
+    ? callWorkspaceSetupHostOp(root, { op: 'skills-apply', ...request, dryRun: true })
+    : undefined
 }
 
 /**

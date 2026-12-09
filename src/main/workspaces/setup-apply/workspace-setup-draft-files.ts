@@ -103,10 +103,10 @@ export async function readSetupDraftOnHost(
 export async function readSetupDraftsOnHost(
   root: string
 ): Promise<Record<SetupDraftFileName, SetupDraftHostRead>> {
-  const [setupPlan, rulePlan] = await Promise.all(
+  const [setupPlan, rulePlan, skillPlan] = await Promise.all(
     SETUP_DRAFT_FILE_NAMES.map((name) => readSetupDraftOnHost(root, name))
   )
-  return { 'setup-plan.json': setupPlan, 'rule-plan.json': rulePlan }
+  return { 'setup-plan.json': setupPlan, 'rule-plan.json': rulePlan, 'skill-plan.json': skillPlan }
 }
 
 /**

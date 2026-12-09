@@ -78,10 +78,10 @@ async function readSetupDraftByFilesRoute(
 }
 
 async function readSetupDraftsByFilesRoute(root: WorkspaceSetupRoot): Promise<SetupDraftReads> {
-  const [setupPlan, rulePlan] = await Promise.all(
+  const [setupPlan, rulePlan, skillPlan] = await Promise.all(
     SETUP_DRAFT_FILE_NAMES.map((name) => readSetupDraftByFilesRoute(root, name))
   )
-  return { 'setup-plan.json': setupPlan, 'rule-plan.json': rulePlan }
+  return { 'setup-plan.json': setupPlan, 'rule-plan.json': rulePlan, 'skill-plan.json': skillPlan }
 }
 
 /** Both drafts, each on its own: one bad artifact never hides the other. */
@@ -98,7 +98,8 @@ export async function readSetupDrafts(root: WorkspaceSetupRoot): Promise<SetupDr
     const message = errorText(error)
     return {
       'setup-plan.json': { status: 'unreadable', message },
-      'rule-plan.json': { status: 'unreadable', message }
+      'rule-plan.json': { status: 'unreadable', message },
+      'skill-plan.json': { status: 'unreadable', message }
     }
   }
 }
@@ -120,6 +121,7 @@ export async function snapshotSetupDraftBaseline(
   const reads = await readSetupDrafts(root)
   return {
     'setup-plan.json': draftObservation(reads['setup-plan.json']),
-    'rule-plan.json': draftObservation(reads['rule-plan.json'])
+    'rule-plan.json': draftObservation(reads['rule-plan.json']),
+    'skill-plan.json': draftObservation(reads['skill-plan.json'])
   }
 }

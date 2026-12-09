@@ -3,9 +3,9 @@ import type { WorkspaceScanReport } from './workspace-setup-scan-report'
 import type { WorkspaceSetupDraft, WorkspaceSetupKind } from './workspace-setup-draft'
 import type { WorkspaceSetupProgress } from './workspace-setup-state'
 import type { WorkspaceSetupApplyOp } from './workspace-setup-plan-types'
+import type { WorkspaceSetupSkillOutcome } from './workspace-setup-skills-types'
 import type { SetupPlanMergeNote } from './workspace-setup-chat-plan'
 import type { SetupDraftBaseline, SetupDraftClaim } from './workspace-setup-chat-drafts'
-import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
 import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
 import { withKnownTeamDocs } from './workspace-setup-rules-team-docs'
 
@@ -88,6 +88,8 @@ export type WorkspaceSetupApplyTaskState = {
   /** Rows that must be done before this one runs (see the plan task). */
   needs?: string[]
   status: WorkspaceSetupApplyTaskStatus
+  /** Skills & subagents rows (3.6b): what happened to each item, by its key; absent until the row ran. */
+  itemResults?: WorkspaceSetupSkillOutcome[]
   /** False when the disk already matched at Apply (the row started done); the settings page lists only changed rows. */
   changed?: boolean
   /** Last failure, kept on the row (3.9); `interrupted` when Orca quit mid-task. */
@@ -388,20 +390,4 @@ export function interruptWorkspaceSetupRun(run: WorkspaceSetupApplyRun): Workspa
   return { ...run, background: true, tasks, state: 'needs-attention', attention }
 }
 
-/** The files a run wrote or may have written (done, failed or running rows that changed something). */
-export function filesTouchedByRun(run: {
-  tasks: readonly Pick<WorkspaceSetupApplyTaskState, 'target' | 'status' | 'changed'>[]
-}): string[] {
-  const touched = new Set<string>()
-  for (const task of run.tasks) {
-    if (task.changed === false || task.status === 'pending' || task.status === 'skipped') {
-      continue
-    }
-    if (task.target === '.workspace/instructions.md') {
-      touched.add('instructions')
-    } else if (task.target.startsWith('.workspace/rules/')) {
-      touched.add(foldWorkspacePath(task.target.slice('.workspace/rules/'.length)))
-    }
-  }
-  return [...touched]
-}
+export { filesTouchedByRun } from './workspace-setup-run-files'

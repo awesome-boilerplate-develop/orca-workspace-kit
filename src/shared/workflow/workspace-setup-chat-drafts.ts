@@ -1,9 +1,13 @@
-// The setup agent's two draft artifacts (spec 3.12, D5 exception) and Orca's read of each. Only these two names can
+// The setup agent's draft artifacts (spec 3.12, D5 exception) and Orca's read of each. Only these names can
 // ever be the agent's, and only a version read at the agent's own turn is attributed to it; the host deletes a file
 // only while its content is still that version.
 import type { JsonCardIssue } from '../schema/json-card-parse'
 
-export const SETUP_DRAFT_FILE_NAMES = ['setup-plan.json', 'rule-plan.json'] as const
+export const SETUP_DRAFT_FILE_NAMES = [
+  'setup-plan.json',
+  'rule-plan.json',
+  'skill-plan.json'
+] as const
 export type SetupDraftFileName = (typeof SETUP_DRAFT_FILE_NAMES)[number]
 
 /** A draft larger than this is never read or transferred (the CLI check refuses it too): no plan needs it. */

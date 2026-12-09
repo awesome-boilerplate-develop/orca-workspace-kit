@@ -10,14 +10,22 @@ import {
   DOCS_HEADING,
   LEGACY_ALWAYS_HEADING,
   REPOSITORIES_HEADING,
-  RULES_HEADING
+  RULES_HEADING,
+  SKILLS_HEADING
 } from './workspace-instructions-body'
 import type { LockedRuleLine, RuleLine } from './workspace-rule-lines'
 import { ruleLinesOf } from './workspace-rule-lines'
 
 type LineRange = { start: number; end: number; was: string }
 
-export type SectionKind = 'preamble' | 'always' | 'repositories' | 'rules' | 'docs' | 'other'
+export type SectionKind =
+  | 'preamble'
+  | 'always'
+  | 'repositories'
+  | 'skills'
+  | 'rules'
+  | 'docs'
+  | 'other'
 
 export type Section = {
   kind: SectionKind
@@ -49,6 +57,7 @@ const HEADING_KINDS = new Map<string, SectionKind>([
   [ALWAYS_HEADING, 'always'],
   [LEGACY_ALWAYS_HEADING, 'always'],
   [REPOSITORIES_HEADING, 'repositories'],
+  [SKILLS_HEADING, 'skills'],
   [RULES_HEADING, 'rules'],
   [DOCS_HEADING, 'docs']
 ])
@@ -164,6 +173,8 @@ export type GeneratedSections = {
   team: string | null
   /** The Repositories section: heading, blank line, bullets, blank line. */
   repositories: string[]
+  /** The Skills and subagents section; empty when nothing is copied or linked. */
+  skills: string[]
   /** The Rules section; empty when no rule file is linked. */
   rules: string[]
 }
@@ -197,6 +208,7 @@ export function generatedSections(lines: readonly string[]): GeneratedSections {
   return {
     team: lines.find((line) => TEAM_LINE_RE.test(line)) ?? null,
     repositories: sectionAt(REPOSITORIES_HEADING),
+    skills: sectionAt(SKILLS_HEADING),
     rules: sectionAt(RULES_HEADING)
   }
 }

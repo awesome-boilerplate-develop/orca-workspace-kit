@@ -158,6 +158,7 @@ function changesNothing(input: InstructionsEditInput, saved: WorkspaceInstructio
     input.docAdds.length === 0 &&
     before.team === after.team &&
     sameLines(before.repositories, after.repositories) &&
+    sameLines(before.skills, after.skills) &&
     sameLines(before.rules, after.rules) &&
     sameLines(after.rules, final.rules)
   )
@@ -219,6 +220,7 @@ function planWith(input: InstructionsEditInput, strong: boolean): InstructionsEd
       eol,
       text
     ),
+    sectionSplice(block, 'skills', input.before.skills, input.after.skills, eol, text),
     sectionSplice(block, 'rules', input.before.rules, input.after.rules, eol, text),
     ...(['always', 'docs'] as const).map((place) =>
       appended[place].length > 0 ? addBullets(text, block, place, appended[place], eol) : null

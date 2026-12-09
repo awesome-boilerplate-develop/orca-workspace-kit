@@ -30,9 +30,10 @@ import { workspaceSetupSessionOwner } from './workspace-setup-session'
 
 const DRAFT_FILES: Record<SetupChatDraftKind, SetupDraftFileName> = {
   'setup-plan': 'setup-plan.json',
-  'rule-plan': 'rule-plan.json'
+  'rule-plan': 'rule-plan.json',
+  'skill-plan': 'skill-plan.json'
 }
-const DRAFT_KINDS: readonly SetupChatDraftKind[] = ['setup-plan', 'rule-plan']
+const DRAFT_KINDS: readonly SetupChatDraftKind[] = ['setup-plan', 'rule-plan', 'skill-plan']
 const WATCH_DEBOUNCE_MS = 250
 
 /** The setup, launch and host a session's reads belong to; null without a chat. */
@@ -152,7 +153,8 @@ export async function readWorkspaceSetupDrafts(
       current.chat.baseline,
       {
         'setup-plan.json': draftObservation(files['setup-plan.json']),
-        'rule-plan.json': draftObservation(files['rule-plan.json'])
+        'rule-plan.json': draftObservation(files['rule-plan.json']),
+        'skill-plan.json': draftObservation(files['skill-plan.json'])
       },
       current.draftFiles
     )
@@ -169,7 +171,8 @@ export async function readWorkspaceSetupDrafts(
   const roles = current.draft.roles
   const reads = {
     'setup-plan': draftRead('setup-plan', files['setup-plan.json'], baseline, roles, base),
-    'rule-plan': draftRead('rule-plan', files['rule-plan.json'], baseline, roles, base)
+    'rule-plan': draftRead('rule-plan', files['rule-plan.json'], baseline, roles, base),
+    'skill-plan': draftRead('skill-plan', files['skill-plan.json'], baseline, roles, base)
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: draftRead checked each file's kind against its name.
   const drafts = reads as WorkspaceSetupChatLive['drafts']

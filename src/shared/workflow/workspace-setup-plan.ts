@@ -19,6 +19,8 @@ import { activeRuleFiles, checkDraft } from './workspace-setup-draft-checks'
 import type { WorkspaceTeamDocsCloneTarget } from './workspace-setup-draft-checks'
 import { cloneTask, singleRepoTasks, teamCloneTasks } from './workspace-setup-clone-tasks'
 import { instructionsTasks } from './workspace-setup-instructions-tasks'
+import { skillTasks } from './workspace-setup-skill-tasks'
+import { checkSkillsDraft } from './workspace-setup-skills-draft'
 import {
   claudeImportTask,
   fileTask,
@@ -74,7 +76,8 @@ export function workspaceSetupInspectRequest(
 function multiRepoTasks(
   input: WorkspaceSetupPlanInput,
   repoPaths: readonly string[],
-  teamClones: readonly WorkspaceTeamDocsCloneTarget[]
+  teamClones: readonly WorkspaceTeamDocsCloneTarget[],
+  skillPrefixes: readonly string[]
 ): WorkspaceSetupApplyTask[] {
   const { draft, facts } = input
   const tasks: WorkspaceSetupApplyTask[] = []
@@ -144,7 +147,10 @@ function multiRepoTasks(
       path: GITIGNORE_FILE,
       edit: {
         type: 'marked-block',
-        block: workspaceGitignoreBlock([...ignored, ...teamClones.map((clone) => clone.path)])
+        block: workspaceGitignoreBlock(
+          [...ignored, ...teamClones.map((clone) => clone.path)],
+          skillPrefixes
+        )
       },
       facts,
       skippable: true
@@ -169,10 +175,22 @@ export function buildWorkspaceSetupPlan(planInput: WorkspaceSetupPlanInput): Wor
   const { draft, facts } = input
   const { problems, repoPaths, teamClones } = checkDraft(draft, input.savedDraft)
   problems.unshift(...hostProblems(input))
-  const config = workspaceConfigFromDraft(draft)
+  const config = workspaceConfigFromDraft(draft, { agentLinkMode: facts.skills?.agentLinkMode })
+  problems.push(
+    ...checkSkillsDraft(
+      draft.kind,
+      draft.skills,
+      new Set(includedDraftRepos(draft).map((r) => r.path))
+    )
+  )
   const tasks: WorkspaceSetupApplyTask[] =
     draft.kind === 'multi-repo'
-      ? multiRepoTasks(input, repoPaths, teamClones)
+      ? multiRepoTasks(
+          input,
+          repoPaths,
+          teamClones,
+          config.repos.flatMap((repo) => (repo.skillPrefix ? [repo.skillPrefix] : []))
+        )
       : singleRepoTasks(input, teamClones)
   tasks.push(personalDocsTask(input))
   // The member's own `.personal-docs` repository is theirs to lay out: setup never writes inside it (D3).
@@ -215,6 +233,8 @@ export function buildWorkspaceSetupPlan(planInput: WorkspaceSetupPlanInput): Wor
   // After the rule rows: the host checks the folder when this row runs, so a skipped rule still leaves `.gitkeep`.
   tasks.push(skeletonTask(input, WORKSPACE_RULES_DIR))
   const written = [first.id, ...ruleRows.map((task) => task.id)]
+  // The copies and links of 3.6b, after the rules and before AGENTS.md (3.9).
+  tasks.push(...skillTasks(input, config, problems))
   // Removals run last, each only once everything that writes lines has landed (a moved rule is never gone first).
   tasks.push(...lineTasks.removes.map((task) => ({ ...task, needs: written })))
   if (cleanup) {

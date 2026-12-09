@@ -42,10 +42,18 @@ export function ownedKeysAt(path: YamlPath): ReadonlySet<string> | null {
     return new Set(WORK_SOURCE_SCOPE_KEYS)
   }
   if (path.length === 2 && head === 'repos' && typeof second === 'number') {
-    return new Set(['path', 'roles', 'docs'])
+    return new Set(['path', 'roles', 'docs', 'skillPrefix'])
   }
   if (path.length === 3 && head === 'repos' && typeof second === 'number' && path[2] === 'docs') {
     return new Set(TEAM_KEYS)
+  }
+  if (path.length === 1 && head === 'skills') {
+    return new Set(['copied', 'linked'])
+  }
+  if (path.length === 3 && head === 'skills' && typeof path[2] === 'number') {
+    return new Set(
+      second === 'copied' ? ['kind', 'name', 'from'] : ['kind', 'name', 'repo', 'mode']
+    )
   }
   return null
 }
@@ -85,7 +93,10 @@ export function canonicalWorkspaceConfig(config: unknown): unknown {
   if (!isRecord(config)) {
     return config
   }
-  const { language, ...rest } = config
+  // `skills: null` (skipped) and no `skills` read alike: a file without the key is not rewritten to add it.
+  const { language, skills, ...restWithoutSkills } = config
+  const rest =
+    skills === null || skills === undefined ? restWithoutSkills : { ...restWithoutSkills, skills }
   const kept = isRecord(language)
     ? Object.fromEntries(Object.entries(language).filter(([, value]) => value !== undefined))
     : language

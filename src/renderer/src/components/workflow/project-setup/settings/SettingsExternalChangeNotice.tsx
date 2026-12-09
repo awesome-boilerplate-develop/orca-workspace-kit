@@ -35,6 +35,8 @@ function useChangeLabel(): (change: WorkspaceSettingsChange) => string {
         return t('workflow.setup.settings.change.pasted', 'pasted clone URLs')
       case 'work-source':
         return t('workflow.setup.settings.change.workSource', 'Work Source')
+      case 'skills':
+        return t('workflow.setup.settings.change.skills', 'skills and subagents')
     }
   }
 }

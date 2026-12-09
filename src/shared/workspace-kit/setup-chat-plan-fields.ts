@@ -34,3 +34,55 @@ export function planId() {
     .string()
     .regex(/^[a-z0-9][a-z0-9-]{0,39}$/, 'ids are 1-40 lowercase letters, digits or -')
 }
+
+/** Native chat question cards take at most 4 questions per prompt; the step plans keep the same cap. */
+export const PLAN_MAX_QUESTIONS = 4
+
+export function duplicateIdIssues(
+  ids: readonly string[],
+  path: (index: number) => (string | number)[],
+  ctx: z.RefinementCtx
+): void {
+  const seen = new Set<string>()
+  ids.forEach((id, index) => {
+    if (seen.has(id)) {
+      ctx.addIssue({ code: 'custom', path: path(index), message: `id listed twice: ${id}` })
+    }
+    seen.add(id)
+  })
+}
+
+/** A question with bullet options and exactly one recommended answer (rule-plan, skill-plan). */
+export function createPlanQuestionSchema() {
+  return z
+    .object({
+      id: planId(),
+      text: planLine(240),
+      options: z
+        .array(
+          z
+            .object({ id: planId(), label: planLine(80), recommended: z.boolean().optional() })
+            .strict()
+        )
+        .min(2)
+        .max(4)
+        .describe('Mark exactly one option recommended.'),
+      allowOther: z.boolean().optional().describe('Free-text answer allowed; default true.')
+    })
+    .strict()
+    .superRefine((value, ctx) => {
+      const recommended = value.options.filter((option) => option.recommended === true).length
+      if (recommended !== 1) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['options'],
+          message: `mark exactly one option recommended (found ${recommended})`
+        })
+      }
+      duplicateIdIssues(
+        value.options.map((option) => option.id),
+        (index) => ['options', index, 'id'],
+        ctx
+      )
+    })
+}

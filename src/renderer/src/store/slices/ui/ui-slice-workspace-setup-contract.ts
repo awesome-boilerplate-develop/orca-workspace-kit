@@ -1,6 +1,7 @@
 import type { WorkspaceSetupDraft } from '../../../../../shared/workflow/workspace-setup-draft'
 import type { SetupChatDraftRead } from '../../../../../shared/workflow/workspace-setup-chat-drafts'
 import type { RulePlan } from '../../../../../shared/workspace-kit/rule-plan-schema'
+import type { SkillPlan } from '../../../../../shared/workspace-kit/skill-plan-schema'
 import type { SetupPlan } from '../../../../../shared/workspace-kit/setup-plan-schema'
 import type { WorkspaceSetupPathState } from '../../../../../shared/workflow/workspace-setup-host-ops'
 import type { OwnedAgentSessionRefusal } from '@/lib/agent-session/owned/owned-agent-session'
@@ -51,6 +52,7 @@ export type WorkspaceSetupChatLive = {
   drafts: {
     'setup-plan'?: SetupChatDraftRead<SetupPlan>
     'rule-plan'?: SetupChatDraftRead<RulePlan>
+    'skill-plan'?: SetupChatDraftRead<SkillPlan>
   }
   refusal: WorkspaceSetupChatRefusal | null
   /** Rows the last merged rule plan added or moved, for the Rules pane to point out briefly. */

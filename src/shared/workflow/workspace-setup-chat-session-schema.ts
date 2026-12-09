@@ -67,7 +67,8 @@ export function setupChatSessionFields(teamDocs: z.ZodType, repoContract: RepoCo
         rulesStarted: z.boolean(),
         baseline: z.object({
           'setup-plan.json': observation.optional(),
-          'rule-plan.json': observation.optional()
+          'rule-plan.json': observation.optional(),
+          'skill-plan.json': observation.optional()
         }),
         setupPlanNotes: z.array(setupPlanNoteSchema(teamDocs, repoContract)).max(200),
         reviewed: z.object({

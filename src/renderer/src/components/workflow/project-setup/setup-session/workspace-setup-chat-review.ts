@@ -2,6 +2,8 @@
 import { useAppStore } from '@/store'
 import type { RulePlan } from '../../../../../../shared/workspace-kit/rule-plan-schema'
 import type { SetupPlan } from '../../../../../../shared/workspace-kit/setup-plan-schema'
+import type { SkillPlan } from '../../../../../../shared/workspace-kit/skill-plan-schema'
+import type { SetupChatDraftKind } from '../../../../../../shared/workspace-kit/setup-chat-prompts'
 import {
   mergeSetupPlanIntoDraft,
   type SetupPlanMergeNote
@@ -23,6 +25,12 @@ import {
 import { readWorkspaceSetupDrafts, setupChatReadPin } from './workspace-setup-draft-reader'
 import { runSetupChatExclusive } from './workspace-setup-chat-lock'
 import { workspaceSetupApplyFrozen } from '../engine/workspace-setup-apply-state'
+
+type PlanOf<K extends SetupChatDraftKind> = K extends 'setup-plan'
+  ? SetupPlan
+  : K extends 'rule-plan'
+    ? RulePlan
+    : SkillPlan
 
 /**
  * `superseded`: the setup, its agent launch, a newer read or (for a background merge) the agent's turn changed while
@@ -70,11 +78,11 @@ type FreshPlan<P> =
  * The exact file on disk now, re-validated by this read and still pinned to the session's setup, launch and host;
  * never a cached read, which may be another launch's or older than the agent's last write.
  */
-async function freshPlan<K extends 'setup-plan' | 'rule-plan'>(
+async function freshPlan<K extends SetupChatDraftKind>(
   workspaceKey: string,
   kind: K,
   expected: WorkspaceSetupReviewExpected | undefined
-): Promise<FreshPlan<K extends 'setup-plan' ? SetupPlan : RulePlan>> {
+): Promise<FreshPlan<PlanOf<K>>> {
   if (!selectWorkspaceSetupSession(workspaceKey)?.chat) {
     return { ok: false, reason: 'no-session' }
   }
@@ -86,9 +94,7 @@ async function freshPlan<K extends 'setup-plan' | 'rule-plan'>(
     return { ok: false, reason: 'superseded' }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the reader checked each file's kind against its name.
-  const read = result.drafts[kind] as
-    | SetupChatDraftRead<K extends 'setup-plan' ? SetupPlan : RulePlan>
-    | undefined
+  const read = result.drafts[kind] as SetupChatDraftRead<PlanOf<K>> | undefined
   const plan = validPlan(read)
   if (plan === 'no-plan' || plan === 'invalid' || !read) {
     return { ok: false, reason: plan === 'invalid' ? 'invalid' : 'no-plan' }
@@ -117,7 +123,7 @@ function stillPinned(workspaceKey: string, pin: SetupChatReadPin): boolean {
  */
 export async function workspaceSetupPlanStillCurrent(
   workspaceKey: string,
-  kind: 'setup-plan' | 'rule-plan',
+  kind: SetupChatDraftKind,
   expected: WorkspaceSetupReviewExpected
 ): Promise<boolean> {
   const fresh = await freshPlan(workspaceKey, kind, expected)

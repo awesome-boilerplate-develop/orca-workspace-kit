@@ -1,5 +1,6 @@
 import type { MarkedBlockSpec } from './marked-block'
 import { AGENTS_BLOCK_WORDING, IGNORE_BLOCK_WORDING } from './marked-block-wording'
+import { skillPrefixIgnoreLines } from './skill-link-paths'
 import { assertWorkspaceRelativePath } from './workspace-relative-path'
 
 export const WORKSPACE_DIR = '.workspace'
@@ -52,14 +53,22 @@ export function claudeAgentsImportBlock(): MarkedBlockSpec {
   }
 }
 
-export function workspaceGitignoreBlock(repoPaths: readonly string[]): MarkedBlockSpec {
+/** `skillPrefixes`: the Link prefixes of repos with repo-specific skills (3.6b); their links stay out of the root's Git. */
+export function workspaceGitignoreBlock(
+  repoPaths: readonly string[],
+  skillPrefixes: readonly string[] = []
+): MarkedBlockSpec {
   const repoLines = repoPaths.map(
     (path) => `/${escapeGitignorePattern(assertWorkspaceRelativePath(path))}/`
   )
   return {
     syntax: 'hash-comment',
     ...IGNORE_BLOCK_WORDING,
-    lines: [...repoLines, ...WORKSPACE_GITIGNORE_PATTERNS],
+    lines: [
+      ...repoLines,
+      ...WORKSPACE_GITIGNORE_PATTERNS,
+      ...skillPrefixIgnoreLines(skillPrefixes)
+    ],
     placement: 'bottom'
   }
 }

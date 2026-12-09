@@ -17,6 +17,10 @@ function planSummary(file: SetupChatPlanFile): string {
     return `setup-plan, ${repos} repo${repos === 1 ? '' : 's'}${file.teamDocs ? `, team knowledge: ${file.teamDocs.source}` : ''}${repoDocs > 0 ? `, ${repoDocs} repo knowledge` : ''}`
   }
   const questions = file.questions?.length ?? 0
+  if (file.kind === 'skill-plan') {
+    const repeated = file.repeatedRules?.length ?? 0
+    return `skill-plan, ${file.items.length} item${file.items.length === 1 ? '' : 's'}, ${questions} question${questions === 1 ? '' : 's'}${repeated > 0 ? `, ${repeated} repeated rule${repeated === 1 ? '' : 's'}` : ''}`
+  }
   return `rule-plan, ${file.items.length} item${file.items.length === 1 ? '' : 's'}, ${questions} question${questions === 1 ? '' : 's'}`
 }
 

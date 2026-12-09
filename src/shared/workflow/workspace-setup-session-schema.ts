@@ -4,6 +4,11 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { WorkspaceSetupSession, WorkspaceSetupSessions } from './workspace-setup-session'
 import { MAX_PENDING_CHAT_MESSAGES, MAX_SETUP_CHAT_MESSAGE_CHARS } from './workspace-setup-session'
 import { sanitizeWorkspaceSetupDraft } from './workspace-setup-draft'
+import {
+  skillItemResultsSchema,
+  skillsApplyOpSchema,
+  skillsDraftSchema
+} from './workspace-setup-skills-schema'
 import { rulesDraftSchema } from './workspace-setup-rules-schema'
 import {
   WorkspaceFileEditSchema,
@@ -12,6 +17,7 @@ import {
 import { withDerivedMemberEdits } from './workspace-setup-member-edits'
 import { setupChatSessionFields } from './workspace-setup-chat-session-schema'
 import { scanReportSchema } from './workspace-setup-scan-report-schema'
+import { SETUP_DRAFT_FILE_NAMES } from './workspace-setup-chat-drafts'
 import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
 
 function applyOpSchema() {
@@ -39,6 +45,7 @@ function applyOpSchema() {
       identity: z.string().max(256),
       edit: WorkspaceFileEditSchema
     }),
+    skillsApplyOpSchema(path),
     z.object({
       type: z.literal('rule-file'),
       file: z.string().max(255),
@@ -196,6 +203,7 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
       importChosenByMember: z.boolean().optional(),
       claudeVersion: z.string().nullable()
     }),
+    skills: skillsDraftSchema(),
     workSource: workSourceConnectionSchema.nullable(),
     workSourceFlow: workSourceFlowSchema.nullable().optional().catch(undefined)
   })
@@ -221,7 +229,7 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
         consumedDrafts: z
           .array(
             z.object({
-              name: z.enum(['setup-plan.json', 'rule-plan.json']),
+              name: z.enum(SETUP_DRAFT_FILE_NAMES),
               signature: z.string().max(256)
             })
           )
@@ -240,6 +248,7 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
             needs: z.array(z.string().max(512)).max(256).optional(),
             status: z.enum(['pending', 'running', 'done', 'failed', 'skipped']),
             changed: z.boolean().optional(),
+            itemResults: skillItemResultsSchema(),
             error: z.string().nullable()
           })
         )

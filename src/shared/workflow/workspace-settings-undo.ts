@@ -163,6 +163,10 @@ function restoreChange(
         workSource: saved.workSource,
         workSourceFlow: saved.workSourceFlow ?? null
       }
+    case 'skills': {
+      const { skills: _current, ...rest } = draft
+      return saved.skills ? { ...rest, skills: saved.skills } : rest
+    }
   }
 }
 

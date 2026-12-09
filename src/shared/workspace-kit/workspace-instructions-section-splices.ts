@@ -73,7 +73,7 @@ export function addBullets(
 /** The generated section `kind` brought from what Aurox rendered (`was`) to `now`, refused if the file differs. */
 export function sectionSplice(
   block: LocatedBlock,
-  kind: 'repositories' | 'rules',
+  kind: 'repositories' | 'skills' | 'rules',
   was: readonly string[],
   now: readonly string[],
   eol: string,
@@ -91,7 +91,14 @@ export function sectionSplice(
     }
     return insertSplice(
       block,
-      insertionOffset(block, kind === 'rules' ? ['docs'] : ['rules', 'docs']),
+      insertionOffset(
+        block,
+        kind === 'rules'
+          ? ['docs']
+          : kind === 'skills'
+            ? ['rules', 'docs']
+            : ['skills', 'rules', 'docs']
+      ),
       [...nowLines, ''],
       eol
     )

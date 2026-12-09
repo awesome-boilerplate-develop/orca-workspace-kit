@@ -1,14 +1,18 @@
 // `.workspace/setup/rule-plan.json` v1: the setup agent's rule decisions and questions for the Rules step (spec 3.5, 3.12).
 import { z } from 'zod'
-import { planId, planLine, planSchemaVersion } from './setup-chat-plan-fields'
+import {
+  createPlanQuestionSchema,
+  duplicateIdIssues,
+  PLAN_MAX_QUESTIONS,
+  planId,
+  planLine,
+  planSchemaVersion
+} from './setup-chat-plan-fields'
 import { checkedString } from './workspace-instructions-config'
 import { foldWorkspacePath, ruleFileError } from './workspace-repo-folder'
 import { ruleTextProblem, ruleWhenProblem } from './workspace-rule-text-check'
 
 export const RULE_PLAN_KIND = 'rule-plan'
-/** Native chat question cards take at most 4 questions per prompt; the Rules step keeps the same cap. */
-const RULE_PLAN_MAX_QUESTIONS = 4
-
 const RULE_PLAN_DECISIONS = [
   'keep-in-agents-md',
   'always',
@@ -18,20 +22,6 @@ const RULE_PLAN_DECISIONS = [
 ] as const
 
 export type RulePlanDecision = (typeof RULE_PLAN_DECISIONS)[number]
-
-function duplicateIssues(
-  ids: readonly string[],
-  path: (index: number) => (string | number)[],
-  ctx: z.RefinementCtx
-): void {
-  const seen = new Set<string>()
-  ids.forEach((id, index) => {
-    if (seen.has(id)) {
-      ctx.addIssue({ code: 'custom', path: path(index), message: `id listed twice: ${id}` })
-    }
-    seen.add(id)
-  })
-}
 
 export function createRulePlanSchema() {
   const item = z
@@ -88,53 +78,23 @@ export function createRulePlanSchema() {
       }
     })
 
-  const question = z
-    .object({
-      id: planId(),
-      text: planLine(240),
-      options: z
-        .array(
-          z
-            .object({ id: planId(), label: planLine(80), recommended: z.boolean().optional() })
-            .strict()
-        )
-        .min(2)
-        .max(4)
-        .describe('Mark exactly one option recommended.'),
-      allowOther: z.boolean().optional().describe('Free-text answer allowed; default true.')
-    })
-    .strict()
-    .superRefine((value, ctx) => {
-      const recommended = value.options.filter((option) => option.recommended === true).length
-      if (recommended !== 1) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['options'],
-          message: `mark exactly one option recommended (found ${recommended})`
-        })
-      }
-      duplicateIssues(
-        value.options.map((option) => option.id),
-        (index) => ['options', index, 'id'],
-        ctx
-      )
-    })
+  const question = createPlanQuestionSchema()
 
   return z
     .object({
       schemaVersion: planSchemaVersion(),
       kind: z.literal(RULE_PLAN_KIND),
       items: z.array(item).max(100),
-      questions: z.array(question).max(RULE_PLAN_MAX_QUESTIONS).optional()
+      questions: z.array(question).max(PLAN_MAX_QUESTIONS).optional()
     })
     .strict()
     .superRefine((plan, ctx) => {
-      duplicateIssues(
+      duplicateIdIssues(
         plan.items.map((entry) => entry.id),
         (index) => ['items', index, 'id'],
         ctx
       )
-      duplicateIssues(
+      duplicateIdIssues(
         (plan.questions ?? []).map((entry) => entry.id),
         (index) => ['questions', index, 'id'],
         ctx

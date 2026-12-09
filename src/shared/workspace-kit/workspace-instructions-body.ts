@@ -40,6 +40,9 @@ export const ALWAYS_HEADING = '## Every task'
 /** The section's heading before the Rules pane (3.5); read so older files keep their lines. */
 export const LEGACY_ALWAYS_HEADING = '## Always'
 export const REPOSITORIES_HEADING = '## Repositories'
+export const SKILLS_HEADING = '## Skills and subagents'
+export const SKILLS_PRIORITY_LINE =
+  "When working in a repository, use its own skills and subagents first (linked here as `<prefix>-<name>`), then the workspace's, then your global ones."
 export const RULES_HEADING = '## Rules — open the file when the situation matches'
 export const DOCS_HEADING = '## Docs — open when the situation matches'
 const SECTION_END_RE = /^#{1,2}[ \t]/
@@ -66,6 +69,10 @@ export function renderWorkspaceInstructionsBody(input: WorkspaceInstructionsBody
     lines.push('- None yet.')
   }
   lines.push('')
+  const skills = input.config.skills
+  if (skills && (skills.copied.length > 0 || skills.linked.length > 0)) {
+    lines.push(SKILLS_HEADING, '', SKILLS_PRIORITY_LINE, '')
+  }
   if (input.rules.length > 0) {
     lines.push(RULES_HEADING, '')
     for (const rule of input.rules) {
