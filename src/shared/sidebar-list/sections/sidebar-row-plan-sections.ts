@@ -46,7 +46,7 @@ export function buildSidebarOccurrenceSections(args: {
   projectOrderBy: ProjectOrderBy
   renderableFolderWorkspaces: readonly RenderableFolderWorkspace[]
   projectGroupPaths: ReturnType<typeof getProjectGroupOccurrencePaths>
-  mainWorktreesFirst?: boolean
+  oneProjectList?: boolean
 }): SidebarOccurrenceSection[] {
   const {
     groupBy,
@@ -106,7 +106,7 @@ export function buildSidebarOccurrenceSections(args: {
         ? projectGroupPaths.get(group.repo.projectGroupId)
         : undefined
     const orderedItems =
-      (groupBy === 'repo' || args.mainWorktreesFirst) && key !== PINNED_GROUP_KEY
+      (groupBy === 'repo' || args.oneProjectList) && key !== PINNED_GROUP_KEY
         ? orderMainWorktreeFirst(group.items, sortBy)
         : group.items
     const items =

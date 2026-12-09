@@ -60,7 +60,7 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     importedWorktreesByRepo: externalWorktreeCards.importedWorktreesByRepo,
     newExternalWorktreesInboxByRepo: externalWorktreeCards.newExternalWorktreesInboxByRepo,
     filterRepoIds: filterState.filterRepoIds,
-    mainWorktreesFirst: filterState.projectRepoIds !== undefined,
+    oneProjectList: filterState.projectRepoIds !== undefined,
     visibleWorkspaceHostIds: filterState.visibleWorkspaceHostIds,
     workspaceHostScope: filterState.workspaceHostScope
   })

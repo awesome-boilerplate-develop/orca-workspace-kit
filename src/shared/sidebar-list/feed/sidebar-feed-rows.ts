@@ -242,7 +242,7 @@ export function planSidebarFeedRows(
     defaultHostId,
     pinnedDisplayPolicy: view.pinnedDisplayPolicy,
     filterRepoIds: view.filters.filterRepoIds,
-    mainWorktreesFirst: view.projectRepoIds !== undefined,
+    oneProjectList: view.projectRepoIds !== undefined,
     hiddenProjects
   })
   return {

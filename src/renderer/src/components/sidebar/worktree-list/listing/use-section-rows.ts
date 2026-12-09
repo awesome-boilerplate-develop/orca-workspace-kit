@@ -178,7 +178,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
         defaultHostId,
         pinnedDisplayPolicy: args.pinnedDisplayPolicy,
         filterRepoIds: args.filterRepoIds,
-        mainWorktreesFirst: args.mainWorktreesFirst,
+        oneProjectList: args.oneProjectList,
         hiddenProjects: indexHiddenProjects(repos, defaultHostId)
       }),
     [
@@ -206,7 +206,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
       hostLabelById,
       args.pinnedDisplayPolicy,
       args.filterRepoIds,
-      args.mainWorktreesFirst
+      args.oneProjectList
     ]
   )
   const effectiveCollapsedGroups = useEffectiveCollapsedGroups({

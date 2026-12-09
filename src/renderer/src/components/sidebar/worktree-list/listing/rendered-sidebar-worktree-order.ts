@@ -120,7 +120,7 @@ export function computeRenderedSidebarRows(
     defaultHostId,
     pinnedDisplayPolicy,
     filterRepoIds: selectSidebarListFilterState(state).filterRepoIds,
-    mainWorktreesFirst: listScope !== null,
+    oneProjectList: listScope !== null,
     hiddenProjects: indexHiddenProjects(state.repos, defaultHostId)
   }).render(state.collapsedGroups)
 

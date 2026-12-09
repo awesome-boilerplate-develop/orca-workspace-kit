@@ -80,8 +80,8 @@ export type SidebarRowPlanInputs = {
   defaultHostId: ExecutionHostId
   pinnedDisplayPolicy: PinnedWorktreeDisplayPolicy
   filterRepoIds: readonly string[]
-  /** Orders main checkouts first in every section, as a project group does; a one-project list sets it. */
-  mainWorktreesFirst?: boolean
+  /** A list of one project shown as that project (spec S7): main checkouts first, no "All" header. */
+  oneProjectList?: boolean
   /** A hidden project's rows reach the plan only under a folder workspace; they never make its section. */
   hiddenProjects?: HiddenProjects
 }
@@ -177,7 +177,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
         projectOrderBy,
         renderableFolderWorkspaces,
         projectGroupPaths,
-        mainWorktreesFirst: inputs.mainWorktreesFirst === true
+        oneProjectList: inputs.oneProjectList === true
       })
   })
   const pinnedSectionWorktrees =
@@ -246,16 +246,19 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
           repoOf,
           defaultHostId
         )
-        result.push({
-          type: 'header',
-          key: ALL_GROUP_KEY,
-          count: naturalWorktrees.length + renderableFolderWorkspaces.length,
-          icon: { kind: 'all' },
-          hostWorktreeCounts,
-          hostWorktreeIds,
-          worktreeIds: naturalWorktrees.map((worktree) => worktree.id)
-        })
-        if (!collapsedGroups.has(ALL_GROUP_KEY)) {
+        if (!inputs.oneProjectList) {
+          result.push({
+            type: 'header',
+            key: ALL_GROUP_KEY,
+            count: naturalWorktrees.length + renderableFolderWorkspaces.length,
+            icon: { kind: 'all' },
+            hostWorktreeCounts,
+            hostWorktreeIds,
+            worktreeIds: naturalWorktrees.map((worktree) => worktree.id)
+          })
+        }
+        // Without its header the lane cannot be folded, so a saved fold never hides it.
+        if (inputs.oneProjectList || !collapsedGroups.has(ALL_GROUP_KEY)) {
           appendWorktreeRows(result, repoOf, occurrencePlan, {
             collapsedGroups,
             groupDepth: 0,
