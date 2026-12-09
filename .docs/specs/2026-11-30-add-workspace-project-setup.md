@@ -392,3 +392,15 @@ Ghi `AGENTS.md` trước, rồi mới chạy kiểm Claude trên nội dung mớ
 ## 7. Ngoài phạm vi
 
 Publish sang team docs (Phase 3). Analyze preview (Phase 2.4). Launch trong worktree (Phase 4). Đọc work item, My Work, cache và offline của Board (5.6–5.9).
+
+## 8. Home Repo pattern (tham chiếu, 2026-12-09)
+
+[The Home Repo Pattern](https://www.aihero.dev/the-home-repo-pattern) là chuẩn tham chiếu cho workspace nhiều repo: một repo trung tâm chứa skill, `AGENTS.md` và docs dùng chung, agent luôn chạy từ đó, `AGENTS.md` trỏ tới các repo khác. Workspace nhiều repo của Aurox đã gần như vậy (D2, D3, D7, D9, 3.4). Những điểm học thêm, chưa chốt, brainstorm từng điểm:
+
+| #   | Điểm                                                                                                                                                                      | Phase dự kiến | Trạng thái     |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------- |
+| H1  | Agent đứng ở root, trỏ tới worktree của task thay vì cwd trong worktree; giải điểm hoãn "worktree ngoài root mất `.workspace/` và skill".                                 | 4             | Chờ brainstorm |
+| H2  | Skill dùng chung của workspace ở root (vd. `<root>/.claude/skills/`), quản lý trong Project Setup.                                                                        | 1             | Chờ brainstorm |
+| H3  | Dòng trỏ repo đầy đủ: remote và "clone from … if missing", gợi ý "read its AGENTS.md first", cho phép repo nằm ngoài root.                                                | 1             | Chờ brainstorm |
+| H4  | Bước gom phần dùng chung: quét `AGENTS.md`, `CLAUDE.md`, skill của repo con, đề xuất đưa rule trùng lên `.workspace/rules/` (chỉ chép lên, không xóa trong repo con, D3). | 1             | Chờ brainstorm |
+| H5  | Workspace dùng chung cho team: root có remote, `.personal-docs/` tách khỏi phần chia sẻ. Đụng D8, D12.                                                                    | Chưa xếp      | Chờ brainstorm |
