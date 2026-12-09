@@ -11,6 +11,6 @@ Hướng dẫn cho developer thiết lập workspace trong Aurox. Hãy đọc c�
 7. [Trang cài đặt và Update with wizard](07-settings-and-update.md): đổi workspace sau khi setup; Undo và Redo.
 8. [Setup chat](08-setup-chat.md): mô tả workspace cho AI.
 9. [Board](09-board.md): đọc board đã nối ngay trong workspace.
-10. [Danh sách worktree](10-worktree-list.md): các worktree của workspace đang mở, dưới menu Workflow.
+10. [Danh sách worktree](10-worktree-list.md): workspace đang mở hiện như một project, dưới menu Workflow.
 
 Tên nút, bước và thông báo giữ nguyên tiếng Anh, đúng như app hiển thị. Bản tiếng Anh nằm ở [../en/](../en/README.md). Test case thủ công nằm ở [../../test-cases/vi/](../../test-cases/vi/README.md).
