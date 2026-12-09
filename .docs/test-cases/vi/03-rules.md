@@ -130,8 +130,8 @@ Các case này theo quyết định của spec ngày 2026-12-07 (Knowledge trư�
 2. Bấm **Continue**.
 3. Lặp lại với `one-repo/`.
 4. Setup xong `multi-repo/` rồi mở trang cấu hình.
-   **Kết quả mong đợi:** bước 1: **Knowledge** là bước 5 trên 9, phần mô tả nói Rules là bước tiếp theo và agent có thể đọc các docs này. Bước 2: **Rules** mở ra, là bước 6 trên 9. Bước 3: **Knowledge** là bước 4 trên 8, **Rules** là bước 5 trên 8. Bước 4: các tab là **Agent, Repositories, Workspace Git, Knowledge, Rules, Work Source, Agent Instructions**.
-   **Ghi chú:** tổng số bước vẫn là 9 và 8.
+   **Kết quả mong đợi:** bước 1: **Knowledge** là bước 5 trên 10, phần mô tả nói agent có thể đọc các docs này. Bước 2: **Rules** mở ra, là bước 7 trên 10, sau **Skills & subagents**. Bước 3: **Knowledge** là bước 4 trên 8, **Rules** là bước 5 trên 8. Bước 4: các tab là **Agent, Repositories, Workspace Git, Knowledge, Skills & subagents, Rules, Work Source, Agent Instructions**.
+   **Ghi chú:** tổng số bước là 10 và 8. Các tab nói về `multi-repo/`; single repo không có tab **Skills & subagents**.
 
 ### TC-RULES-19 Team knowledge Claude can read: Readable now và After Apply
 

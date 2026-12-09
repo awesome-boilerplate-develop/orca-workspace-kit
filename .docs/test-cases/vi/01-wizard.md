@@ -22,7 +22,7 @@ TC-WIZ-01 Thêm folder single repo · TC-WIZ-02 Thêm folder multi-repo · TC-WI
 
 **Chuẩn bị:** `multi-repo/` (5 repo con), chưa thêm.
 **Các bước:** Bấm **+**, chọn `multi-repo`, xác nhận.
-**Kết quả mong đợi:** danh sách bước là **Choose AI, Start, Repositories, Workspace Git, Knowledge, Rules, Work Source, Agent Instructions, Review & Apply** (9 bước). Tab có nhãn **Setting up**. Chưa ghi gì.
+**Kết quả mong đợi:** danh sách bước là **Choose AI, Start, Repositories, Workspace Git, Knowledge, Skills & subagents, Rules, Work Source, Agent Instructions, Review & Apply** (10 bước). Tab có nhãn **Setting up**. Chưa ghi gì.
 
 ### TC-WIZ-03 Hủy hộp chọn folder
 
@@ -133,7 +133,7 @@ TC-WIZ-01 Thêm folder single repo · TC-WIZ-02 Thêm folder multi-repo · TC-WI
 
 **Chuẩn bị:** tạo một folder trống mới.
 **Các bước:** Thêm bằng **+**.
-**Kết quả mong đợi:** được coi là multi-repo (9 bước). **Start** báo không tìm thấy repo và có **Describe with <agent>**. Dòng quét ghi "Found 0 Git repositories under the root." và **không** có khung cảnh báo (folder mới trống không phải lỗi). Continue hiện lý do (xem TC-WIZ-05).
+**Kết quả mong đợi:** được coi là multi-repo (10 bước). **Start** báo không tìm thấy repo và có **Describe with <agent>**. Dòng quét ghi "Found 0 Git repositories under the root." và **không** có khung cảnh báo (folder mới trống không phải lỗi). Continue hiện lý do (xem TC-WIZ-05).
 
 ### TC-WIZ-17 Quét hỏng
 

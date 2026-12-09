@@ -130,8 +130,8 @@ These cases follow the spec decision of 2026-12-07 (Knowledge before Rules; the 
 2. Press **Continue**.
 3. Repeat with `one-repo/`.
 4. Finish setup of `multi-repo/` and open its settings page.
-   **Expected:** step 1: **Knowledge** is step 5 of 9, and its text says that Rules come next and the agent can read these docs. Step 2: **Rules** opens as step 6 of 9. Step 3: **Knowledge** is step 4 of 8 and **Rules** step 5 of 8. Step 4: the tabs read **Agent, Repositories, Workspace Git, Knowledge, Rules, Work Source, Agent Instructions**.
-   **Notes:** the total stays 9 and 8 steps.
+   **Expected:** step 1: **Knowledge** is step 5 of 10, and its text says the agent can read these docs. Step 2: **Rules** opens as step 7 of 10, after **Skills & subagents**. Step 3: **Knowledge** is step 4 of 8 and **Rules** step 5 of 8. Step 4: the tabs read **Agent, Repositories, Workspace Git, Knowledge, Skills & subagents, Rules, Work Source, Agent Instructions**.
+   **Notes:** the totals are 10 and 8 steps. The tabs apply to `multi-repo/`; a single repo has no **Skills & subagents** tab.
 
 ### TC-RULES-19 Team knowledge Claude can read: Readable now and After Apply
 

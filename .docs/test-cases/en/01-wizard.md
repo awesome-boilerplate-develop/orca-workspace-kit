@@ -22,7 +22,7 @@ TC-WIZ-01 Add a single-repo folder · TC-WIZ-02 Add a multi-repo folder · TC-WI
 
 **Setup:** `multi-repo/` (5 child repos), fresh.
 **Steps:** Click **+**, pick `multi-repo`, confirm.
-**Expected:** the step list is **Choose AI, Start, Repositories, Workspace Git, Knowledge, Rules, Work Source, Agent Instructions, Review & Apply** (9 steps). The tab shows **Setting up**. Nothing is written.
+**Expected:** the step list is **Choose AI, Start, Repositories, Workspace Git, Knowledge, Skills & subagents, Rules, Work Source, Agent Instructions, Review & Apply** (10 steps). The tab shows **Setting up**. Nothing is written.
 
 ### TC-WIZ-03 Cancel the folder picker
 
@@ -133,7 +133,7 @@ TC-WIZ-01 Add a single-repo folder · TC-WIZ-02 Add a multi-repo folder · TC-WI
 
 **Setup:** create a new empty folder.
 **Steps:** Add it with **+**.
-**Expected:** it is treated as multi-repo (9 steps). **Start** says no repositories were found and offers **Describe with <agent>**. The scan line says "Found 0 Git repositories under the root." with **no** warning box (a new empty folder is not an error). Continue shows the reason (see TC-WIZ-05).
+**Expected:** it is treated as multi-repo (10 steps). **Start** says no repositories were found and offers **Describe with <agent>**. The scan line says "Found 0 Git repositories under the root." with **no** warning box (a new empty folder is not an error). Continue shows the reason (see TC-WIZ-05).
 
 ### TC-WIZ-17 Scan fails
 

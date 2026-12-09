@@ -5,6 +5,7 @@ Các case cho Phase 1 (Project Setup), viết theo cách người dùng thao tá
 1. [Thêm workspace và wizard](01-wizard.md): TC-WIZ-01 đến 21
 2. [Repositories](02-repositories.md): TC-REPO-01 đến 13
 3. [Knowledge](04-docs.md): TC-DOCS-01 đến 28
+   3b. [Skills & subagents](11-skills-and-subagents.md): TC-SKILL-01 đến 24
 4. [Rules](03-rules.md): TC-RULES-01 đến 32
 5. [Work Source](05-work-source.md): TC-WS-01 đến 29
 6. [Agent Instructions](06-agent-instructions.md): TC-AGENTS-01 đến 13
