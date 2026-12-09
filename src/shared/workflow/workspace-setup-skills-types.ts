@@ -1,6 +1,7 @@
 // Host facts and host work of the Skills & subagents step (spec 3.6b): what the repos hold, and the copies and links
 // Apply makes in the root's `.claude/`. Read on, and run by, the host that owns the root.
 import { z } from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { SkillItemKind } from '../workspace-kit/skill-link-paths'
 
 /** Repos scanned and items applied are capped so one op never reads or writes an unbounded tree. */
@@ -69,19 +70,21 @@ export type WorkspaceSetupSkillsApplyResult = {
   outcomes: WorkspaceSetupSkillOutcome[]
 }
 
-export const SkillWorkSchema = z.discriminatedUnion('action', [
-  z.object({
-    action: z.literal('copy'),
-    kind: z.enum(['skill', 'agent']),
-    name: z.string().max(200),
-    from: z.string().max(512),
-    alreadyCopied: z.boolean().optional()
-  }),
-  z.object({
-    action: z.enum(['link', 'unlink']),
-    kind: z.enum(['skill', 'agent']),
-    name: z.string().max(200),
-    repo: z.string().max(512),
-    prefix: z.string().max(32)
-  })
-])
+export const SkillWorkSchema = lazyZodSchema(() =>
+  z.discriminatedUnion('action', [
+    z.object({
+      action: z.literal('copy'),
+      kind: z.enum(['skill', 'agent']),
+      name: z.string().max(200),
+      from: z.string().max(512),
+      alreadyCopied: z.boolean().optional()
+    }),
+    z.object({
+      action: z.enum(['link', 'unlink']),
+      kind: z.enum(['skill', 'agent']),
+      name: z.string().max(200),
+      repo: z.string().max(512),
+      prefix: z.string().max(32)
+    })
+  ])
+)

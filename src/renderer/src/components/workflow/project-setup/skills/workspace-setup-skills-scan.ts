@@ -1,5 +1,6 @@
 // What the repos hold for the Skills & subagents step (3.6b), read on the host that owns the root. Kept per workspace
 // outside the saved session: it is a fact of the disk, read again on each visit to the step.
+import { translate } from '@/i18n/i18n'
 import { useEffect, useSyncExternalStore } from 'react'
 import type { WorkspaceSetupSkillsScan } from '../../../../../../shared/workflow/workspace-setup-skills-types'
 import {
@@ -35,7 +36,10 @@ export async function scanWorkspaceSkillsFor(
 ): Promise<void> {
   const root = resolveWorkspaceSetupRoot(workspaceKey)
   if (!root || !workspaceSetupHostSupport(root).supported) {
-    set(workspaceKey, { status: 'failed', message: 'This host cannot be scanned.' })
+    set(workspaceKey, {
+      status: 'failed',
+      message: translate('workflow.setup.skills.hostCannotScan', 'This host cannot be scanned.')
+    })
     return
   }
   const token = {}

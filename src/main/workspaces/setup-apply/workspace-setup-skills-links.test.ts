@@ -248,7 +248,9 @@ describe('skill and subagent copies', () => {
     )
     const again = await apply(
       root,
-      items.map((item) => ({ ...item, alreadyCopied: true }) as WorkspaceSetupSkillWork)
+      items.map((item): WorkspaceSetupSkillWork =>
+        item.action === 'copy' ? { ...item, alreadyCopied: true } : item
+      )
     )
     expect(again.outcomes.map((o) => o.status)).toEqual(['unchanged', 'unchanged'])
   })

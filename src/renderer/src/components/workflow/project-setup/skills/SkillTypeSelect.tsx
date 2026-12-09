@@ -10,6 +10,7 @@ import {
 import type { SkillItemType } from '../../../../../../shared/workspace-kit/skill-plan-schema'
 import { actionOf } from './skills-view-model'
 
+const SKILL_TYPES: readonly SkillItemType[] = ['shared', 'duplicate', 'repo-specific', 'installed']
 const MIXED = 'mixed'
 
 /** The Type of one item or of a whole Skills / Subagents set; Repo-specific needs a repo prefix, so a mixed group has none. */
@@ -35,8 +36,9 @@ export function SkillTypeSelect({
     <Select
       value={value}
       onValueChange={(next) => {
-        if (next !== MIXED) {
-          onChange(next as SkillItemType)
+        const type = SKILL_TYPES.find((candidate) => candidate === next)
+        if (type) {
+          onChange(type)
         }
       }}
     >
@@ -49,7 +51,7 @@ export function SkillTypeSelect({
             {t('workflow.setup.skills.typeMixed', 'Mixed')}
           </SelectItem>
         ) : null}
-        {(Object.keys(names) as SkillItemType[]).map((type) => (
+        {SKILL_TYPES.map((type) => (
           <SelectItem
             key={type}
             value={type}

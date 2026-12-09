@@ -46,7 +46,8 @@ export function SkillsPrefixStrip({
           id={id}
           value={prefix}
           onChange={(event) => onChange(event.target.value.toLowerCase())}
-          className="h-7 w-32 font-mono text-sm"
+          variant="code"
+          className="h-7 w-32"
           aria-invalid={error !== null}
           aria-describedby={error ? `${id}-error` : undefined}
           spellCheck={false}

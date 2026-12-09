@@ -31734,7 +31734,8 @@
         "docs": "Knowledge",
         "agentInstructions": "Agent Instructions",
         "reviewApply": "Review & Apply",
-        "workSource": "Work Source"
+        "workSource": "Work Source",
+        "skills": "Skills & subagents"
       },
       "apply": {
         "noRoot": "Aurox cannot reach this workspace’s folder.",
@@ -32064,7 +32065,12 @@
         "applying": "Applying setup",
         "progress": "Setup progress",
         "count": "{{done}} of {{total}}",
-        "retrySkipped": "Retry skipped steps"
+        "retrySkipped": "Retry skipped steps",
+        "item": {
+          "written": "Written",
+          "pending": "Waiting",
+          "skipped": "Skipped"
+        }
       },
       "cancelTitle": "Cancel setup?",
       "cancelDescription": "Your answers are discarded. Nothing was written to the folder, so there is nothing to undo.",
@@ -32103,7 +32109,14 @@
         "ruleSkills": "{{count}} skill merges not written yet",
         "ruleEveryTask": "{{count}} every-task",
         "board": "Board",
-        "boardNone": "No board connected — skipped"
+        "boardNone": "No board connected — skipped",
+        "skillsNone": "No skills or subagents linked or copied — skipped",
+        "skillsNothing": "Nothing to link or copy",
+        "skillsLinks_one": "{{count}} link as {{prefixes}}",
+        "skillsLinks_other": "{{count}} links as {{prefixes}}",
+        "skillsCopies_one": "{{count}} copy in the root",
+        "skillsCopies_other": "{{count}} copies in the root",
+        "skillsLeft": "{{count}} left as is"
       },
       "start": {
         "scan": "Scan",
@@ -32162,7 +32175,8 @@
         "startNoRepos": "At least one repository is needed. Describe the workspace with the setup chat, or add clone URLs on Repositories.",
         "openRepositories": "Add clone URLs on Repositories",
         "workSource": "Finish connecting the board, or choose Skip · connect later.",
-        "openRules": "Go to Rules"
+        "openRules": "Go to Rules",
+        "openSkills": "Go to Skills & subagents"
       },
       "discardRerunTitle": "Discard these changes?",
       "discardRerunDescription": "The answers you changed are discarded. The saved settings stay as they are.",
@@ -32211,7 +32225,8 @@
           "rules": "rules",
           "pasted": "pasted clone URLs",
           "language": "language",
-          "workSource": "Work Source"
+          "workSource": "Work Source",
+          "skills": "skills and subagents"
         },
         "conflicts": "These settings changed both here and in the file: {{settings}}. Keep yours, or use the file’s?",
         "incompatible": "{{file}} now describes another kind of workspace, so your changes no longer apply to it.",
@@ -32231,7 +32246,10 @@
         "changedIn": "Changed in",
         "instructionsHintTabs": ".workspace/instructions.md is regenerated from the settings in the other tabs when you apply.",
         "tabProblem": "Needs attention",
-        "tabChanged": "Unsaved changes"
+        "tabChanged": "Unsaved changes",
+        "skillsHint": "Skills and subagents of the repositories, linked or copied into the workspace root’s .claude folder.",
+        "skillsChatHint": "Open the Skills chat to tell {{agent}} what to add or change. The list on the right updates.",
+        "openSkillsChat": "Open Skills chat"
       },
       "addRule": {
         "tooLong": "A rule for the setup chat holds at most {{max}} characters, and at most {{count}} wait at once."
@@ -32314,7 +32332,9 @@
         "planTooLargeContinue": "{{agent}}’s plan file is too large for Aurox to read, so it isn’t used. Ask {{agent}} to fix it, or go on without it.",
         "planUnreadableContinue": "Aurox could not read {{agent}}’s plan file, so it isn’t used yet. Retry, or go on without it.",
         "rulesTitle": "Talk to {{agent}}",
-        "rulesLead": "Say a rule in your own words, or ask for suggestions. {{agent}} places it in the right file."
+        "rulesLead": "Say a rule in your own words, or ask for suggestions. {{agent}} places it in the right file.",
+        "skillPlanProblems": "The skill plan has problems",
+        "skillsUpdating": "{{agent}} is updating the list…"
       },
       "notes": {
         "roles": "roles {{roles}}",
@@ -32492,6 +32512,85 @@
         "azureServerAddressDetail": "Services (cloud) is for dev.azure.com organizations.",
         "switchTo": "Switch to {{hosting}}",
         "hostingSwitched": "Hosting switched to {{hosting}}."
+      },
+      "skills": {
+        "chatHint": "Tell {{agent}} what to add or change, for example a skill it missed or a different type. The list on the right updates.",
+        "sumLinks": "{{count}} to link",
+        "sumCopies": "{{count}} to copy",
+        "sumLeft": "{{count}} left as is",
+        "multiRepo": "In more than one repository",
+        "needsYou": "Needs you",
+        "itemCount_one": "{{count}} item",
+        "itemCount_other": "{{count}} items",
+        "skillsSet": "Skills ({{count}})",
+        "agentsSet": "Subagents ({{count}})",
+        "typeForAll": "Type for all {{set}} in {{group}}",
+        "inRepos": "In {{repos}}",
+        "onlyHere": "Only in {{repo}}",
+        "copyFrom": "Copy {{name}} from",
+        "typeFor": "Type for {{name}}",
+        "secretWarning": "A value that looks like a secret is in {{file}}, line {{line}}. It would be copied into the workspace root, so this item cannot be copied.",
+        "linkInstead": "Link instead",
+        "skipItem": "Skip",
+        "clashWarning": "⚠ The subagent name {{name}} is also used elsewhere in the workspace; Claude loads only one. Rename it in the repository, or set it to Installed (leave as is).",
+        "typeShared": "Shared",
+        "typeDuplicate": "Duplicate",
+        "typeRepo": "Repo-specific",
+        "typeInstalled": "Installed",
+        "typeMixed": "Mixed",
+        "actionLink": "Link into root",
+        "actionLeave": "Leave as is",
+        "actionDuplicate": "Keep one copy in root",
+        "actionCopy": "Copy to root",
+        "applyLinks_one": "{{count}} link",
+        "applyLinks_other": "{{count}} links",
+        "applyCopies_one": "{{count}} copy",
+        "applyCopies_other": "{{count}} copies",
+        "applyLeft": "{{count}} left as is",
+        "applyWrites": "Apply writes in the root",
+        "viewDetails": "View details",
+        "detailsTitle": "What Apply writes in the root",
+        "detailsNote": "Nothing changes in the repositories.",
+        "detailsLinks": "Links · {{count}}",
+        "detailsCopies": "Copies · {{count}}",
+        "detailsIgnore": ".gitignore · Aurox block",
+        "close": "Close",
+        "prefixCharacters": "Use a-z and 0-9 only.",
+        "prefixShort": "Use at least 3 characters.",
+        "prefixLong": "Use at most 14 characters.",
+        "prefixTaken": "Another repository uses this prefix.",
+        "linkPrefix": "Link prefix",
+        "prefixExample": "Repo-specific items are linked as {{name}}",
+        "answerFirst": "Choose at least one answer first.",
+        "questionsTitle": "Questions from {{agent}} · {{count}} open",
+        "acceptRecommendations": "Accept recommendations",
+        "recommended": "Recommended",
+        "answersSent": "Sent. {{agent}} updates the list; the rows it changes are marked ✦.",
+        "rootAgent": "subagent {{name}}",
+        "rulesTitle": "Rules",
+        "rulesRepeat_one": "{{count}} rule repeats in the AGENTS.md of {{repos}}. It is suggested in the Rules step, next.",
+        "rulesRepeat_other": "{{count}} rules repeat in the AGENTS.md of {{repos}}. They are suggested in the Rules step, next.",
+        "alreadyInRoot": "Already in the workspace root · nothing to do",
+        "otherTools": "Other tools · not touched",
+        "lead": "{{agent}} found {{skills}} and {{agents}} in your repositories. An agent started in the workspace root does not load them from the start. Choose where each one lives; nothing is deleted from the repositories.",
+        "skillsCount_one": "{{count}} skill",
+        "skillsCount_other": "{{count}} skills",
+        "agentsCount_one": "{{count}} subagent",
+        "agentsCount_other": "{{count}} subagents",
+        "leadEmpty": "Skills and subagents in your repositories’ .claude folders can be made available in the workspace root.",
+        "hostOld": "This host cannot set up skills yet. Update it, or skip this step.",
+        "skippedNote": "Skipped: no skills or subagents are linked or copied. Agents use what is already in the root.",
+        "scanning": "Looking in your repositories…",
+        "scanFailed": "Aurox could not read the repositories: {{error}}",
+        "nothingFound": "Nothing found",
+        "nothingFoundBody": "No repository has skills or subagents in .claude/skills or .claude/agents, so there is nothing to link or copy. Continue, or skip this step.",
+        "foundTitle": "Found in your repositories",
+        "foundNote": "Proposal · change any Type",
+        "collapseAll": "Collapse all",
+        "expandAll": "Expand all",
+        "railSkills": "Skills",
+        "railAgents": "Subagents",
+        "hostCannotScan": "This host cannot be scanned."
       }
     },
     "tab": {

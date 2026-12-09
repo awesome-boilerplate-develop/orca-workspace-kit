@@ -1,4 +1,5 @@
 import type React from 'react'
+import { WORKSPACE_INSTRUCTIONS_PATH } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -101,7 +102,7 @@ export function SkillsApplySummary({
               title={t('workflow.setup.skills.detailsIgnore', '.gitignore · Aurox block')}
               lines={lines.ignore}
             />
-            <DetailsBlock title=".workspace/instructions.md" lines={lines.instructions} />
+            <DetailsBlock title={WORKSPACE_INSTRUCTIONS_PATH} lines={lines.instructions} />
           </div>
           <DialogFooter>
             <Button type="button" onClick={() => setOpen(false)}>

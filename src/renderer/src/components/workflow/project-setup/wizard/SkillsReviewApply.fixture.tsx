@@ -1,5 +1,4 @@
 // The Skills & subagents row in Review, and the Apply rows with a skipped item.
-import React from 'react'
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import {
   createEmptyWorkspaceSetupDraft,
@@ -39,7 +38,7 @@ const run: WorkspaceSetupApplyRun = {
   tasks: [
     {
       id: 'edit-instructions',
-      kind: 'file',
+      kind: 'create',
       label: '.workspace/instructions.md',
       target: '.workspace/instructions.md',
       op: { type: 'create-dir', path: '.workspace' },
@@ -49,7 +48,7 @@ const run: WorkspaceSetupApplyRun = {
     },
     {
       id: 'skills',
-      kind: 'skills',
+      kind: 'create',
       label: 'Skills & subagents in .claude/',
       target: '.claude',
       op: { type: 'skills', repos: ['api', 'web'], items: [] },
@@ -67,7 +66,7 @@ const run: WorkspaceSetupApplyRun = {
       ]
     }
   ]
-} as unknown as WorkspaceSetupApplyRun
+}
 
 export const reviewRow = defineFixture({
   width: 720,

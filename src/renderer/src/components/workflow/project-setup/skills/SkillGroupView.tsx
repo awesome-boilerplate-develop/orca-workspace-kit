@@ -68,27 +68,29 @@ export function SkillGroupView({
   const needsLabel = t('workflow.setup.skills.needsYou', 'Needs you')
   return (
     <Collapsible open={open} onOpenChange={onOpenChange} data-setup-skill-group={group.id}>
-      <CollapsibleTrigger className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted">
-        <ChevronRight
-          className={cn(
-            'size-3 shrink-0 text-muted-foreground transition-transform',
-            open ? 'rotate-90' : ''
-          )}
-          aria-hidden
-        />
-        <b className="min-w-0 font-semibold break-words">{title}</b>
-        <span className="text-xs text-muted-foreground">
-          {t('workflow.setup.skills.itemCount', '{{count}} items', {
-            count: group.rows.length,
-            defaultValue_one: '{{count}} item'
-          })}
-          {open ? '' : ` · ${groupSummary(group, t)}`}
+      <CollapsibleTrigger variant="full-bleed-row">
+        <span className="flex w-full min-w-0 items-center gap-2 px-3">
+          <ChevronRight
+            className={cn(
+              'size-3 shrink-0 text-muted-foreground transition-transform',
+              open ? 'rotate-90' : ''
+            )}
+            aria-hidden
+          />
+          <b className="min-w-0 font-semibold break-words">{title}</b>
+          <span className="text-xs text-muted-foreground">
+            {t('workflow.setup.skills.itemCount', '{{count}} items', {
+              count: group.rows.length,
+              defaultValue_one: '{{count}} item'
+            })}
+            {open ? '' : ` · ${groupSummary(group, t)}`}
+          </span>
+          {group.needsYou ? (
+            <Badge variant="warning" className="ml-auto" data-setup-skill-needs>
+              {needsLabel}
+            </Badge>
+          ) : null}
         </span>
-        {group.needsYou ? (
-          <Badge variant="warning" className="ml-auto" data-setup-skill-needs>
-            {needsLabel}
-          </Badge>
-        ) : null}
       </CollapsibleTrigger>
       <CollapsibleContent>
         {group.repo !== null ? (
@@ -110,54 +112,60 @@ export function SkillGroupView({
                   count: set.rows.length
                 })
           return (
-            <Collapsible key={set.kind} className="px-3 pb-2" data-setup-skill-set={set.kind}>
-              <div className="flex items-center gap-2 py-1">
-                <CollapsibleTrigger className="group flex min-w-0 flex-1 items-center gap-2 text-left text-sm">
-                  <ChevronRight
-                    className="size-3 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90"
-                    aria-hidden
+            <div key={set.kind} className="px-3 pb-2">
+              <Collapsible data-setup-skill-set={set.kind}>
+                <div className="flex items-center gap-2 py-1">
+                  <div className="min-w-0 flex-1">
+                    <CollapsibleTrigger variant="row">
+                      <span className="flex min-w-0 flex-1 items-center gap-2">
+                        <ChevronRight
+                          className="size-3 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90"
+                          aria-hidden
+                        />
+                        <span className="min-w-0">
+                          <span className="font-medium">{label}</span>
+                          <span className="block truncate font-mono text-xs text-muted-foreground">
+                            {set.rows.map((row) => row.decision.name).join(', ')}
+                          </span>
+                        </span>
+                      </span>
+                    </CollapsibleTrigger>
+                  </div>
+                  <SkillTypeSelect
+                    value={type}
+                    repoSpecificAllowed={group.repo !== null}
+                    label={t(
+                      'workflow.setup.skills.typeForAll',
+                      'Type for all {{set}} in {{group}}',
+                      {
+                        set: label,
+                        group: title
+                      }
+                    )}
+                    onChange={(next) => handlers.onSetType(set.rows, next)}
                   />
-                  <span className="min-w-0">
-                    <span className="font-medium">{label}</span>
-                    <span className="block truncate font-mono text-xs text-muted-foreground">
-                      {set.rows.map((row) => row.decision.name).join(', ')}
-                    </span>
+                  <span className="hidden w-32 text-xs text-muted-foreground @2xl:inline">
+                    {actionText(type)}
                   </span>
-                </CollapsibleTrigger>
-                <SkillTypeSelect
-                  value={type}
-                  repoSpecificAllowed={group.repo !== null}
-                  label={t(
-                    'workflow.setup.skills.typeForAll',
-                    'Type for all {{set}} in {{group}}',
-                    {
-                      set: label,
-                      group: title
-                    }
-                  )}
-                  onChange={(next) => handlers.onSetType(set.rows, next)}
-                />
-                <span className="hidden w-32 text-xs text-muted-foreground @2xl:inline">
-                  {actionText(type)}
-                </span>
-              </div>
-              <CollapsibleContent>
-                <ul className="ml-5 border-l border-border pl-3">
-                  {set.rows.map((row) => (
-                    <SkillRowView
-                      key={row.key}
-                      row={row}
-                      fresh={fresh.has(row.key)}
-                      repoSpecificAllowed={group.repo !== null}
-                      onType={(next) => handlers.onRowType(row, next)}
-                      onFrom={(repo) => handlers.onFrom(row, repo)}
-                      onLinkInstead={() => handlers.onLinkInstead(row)}
-                      onSkip={() => handlers.onSkip(row)}
-                    />
-                  ))}
-                </ul>
-              </CollapsibleContent>
-            </Collapsible>
+                </div>
+                <CollapsibleContent>
+                  <ul className="ml-5 border-l border-border pl-3">
+                    {set.rows.map((row) => (
+                      <SkillRowView
+                        key={row.key}
+                        row={row}
+                        fresh={fresh.has(row.key)}
+                        repoSpecificAllowed={group.repo !== null}
+                        onType={(next) => handlers.onRowType(row, next)}
+                        onFrom={(repo) => handlers.onFrom(row, repo)}
+                        onLinkInstead={() => handlers.onLinkInstead(row)}
+                        onSkip={() => handlers.onSkip(row)}
+                      />
+                    ))}
+                  </ul>
+                </CollapsibleContent>
+              </Collapsible>
+            </div>
           )
         })}
       </CollapsibleContent>

@@ -1,7 +1,6 @@
 // The Skills & subagents step's answers (spec 3.6b) and what they become: the config's `skills`, `repos[].skillPrefix`,
 // and the copies and links Apply makes. Pure; the host's scan and dry run supply the facts.
-import type { SkillPlan } from '../workspace-kit/skill-plan-schema'
-import type { SkillItemType } from '../workspace-kit/skill-plan-schema'
+import type { SkillItemType, SkillPlan } from '../workspace-kit/skill-plan-schema'
 import { skillItemNameError, type SkillItemKind } from '../workspace-kit/skill-link-paths'
 import { skillPrefixProblem, suggestSkillPrefixes } from '../workspace-kit/skill-link-prefix'
 import type {
