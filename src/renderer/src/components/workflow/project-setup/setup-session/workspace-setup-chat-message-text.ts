@@ -1,4 +1,6 @@
 // What each setup chat message says (3.2, 3.5, 3.12): the member's words, answers, the rules prompt or a fix request.
+import { buildSkillPlanPrompt } from '../../../../../../shared/workspace-kit/setup-chat-skill-prompt'
+import { buildSkillAnswersMessage } from '../../../../../../shared/workspace-kit/setup-chat-skill-answers'
 import {
   buildRulePlanPrompt,
   buildSetupChatFixMessage,
@@ -15,6 +17,7 @@ import {
   changedTeamDocs,
   liveDraft,
   rulesPromptInput,
+  skillsPromptInput,
   type SetupChatContext,
   type WorkspaceSetupChatMessage
 } from './workspace-setup-chat-context'
@@ -64,6 +67,18 @@ export async function setupChatMessageText(
           ? { promptNonce: context.session.chat.promptNonce }
           : {})
       })
+    case 'start-skills':
+      return buildSkillPlanPrompt({
+        ...skillsPromptInput(context, message.text ?? null),
+        ...(context.session.chat?.promptNonce
+          ? { promptNonce: context.session.chat.promptNonce }
+          : {})
+      })
+    case 'skill-answers':
+      return buildSkillAnswersMessage(
+        workspaceSetupResolvedLanguage(context.session.draft),
+        message.answers
+      )
     case 'fix': {
       const read = liveDraft(workspaceKey, message.draft)
       if (read?.status !== 'invalid' || read.issues.length === 0) {

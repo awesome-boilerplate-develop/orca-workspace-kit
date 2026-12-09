@@ -3,7 +3,10 @@ import { useAppStore } from '@/store'
 import type { WorkspaceSetupSession } from '../../../../../../shared/workflow/workspace-setup-session'
 import { selectWorkspaceSetupSession } from '../engine/workspace-setup-root'
 
-export type PendingChatTextField = 'pendingDescription' | 'pendingRulesMessage'
+export type PendingChatTextField =
+  | 'pendingDescription'
+  | 'pendingRulesMessage'
+  | 'pendingSkillsMessage'
 
 /** Chat composer text as the member types it (3.2 Describe, 3.5 Rules): kept until a launched agent has it. */
 export function editPendingChatText(
@@ -23,11 +26,17 @@ export function editPendingChatText(
 export function clearPendingChatText(
   workspaceKey: string,
   setupId: string,
-  rulesStarted: boolean
+  started: { rules: boolean; skills: boolean }
 ): void {
   patchWorkspaceSetupSession(workspaceKey, setupId, (session) =>
-    session.pendingDescription || (rulesStarted && session.pendingRulesMessage)
-      ? { pendingDescription: null, ...(rulesStarted ? { pendingRulesMessage: null } : {}) }
+    session.pendingDescription ||
+    (started.rules && session.pendingRulesMessage) ||
+    (started.skills && session.pendingSkillsMessage)
+      ? {
+          pendingDescription: null,
+          ...(started.rules ? { pendingRulesMessage: null } : {}),
+          ...(started.skills ? { pendingSkillsMessage: null } : {})
+        }
       : null
   )
 }

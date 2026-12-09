@@ -1,3 +1,4 @@
+import { SkillItemResults } from './SkillItemResults'
 import type React from 'react'
 import { useEffect, useId, useRef } from 'react'
 import { Check, Circle, Loader2, SkipForward, SquareTerminal, X } from 'lucide-react'
@@ -89,6 +90,7 @@ function RunRow({
           {error}
         </p>
       ) : null}
+      <SkillItemResults task={task} />
       {current ? (
         <div className="flex flex-wrap items-center gap-2">
           <Button ref={focusRef} type="button" size="xs" variant="outline" onClick={onRetry}>

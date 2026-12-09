@@ -41,6 +41,7 @@ import { SetupChatRefusal } from './SetupChatRefusal'
 import { SetupChatDescribe } from './SetupChatDescribe'
 import { scannedRepos } from '../wizard/StartStep'
 import { RulesChatTools } from './RulesChatTools'
+import { SkillsChatTools } from './SkillsChatTools'
 import { QueuedRules } from './QueuedRules'
 import { capitalizeSentenceStarts } from '../setup-copy-sentences'
 import { useRulesTeamDocsSources } from '../setup-session/rules-team-docs-sources'
@@ -116,7 +117,7 @@ function ChatPanel({
   onOpenTerminal
 }: {
   workspaceKey: string
-  stepId: 'start' | 'rules'
+  stepId: 'start' | 'rules' | 'skills'
   session: WorkspaceSetupSession
   view: WorkspaceSetupChatView
   tabId: string | null
@@ -129,6 +130,8 @@ function ChatPanel({
   const t = useTranslate()
   const [busy, setBusy] = useState<Busy>(null)
   const rules = stepId === 'rules'
+  const skills = stepId === 'skills'
+  const paned = rules || skills
   const chosen = session.draft.agent.agentId
   const chosenAgent = chosen && isTuiAgent(chosen) ? chosen : null
   const recorded = view.chat?.agent ?? null
@@ -151,6 +154,9 @@ function ChatPanel({
       }
       if (refusal?.action === 'change-ai' && chosenAgent) {
         return changeWorkspaceSetupChatAgent(workspaceKey, chosenAgent)
+      }
+      if (stepId === 'skills' && !view.chat?.skillsStarted) {
+        return sendWorkspaceSetupChat(workspaceKey, { kind: 'start-skills' })
       }
       if (stepId === 'rules' && !view.chat?.rulesStarted) {
         return (session.pendingChatMessages ?? []).length > 0
@@ -204,12 +210,16 @@ function ChatPanel({
     : null
   const showSurface = tabId !== null && refusal?.reason !== 'unsupported-host'
   const rulesStatus =
-    rules && view.chat && !refusal
+    paned && view.chat && !refusal
       ? working
         ? capitalizeSentenceStarts(
-            t('workflow.setup.chat.rulesUpdating', '{{agent}} is updating rules…', {
-              agent: agentLabel
-            })
+            skills
+              ? t('workflow.setup.chat.skillsUpdating', '{{agent}} is updating the list…', {
+                  agent: agentLabel
+                })
+              : t('workflow.setup.chat.rulesUpdating', '{{agent}} is updating rules…', {
+                  agent: agentLabel
+                })
           )
         : view.phase === 'idle' || view.phase === 'needs-input'
           ? t('workflow.setup.chat.waitingForYou', 'Waiting for you')
@@ -222,8 +232,8 @@ function ChatPanel({
       data-setup-chat={stepId}
       className={cn(
         'flex min-h-0 flex-col bg-chat-pane',
-        rules
-          ? // Rules (3.5): the left of two equal panes, below the result pane on narrow widths.
+        paned
+          ? // Rules (3.5), Skills & subagents (3.6b): the left of two equal panes, below the result pane on narrow widths.
             'min-h-0 flex-1 overflow-hidden rounded-lg border border-border'
           : 'shrink-0 border-t border-border @6xl:w-[44%] @6xl:border-t-0 @6xl:border-l',
         // Start's plan and questions sit in the step above.
@@ -234,15 +244,15 @@ function ChatPanel({
       <div
         className={cn(
           'flex flex-col gap-2 py-3',
-          rules ? 'px-4' : 'px-8 @6xl:px-4',
+          paned ? 'px-4' : 'px-8 @6xl:px-4',
           showSurface ? 'min-h-0 shrink overflow-y-auto scrollbar-sleek' : ''
         )}
         data-setup-chat-header
       >
         <div className="flex flex-wrap items-center gap-2">
           <MessageSquare className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <span className={cn('min-w-0 text-sm', rules ? 'font-semibold' : '')}>
-            {rules
+          <span className={cn('min-w-0 text-sm', paned ? 'font-semibold' : '')}>
+            {paned
               ? t('workflow.setup.chat.rulesTitle', 'Talk to {{agent}}', { agent: agentLabel })
               : t('workflow.setup.chat.title', 'Setup chat with {{agent}}', { agent: agentLabel })}
           </span>
@@ -338,8 +348,20 @@ function ChatPanel({
         <div className="min-h-48 flex-1 border-t border-border">
           <OwnedTabSurface tabId={tabId} />
         </div>
-      ) : rules ? (
+      ) : paned ? (
         <div className="flex-1" />
+      ) : null}
+      {skills ? (
+        <div className="border-t border-border px-4 py-3">
+          <SkillsChatTools
+            workspaceKey={workspaceKey}
+            session={session}
+            view={view}
+            agentLabel={agentLabel}
+            agent={agent}
+            composer={!showSurface}
+          />
+        </div>
       ) : null}
       {rules ? (
         <div className="border-t border-border px-4 py-3">

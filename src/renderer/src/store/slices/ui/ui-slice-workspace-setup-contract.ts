@@ -57,6 +57,8 @@ export type WorkspaceSetupChatLive = {
   refusal: WorkspaceSetupChatRefusal | null
   /** Rows the last merged rule plan added or moved, for the Rules pane to point out briefly. */
   ruleHighlights?: { ids: string[]; at: number } | null
+  /** Skills & subagents rows the last merged skill plan moved (3.6b), by item key. */
+  skillHighlights?: { ids: string[]; at: number } | null
   /** The host's answer for the Docs draft's team docs folders (3.5), from the last plan read; absent until one. */
   teamDocsPaths?: Readonly<Record<string, WorkspaceSetupPathState>> | null
 }

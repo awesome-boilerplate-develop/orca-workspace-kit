@@ -13,6 +13,8 @@ import type {
   SetupChatDraftKind,
   SetupPlanPromptInput
 } from '../../../../../../shared/workspace-kit/setup-chat-prompts'
+import type { SkillPlanPromptInput } from '../../../../../../shared/workspace-kit/setup-chat-skill-prompt'
+import { readSkillsScan } from '../skills/workspace-setup-skills-scan'
 import type {
   SetupChatAnswer,
   SetupPlanAnswer
@@ -67,6 +69,10 @@ export type WorkspaceSetupChatMessage =
   | { kind: 'plan-answers'; answers: SetupPlanAnswer[] }
   /** Organize with … (3.5): the rules prompt; starts the session when none runs. */
   | { kind: 'organize-rules'; chatRules?: string[] }
+  /** The skills prompt with the member's words after it (3.6b); starts the session when none runs. */
+  | { kind: 'start-skills'; text?: string }
+  /** The skill plan's questions with the member's answers (3.6b). */
+  | { kind: 'skill-answers'; answers: SetupChatAnswer[] }
   /** Team docs changed since the running Rules chat was told (3.5): a context-only turn with the sources now. */
   | { kind: 'team-docs-update' }
   /** Ask … to fix (3.12): the problems Orca found in that draft. */
@@ -173,6 +179,25 @@ export async function rulesPromptInput(
       rules.status === 'ready'
         ? rules.rules.map((rule) => ({ file: rule.file, when: rule.when }))
         : []
+  }
+}
+
+/** What the skills prompt lists: the items the last scan found in the included repositories. */
+export function skillsPromptInput(
+  { workspaceKey, session, root }: SetupChatContext,
+  message: string | null
+): SkillPlanPromptInput {
+  const included = new Set(
+    session.draft.repos.filter((repo) => repo.included).map((repo) => repo.path)
+  )
+  return {
+    platform: readWorkspaceHostPlatform(root),
+    roles: session.draft.roles,
+    language: workspaceSetupResolvedLanguage(session.draft),
+    items: (readSkillsScan(workspaceKey)?.found ?? [])
+      .filter((item) => included.has(item.repo))
+      .map(({ repo, kind, name, installed }) => ({ repo, kind, name, installed })),
+    message
   }
 }
 

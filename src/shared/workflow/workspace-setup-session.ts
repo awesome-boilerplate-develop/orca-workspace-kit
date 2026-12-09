@@ -17,6 +17,7 @@ export const WORKSPACE_SETUP_STEPS: Record<WorkspaceSetupKind, readonly Workspac
     'repositories',
     'workspace-git',
     'docs',
+    'skills',
     'rules',
     'work-source',
     'agent-instructions',
@@ -42,6 +43,7 @@ export type WorkspaceSetupStepId =
   | 'workspace-git'
   | 'local-files'
   | 'rules'
+  | 'skills'
   | 'docs'
   | 'work-source'
   | 'agent-instructions'
@@ -55,6 +57,7 @@ export const WORKSPACE_SETUP_STEP_LABELS: Record<WorkspaceSetupStepId, string> =
   'workspace-git': 'Workspace Git',
   'local-files': 'Local files',
   rules: 'Rules',
+  skills: 'Skills & subagents',
   docs: 'Knowledge',
   'work-source': 'Work Source',
   'agent-instructions': 'Agent Instructions',
@@ -63,6 +66,7 @@ export const WORKSPACE_SETUP_STEP_LABELS: Record<WorkspaceSetupStepId, string> =
 
 /** Steps with Skip step (3.5, 3.7). */
 export const OPTIONAL_WORKSPACE_SETUP_STEPS: ReadonlySet<WorkspaceSetupStepId> = new Set([
+  'skills',
   'rules',
   'work-source'
 ])
@@ -130,12 +134,14 @@ export type WorkspaceSetupChat = {
   launchedAt: number
   /** The rules prompt was sent, so a Change AI handover repeats it. */
   rulesStarted: boolean
+  /** The skills prompt was sent, so a Change AI handover repeats it. */
+  skillsStarted?: boolean
   /** The two draft artifacts before the first launch: never the agent's; an unknown entry claims nothing. */
   baseline: SetupDraftBaseline
   /** What the last Review plan did not take as written, for the Start, Repositories and Docs steps. */
   setupPlanNotes: SetupPlanMergeNote[]
   /** Signatures of the plans the member last reviewed, so a rewritten plan reads as new. */
-  reviewed: { setupPlan: string | null; rulePlan: string | null }
+  reviewed: { setupPlan: string | null; rulePlan: string | null; skillPlan?: string | null }
   /** What the member typed on Start before the chat began (3.2); every later prompt for this setup repeats it. */
   description?: string
   /** This launch's member-message marker nonce: only a prompt carrying it folds in the transcript (3.2). */
@@ -199,10 +205,14 @@ export type WorkspaceSetupSession = {
   ruleAnswers?: WorkspaceSetupChatAnswers | null
   /** The member's answers to the current setup plan's open questions (3.2), kept the same way. */
   setupAnswers?: WorkspaceSetupChatAnswers | null
+  /** The member's answers to the current skill plan's questions (3.6b), kept the same way. */
+  skillAnswers?: WorkspaceSetupChatAnswers | null
   /** Describe with … text not yet given to a launched agent (3.2): kept for Retry, sign-in and Change AI. */
   pendingDescription?: string | null
   /** The Rules chat's first message typed but not sent, kept the same way until the Rules chat starts. */
   pendingRulesMessage?: string | null
+  /** The Skills & subagents chat's first message typed but not sent, kept the same way (3.6b). */
+  pendingSkillsMessage?: string | null
   /** The model and reasoning picked in the composer before the chat starts (3.2), for that agent's first launch. */
   pendingLaunchOptions?: { agent: string; options: Record<string, string> } | null
   /** Null until the member starts the setup chat. */

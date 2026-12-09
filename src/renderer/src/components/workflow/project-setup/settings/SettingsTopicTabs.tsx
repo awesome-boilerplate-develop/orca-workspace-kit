@@ -20,7 +20,7 @@ export function SettingsTopicTabs({
       data-settings-tabs
     >
       <TabsList variant="line" className="min-w-max justify-start">
-        {SETTINGS_TOPICS.map((topic) => {
+        {SETTINGS_TOPICS.filter((topic) => !single || topic !== 'skills').map((topic) => {
           const hasProblem = problems.has(topic)
           const hasChange = changed.has(topic)
           return (

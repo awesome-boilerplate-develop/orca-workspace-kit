@@ -137,6 +137,7 @@ export function SettingsBody({
               <SettingsGroups
                 topic={topics.topic}
                 view={view}
+                setupId={model.session?.setupId ?? null}
                 context={context}
                 agents={model.agents}
                 onEdit={model.onEdit}

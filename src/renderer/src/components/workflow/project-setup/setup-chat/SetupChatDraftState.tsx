@@ -26,7 +26,7 @@ export function SetupChatDraftState({
   onFix,
   onRetry
 }: {
-  stepId: 'start' | 'rules'
+  stepId: 'start' | 'rules' | 'skills'
   read: WorkspaceSetupChatView['drafts'][SetupChatDraftKind] | null
   ready: boolean
   reviewed: boolean
@@ -51,7 +51,9 @@ export function SetupChatDraftState({
         title={
           stepId === 'start'
             ? t('workflow.setup.chat.planProblems', 'The setup plan has problems')
-            : t('workflow.setup.chat.rulePlanProblems', 'The rule plan has problems')
+            : stepId === 'skills'
+              ? t('workflow.setup.chat.skillPlanProblems', 'The skill plan has problems')
+              : t('workflow.setup.chat.rulePlanProblems', 'The rule plan has problems')
         }
         issues={read.issues}
         agentLabel={agentLabel}

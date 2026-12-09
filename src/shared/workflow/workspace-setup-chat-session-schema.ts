@@ -65,6 +65,7 @@ export function setupChatSessionFields(teamDocs: z.ZodType, repoContract: RepoCo
         launchId: z.string().min(1).max(128),
         launchedAt: z.number(),
         rulesStarted: z.boolean(),
+        skillsStarted: z.boolean().optional().catch(undefined),
         baseline: z.object({
           'setup-plan.json': observation.optional(),
           'rule-plan.json': observation.optional(),
@@ -73,7 +74,8 @@ export function setupChatSessionFields(teamDocs: z.ZodType, repoContract: RepoCo
         setupPlanNotes: z.array(setupPlanNoteSchema(teamDocs, repoContract)).max(200),
         reviewed: z.object({
           setupPlan: z.string().max(256).nullable(),
-          rulePlan: z.string().max(256).nullable()
+          rulePlan: z.string().max(256).nullable(),
+          skillPlan: z.string().max(256).nullable().optional().catch(undefined)
         }),
         description: z.string().max(MAX_SETUP_CHAT_MESSAGE_CHARS).optional(),
         promptNonce: z.string().max(64).optional().catch(undefined),
@@ -85,6 +87,7 @@ export function setupChatSessionFields(teamDocs: z.ZodType, repoContract: RepoCo
       .default(null),
     ruleAnswers: chatAnswersSchema(),
     setupAnswers: chatAnswersSchema(),
+    skillAnswers: chatAnswersSchema(),
     pendingDescription: z
       .string()
       .max(MAX_SETUP_CHAT_MESSAGE_CHARS)
@@ -92,6 +95,12 @@ export function setupChatSessionFields(teamDocs: z.ZodType, repoContract: RepoCo
       .optional()
       .catch(null),
     pendingRulesMessage: z
+      .string()
+      .max(MAX_SETUP_CHAT_MESSAGE_CHARS)
+      .nullable()
+      .optional()
+      .catch(null),
+    pendingSkillsMessage: z
       .string()
       .max(MAX_SETUP_CHAT_MESSAGE_CHARS)
       .nullable()

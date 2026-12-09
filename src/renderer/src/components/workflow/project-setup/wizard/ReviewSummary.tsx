@@ -1,3 +1,4 @@
+import { skillsReviewText } from '../skills/skills-review-text'
 import type React from 'react'
 import { useId, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
@@ -142,6 +143,7 @@ function summaryLines(
               : t('workflow.setup.review.gitBlock', 'Aurox block in .gitignore')
         },
     { stepId: 'docs', text: docsLines(draft, t) },
+    ...(single ? [] : [{ stepId: 'skills' as const, text: skillsReviewText(draft, skipped, t) }]),
     { stepId: 'rules', text: rulesText(draft, skipped, t) },
     {
       stepId: 'work-source',

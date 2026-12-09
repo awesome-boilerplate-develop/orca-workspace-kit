@@ -33,10 +33,13 @@ import {
   reviewWorkspaceRulePlan,
   ruleSuggestionsRequested
 } from '../setup-session/workspace-setup-chat-review'
+import { reviewWorkspaceSkillPlan } from '../setup-session/workspace-setup-chat-skill-review'
 import { scannedRepos } from '../wizard/StartStep'
 
-export function isSetupChatStep(stepId: WorkspaceSetupStepId): stepId is 'start' | 'rules' {
-  return stepId === 'start' || stepId === 'rules'
+export function isSetupChatStep(
+  stepId: WorkspaceSetupStepId
+): stepId is 'start' | 'rules' | 'skills' {
+  return stepId === 'start' || stepId === 'rules' || stepId === 'skills'
 }
 
 /**
@@ -213,12 +216,57 @@ function useRulePlanAutoMerge(
   ])
 }
 
+/**
+ * 3.6b: the Skills list takes the latest valid skill plan once the agent's turn ends (the member's own choices
+ * stay). Same retry rule as the rule plan: a read the agent's turn moved under is retried on the latest.
+ */
+function useSkillPlanAutoMerge(
+  workspaceKey: string,
+  view: WorkspaceSetupChatView,
+  applying: boolean
+): void {
+  const read = view.drafts['skill-plan']
+  const launchId = view.chat?.launchId ?? null
+  const settled = view.chat !== null && setupChatTurnOver(view)
+  const turnEndedAt = view.turnEndedAt
+  const signature = view.skillPlanReady ? (read?.signature ?? null) : null
+  const merged = useRef<string | null>(null)
+  const [retries, setRetries] = useState(0)
+  useEffect(() => {
+    if (applying || !settled || !launchId || !signature) {
+      return undefined
+    }
+    const target = `${launchId}:${signature}`
+    if (merged.current === target) {
+      return undefined
+    }
+    let live = true
+    let timer: ReturnType<typeof setTimeout> | null = null
+    void reviewWorkspaceSkillPlan(workspaceKey, {
+      settled: () => stillSettledAt(workspaceKey, turnEndedAt)
+    }).then((result) => {
+      if (result.ok) {
+        merged.current = target
+      }
+      if (!result.ok && (result.reason === 'superseded' || result.reason === 'no-scan') && live) {
+        timer = setTimeout(() => setRetries((count) => count + 1), SUPERSEDED_RETRY_MS)
+      }
+    })
+    return () => {
+      live = false
+      if (timer) {
+        clearTimeout(timer)
+      }
+    }
+  }, [applying, launchId, retries, settled, signature, turnEndedAt, workspaceKey])
+}
+
 export type WizardSetupChat = {
   view: WorkspaceSetupChatView
   /** The session's hidden tab, drawn by the panel's surface. */
   tabId: string | null
   /** The step that shows the chat (Start, Rules); null on other steps and while applying. */
-  step: 'start' | 'rules' | null
+  step: 'start' | 'rules' | 'skills' | null
   /** An empty folder has nothing to continue with: Describe with … is Start's way forward until a chat exists. */
   describeFirst: boolean
 }
@@ -237,6 +285,7 @@ export function useWizardSetupChat(
   const tabId = useWorkspaceSetupSessionTabId(workspaceKey, root.executionHostId)
   useSetupChatLifecycle({ workspaceKey, root, session, stepId, shown, view })
   useRulePlanAutoMerge(workspaceKey, view, session.apply !== null)
+  useSkillPlanAutoMerge(workspaceKey, view, session.apply !== null)
   const step = session.apply === null && isSetupChatStep(stepId) ? stepId : null
   const describeFirst =
     step === 'start' &&

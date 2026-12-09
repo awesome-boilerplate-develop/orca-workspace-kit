@@ -46,6 +46,7 @@ export const SECTION_PROBLEM_FIELDS = {
   workspaceGit: ['git', 'workspaceGit'],
   localFiles: ['git', 'localFiles'],
   rules: ['rules'],
+  skills: ['skills'],
   docs: ['docs']
 } as const satisfies Record<string, readonly string[]>
 

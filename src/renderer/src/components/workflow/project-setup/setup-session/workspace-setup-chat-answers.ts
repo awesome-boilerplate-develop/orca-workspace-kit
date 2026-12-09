@@ -14,7 +14,7 @@ import { patchWorkspaceSetupSession } from './workspace-setup-session-patch'
  * Where a plan's answers live in the session: one record per plan kind, for its current revision. The setup plan's
  * answers go out in batches: each question is delivered once and the rest stay open; the rule plan's go out together.
  */
-export type SetupAnswersField = 'ruleAnswers' | 'setupAnswers'
+export type SetupAnswersField = 'ruleAnswers' | 'setupAnswers' | 'skillAnswers'
 
 const inFlight = new Set<string>()
 
@@ -26,6 +26,9 @@ function answersPatch(
   field: SetupAnswersField,
   answers: WorkspaceSetupChatAnswers
 ): Partial<WorkspaceSetupSession> {
+  if (field === 'skillAnswers') {
+    return { skillAnswers: answers }
+  }
   return field === 'ruleAnswers' ? { ruleAnswers: answers } : { setupAnswers: answers }
 }
 
@@ -153,7 +156,7 @@ export function confirmSetupAnswersPasted(workspaceKey: string, key: string): vo
     return
   }
   patchWorkspaceSetupSession(workspaceKey, session.setupId, (current) => {
-    const field = (['ruleAnswers', 'setupAnswers'] as const).find(
+    const field = (['ruleAnswers', 'setupAnswers', 'skillAnswers'] as const).find(
       (name) => current[name]?.key === key
     )
     const record = field ? current[field] : null

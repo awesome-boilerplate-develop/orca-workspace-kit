@@ -79,9 +79,11 @@ export async function deliverSetupChat(
   }
   const owner = ownerOf(workspaceKey, context.root)
   const markRulesStarted = (): void => {
-    if (message.kind === 'organize-rules') {
+    if (message.kind === 'organize-rules' || message.kind === 'start-skills') {
+      const started =
+        message.kind === 'organize-rules' ? { rulesStarted: true } : { skillsStarted: true }
       useAppStore.getState().updateWorkspaceSetupChat(workspaceKey, (session) => ({
-        chat: session.chat ? { ...session.chat, rulesStarted: true } : null,
+        chat: session.chat ? { ...session.chat, ...started } : null,
         draftFiles: session.draftFiles
       }))
     }

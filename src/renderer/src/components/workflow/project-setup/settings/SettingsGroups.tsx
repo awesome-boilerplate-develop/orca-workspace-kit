@@ -1,3 +1,4 @@
+import { SettingsSkillsGroup } from './SettingsSkillsGroup'
 import type { WorkspaceScanReport } from '../../../../../../shared/workflow/workspace-setup-scan-report'
 import type React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -68,6 +69,7 @@ function PersonalDocsRow({ view }: { view: WorkflowWorkspaceView }): React.JSX.E
 export function SettingsGroups({
   topic,
   view,
+  setupId,
   context,
   agents,
   onEdit,
@@ -79,12 +81,14 @@ export function SettingsGroups({
 }: {
   topic: SettingsTopic
   view: WorkflowWorkspaceView
+  /** The settings session's id (null before the first edit). */
+  setupId: string | null
   context: WorkspaceSetupSectionContext
   agents: WorkspaceSetupAgents
   onEdit: (edit: WorkspaceSetupMemberEdit) => void
   onRescan: () => Promise<WorkspaceScanReport | null>
   onOpenTerminal: () => void
-  openWizard: (stepId: 'rules' | 'work-source', chatMessage?: string) => Promise<boolean>
+  openWizard: (stepId: 'rules' | 'skills' | 'work-source', chatMessage?: string) => Promise<boolean>
   /** Shown with the host's Claude check even though the page records none until the member chooses. */
   agentInstructions: WorkspaceSetupDraft['agentInstructions']
   onAgentInstructionsEdit: (edit: WorkspaceSetupMemberEdit) => void
@@ -217,8 +221,17 @@ export function SettingsGroups({
         </SettingsGroup>
       )
     case 'skills':
-      // The group itself comes with the settings tab (M2).
-      return null
+      return (
+        <SettingsSkillsGroup
+          workspaceKey={view.root.key}
+          setupId={setupId ?? ''}
+          value={draft.skills}
+          context={context}
+          agentLabel={agentLabel}
+          onEdit={onEdit}
+          onOpenSkillsChat={() => void openWizard('skills')}
+        />
+      )
     case 'work-source':
       return <SettingsWorkSourceGroup context={context} onEdit={onEdit} openWizard={openWizard} />
     case 'agent-instructions':

@@ -1,3 +1,4 @@
+import { reviewWorkspaceSkillPlan } from '../setup-session/workspace-setup-chat-skill-review'
 import type React from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
@@ -32,7 +33,7 @@ import { wizardUndo } from './use-wizard-undo'
 import { ApplyRunView } from './ApplyRunView'
 import { CancelSetupDialog } from './CancelSetupDialog'
 import { chooseAnotherWorkspaceFolder } from './choose-another-workspace-folder'
-import { continueStepMarks, skipStepEdit } from './wizard-step-marks'
+import { continueStepMarks, skipStepEdit, unskipStepEdit } from './wizard-step-marks'
 import { WizardFooter } from './WizardFooter'
 import { wizardPrimaryAction } from './wizard-primary-action'
 import { wizardExits } from './wizard-exits'
@@ -163,6 +164,11 @@ export function WizardScreen({
       return
     }
     let current = session
+    if (stepId === 'skills' && chat.view.skillPlanReady) {
+      // The agent's latest skill plan is taken as it stands; the member's own choices stay.
+      await reviewWorkspaceSkillPlan(key)
+      current = store().workspaceSetupByWorkspace[key] ?? session
+    }
     if (stepId === 'start' || stepId === 'rules') {
       setRefusal(null)
       const taken = await takeStepPlanOnContinue(key, stepId, chat.view, options)
@@ -191,18 +197,13 @@ export function WizardScreen({
       flagAttempt()
       return
     }
-    if (stepId === 'rules' && current.draft.rules.skipped) {
-      onEdit({ kind: 'rules-skipped', skipped: false })
-    }
+    unskipStepEdit(stepId, current.draft).forEach(onEdit)
     if (next) {
       goTo(next, optional ? continueStepMarks(stepId, current.draft) : undefined)
     }
   }
   const onSkip = (): void => {
-    const edit = skipStepEdit(stepId, session.draft)
-    if (edit) {
-      onEdit(edit)
-    }
+    skipStepEdit(stepId, session.draft).forEach(onEdit)
     if (next) {
       goTo(next, { skippedStepId: stepId })
     }
@@ -378,7 +379,7 @@ export function WizardScreen({
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <WizardContentArea
-          rulesPanes={stepId === 'rules' && run === null}
+          rulesPanes={(stepId === 'rules' || stepId === 'skills') && run === null}
           header={header}
           notices={notices}
           main={main}

@@ -59,7 +59,7 @@ export function SetupChatComposer({
   workspaceKey: string
   session: WorkspaceSetupSession
   agent: TuiAgent | null
-  purpose: 'describe' | 'rules'
+  purpose: 'describe' | 'rules' | 'skills'
   busy: boolean
   autoFocus?: boolean
   /** Starts the chat with the member's text; resolves true once it was handed over. */
@@ -120,7 +120,11 @@ export function SetupChatComposer({
     (model.disabledReason === 'models-loading' ||
       (model.kind.type === 'select' && model.kind.choices.length > 0))
   const pendingField: PendingChatTextField =
-    purpose === 'describe' ? 'pendingDescription' : 'pendingRulesMessage'
+    purpose === 'describe'
+      ? 'pendingDescription'
+      : purpose === 'skills'
+        ? 'pendingSkillsMessage'
+        : 'pendingRulesMessage'
   const seedDraft = useEffectEvent(() => {
     const pending = session[pendingField]
     if (pending && readNativeChatComposerDraft(scopeKey).text === '') {

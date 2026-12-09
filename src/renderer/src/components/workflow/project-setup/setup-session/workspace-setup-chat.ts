@@ -1,5 +1,6 @@
 // Project Setup's agent session (spec 3.2, 3.5, 3.12; Step 6C): launch with Orca's prompts, send member messages and
 // Change AI. Stopping is disposeWorkspaceSetupChat (Cancel, Apply); plans merge only on review (workspace-setup-chat-review).
+import { buildLaunchedChat } from './workspace-setup-launched-chat'
 import { useAppStore } from '@/store'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { waitForOwnedAgentStart } from '@/lib/agent-session/owned/owned-agent-session-messaging'
@@ -13,8 +14,8 @@ import {
   buildSetupPlanPrompt,
   type SetupChatDraftKind
 } from '../../../../../../shared/workspace-kit/setup-chat-prompts'
-import type { WorkspaceSetupChat } from '../../../../../../shared/workflow/workspace-setup-session'
 import type { WorkspaceSetupChatRefusal } from '@/store/slices/ui/ui-slice-workspace-setup-actions'
+import { buildSkillPlanPrompt } from '../../../../../../shared/workspace-kit/setup-chat-skill-prompt'
 import { snapshotSetupDraftBaseline } from './workspace-setup-draft-observe'
 import { watchWorkspaceSetupAgentTurns } from './workspace-setup-draft-reader'
 import { disposeWorkspaceSetupChat, launchWorkspaceSetupSession } from './workspace-setup-session'
@@ -25,10 +26,7 @@ import {
   recordTeamDocsSent,
   teamDocsCarried
 } from './workspace-setup-chat-deliver'
-import {
-  teamDocsSignature,
-  type RulesPromptTeamDocs
-} from '../../../../../../shared/workspace-kit/setup-chat-team-docs-lines'
+import type { RulesPromptTeamDocs } from '../../../../../../shared/workspace-kit/setup-chat-team-docs-lines'
 import type { WorkspaceSetupReviewExpected } from './workspace-setup-chat-review'
 import {
   chosenAgent,
@@ -43,6 +41,7 @@ import {
   pickedLaunchOptions,
   rulesPromptInput,
   setupPromptInput,
+  skillsPromptInput,
   workspaceSetupChatAvailability,
   type SetupChatContext,
   type WorkspaceSetupChatMessage,
@@ -70,6 +69,7 @@ async function launchAndRecord(
   prompt: string,
   action: WorkspaceSetupChatRefusal['action'],
   rulesStarted: boolean,
+  skillsStarted: boolean,
   promptNonce: string,
   ownTurn: boolean,
   /** The team docs the prompt's rules part lists (3.5); null when it has none. */
@@ -104,27 +104,18 @@ async function launchAndRecord(
   const store = useAppStore.getState()
   const pending = contextFor(workspaceKey)?.session.pendingDescription
   store.updateWorkspaceSetupChat(workspaceKey, (session) => {
-    const previous = session.chat
-    const description = pending ?? previous?.description
-    const chat: WorkspaceSetupChat = {
+    const chat = buildLaunchedChat({
+      previous: session.chat,
+      pendingDescription: pending,
       agent,
-      surface: launch.surface,
-      tabId: launch.tabId,
-      launchId: createNonSecureContextUuid(),
-      launchedAt: Date.now(),
-      rulesStarted: rulesStarted || (previous?.rulesStarted ?? false),
-      baseline: previous?.baseline ?? baseline,
-      setupPlanNotes: previous?.setupPlanNotes ?? [],
-      reviewed: previous?.reviewed ?? { setupPlan: null, rulePlan: null },
+      launch,
+      rulesStarted,
+      skillsStarted,
+      baseline,
       promptNonce,
-      ownTurn: ownTurn ? { after: null } : null,
-      ...(rulesTeamDocs
-        ? { teamDocsSent: teamDocsSignature(rulesTeamDocs) }
-        : previous?.teamDocsSent
-          ? { teamDocsSent: previous.teamDocsSent }
-          : {}),
-      ...(description ? { description } : {})
-    }
+      ownTurn,
+      rulesTeamDocs
+    })
     return { chat, draftFiles: session.draftFiles }
   })
   // A new launch makes earlier reads another agent's: the view empties and the watch catches up for this one.
@@ -138,7 +129,7 @@ async function launchAndRecord(
     return refuse(workspaceKey, launchFailure(action, verdict.status.failureReason))
   }
   // The agent has the description now (its prompt, or the prompt shown to paste): the attempt is done.
-  clearPendingChatText(workspaceKey, setupId, rulesStarted)
+  clearPendingChatText(workspaceKey, setupId, { rules: rulesStarted, skills: skillsStarted })
   if (launch.surface === 'terminal') {
     // Phase 1: Orca never types into a terminal agent during setup (no paste, no Enter); the member pastes it.
     return refuse(workspaceKey, {
@@ -167,6 +158,8 @@ export function startWorkspaceSetupChat(
 
 type StartOptions = {
   rules?: { chatRules: string[] }
+  /** The skills prompt starts the session (3.6b); `message` is the member's first words. */
+  skills?: { message: string | null }
   /** Launch again even though a session is recorded live (Restart after a terminal agent exited to its shell). */
   restart?: boolean
   manualFor?: WorkspaceSetupChatRefusal['manualFor']
@@ -197,6 +190,12 @@ async function startUnlocked(
   const previous = context.session.chat
   const handoverRules =
     rules ?? (previous?.rulesStarted ? await rulesPromptInput(context, []) : null)
+  const skills = options.skills
+    ? {
+        ...skillsPromptInput(context, options.skills.message),
+        promptNonce
+      }
+    : null
   const prompt = previous
     ? buildSetupChatHandoverPrompt({
         previousAgentLabel: isTuiAgent(previous.agent)
@@ -206,9 +205,11 @@ async function startUnlocked(
         setup,
         rules: handoverRules
       })
-    : rules
-      ? buildRulePlanPrompt(rules)
-      : buildSetupPlanPrompt(setup)
+    : skills
+      ? buildSkillPlanPrompt(skills)
+      : rules
+        ? buildRulePlanPrompt(rules)
+        : buildSetupPlanPrompt(setup)
   return launchAndRecord(
     workspaceKey,
     context,
@@ -216,6 +217,7 @@ async function startUnlocked(
     prompt,
     'start',
     rules !== null,
+    skills !== null,
     promptNonce,
     // The member's own words in a launch (typed rules or a chip) make its first turn theirs.
     !options.rules?.chatRules.some((rule) => rule.trim() !== ''),
@@ -237,6 +239,17 @@ export async function sendWorkspaceSetupChat(
   const context = contextFor(workspaceKey)
   if (!context) {
     return refuse(workspaceKey, { action: 'send', reason: 'no-root' })
+  }
+  if (message.kind === 'start-skills' && !hasLiveSession(workspaceKey, context.root)) {
+    // A recorded session is relaunched from its drafts first; the skills prompt then goes into it.
+    if (context.session.chat) {
+      const relaunched = await startWorkspaceSetupChat(workspaceKey)
+      return relaunched.ok ? sendWorkspaceSetupChat(workspaceKey, message, options) : relaunched
+    }
+    return startWorkspaceSetupChat(workspaceKey, {
+      skills: { message: message.text ?? null },
+      ...(options.manualFor ? { manualFor: options.manualFor } : {})
+    })
   }
   if (!hasLiveSession(workspaceKey, context.root)) {
     // Organize is allowed to start the session with the rules prompt; other messages need one running.
@@ -311,6 +324,7 @@ async function changeAgentUnlocked(
     agent,
     prompt,
     'change-ai',
+    false,
     false,
     promptNonce,
     true,

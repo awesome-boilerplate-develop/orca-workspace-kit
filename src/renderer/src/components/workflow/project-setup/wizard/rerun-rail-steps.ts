@@ -29,6 +29,9 @@ export function rerunSkippedSteps(
   if (noRules) {
     skipped.push('rules')
   }
+  if (draft.kind === 'multi-repo' && !draft.skills?.decisions.some((d) => d.type !== 'installed')) {
+    skipped.push('skills')
+  }
   if (draft.workSource === null) {
     skipped.push('work-source')
   }

@@ -9,15 +9,14 @@ import { worktreeRefreshOptions } from '@/components/sidebar/project-admission/h
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
-import { getDiskBaselineSignature } from '../../../../../../shared/file-write/disk-baseline-signature'
-import { WORKSPACE_RULES_DIR } from '../../../../../../shared/workspace-kit/workspace-managed-blocks'
 import type { WorkspaceSetupEditResult } from '../../../../../../shared/workflow/workspace-setup-host-ops'
 import type { WorkspaceSetupApplyOp } from '../../../../../../shared/workflow/workspace-setup-plan'
-import { activeRuleFiles } from '../../../../../../shared/workflow/workspace-setup-draft-checks'
 import type {
   WorkspaceSetupApplyRun,
   WorkspaceSetupApplyTaskState
 } from '../../../../../../shared/workflow/workspace-setup-session'
+import { writeRuleFile } from './workspace-setup-rule-file-task'
+import { updateTask } from './workspace-setup-apply-state'
 import {
   callWorkspaceSetupHostOp,
   registeredChildRepoPaths,
@@ -30,7 +29,7 @@ function store() {
 }
 
 /** A compare-and-write conflict is a retryable row: the member's edit is never overwritten. */
-function requireWritten(target: string, result: WorkspaceSetupEditResult): void {
+export function requireWritten(target: string, result: WorkspaceSetupEditResult): void {
   if (result.status !== 'conflict') {
     return
   }
@@ -134,55 +133,16 @@ export async function executeWorkspaceSetupTask(
       )
     case 'rule-file':
       return writeRuleFile(workspaceKey, root, pinned, op)
-  }
-}
-
-/** The rule text comes from the draft and must still be the text Review signed; an edit since needs a new Review. */
-async function writeRuleFile(
-  workspaceKey: string,
-  root: WorkspaceSetupRoot,
-  pinned: string,
-  op: Extract<WorkspaceSetupApplyOp, { type: 'rule-file' }>
-): Promise<void> {
-  const draft = store().workspaceSetupByWorkspace[workspaceKey]?.draft
-  const rule = draft
-    ? activeRuleFiles(draft).find((candidate) => candidate.file === op.file)
-    : undefined
-  if (
-    !rule ||
-    rule.when !== op.when ||
-    getDiskBaselineSignature(rule.content) !== op.contentSignature
-  ) {
-    throw new Error(
-      translate(
-        'workflow.setup.apply.ruleChanged',
-        'The rule {{file}} changed since Review. Review setup and Apply again.',
-        { file: op.file }
+    case 'skills': {
+      const result = await callWorkspaceSetupHostOp(
+        root,
+        { op: 'skills-apply', repos: op.repos, items: op.items },
+        pinned
       )
-    )
+      updateTask(workspaceKey, run.runId, task.id, { itemResults: result.outcomes })
+      break
+    }
   }
-  const path = `${WORKSPACE_RULES_DIR}/${op.file}`
-  const expect = op.createOnly ? { expect: { kind: 'absent' as const } } : {}
-  requireWritten(
-    path,
-    op.append
-      ? await callWorkspaceSetupHostOp(
-          root,
-          { op: 'append-rule-lines', path, when: rule.when, content: rule.content },
-          pinned
-        )
-      : await callWorkspaceSetupHostOp(
-          root,
-          {
-            op: 'edit-file',
-            path,
-            // A file absent at Review is created whole: no lines to keep, and every host serves this shape.
-            edit: { type: 'rule-file', rule: { when: rule.when, content: rule.content } },
-            ...expect
-          },
-          pinned
-        )
-  )
 }
 
 /** `git init` (refused host-side inside another checkout), then the project follows so Source Control works there. */

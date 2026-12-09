@@ -4,6 +4,7 @@
 import type { WorkspaceTeamDocs } from '../workspace-kit/workspace-instructions-config'
 import type { WorkSourceConnection, WorkSourceFlow } from './workspace-setup-work-source'
 import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
+import type { WorkspaceSetupSkillsDraft } from './workspace-setup-skills-draft'
 import { restoreSettingsScope, type SettingsUndoScope } from './workspace-settings-undo'
 import {
   MAX_RULE_FILE_CHARS,
@@ -36,6 +37,8 @@ export type WorkspaceSetupMemberEdit =
   /** A Rules table file group: renames the file or changes its `when`, for every row in it. */
   | { kind: 'rule-file-group'; file: string; patch: Pick<RulePatch, 'ruleFile' | 'when'> }
   | { kind: 'rules-skipped'; skipped: boolean }
+  /** Skills & subagents (3.6b): the step's answers, replaced whole (types, sources, prefixes, Skip step). */
+  | { kind: 'skills'; skills: WorkspaceSetupSkillsDraft }
   | {
       kind: 'team-docs'
       team: WorkspaceTeamDocs | null
@@ -224,6 +227,8 @@ export function applyMemberDraftEdit(
       }
       return { ...draft, rules: { ...draft.rules, fileWhen } }
     }
+    case 'skills':
+      return { ...draft, skills: edit.skills }
     case 'rules-skipped':
       return { ...draft, rules: { ...draft.rules, skipped: edit.skipped } }
     case 'team-docs':

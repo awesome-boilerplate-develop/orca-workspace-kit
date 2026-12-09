@@ -18,6 +18,7 @@ import { LocalFilesSection } from '../sections/LocalFilesSection'
 import { RepositoriesSection } from '../sections/RepositoriesSection'
 import { RepositorySection } from '../sections/RepositorySection'
 import { RulesSection } from '../sections/RulesSection'
+import { SkillsSection } from '../skills/SkillsSection'
 import { LanguageSection } from '../sections/LanguageSection'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
@@ -181,6 +182,18 @@ export function WizardStepBody({
             }
           />
         </div>
+      )
+    case 'skills':
+      return (
+        <SkillsSection
+          workspaceKey={workspaceKey}
+          setupId={session.setupId}
+          value={draft.skills}
+          onEdit={onEdit}
+          context={context}
+          chatView={chatView}
+          agentLabel={agentLabel}
+        />
       )
     case 'docs':
       return (

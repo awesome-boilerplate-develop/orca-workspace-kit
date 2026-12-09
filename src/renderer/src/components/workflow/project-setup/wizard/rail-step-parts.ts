@@ -10,7 +10,9 @@ export type RailStepParts = Partial<Record<WorkspaceSetupStepId, readonly RailSt
 
 /** Docs always sets up Personal docs, so the step is never skipped as a whole; only Team docs can be. */
 export function railStepParts(draft: WorkspaceSetupDraft, t: Translate): RailStepParts {
+  const skills = draft.kind === 'multi-repo' ? skillRailParts(draft, t) : undefined
   return {
+    ...(skills ? { skills } : {}),
     docs: [
       { label: t('workflow.setup.docsStep.personal', 'Personal docs'), setUp: true },
       {
@@ -19,6 +21,24 @@ export function railStepParts(draft: WorkspaceSetupDraft, t: Translate): RailSte
       }
     ]
   }
+}
+
+/** Skills & subagents sets up skills and subagents apart: a done step with only one of them shows the partial ring. */
+function skillRailParts(draft: WorkspaceSetupDraft, t: Translate): RailStepPart[] | undefined {
+  const skills = draft.skills
+  if (!skills || skills.skipped) {
+    return undefined
+  }
+  const setUp = (kind: 'skill' | 'agent'): boolean =>
+    skills.decisions.some((decision) => decision.kind === kind && decision.type !== 'installed')
+  const hasAgents = skills.decisions.some((decision) => decision.kind === 'agent')
+  const hasSkills = skills.decisions.some((decision) => decision.kind === 'skill')
+  return hasAgents && hasSkills
+    ? [
+        { label: t('workflow.setup.skills.railSkills', 'Skills'), setUp: setUp('skill') },
+        { label: t('workflow.setup.skills.railAgents', 'Subagents'), setUp: setUp('agent') }
+      ]
+    : undefined
 }
 
 /** The parts of a step the member finished with only some of them set up, else null. */

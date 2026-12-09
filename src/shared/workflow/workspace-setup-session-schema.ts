@@ -106,6 +106,7 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
     'workspace-git',
     'local-files',
     'rules',
+    'skills',
     'docs',
     'work-source',
     'agent-instructions',

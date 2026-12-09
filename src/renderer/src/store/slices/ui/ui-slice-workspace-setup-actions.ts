@@ -71,6 +71,7 @@ const STEP_LABELS: Record<WorkspaceSetupStepId, () => string> = {
   'workspace-git': () => translate('workflow.setup.step.workspaceGit', 'Workspace Git'),
   'local-files': () => translate('workflow.setup.step.localFiles', 'Local files'),
   rules: () => translate('workflow.setup.step.rules', 'Rules'),
+  skills: () => translate('workflow.setup.step.skills', 'Skills & subagents'),
   docs: () => translate('workflow.setup.step.docs', 'Knowledge'),
   'work-source': () => translate('workflow.setup.step.workSource', 'Work Source'),
   'agent-instructions': () =>

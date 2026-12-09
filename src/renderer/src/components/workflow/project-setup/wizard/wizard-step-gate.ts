@@ -20,6 +20,7 @@ const NEEDS_HOST_FACTS: ReadonlySet<WorkspaceSetupStepId> = new Set([
   'workspace-git',
   'local-files',
   'docs',
+  'skills',
   'review-apply'
 ])
 
@@ -35,6 +36,7 @@ const STEP_FIELDS: Partial<Record<WorkspaceSetupStepId, readonly string[]>> = {
   'workspace-git': SECTION_PROBLEM_FIELDS.workspaceGit,
   'local-files': SECTION_PROBLEM_FIELDS.localFiles,
   rules: SECTION_PROBLEM_FIELDS.rules,
+  skills: SECTION_PROBLEM_FIELDS.skills,
   docs: SECTION_PROBLEM_FIELDS.docs
 }
 
@@ -147,7 +149,7 @@ export function wizardStepAlert(
     problems: readonly WorkspaceSetupPlanProblem[]
     planCurrent: boolean
     refusal: WizardAlert | null
-    onOpenStep: (stepId: 'repositories' | 'rules') => void
+    onOpenStep: (stepId: 'repositories' | 'rules' | 'skills') => void
   }
 ): WizardAlert | null {
   if (!blocker) {
@@ -169,7 +171,13 @@ export function wizardStepAlert(
             label: translate('workflow.setup.gate.openRules', 'Go to Rules'),
             run: () => onOpenStep('rules')
           }
-        : null
+        : stepId === 'review-apply' &&
+            problems.some((problem) => problem.field.startsWith('skills.'))
+          ? {
+              label: translate('workflow.setup.gate.openSkills', 'Go to Skills & subagents'),
+              run: () => onOpenStep('skills')
+            }
+          : null
   return { text: blocker, details, ...(action ? { actions: [action] } : {}) }
 }
 

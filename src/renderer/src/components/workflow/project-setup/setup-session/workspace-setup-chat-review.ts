@@ -78,7 +78,7 @@ type FreshPlan<P> =
  * The exact file on disk now, re-validated by this read and still pinned to the session's setup, launch and host;
  * never a cached read, which may be another launch's or older than the agent's last write.
  */
-async function freshPlan<K extends SetupChatDraftKind>(
+export async function freshPlan<K extends SetupChatDraftKind>(
   workspaceKey: string,
   kind: K,
   expected: WorkspaceSetupReviewExpected | undefined
@@ -109,7 +109,7 @@ async function freshPlan<K extends SetupChatDraftKind>(
 }
 
 /** The merge runs only if nothing replaced the setup or its launch since the read (the merge itself is synchronous). */
-function stillPinned(workspaceKey: string, pin: SetupChatReadPin): boolean {
+export function stillPinned(workspaceKey: string, pin: SetupChatReadPin): boolean {
   const current = setupChatReadPin(
     selectWorkspaceSetupSession(workspaceKey),
     resolveWorkspaceSetupRoot(workspaceKey)

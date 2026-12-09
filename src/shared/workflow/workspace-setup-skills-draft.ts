@@ -93,20 +93,24 @@ export function proposeSkillDecisions(
   plan: SkillPlan | null
 ): WorkspaceSetupSkillDecision[] {
   const mine = new Map(current.filter((d) => d.memberEdited).map((d) => [skillDecisionKey(d), d]))
+  const before = new Map(current.map((d) => [skillDecisionKey(d), d]))
   const planned = new Map((plan?.items ?? []).map((item) => [skillDecisionKey(item), item]))
-  return [...groupFound(found).entries()].map(([key, group]) => {
+  const groups = groupFound(found)
+  const proposed = [...groups.entries()].map(([key, group]) => {
     const { kind, name } = group[0]
     const repos = [...new Set(group.map((item) => item.repo))]
     const kept = mine.get(key)
     if (kept) {
       return {
         ...kept,
-        repos,
+        // A repo-specific item stays linked only where the member linked it; a new holder is theirs to add.
+        repos: kept.type === 'repo-specific' ? kept.repos.filter((r) => repos.includes(r)) : repos,
         ...(kept.from && !repos.includes(kept.from) ? { from: undefined } : {})
       }
     }
     const rules = ruleProposal(group)
-    const item = planned.get(key)
+    // Claude's plan wins over what an earlier plan or the rules chose; with no word in this plan, the earlier stays.
+    const item = planned.get(key) ?? before.get(key)
     const type = item?.type ?? rules.type
     const wanted = item?.from !== undefined && repos.includes(item.from) ? item.from : undefined
     const decision: WorkspaceSetupSkillDecision = { kind, name, type, repos }
@@ -118,6 +122,11 @@ export function proposeSkillDecisions(
     }
     return decision
   })
+  // A copy the root already holds stays when its source left the repos: nothing removes it.
+  const keptCopies = [...mine.entries()].filter(
+    ([key, d]) => !groups.has(key) && copiesToRoot(d.type) && d.from !== undefined
+  )
+  return [...proposed, ...keptCopies.map(([, d]) => d)]
 }
 
 /** Repos whose repo-specific items get linked: those with a link need a prefix. */

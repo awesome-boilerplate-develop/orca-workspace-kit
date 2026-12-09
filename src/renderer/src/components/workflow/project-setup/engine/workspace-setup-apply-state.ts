@@ -100,7 +100,7 @@ export function updateTask(
   workspaceKey: string,
   runId: string,
   taskId: string,
-  update: Partial<Pick<WorkspaceSetupApplyTaskState, 'status' | 'error'>>
+  update: Partial<Pick<WorkspaceSetupApplyTaskState, 'status' | 'error' | 'itemResults'>>
 ): void {
   updateRun(workspaceKey, runId, (run) => ({
     ...run,
