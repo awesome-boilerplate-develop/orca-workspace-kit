@@ -52,7 +52,7 @@ async function addWorkspace(page: Page, app: ElectronApplication, folder: string
 }
 
 async function pressWizardPrimary(page: Page, stepTitle: string): Promise<void> {
-  await expect(page.getByText(new RegExp(`^Project Setup · step \\d of \\d$`))).toBeVisible()
+  await expect(page.getByText(new RegExp(`^Project Setup · step \\d+ of \\d+$`))).toBeVisible()
   await page
     .getByRole('button', { name: /^(Continue|Skip step)$/ })
     .last()
@@ -64,7 +64,7 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
   orcaPage,
   electronApp
 }) => {
-  // Why: one journey adds two workspaces and walks a 9-step wizard, so it needs more than the default budget.
+  // Why: one journey adds two workspaces and walks a 10-step wizard, so it needs more than the default budget.
   test.setTimeout(240_000)
   const fixtureRoot = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'owk-golden-setup-')))
   const multiRepo = path.join(fixtureRoot, 'multi-repo')
@@ -98,6 +98,8 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
     await pressWizardPrimary(orcaPage, 'Repositories')
     await pressWizardPrimary(orcaPage, 'Workspace Git')
     await pressWizardPrimary(orcaPage, 'Knowledge')
+    await pressWizardPrimary(orcaPage, 'Skills & subagents')
+    // Nothing to link in these repositories, so the step has no work and Continue passes.
     await pressWizardPrimary(orcaPage, 'Rules')
     await pressWizardPrimary(orcaPage, 'Work Source')
     // Work Source is optional: Skip step moves on without a board.
