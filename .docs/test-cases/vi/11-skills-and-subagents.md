@@ -98,12 +98,12 @@ TC-SKILL-01 Thứ tự bước ở workspace nhiều repo · TC-SKILL-02 Single 
 ### TC-SKILL-18 Dòng Apply và ✓ n/n
 
 **Các bước:** Apply với 7 skill Repo-specific và 2 skill Shared.
-**Kết quả mong đợi:** mỗi nhóm một dòng ("Link 7 skills from …", "Copy 2 skills to the root"); mở ra thấy từng mục; dòng xong hết ghi ✓ 7/7. Phiên mở ở root gọi được `/<prefix>-<tên>`.
+**Kết quả mong đợi:** **Review** có dòng của bước ("7 links as autotest-*", "2 copies in the root"). Mỗi nhóm một dòng ("Link 7 skills from …", "Copy 2 skills to the root"); bộ đếm 7/7 mở ra từng mục, gọi là `/autotest-<tên>` cho liên kết, tên skill cho bản chép, tên file cho subagent; dòng xong hết ghi ✓ 7/7. Phiên mở ở root gọi được `/<prefix>-<tên>`.
 
 ### TC-SKILL-19 Apply có mục lỗi và Retry
 
 **Chuẩn bị:** tự tạo thư mục `.claude/skills/autotest-onboard` ở root trước khi Apply.
-**Kết quả mong đợi:** nhóm ghi, ví dụ, "6/7 · 1 skipped"; lý do "autotest-onboard: a folder with this name already exists in the root". Thư mục không bị ghi đè. Sau khi bạn xóa nó, **Retry** chỉ làm lại mục còn thiếu.
+**Kết quả mong đợi:** nhóm ghi, ví dụ, "6/7 · 1 skipped"; lý do "autotest-onboard: a folder with this name already exists in the root". Danh sách tự mở. Thư mục không bị ghi đè. Apply kết thúc kèm lưu ý cần xem lại. Sau khi bạn xóa nó, **Retry** chỉ làm lại mục còn thiếu.
 
 ### TC-SKILL-20 Apply lại không đổi gì
 
@@ -124,6 +124,12 @@ TC-SKILL-01 Thứ tự bước ở workspace nhiều repo · TC-SKILL-02 Single 
 **Chuẩn bị:** workspace nhiều repo đã Apply.
 **Các bước:** **Project Setup** → tab **Skills & subagents**. Bấm **Open Skills chat**.
 **Kết quả mong đợi:** các mục đã chép và đã liên kết theo repo, **Link prefix**, **Sync** cho bản chép. **Open Skills chat** mở bước trong wizard. Single repo: không có tab.
+
+### TC-SKILL-25 Tab cài đặt hiện lựa chọn đã lưu và đánh dấu mục mới
+
+**Chuẩn bị:** workspace nhiều repo đã Apply; rồi thêm một thư mục skill mới vào một repo.
+**Các bước:** mở **Project Setup** → tab **Skills & subagents**. Không bấm gì, rời trang. Quay lại và bấm **Accept new**.
+**Kết quả mong đợi:** mục mới có nhãn **New** và **Type** đề xuất; tiêu đề ghi "1 new · proposed Type"; repo của nó đang mở. Mở hay rời tab không tạo thay đổi chưa lưu. **Accept new** lưu các đề xuất và bỏ nhãn. Tự đổi một **Type** thì chỉ lưu lựa chọn đó.
 
 ### TC-SKILL-24 Quy tắc lặp lại hiện ở Rules
 

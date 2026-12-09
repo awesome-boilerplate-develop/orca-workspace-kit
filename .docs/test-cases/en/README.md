@@ -5,7 +5,7 @@ Cases for Phase 1 (Project Setup), written as a user does them. Fixtures live in
 1. [Add workspace and wizard](01-wizard.md): TC-WIZ-01 to 21
 2. [Repositories](02-repositories.md): TC-REPO-01 to 13
 3. [Knowledge](04-docs.md): TC-DOCS-01 to 28
-   3b. [Skills & subagents](11-skills-and-subagents.md): TC-SKILL-01 to 24
+   3b. [Skills & subagents](11-skills-and-subagents.md): TC-SKILL-01 to 25
 4. [Rules](03-rules.md): TC-RULES-01 to 32
 5. [Work Source](05-work-source.md): TC-WS-01 to 29
 6. [Agent Instructions](06-agent-instructions.md): TC-AGENTS-01 to 13

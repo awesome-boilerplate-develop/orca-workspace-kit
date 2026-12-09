@@ -98,12 +98,12 @@ TC-SKILL-01 Step order in a multi-repo workspace · TC-SKILL-02 No step in a sin
 ### TC-SKILL-18 Apply rows and ✓ n/n
 
 **Steps:** Apply with 7 Repo-specific skills and 2 Shared skills.
-**Expected:** one row per group ("Link 7 skills from …", "Copy 2 skills to the root"); open to see each item; finished rows read ✓ 7/7. Linked skills run as `/<prefix>-<name>` from a session at the root.
+**Expected:** **Review** shows the step line ("7 links as autotest-*", "2 copies in the root"). One row per group ("Link 7 skills from …", "Copy 2 skills to the root"); the 7/7 count opens the items, named `/autotest-<name>` for links, the skill name for copies, the file name for subagents; finished rows read ✓ 7/7. Linked skills run as `/<prefix>-<name>` from a session at the root.
 
 ### TC-SKILL-19 Apply with a failed item and Retry
 
 **Setup:** create a folder `.claude/skills/autotest-onboard` yourself in the root before Apply.
-**Expected:** the group reads for example "6/7 · 1 skipped"; the reason "autotest-onboard: a folder with this name already exists in the root". The folder is not overwritten. After you remove it, **Retry** only redoes the missing item.
+**Expected:** the group reads for example "6/7 · 1 skipped"; the reason "autotest-onboard: a folder with this name already exists in the root". The list opens by itself. The folder is not overwritten. Apply ends with a note that something needs attention. After you remove it, **Retry** only redoes the missing item.
 
 ### TC-SKILL-20 Apply again changes nothing
 
@@ -124,6 +124,12 @@ TC-SKILL-01 Step order in a multi-repo workspace · TC-SKILL-02 No step in a sin
 **Setup:** an applied multi-repo workspace.
 **Steps:** **Project Setup** → tab **Skills & subagents**. Press **Open Skills chat**.
 **Expected:** copied and linked items per repo, the **Link prefix**, **Sync** for copies. **Open Skills chat** opens the step in the wizard. Single repo: no tab.
+
+### TC-SKILL-25 Settings tab shows saved choices and marks new items
+
+**Setup:** an applied multi-repo workspace; then add a new skill folder to one repo.
+**Steps:** open **Project Setup** → tab **Skills & subagents**. Without pressing anything, leave the page. Come back and press **Accept new**.
+**Expected:** the new item is marked **New** with a proposed **Type**; the header reads "1 new · proposed Type"; its repo is open. Opening or leaving the tab creates no unsaved change. **Accept new** saves the proposals and removes the marks. Changing a **Type** by hand saves only that choice.
 
 ### TC-SKILL-24 Repeated rules appear in Rules
 
