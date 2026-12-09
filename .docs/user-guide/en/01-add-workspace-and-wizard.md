@@ -31,8 +31,8 @@ Aurox looks at the folder and decides for you:
 | 1   | **Choose AI**          | **Choose AI**          |
 | 2   | **Start**              | **Repository**         |
 | 3   | **Repositories**       | **Local files**        |
-| 4   | **Workspace Git**      | **Docs**               |
-| 5   | **Docs**               | **Rules**              |
+| 4   | **Workspace Git**      | **Knowledge**          |
+| 5   | **Knowledge**          | **Rules**              |
 | 6   | **Rules**              | **Work Source**        |
 | 7   | **Work Source**        | **Agent Instructions** |
 | 8   | **Agent Instructions** | **Review & Apply**     |
@@ -93,9 +93,9 @@ See [Repositories](02-repositories.md). For a single repo this step shows the re
 
 Aurox keeps `.workspace/` and `.personal-docs/` out of your team's Git by listing them in a local exclude file that exists only on your computer. The repository's own `.gitignore` is not touched.
 
-### Docs, Rules, Work Source, Agent Instructions
+### Knowledge, Rules, Work Source, Agent Instructions
 
-Each has its own page: [Docs](04-docs.md), [Rules](03-rules.md), [Work Source](05-work-source.md), [Agent Instructions](06-agent-instructions.md).
+Each has its own page: [Knowledge](04-docs.md), [Rules](03-rules.md), [Work Source](05-work-source.md), [Agent Instructions](06-agent-instructions.md).
 
 ### Review & Apply
 
@@ -124,7 +124,7 @@ Aurox never commits or pushes anything.
 | `AGENTS.md`         | a short Aurox block at the top ([details](06-agent-instructions.md))          |
 | `.gitignore`        | multi-repo only: an Aurox block                                               |
 | `.git/info/exclude` | single repo only: hides `.workspace/` and `.personal-docs/` locally           |
-| Cloned folders      | repositories and team docs you asked to clone                                 |
+| Cloned folders      | repositories and team knowledge you asked to clone                            |
 
 Applying a second time does not duplicate anything. Aurox never edits files inside your child repositories. The only exception is the Aurox block in `AGENTS.md` of a single repo, because that repository is the workspace.
 

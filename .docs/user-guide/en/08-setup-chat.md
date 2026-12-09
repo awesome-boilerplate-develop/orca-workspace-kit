@@ -16,7 +16,7 @@ The chat never opens by itself. It starts when you press the button or type your
 ## On Start: describe the workspace
 
 1. Press **Describe with <agent>**, or just type in the box.
-2. Tell the agent which repositories to clone, their roles and where team docs live. For example: "Clone https://github.com/your-org/api.git and web (branch develop). api is implementation, web is runtime-verification."
+2. Tell the agent which repositories to clone, their roles and where team knowledge live. For example: "Clone https://github.com/your-org/api.git and web (branch develop). api is implementation, web is runtime-verification."
 3. Press **Enter** to send. **Shift+Enter** adds a line. The box is the normal Aurox chat box: you can attach files, and choose the model and reasoning of the agent you picked.
 4. Wait. The status says "<agent> is working…", then "Waiting for you."
 5. When the plan is ready, a bar says **Plan ready** and how many repositories, clones and open questions it has. Press **Review plan →** to see it on **Repositories**.

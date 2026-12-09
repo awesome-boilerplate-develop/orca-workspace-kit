@@ -31,8 +31,8 @@ Aurox xem folder và tự quyết định:
 | 1   | **Choose AI**          | **Choose AI**          |
 | 2   | **Start**              | **Repository**         |
 | 3   | **Repositories**       | **Local files**        |
-| 4   | **Workspace Git**      | **Docs**               |
-| 5   | **Docs**               | **Rules**              |
+| 4   | **Workspace Git**      | **Knowledge**          |
+| 5   | **Knowledge**          | **Rules**              |
 | 6   | **Rules**              | **Work Source**        |
 | 7   | **Work Source**        | **Agent Instructions** |
 | 8   | **Agent Instructions** | **Review & Apply**     |
@@ -93,9 +93,9 @@ Xem [Repositories](02-repositories.md). Với single repo, bước này hiện r
 
 Aurox giữ `.workspace/` và `.personal-docs/` ngoài Git của team bằng cách ghi chúng vào một file exclude chỉ có trên máy bạn. `.gitignore` của repo không bị sửa.
 
-### Docs, Rules, Work Source, Agent Instructions
+### Knowledge, Rules, Work Source, Agent Instructions
 
-Mỗi bước có trang riêng: [Docs](04-docs.md), [Rules](03-rules.md), [Work Source](05-work-source.md), [Agent Instructions](06-agent-instructions.md).
+Mỗi bước có trang riêng: [Knowledge](04-docs.md), [Rules](03-rules.md), [Work Source](05-work-source.md), [Agent Instructions](06-agent-instructions.md).
 
 ### Review & Apply
 
@@ -124,7 +124,7 @@ Aurox không bao giờ commit hay push.
 | `AGENTS.md`         | một khối Aurox ngắn ở đầu file ([chi tiết](06-agent-instructions.md)) |
 | `.gitignore`        | chỉ multi-repo: một khối Aurox                                        |
 | `.git/info/exclude` | chỉ single repo: ẩn `.workspace/` và `.personal-docs/` trên máy       |
-| Folder clone        | repo và team docs bạn đã chọn clone                                   |
+| Folder clone        | repo và team knowledge bạn đã chọn clone                              |
 
 Apply lần hai không tạo thêm bản trùng. Aurox không sửa file nào trong repo con. Ngoại lệ duy nhất là khối Aurox trong `AGENTS.md` của single repo, vì repo đó chính là workspace.
 

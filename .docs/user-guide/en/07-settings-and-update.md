@@ -8,12 +8,12 @@ The subtitle says: "<name> is set up. Change any setting here, or update it step
 
 ## What is on the page
 
-Under the page title is a row of **tabs**, one per topic. Click a tab to see that topic; only one shows at a time. The content is up to about 1040 px wide. On a wide window a topic with two parts puts them side by side (**Agent** next to **Language**, team docs next to docs per repository, and so on); on a narrow window they stack. On a very narrow window the row of tabs scrolls sideways.
+Under the page title is a row of **tabs**, one per topic. Click a tab to see that topic; only one shows at a time. The content is up to about 1040 px wide. On a wide window a topic with two parts puts them side by side (**Agent** next to **Language**, team knowledge next to docs per repository, and so on); on a narrow window they stack. On a very narrow window the row of tabs scrolls sideways.
 
 - **Agent**: the Setup AI, the switch that makes it the workspace's default agent, and the **Language** settings.
 - **Repositories** (or **Repository**): roles of each repository and adding repositories (paste clone URLs).
 - **Workspace Git** (or **Local files**): the Git status, **Add remote…** (opens a terminal at the root with the command to run) and a preview of the Aurox block.
-- **Docs**: **Personal docs** with **Open in Explorer**, and the same Team docs form as in the wizard ([Docs](04-docs.md)).
+- **Knowledge**: **Personal docs** with **Open in Explorer**, and the same Team knowledge form as in the wizard ([Knowledge](04-docs.md)).
 - **Rules**: the rule files with their "when" line, **Open**, ready prompts and **Open Rules chat**. The same two halves as the wizard, but the left half has no message box. See [Rules](03-rules.md).
 - **Work Source**: the connected board, with **Open Tasks**, **Change board** and **Disconnect**, or **Connect board** when none is connected. See [Work Source](05-work-source.md).
 - **Agent Instructions**: preview of `AGENTS.md` and `instructions.md`.
@@ -42,17 +42,17 @@ If the settings file changed on disk while you were editing, a notice offers **R
 
 Undo is available here and in **Update with wizard**. It comes in three sizes:
 
-| Size              | Where                                                                                                      | What it does                             |
-| ----------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| One block         | **Undo** on **Whole workspace** or on a repository row in **Docs per repository**; **Undo** on a rule line | Puts that block back to the saved values |
-| One step or group | **Undo changes** at the top of the step (wizard) or the group (settings page, inside its tab)              | Puts that whole step back                |
-| Everything        | **Discard**                                                                                                | Drops every change                       |
+| Size              | Where                                                                                                 | What it does                             |
+| ----------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| One block         | **Undo** on **Whole workspace** or on a repository row in **Repo knowledge**; **Undo** on a rule line | Puts that block back to the saved values |
+| One step or group | **Undo changes** at the top of the step (wizard) or the group (settings page, inside its tab)         | Puts that whole step back                |
+| Everything        | **Discard**                                                                                           | Drops every change                       |
 
 How it works:
 
 - A button shows only when that part is different from what is saved.
-- Pressing it undoes immediately, with no question. A message such as "Docs: 2 changes undone" has a **Redo** button. **Redo** stops working once you edit again ("Redo is no longer available: the settings changed since.").
-- Undoing a repository in **Docs per repository** returns it exactly as saved: ticked just now becomes unticked, unticked just now becomes ticked with its old docs.
+- Pressing it undoes immediately, with no question. A message such as "Knowledge: 2 changes undone" has a **Redo** button. **Redo** stops working once you edit again ("Redo is no longer available: the settings changed since.").
+- Undoing a repository in **Repo knowledge** returns it exactly as saved: ticked just now becomes unticked, unticked just now becomes ticked with its old docs.
 - Undoing a block or step also restores both **Repository URL** and **Local folder** choices, and forgets what the radio switch was remembering.
 - Undoing keeps you on your tab. Undoing a step only restores that step's fields. If another step depends on it, you may see an error there; Aurox does not fix it for you.
 - A step with a change has the **Changed** tag in its group on the settings page (its tab also has the blue dot), and a blue dot on its number in the wizard step list.
@@ -63,14 +63,14 @@ Press **Update with wizard** at the top of the page to go through the steps agai
 
 - The steps look the same as the first setup, but they show your current values: your AI is already chosen, saved rules are in the right half, and so on.
 - **Every step is open** with a check mark. A step skipped the first time still shows **Skipped**. Click any step to jump to it.
-- If you skipped only Team docs, **Docs** keeps its check and shows a small ring with **1/2**: green half set up, yellow half skipped.
+- If you skipped only Team knowledge, **Knowledge** keeps its check and shows a small ring with **1/2**: green half set up, yellow half skipped.
 - Review & Apply works as before. Answers you did not change write nothing.
 - Press **Close** to leave. If you changed something, Aurox asks "Discard these changes?" (**Discard answers** or keep going). If you came from the settings page, your unsaved edits there come back.
 - There is no **Cancel setup** here, because the workspace is already set up.
 
 ## Ticking a repository opens a blank form
 
-On **Docs per repository**, ticking a repository always opens an empty form, even if you unticked it a moment ago. To bring the old docs back, use **Undo** on that row.
+On **Repo knowledge**, ticking a repository always opens an empty form, even if you unticked it a moment ago. To bring the old docs back, use **Undo** on that row.
 
 ## Tips and limits
 

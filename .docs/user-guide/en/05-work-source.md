@@ -15,7 +15,7 @@
 
 ## Where it sits in the wizard
 
-**Work Source** comes right after **Docs** and before **Agent Instructions**. See the step list in [Add a workspace and set it up](01-add-workspace-and-wizard.md).
+**Work Source** comes right after **Knowledge** and before **Agent Instructions**. See the step list in [Add a workspace and set it up](01-add-workspace-and-wizard.md).
 
 ## Connect a board
 

@@ -15,7 +15,7 @@
 
 ## Bước này nằm ở đâu
 
-**Work Source** nằm ngay sau **Docs** và trước **Agent Instructions**. Xem danh sách bước ở [Thêm workspace và thiết lập](01-add-workspace-and-wizard.md).
+**Work Source** nằm ngay sau **Knowledge** và trước **Agent Instructions**. Xem danh sách bước ở [Thêm workspace và thiết lập](01-add-workspace-and-wizard.md).
 
 ## Nối một board
 

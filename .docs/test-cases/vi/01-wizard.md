@@ -16,13 +16,13 @@ TC-WIZ-01 Thêm folder single repo · TC-WIZ-02 Thêm folder multi-repo · TC-WI
 1. Bấm **+** (**Add workspace**) sau tab cuối.
 2. Chọn `one-repo` và xác nhận.
 3. Xem tab mới và danh sách bước.
-   **Kết quả mong đợi:** tab `one-repo` có nhãn **Setting up**; **Project Setup** mở ra. Danh sách bước là **Choose AI, Repository, Local files, Docs, Rules, Work Source, Agent Instructions, Review & Apply** (8 bước, không có **Start**). Folder không bị đổi (`git status` sạch).
+   **Kết quả mong đợi:** tab `one-repo` có nhãn **Setting up**; **Project Setup** mở ra. Danh sách bước là **Choose AI, Repository, Local files, Knowledge, Rules, Work Source, Agent Instructions, Review & Apply** (8 bước, không có **Start**). Folder không bị đổi (`git status` sạch).
 
 ### TC-WIZ-02 Thêm folder multi-repo
 
 **Chuẩn bị:** `multi-repo/` (5 repo con), chưa thêm.
 **Các bước:** Bấm **+**, chọn `multi-repo`, xác nhận.
-**Kết quả mong đợi:** danh sách bước là **Choose AI, Start, Repositories, Workspace Git, Docs, Rules, Work Source, Agent Instructions, Review & Apply** (9 bước). Tab có nhãn **Setting up**. Chưa ghi gì.
+**Kết quả mong đợi:** danh sách bước là **Choose AI, Start, Repositories, Workspace Git, Knowledge, Rules, Work Source, Agent Instructions, Review & Apply** (9 bước). Tab có nhãn **Setting up**. Chưa ghi gì.
 
 ### TC-WIZ-03 Hủy hộp chọn folder
 
@@ -62,7 +62,7 @@ TC-WIZ-01 Thêm folder single repo · TC-WIZ-02 Thêm folder multi-repo · TC-WI
 **Chuẩn bị:** `multi-repo/`, wizard ở **Repositories** (bước 3).
 **Các bước:**
 
-1. Thử bấm **Docs** (chưa tới).
+1. Thử bấm **Knowledge** (chưa tới).
 2. Bấm **Choose AI**.
 3. Bấm nút nhỏ cạnh tên folder để thu gọn.
 4. Rê chuột vào một số.
@@ -91,8 +91,8 @@ TC-WIZ-01 Thêm folder single repo · TC-WIZ-02 Thêm folder multi-repo · TC-WI
 ### TC-WIZ-10 Review: nút Change
 
 **Chuẩn bị:** `multi-repo/`, wizard ở **Review & Apply**.
-**Các bước:** Bấm **Change** ở dòng **Docs**, đổi gì đó, rồi **Continue** tới **Review & Apply**.
-**Kết quả mong đợi:** **Change** mở đúng bước **Docs**. Dòng Review hiện giá trị mới. Các dòng: **Choose AI, Repositories, Workspace Git, Docs, Rules, Board, Agent Instructions** (single repo: **Local files** thay cho **Workspace Git**).
+**Các bước:** Bấm **Change** ở dòng **Knowledge**, đổi gì đó, rồi **Continue** tới **Review & Apply**.
+**Kết quả mong đợi:** **Change** mở đúng bước **Knowledge**. Dòng Review hiện giá trị mới. Các dòng: **Choose AI, Repositories, Workspace Git, Knowledge, Rules, Board, Agent Instructions** (single repo: **Local files** thay cho **Workspace Git**).
 
 ### TC-WIZ-11 Apply với single repo
 

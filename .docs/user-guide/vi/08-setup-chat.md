@@ -16,7 +16,7 @@ Chat không tự mở. Nó bắt đầu khi bạn bấm nút hoặc gõ tin nh�
 ## Ở Start: mô tả workspace
 
 1. Bấm **Describe with <agent>**, hoặc cứ gõ vào ô.
-2. Nói cho agent biết cần clone repo nào, role của chúng và team docs ở đâu. Ví dụ: "Clone https://github.com/your-org/api.git và web (branch develop). api là implementation, web là runtime-verification."
+2. Nói cho agent biết cần clone repo nào, role của chúng và team knowledge ở đâu. Ví dụ: "Clone https://github.com/your-org/api.git và web (branch develop). api là implementation, web là runtime-verification."
 3. Bấm **Enter** để gửi, **Shift+Enter** để xuống dòng. Ô nhập là khung chat chuẩn của Aurox: bạn đính kèm file được, và chọn model và reasoning của agent đã chọn.
 4. Chờ. Trạng thái ghi "<agent> is working…", rồi "Waiting for you."
 5. Khi kế hoạch sẵn sàng, một thanh báo **Plan ready** kèm số repo, số repo cần clone và số câu hỏi còn mở. Bấm **Review plan →** để xem ở **Repositories**.

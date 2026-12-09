@@ -40,49 +40,49 @@ At the bottom of the right side:
 
 Your own edits always win over the agent's later changes.
 
-## Rules from your team docs
+## Rules from your team knowledge
 
-**Rules** comes right after **Docs**, so the agent on this step knows the team docs you set there.
+**Rules** comes right after **Knowledge**, so the agent on this step knows the team knowledge you set there.
 
-At the top of the chat, the block **Team docs Claude can read** lists each team docs source with its status:
+At the top of the chat, the block **Team knowledge Claude can read** lists each team knowledge source with its status:
 
 - **Readable now**: a local folder, or a repository URL that is already one of the workspace's repositories. The agent can read it.
 - **After Apply**: a docs repository that Aurox clones only when you apply. The agent cannot read it yet, but it can link to the path the docs will have, with an **after Apply** label on the row.
-- **Not found**: a folder that is not on the machine running the workspace. Check the path on **Docs**.
+- **Not found**: a folder that is not on the machine running the workspace. Check the path on **Knowledge**.
 - **Checking…**: Aurox is still checking whether the folder is there. It changes in a moment.
 
-Each line shows the path, then where the docs belong and what they are, for example "whole workspace · local folder", "docs of api · folder outside the workspace" or "whole workspace · github.com/acme/team-docs". A short note under the list says what the agent can read now. The block is hidden when the workspace has no team docs.
+Each line shows the path, then where the docs belong and what they are, for example "whole workspace · local folder", "repo knowledge of api · folder outside the workspace" or "whole workspace · github.com/acme/team-docs". A short note under the list says what the agent can read now. The block is hidden when the workspace has no team knowledge.
 
 Personal docs are never shown to the agent: they belong to you only.
 
-There is no separate button for team docs. When you ask for rule suggestions, with **Suggest rules for this repo** or in your own words, the agent scans the repositories as usual and, when at least one source is **Readable now**, also reads those sources. The note under the block says so: "When suggesting rules, Claude also reads the ones marked Readable now. Folders cloned on Apply can be linked but not read yet."
+There is no separate button for team knowledge. When you ask for rule suggestions, with **Suggest rules for this repo** or in your own words, the agent scans the repositories as usual and, when at least one source is **Readable now**, also reads those sources. The note under the block says so: "When suggesting rules, Claude also reads the ones marked Readable now. Folders cloned on Apply can be linked but not read yet."
 
 1. Press **Suggest rules for this repo**, or type a request such as "suggest some rules".
 2. The agent reads the repositories and the readable sources (it never changes them). It adds rules from the code, rules taken from your docs, and **doc links** to the existing documents. It links to a document instead of copying its content into a rule.
 3. Each suggestion lands on the right side with a ✦. A rule taken from your docs shows a small line **from <file>** under it, so you know where it came from. Rules taken from the code have no such line. The line is only for you; it is not written into the rule file.
 
-If no source is **Readable now** (or the workspace has no team docs), suggestions come from the repositories only, as before.
+If no source is **Readable now** (or the workspace has no team knowledge), suggestions come from the repositories only, as before.
 
-### Changing team docs while the Rules chat runs
+### Changing team knowledge while the Rules chat runs
 
-If you go back to **Docs** and change your team docs while the Rules chat is open, Aurox tells the agent about the new list once, when you come back to **Rules**:
+If you go back to **Knowledge** and change your team knowledge while the Rules chat is open, Aurox tells the agent about the new list once, when you come back to **Rules**:
 
 - it waits until the agent has finished its turn and every source has been checked (no source left on **Checking…**);
 - it sends one short turn that only gives the new list. The agent replies in a line and does not suggest anything or change the right side;
-- each change is sent only once, and a workspace without team docs never gets this turn.
+- each change is sent only once, and a workspace without team knowledge never gets this turn.
 
 With an agent running in a terminal, Aurox does not send this turn; the next ready prompt you press carries the new list instead.
 
-### Going back to Docs and removing a source
+### Going back to Knowledge and removing a source
 
-If you go back to **Docs** and remove a source after you made rules:
+If you go back to **Knowledge** and remove a source after you made rules:
 
 - each doc link that pointed into it turns yellow with the note "This doc is no longer in the workspace." and a **Remove link** button. Aurox never removes it for you;
 - normal rules that came from that source stay as they are: they are your rules now;
-- the top of **Rules** says how many links are broken ("1 doc link points to docs you removed in Docs.") with a **Show** button that scrolls to the first one;
+- the top of **Rules** says how many links are broken ("1 doc link points to team knowledge you removed in Knowledge.") with a **Show** button that scrolls to the first one;
 - **Review & Apply** will not apply while a broken link is left. It names the link ("… links to docs that are no longer in the workspace; remove the link on Rules.") and offers **Go to Rules**.
 
-A link into a folder that is still one of your team docs, or into any other file of the workspace, is never marked.
+A link into a folder that is still one of your team knowledge, or into any other file of the workspace, is never marked.
 
 ## Continue or skip
 
@@ -99,7 +99,7 @@ When you reopen Rules from a workspace that is already set up, the right side sh
 - a moved rule goes to the new file;
 - a rule file with no rules left is deleted, with its link.
 
-Team docs you already applied are all **Readable now** here, so the agent reads them whenever you ask for suggestions. The **Rules** tab of the workspace settings shows the same team docs block and broken-link notice.
+Team knowledge you already applied are all **Readable now** here, so the agent reads them whenever you ask for suggestions. The **Rules** tab of the workspace settings shows the same team knowledge block and broken-link notice.
 
 Only the rule lines Aurox can read safely are touched; anything else you wrote in those files stays. If a file has content Aurox cannot edit safely, Review says "<file> has content Aurox can't edit safely - edit it by hand or undo the change". Such saved rules may be shown read-only; edit them by hand in `.workspace/`.
 
@@ -118,7 +118,7 @@ Every-task rules go in the **Always** part of `.workspace/instructions.md`. Auro
 
 - **The right side did not change after chatting.** Wait until the agent says "Waiting for you". The table updates when it finishes its turn.
 - **"Rule plan has problems".** Press **Ask <agent> to fix**.
-- **No rule shows a from <file> line.** No source is **Readable now**, so suggestions came from the repositories only. Your team docs may be a repository that Aurox clones on Apply: point **Docs** at a local folder, or apply first and use **Update with wizard**. The agent may also simply have found nothing in the docs worth a rule.
-- **Where is the Suggest rules from team docs button?** It was removed. **Suggest rules for this repo** (or asking in your own words) now reads the readable team docs too.
-- **Apply is blocked by a broken doc link.** You removed its source in **Docs**. Press **Go to Rules**, then **Remove link** or pick another doc.
+- **No rule shows a from <file> line.** No source is **Readable now**, so suggestions came from the repositories only. Your team knowledge may be a repository that Aurox clones on Apply: point **Knowledge** at a local folder, or apply first and use **Update with wizard**. The agent may also simply have found nothing in the docs worth a rule.
+- **Where is the Suggest rules from team knowledge button?** It was removed. **Suggest rules for this repo** (or asking in your own words) now reads the readable team knowledge too.
+- **Apply is blocked by a broken doc link.** You removed its source in **Knowledge**. Press **Go to Rules**, then **Remove link** or pick another doc.
 - **A rule is under "Waiting for you".** Aurox only holds a possible rewrite of a rule you changed, or a suggestion from a message Aurox sent for you (not one you typed). Press **Add “…”** to keep one. Suggestions you asked for in the chat do not wait here; they appear in the table with a ✦.

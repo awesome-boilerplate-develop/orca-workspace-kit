@@ -4,7 +4,7 @@ Fixtures: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Most cases need a signe
 
 ## Contents
 
-TC-RULES-01 Add a rule by hand (no chat) · TC-RULES-02 Edit a rule: Enter, Shift+Enter, Esc · TC-RULES-03 Empty text removes a rule · TC-RULES-04 Move a rule with file pills · TC-RULES-05 Custom file in rules/ · TC-RULES-06 Link to a doc · TC-RULES-07 Remove with × · TC-RULES-08 Undo per line · TC-RULES-09 Ask the agent for a rule · TC-RULES-10 Suggestions with ✦ · TC-RULES-11 Skip step · TC-RULES-12 Continue while the agent is working · TC-RULES-13 Saved rules in Update with wizard · TC-RULES-14 Rule file with no "when" · TC-RULES-15 Single repo keeps AGENTS.md untouched · TC-RULES-16 Unsent Rules chat text survives a restart · TC-RULES-17 Suggestions typed in chat go straight to the right side · TC-RULES-18 Docs comes before Rules · TC-RULES-19 Team docs Claude can read: Readable now and After Apply · TC-RULES-20 Suggest rules for this repo also reads team docs · TC-RULES-21 Only After Apply sources: suggestions from the repositories, link with after Apply · TC-RULES-22 Removing a source in Docs marks its doc links · TC-RULES-23 Apply blocked by a broken doc link · TC-RULES-24 Update with wizard: applied team docs are Readable now · TC-RULES-25 A setup left half-way reopens at the right step · TC-RULES-26 Not found for a missing local folder · TC-RULES-27 Team docs tools in the settings Rules tab · TC-RULES-28 Ready prompts follow the chat language, with no team docs prompt · TC-RULES-29 A typed request reads team docs too · TC-RULES-30 Changing team docs while the Rules chat runs · TC-RULES-31 No team docs: no extra turn · TC-RULES-32 Terminal agent: the next ready prompt carries the new team docs
+TC-RULES-01 Add a rule by hand (no chat) · TC-RULES-02 Edit a rule: Enter, Shift+Enter, Esc · TC-RULES-03 Empty text removes a rule · TC-RULES-04 Move a rule with file pills · TC-RULES-05 Custom file in rules/ · TC-RULES-06 Link to a doc · TC-RULES-07 Remove with × · TC-RULES-08 Undo per line · TC-RULES-09 Ask the agent for a rule · TC-RULES-10 Suggestions with ✦ · TC-RULES-11 Skip step · TC-RULES-12 Continue while the agent is working · TC-RULES-13 Saved rules in Update with wizard · TC-RULES-14 Rule file with no "when" · TC-RULES-15 Single repo keeps AGENTS.md untouched · TC-RULES-16 Unsent Rules chat text survives a restart · TC-RULES-17 Suggestions typed in chat go straight to the right side · TC-RULES-18 Knowledge comes before Rules · TC-RULES-19 Team knowledge Claude can read: Readable now and After Apply · TC-RULES-20 Suggest rules for this repo also reads team knowledge · TC-RULES-21 Only After Apply sources: suggestions from the repositories, link with after Apply · TC-RULES-22 Removing a source in Knowledge marks its doc links · TC-RULES-23 Apply blocked by a broken doc link · TC-RULES-24 Update with wizard: applied team knowledge are Readable now · TC-RULES-25 A setup left half-way reopens at the right step · TC-RULES-26 Not found for a missing local folder · TC-RULES-27 Team knowledge tools in the settings Rules tab · TC-RULES-28 Ready prompts follow the chat language, with no team knowledge prompt · TC-RULES-29 A typed request reads team knowledge too · TC-RULES-30 Changing team knowledge while the Rules chat runs · TC-RULES-31 No team knowledge: no extra turn · TC-RULES-32 Terminal agent: the next ready prompt carries the new team knowledge
 
 ---
 
@@ -117,33 +117,33 @@ TC-RULES-01 Add a rule by hand (no chat) · TC-RULES-02 Edit a rule: Enter, Shif
    **Expected:** after step 2 the new rules are in the table with ✦ and "Suggested by <agent>", not hidden under **Waiting for you**. Step 4: **×** removes it, **Undo** brings it back. After step 5 the new rules are written to the rule files; the removed one is not. Steps 6 and 7 behave the same.
    **Notes:** **Waiting for you** must not contain these rules. It only holds a possible rewrite of a rule you edited, or suggestions from a turn Aurox sent itself. Restarting Aurox between sending and the reply must not change the result.
 
-## Rules after Docs: team docs
+## Rules after Knowledge: team knowledge
 
-These cases follow the spec decision of 2026-12-07 (Docs before Rules; the Rules agent reads team docs). Fixtures as in [Docs](04-docs.md): `multi-repo-docs` is a repository inside `multi-repo/`; `owk-test-multi-repo-sso-docs` is not, so Aurox clones it on Apply.
+These cases follow the spec decision of 2026-12-07 (Knowledge before Rules; the Rules agent reads team knowledge). Fixtures as in [Knowledge](04-docs.md): `multi-repo-docs` is a repository inside `multi-repo/`; `owk-test-multi-repo-sso-docs` is not, so Aurox clones it on Apply.
 
-### TC-RULES-18 Docs comes before Rules
+### TC-RULES-18 Knowledge comes before Rules
 
 **Setup:** `multi-repo/`, fresh. Then `one-repo/`, fresh.
 **Steps:**
 
-1. Go through the wizard up to **Docs**. Read the step list and the header.
+1. Go through the wizard up to **Knowledge**. Read the step list and the header.
 2. Press **Continue**.
 3. Repeat with `one-repo/`.
 4. Finish setup of `multi-repo/` and open its settings page.
-   **Expected:** step 1: **Docs** is step 5 of 9, and its text says that Rules come next and the agent can read these docs. Step 2: **Rules** opens as step 6 of 9. Step 3: **Docs** is step 4 of 8 and **Rules** step 5 of 8. Step 4: the tabs read **Agent, Repositories, Workspace Git, Docs, Rules, Work Source, Agent Instructions**.
+   **Expected:** step 1: **Knowledge** is step 5 of 9, and its text says that Rules come next and the agent can read these docs. Step 2: **Rules** opens as step 6 of 9. Step 3: **Knowledge** is step 4 of 8 and **Rules** step 5 of 8. Step 4: the tabs read **Agent, Repositories, Workspace Git, Knowledge, Rules, Work Source, Agent Instructions**.
    **Notes:** the total stays 9 and 8 steps.
 
-### TC-RULES-19 Team docs Claude can read: Readable now and After Apply
+### TC-RULES-19 Team knowledge Claude can read: Readable now and After Apply
 
-**Setup:** a signed-in AI; `multi-repo/`, fresh. On **Docs**: **Whole workspace** → **Repository URL** `https://github.com/awesome-boilerplate-develop/owk-test-multi-repo-docs.git` (already in this workspace); tick `sso` → **Repository URL** `https://github.com/awesome-boilerplate-develop/owk-test-multi-repo-sso-docs.git`; tick `admin-web` → **Local folder** `multi-repo-docs/teams/clinic-ops`.
+**Setup:** a signed-in AI; `multi-repo/`, fresh. On **Knowledge**: **Whole workspace** → **Repository URL** `https://github.com/awesome-boilerplate-develop/owk-test-multi-repo-docs.git` (already in this workspace); tick `sso` → **Repository URL** `https://github.com/awesome-boilerplate-develop/owk-test-multi-repo-sso-docs.git`; tick `admin-web` → **Local folder** `multi-repo-docs/teams/clinic-ops`.
 **Steps:**
 
 1. Press **Continue** to reach **Rules**.
-2. Read the block **Team docs Claude can read** at the top of the chat.
-   **Expected:** the whole-workspace docs and the `admin-web` folder show **Readable now**. The `sso` docs show **After Apply**. Each line shows its path and a hint: "whole workspace · github.com/awesome-boilerplate-develop/owk-test-multi-repo-docs", "docs of sso · github.com/…/owk-test-multi-repo-sso-docs", "docs of admin-web · local folder". Under the list: "When suggesting rules, Claude also reads the ones marked Readable now. Folders cloned on Apply can be linked but not read yet." Personal docs are not listed. There is no **Suggest rules from team docs** button; the ready prompts are the usual ones, starting with **Suggest rules for this repo**. Nothing has been cloned: `owk-test-multi-repo-sso-docs` does not exist in the root yet.
+2. Read the block **Team knowledge Claude can read** at the top of the chat.
+   **Expected:** the whole-workspace docs and the `admin-web` folder show **Readable now**. The `sso` docs show **After Apply**. Each line shows its path and a hint: "whole workspace · github.com/awesome-boilerplate-develop/owk-test-multi-repo-docs", "repo knowledge of sso · github.com/…/owk-test-multi-repo-sso-docs", "repo knowledge of admin-web · local folder". Under the list: "When suggesting rules, Claude also reads the ones marked Readable now. Folders cloned on Apply can be linked but not read yet." Personal docs are not listed. There is no **Suggest rules from team knowledge** button; the ready prompts are the usual ones, starting with **Suggest rules for this repo**. Nothing has been cloned: `owk-test-multi-repo-sso-docs` does not exist in the root yet.
    **Notes:** right after opening the step a source may show **Checking…** for a moment.
 
-### TC-RULES-20 Suggest rules for this repo also reads team docs
+### TC-RULES-20 Suggest rules for this repo also reads team knowledge
 
 **Setup:** as TC-RULES-19, at **Rules**.
 **Steps:**
@@ -153,28 +153,28 @@ These cases follow the spec decision of 2026-12-07 (Docs before Rules; the Rules
 3. Run `git status` in `multi-repo-docs/`.
 4. Press **Continue**, finish with **Apply**, and open the files in `.workspace/rules/` and `.workspace/instructions.md`.
    **Expected:** step 2: new rules and doc links with ✦. Rules drawn from the code have no **from** line. Rules drawn from the docs show a line **from <file>** naming a file in a **Readable now** source. Doc links point to existing documents; the rules do not copy whole passages. Nothing comes from the `sso` docs content. Step 3: clean, the agent changed nothing. Step 4: the rules and links are written; no **from <file>** text appears in any file.
-   **Notes:** expect both kinds in one answer (a real run with Claude gave 7 rules from code, 5 from team docs and 2 doc links). Only code rules and no **from** line at all is a failure worth reporting.
+   **Notes:** expect both kinds in one answer (a real run with Claude gave 7 rules from code, 5 from team knowledge and 2 doc links). Only code rules and no **from** line at all is a failure worth reporting.
 
 ### TC-RULES-21 Only After Apply sources: suggestions from the repositories, link with after Apply
 
-**Setup:** a signed-in AI; `one-repo/`, fresh. On **Docs**: **Repository URL** `https://github.com/awesome-boilerplate-develop/owk-test-one-repo-docs.git`.
+**Setup:** a signed-in AI; `one-repo/`, fresh. On **Knowledge**: **Repository URL** `https://github.com/awesome-boilerplate-develop/owk-test-one-repo-docs.git`.
 **Steps:**
 
-1. Continue to **Rules** and read the team docs block.
+1. Continue to **Rules** and read the team knowledge block.
 2. Press **Suggest rules for this repo** and wait for "Waiting for you".
-3. In the chat ask: `Link our release guide from the team docs.`
+3. In the chat ask: `Link our release guide from the team knowledge.`
 4. Finish with **Apply** and open the linked path.
    **Expected:** step 1: the source shows **After Apply** and the note reads "<path> is cloned when you apply, so Claude can link to it but can’t read it yet. Suggestions come from the repositories only." Step 2: suggestions come from the repository; none has a **from <file>** line. Step 3: the agent may add a doc link whose row carries **after Apply**; it does not claim to have read the docs. Step 4: after the clone the linked path exists.
-   **Notes:** with no team docs at all, the block is hidden and suggestions come from the repositories only.
+   **Notes:** with no team knowledge at all, the block is hidden and suggestions come from the repositories only.
 
-### TC-RULES-22 Removing a source in Docs marks its doc links
+### TC-RULES-22 Removing a source in Knowledge marks its doc links
 
 **Setup:** finish TC-RULES-20 up to step 2 (do not apply), with at least one doc link into `multi-repo-docs/teams/clinic-ops`.
 **Steps:**
 
-1. Press **Back** to **Docs**, untick `admin-web`, press **Continue**.
+1. Press **Back** to **Knowledge**, untick `admin-web`, press **Continue**.
 2. Look at the top of **Rules** and at the doc links.
-   **Expected:** the top of the step shows a yellow line "N doc links point to docs you removed in Docs." ("1 doc link points…" for one) with **Show**; **Show** scrolls to the first broken link. Each link into the removed folder is yellow with "This doc is no longer in the workspace." and a **Remove link** button; Aurox did not remove it. Normal rules that came from that folder, and links to other files (for example a repository README), are not marked.
+   **Expected:** the top of the step shows a yellow line "N doc links point to team knowledge you removed in Knowledge." ("1 doc link points…" for one) with **Show**; **Show** scrolls to the first broken link. Each link into the removed folder is yellow with "This doc is no longer in the workspace." and a **Remove link** button; Aurox did not remove it. Normal rules that came from that folder, and links to other files (for example a repository README), are not marked.
 
 ### TC-RULES-23 Apply blocked by a broken doc link
 
@@ -185,27 +185,27 @@ These cases follow the spec decision of 2026-12-07 (Docs before Rules; the Rules
 2. Press **Go to Rules**, press **Remove link** on each broken link, then return to **Review & Apply** and apply.
    **Expected:** step 1: Apply is refused; the problem reads "“<link>” links to docs that are no longer in the workspace; remove the link on Rules." with **Go to Rules**. Step 2: **Go to Rules** opens **Rules**; after every link is removed the count disappears and Apply succeeds.
 
-### TC-RULES-24 Update with wizard: applied team docs are Readable now
+### TC-RULES-24 Update with wizard: applied team knowledge are Readable now
 
 **Setup:** a signed-in AI; `multi-repo/` applied with the docs of TC-RULES-19 (so `owk-test-multi-repo-sso-docs` was cloned).
-**Steps:** **Update with wizard** → **Rules**; read the team docs block, then press **Suggest rules for this repo**.
+**Steps:** **Update with wizard** → **Rules**; read the team knowledge block, then press **Suggest rules for this repo**.
 **Expected:** every source, the `sso` docs included, shows **Readable now**. Suggestions may come from the `sso` docs too, each with **from <file>**.
 
 ### TC-RULES-25 A setup left half-way reopens at the right step
 
-**Setup:** a setup of `multi-repo/` left on **Rules** with **Finish later**, saved by a build from before Docs moved ahead of Rules. Then the same with one left on **Docs**.
+**Setup:** a setup of `multi-repo/` left on **Rules** with **Finish later**, saved by a build from before Knowledge moved ahead of Rules. Then the same with one left on **Knowledge**.
 **Steps:** open the new build and open the workspace.
-**Expected:** the wizard reopens on the same step it was left on (**Rules** or **Docs**), with its answers kept, and the step list shows the new order. Steps already reached keep their ✓.
+**Expected:** the wizard reopens on the same step it was left on (**Rules** or **Knowledge**), with its answers kept, and the step list shows the new order. Steps already reached keep their ✓.
 **Notes:** needs an older build to make the saved setup; skip if none is available.
 
 ### TC-RULES-26 A local folder that is not there shows Not found
 
-**Setup:** `multi-repo/`, fresh. On **Docs**: **Whole workspace** → **Local folder** `no-such-docs` (a folder that does not exist; ignore the path warning if Docs shows one).
-**Steps:** Continue to **Rules** and read the team docs block.
-**Expected:** the source shows **Not found**. The note reads "These folders are not on this host, so Claude can’t read them. Check the paths on Docs." **Suggest rules for this repo** gives suggestions from the repositories only, with no **from <file>** line.
-**Notes:** if **Docs** refuses to continue with a missing folder, record that and skip this case.
+**Setup:** `multi-repo/`, fresh. On **Knowledge**: **Whole workspace** → **Local folder** `no-such-docs` (a folder that does not exist; ignore the path warning if Knowledge shows one).
+**Steps:** Continue to **Rules** and read the team knowledge block.
+**Expected:** the source shows **Not found**. The note reads "These folders are not on this host, so Claude can’t read them. Check the paths on Knowledge." **Suggest rules for this repo** gives suggestions from the repositories only, with no **from <file>** line.
+**Notes:** if **Knowledge** refuses to continue with a missing folder, record that and skip this case.
 
-### TC-RULES-27 The same team docs tools in the settings Rules tab
+### TC-RULES-27 The same team knowledge tools in the settings Rules tab
 
 **Setup:** a signed-in AI; `multi-repo/` applied with the docs of TC-RULES-19.
 **Steps:**
@@ -213,49 +213,49 @@ These cases follow the spec decision of 2026-12-07 (Docs before Rules; the Rules
 1. Open the workspace settings page and the **Rules** tab.
 2. Read the area above **Talk to Claude**.
 3. Press **Suggest rules for this repo** and wait for "Waiting for you".
-   **Expected:** step 2: the block **Team docs Claude can read** is shown with every source **Readable now**, and the note starts "When suggesting rules, Claude also reads…". The ready prompts have no **Suggest rules from team docs**. Step 3: suggestions include rules from the code and rules with **from <file>** from the team docs.
-   **Notes:** a workspace with no team docs shows no block.
+   **Expected:** step 2: the block **Team knowledge Claude can read** is shown with every source **Readable now**, and the note starts "When suggesting rules, Claude also reads…". The ready prompts have no **Suggest rules from team knowledge**. Step 3: suggestions include rules from the code and rules with **from <file>** from the team knowledge.
+   **Notes:** a workspace with no team knowledge shows no block.
 
-### TC-RULES-28 Ready prompts follow the chat language, with no team docs prompt
+### TC-RULES-28 Ready prompts follow the chat language, with no team knowledge prompt
 
 **Setup:** as TC-RULES-19, with the workspace language set to Vietnamese on **Agent**.
 **Steps:** at **Rules**, read the ready prompts.
-**Expected:** the first prompt reads **Gợi ý rule cho repo này**; there is no **Gợi ý rule từ team docs**. The block title, statuses and note stay in English.
+**Expected:** the first prompt reads **Gợi ý rule cho repo này**; there is no **Gợi ý rule từ team knowledge**. The block title, statuses and note stay in English.
 
-### TC-RULES-29 A typed request reads team docs too
+### TC-RULES-29 A typed request reads team knowledge too
 
 **Setup:** as TC-RULES-19, at **Rules**.
 **Steps:** in the chat type `Suggest a few rules for this workspace.` and wait for "Waiting for you".
 **Expected:** like TC-RULES-20: rules from the code with no **from** line, and rules from the readable docs with **from <file>**, all with ✦ on the right.
 
-### TC-RULES-30 Changing team docs while the Rules chat runs
+### TC-RULES-30 Changing team knowledge while the Rules chat runs
 
-**Setup:** a signed-in AI with a native chat (not a terminal agent); `multi-repo/`, fresh. On **Docs**: only **Whole workspace** → **Repository URL** `https://github.com/awesome-boilerplate-develop/owk-test-multi-repo-docs.git`.
+**Setup:** a signed-in AI with a native chat (not a terminal agent); `multi-repo/`, fresh. On **Knowledge**: only **Whole workspace** → **Repository URL** `https://github.com/awesome-boilerplate-develop/owk-test-multi-repo-docs.git`.
 **Steps:**
 
 1. Continue to **Rules**, press **Suggest rules for this repo** and wait for "Waiting for you". Note the rows on the right.
-2. Press **Back** to **Docs**, tick `admin-web` → **Local folder** `multi-repo-docs/teams/clinic-ops`, press **Continue**.
+2. Press **Back** to **Knowledge**, tick `admin-web` → **Local folder** `multi-repo-docs/teams/clinic-ops`, press **Continue**.
 3. Watch the chat until the agent is idle again.
 4. Press **Back**, then **Continue** without changing anything.
 5. Type `Suggest more rules.` and wait for "Waiting for you".
-   **Expected:** step 2: the block now lists the `admin-web` folder, maybe **Checking…** first. Step 3: once every source is checked and the agent is idle, Aurox sends one short message with the new team docs list; the agent answers in one line and suggests nothing; the right side does not change. Step 4: no new message is sent. Step 5: new suggestions may carry **from <file>** naming a file in `multi-repo-docs/teams/clinic-ops`.
+   **Expected:** step 2: the block now lists the `admin-web` folder, maybe **Checking…** first. Step 3: once every source is checked and the agent is idle, Aurox sends one short message with the new team knowledge list; the agent answers in one line and suggests nothing; the right side does not change. Step 4: no new message is sent. Step 5: new suggestions may carry **from <file>** naming a file in `multi-repo-docs/teams/clinic-ops`.
    **Notes:** if the agent is still busy when you come back, the message waits until its turn ends. It is never sent while a source shows **Checking…**.
 
-### TC-RULES-31 No team docs: no extra turn
+### TC-RULES-31 No team knowledge: no extra turn
 
-**Setup:** a signed-in AI with a native chat; `one-repo/`, fresh, no team docs on **Docs**.
+**Setup:** a signed-in AI with a native chat; `one-repo/`, fresh, no team knowledge on **Knowledge**.
 **Steps:**
 
 1. Continue to **Rules**, press **Suggest rules for this repo** and wait for "Waiting for you".
-2. Press **Back** to **Docs**, then **Continue** without adding team docs.
-   **Expected:** step 1: no team docs block. Step 2: Aurox sends no message to the agent; the chat stays as it was.
+2. Press **Back** to **Knowledge**, then **Continue** without adding team knowledge.
+   **Expected:** step 1: no team knowledge block. Step 2: Aurox sends no message to the agent; the chat stays as it was.
 
-### TC-RULES-32 Terminal agent: the next ready prompt carries the new team docs
+### TC-RULES-32 Terminal agent: the next ready prompt carries the new team knowledge
 
 **Setup:** an AI agent running in a terminal (Aurox shows **Copy message** instead of sending); `multi-repo/` as in TC-RULES-30 step 1.
 **Steps:**
 
 1. Do TC-RULES-30 step 2.
 2. Back on **Rules**, press **Suggest rules for this repo** and copy the message.
-   **Expected:** step 1: Aurox sends nothing by itself. Step 2: the copied message starts with the new team docs list (including the `admin-web` folder), followed by the prompt's words.
+   **Expected:** step 1: Aurox sends nothing by itself. Step 2: the copied message starts with the new team knowledge list (including the `admin-web` folder), followed by the prompt's words.
    **Notes:** skip if no terminal agent is set up.

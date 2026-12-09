@@ -8,12 +8,12 @@ Dòng mô tả ghi: "<tên> is set up. Change any setting here, or update it ste
 
 ## Trên trang có gì
 
-Dưới tiêu đề trang là một hàng **tab**, mỗi chủ đề một tab. Bấm một tab để xem chủ đề đó; mỗi lần chỉ hiện một chủ đề. Nội dung rộng tới khoảng 1040 px. Trên cửa sổ rộng, chủ đề có hai phần sẽ xếp hai phần cạnh nhau (**Agent** cạnh **Language**, team docs cạnh docs theo repo, v.v.); cửa sổ hẹp thì xếp dọc. Cửa sổ rất hẹp thì hàng tab cuộn ngang.
+Dưới tiêu đề trang là một hàng **tab**, mỗi chủ đề một tab. Bấm một tab để xem chủ đề đó; mỗi lần chỉ hiện một chủ đề. Nội dung rộng tới khoảng 1040 px. Trên cửa sổ rộng, chủ đề có hai phần sẽ xếp hai phần cạnh nhau (**Agent** cạnh **Language**, team knowledge cạnh docs theo repo, v.v.); cửa sổ hẹp thì xếp dọc. Cửa sổ rất hẹp thì hàng tab cuộn ngang.
 
 - **Agent**: Setup AI, công tắc đặt nó làm agent mặc định của workspace, và phần **Language**.
 - **Repositories** (hoặc **Repository**): role của từng repo và thêm repo (dán clone URL).
 - **Workspace Git** (hoặc **Local files**): trạng thái Git, **Add remote…** (mở terminal ở folder gốc kèm lệnh cần chạy) và bản xem trước khối Aurox.
-- **Docs**: **Personal docs** với **Open in Explorer**, và đúng form Team docs như trong wizard ([Docs](04-docs.md)).
+- **Knowledge**: **Personal docs** với **Open in Explorer**, và đúng form Team knowledge như trong wizard ([Knowledge](04-docs.md)).
 - **Rules**: các file rule kèm dòng "when", **Open**, prompt có sẵn và **Open Rules chat**. Cùng hai nửa như trong wizard, nhưng nửa trái không có ô nhắn. Xem [Rules](03-rules.md).
 - **Work Source**: board đang nối, với **Open Tasks**, **Change board** và **Disconnect**, hoặc **Connect board** khi chưa nối. Xem [Work Source](05-work-source.md).
 - **Agent Instructions**: bản xem trước `AGENTS.md` và `instructions.md`.
@@ -42,17 +42,17 @@ Nếu file cài đặt đổi trên ổ đĩa trong lúc bạn đang sửa, sẽ
 
 Undo có ở trang cài đặt và ở **Update with wizard**. Có ba cỡ:
 
-| Cỡ                 | Ở đâu                                                                                                   | Làm gì                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Một khối           | **Undo** ở **Whole workspace** hoặc ở dòng repo trong **Docs per repository**; **Undo** ở một dòng rule | Trả khối đó về giá trị đã lưu |
-| Một step hoặc nhóm | **Undo changes** ở đầu step (wizard) hoặc nhóm (trang cài đặt, trong tab của nó)                        | Trả cả step về giá trị đã lưu |
-| Tất cả             | **Discard**                                                                                             | Bỏ mọi thay đổi               |
+| Cỡ                 | Ở đâu                                                                                              | Làm gì                        |
+| ------------------ | -------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Một khối           | **Undo** ở **Whole workspace** hoặc ở dòng repo trong **Repo knowledge**; **Undo** ở một dòng rule | Trả khối đó về giá trị đã lưu |
+| Một step hoặc nhóm | **Undo changes** ở đầu step (wizard) hoặc nhóm (trang cài đặt, trong tab của nó)                   | Trả cả step về giá trị đã lưu |
+| Tất cả             | **Discard**                                                                                        | Bỏ mọi thay đổi               |
 
 Cách hoạt động:
 
 - Nút chỉ hiện khi phần đó khác với giá trị đã lưu.
-- Bấm là hoàn tác ngay, không hỏi. Thông báo như "Docs: 2 changes undone" có nút **Redo**. **Redo** hết hiệu lực khi bạn sửa tiếp ("Redo is no longer available: the settings changed since.").
-- Undo một repo trong **Docs per repository** trả đúng trạng thái đã lưu: vừa tick thì bỏ tick, vừa bỏ tick thì tick lại cùng docs cũ.
+- Bấm là hoàn tác ngay, không hỏi. Thông báo như "Knowledge: 2 changes undone" có nút **Redo**. **Redo** hết hiệu lực khi bạn sửa tiếp ("Redo is no longer available: the settings changed since.").
+- Undo một repo trong **Repo knowledge** trả đúng trạng thái đã lưu: vừa tick thì bỏ tick, vừa bỏ tick thì tick lại cùng docs cũ.
 - Undo một khối hoặc step cũng trả cả hai lựa chọn **Repository URL** và **Local folder**, và xóa phần Aurox đang nhớ khi bạn đổi radio.
 - Undo giữ bạn ở nguyên tab. Undo một step chỉ trả các trường của step đó. Nếu step khác đang dựa vào nó, bạn có thể thấy lỗi ở đó; Aurox không tự sửa dây chuyền.
 - Step có thay đổi hiện thẻ **Changed** ở nhóm trên trang cài đặt (tab của nó cũng có chấm xanh), và chấm xanh trên số của step trong thanh bước của wizard.
@@ -63,14 +63,14 @@ Bấm **Update with wizard** ở đầu trang để đi lại các bước.
 
 - Các bước trông như lần setup đầu, nhưng hiện sẵn giá trị hiện tại: AI cũ đã được chọn, rule đã lưu nằm ở nửa bên phải, v.v.
 - **Mọi bước đều mở** và có dấu ✓. Bước bạn bỏ qua lần đầu vẫn hiện **Skipped**. Bấm bước nào cũng nhảy tới được.
-- Nếu bạn chỉ bỏ qua Team docs, **Docs** vẫn có dấu ✓ và hiện một vòng nhỏ **1/2**: nửa xanh là phần đã setup, nửa vàng là phần bỏ qua.
+- Nếu bạn chỉ bỏ qua Team knowledge, **Knowledge** vẫn có dấu ✓ và hiện một vòng nhỏ **1/2**: nửa xanh là phần đã setup, nửa vàng là phần bỏ qua.
 - Review & Apply hoạt động như cũ. Câu trả lời không đổi thì không ghi gì.
 - Bấm **Close** để thoát. Nếu bạn đã sửa gì đó, Aurox hỏi "Discard these changes?" (**Discard answers** hoặc tiếp tục). Nếu bạn vào từ trang cài đặt, các chỉnh sửa chưa lưu ở đó được trả lại.
 - Không có **Cancel setup** ở đây, vì workspace đã setup xong.
 
 ## Tick một repo mở form trống
 
-Ở **Docs per repository**, tick một repo luôn mở form trống, kể cả khi bạn vừa bỏ tick nó. Muốn lấy lại docs cũ, bấm **Undo** ở dòng đó.
+Ở **Repo knowledge**, tick một repo luôn mở form trống, kể cả khi bạn vừa bỏ tick nó. Muốn lấy lại docs cũ, bấm **Undo** ở dòng đó.
 
 ## Mẹo và giới hạn
 

@@ -1,28 +1,28 @@
-# Docs
+# Knowledge
 
 ## Dùng để làm gì
 
-Bước **Docs** cho agent biết tài liệu nằm ở đâu:
+Bước **Knowledge** cho agent biết tài liệu nằm ở đâu:
 
 - **Personal docs**: luôn bật. Story, analysis, plan, NOW.md và evidence, lưu trên máy bạn trong `.personal-docs/`, ngoài Git của team.
-- **Team docs**: tùy chọn. Tài liệu chung của team. Agent chỉ **đọc**. Aurox không sửa và không đổi branch của chúng.
+- **Team knowledge**: tùy chọn. Kiến thức chung của team (spec, quyết định, glossary). Agent chỉ **đọc**. Aurox không sửa và không đổi branch của chúng.
 
 ## Khi nào dùng
 
-Đặt Team docs khi team bạn giữ spec, quyết định hoặc hướng dẫn trong một repo hay một folder mà agent nên đọc.
+Đặt Team knowledge khi team bạn giữ spec, quyết định hoặc hướng dẫn trong một repo hay một folder mà agent nên đọc.
 
-Đầu bước có dòng "Where agents read your team’s documentation. Rules come next, and Claude can read these docs to suggest rules from them." (kèm tên agent của bạn). **Docs** đứng trước **Rules**. Ở bước tiếp theo, agent có thể đọc team docs để gợi ý rule từ đó (xem [Rules](03-rules.md)). Personal docs không bao giờ được đưa cho agent.
+Đầu bước có dòng "Where agents read your team’s knowledge. Rules come next, and Claude can read this knowledge to suggest rules from it." (kèm tên agent của bạn). **Knowledge** đứng trước **Rules**. Ở bước tiếp theo, agent có thể đọc team knowledge để gợi ý rule từ đó (xem [Rules](03-rules.md)). Personal docs không bao giờ được đưa cho agent.
 
 ## Bạn thấy gì
 
-Dưới **Team docs** (thẻ **Optional**) có một khối và một dòng tóm tắt: "No team docs: agents read only personal docs." hoặc "Team docs: whole workspace + 2 repositories. Read-only; Aurox never changes or checks them out."
+Dưới **Team knowledge** (thẻ **Optional**) có một khối và một dòng tóm tắt: "No team knowledge: agents read only personal docs." hoặc "Team knowledge: whole workspace + 2 repositories. Read-only; Aurox never changes or checks them out."
 
-**Không có công tắc và không có ô bắt buộc.** Điền bất kỳ ô nào là có team docs. Để trống hết là không có (trong danh sách bước, **Docs** hiện **1/2**: Personal docs đã setup, Team docs chưa).
+**Không có công tắc và không có ô bắt buộc.** Điền bất kỳ ô nào là có team knowledge. Để trống hết là không có (trong danh sách bước, **Knowledge** hiện **1/2**: Personal docs đã setup, Team knowledge chưa).
 
 Workspace multi-repo có hai phần:
 
 - **Whole workspace (optional)**: docs chung cho mọi repo.
-- **Docs per repository (optional)**: danh sách repo có ô tick. Agent chỉ đọc các docs này khi làm việc trong repo đó, cộng thêm docs chung. Repo đang chứa docs chung không xuất hiện lại trong danh sách.
+- **Repo knowledge (optional)**: danh sách repo có ô tick. Agent chỉ đọc các docs này khi làm việc trong repo đó, cộng thêm docs chung. Repo đang chứa docs chung không xuất hiện lại trong danh sách.
 
 Workspace single repo chỉ có form whole workspace.
 
@@ -56,7 +56,7 @@ Copy link từ trình duyệt khi bạn đang xem một branch hoặc một fold
 ### Local folder
 
 1. Chọn **Local folder**.
-2. Gõ đường dẫn vào **Docs folder**, hoặc bấm **Choose folder…** để chọn.
+2. Gõ đường dẫn vào **Knowledge folder**, hoặc bấm **Choose folder…** để chọn.
 3. Folder nằm trong workspace được lưu dạng tương đối.
 4. Folder nằm ngoài workspace được lưu dạng đường dẫn tuyệt đối và hiện: "This folder is outside the workspace. Agents may need permission to read it."
 
@@ -66,17 +66,18 @@ Với remote host, **Choose folder…** mở hộp chọn folder của host đó
 
 Khi đổi, những gì bạn đã gõ ở lựa chọn kia vẫn được giữ. Đổi lại là chữ của bạn còn nguyên. Chỉ lựa chọn đang chọn mới được lưu.
 
-## Docs per repository
+## Repo knowledge
 
 1. Tick một repo. Form của repo đó mở ngay bên dưới.
 2. Điền như hướng dẫn ở trên.
 3. Bỏ tick để xóa docs của repo. (Tick lại ngay sẽ ra form trống.)
 
-Mỗi repo đã tick sẽ có "· team docs:" ở dòng của nó trong `instructions.md`.
+Mỗi repo đã tick sẽ có "· repo knowledge:" ở dòng của nó trong `instructions.md`.
 
 ## Mẹo và giới hạn
 
-- Ở giai đoạn này, Team docs chỉ đọc.
+- Aurox đã đổi tên: **Docs** giờ là **Knowledge**, Team docs là **Team knowledge**, còn docs riêng của một repo là **Repo knowledge**. **Personal docs** giữ nguyên tên. Không có gì khác đổi: workspace đã setup vẫn chạy, và dòng "Team docs:" cũ trong `instructions.md` được viết lại thành "Team knowledge:" ở lần lưu kế tiếp.
+- Ở giai đoạn này, Team knowledge chỉ đọc.
 - Nếu bạn mở workspace đã lưu từ trước khi có form này, nó hiện như docs "whole workspace" và không bị ghi lại trừ khi bạn sửa.
 - Apply ghi folder docs sắp clone vào luật ignore trước, rồi mới clone.
 - Repo docs chỉ được clone lúc Apply, nên trong lúc setup agent bước Rules chỉ link tới được, chưa đọc được. Folder trên máy thì đọc được ngay.
