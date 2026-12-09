@@ -94,6 +94,8 @@ export type WorkspaceSetupHostFacts = {
   skillsApply?: boolean
   /** The host serves the `splice-file` edit (a rerun's exact-range rule edits); absent from hosts that predate it. */
   ruleLineEdits?: boolean
+  /** H3: the requested repo folders that hold an `AGENTS.md` now; absent from hosts that predate it. */
+  agentsMdRepos?: string[]
 }
 
 export type WorkspaceSetupCloneRequest = { path: string; url: string; branch: string | null }
@@ -105,13 +107,21 @@ export type WorkspaceSetupHostOp =
       paths: string[]
       folders?: string[]
       clones: WorkspaceSetupCloneRequest[]
+      /** H3: repo folders to check for an `AGENTS.md` (the "Read its AGENTS.md first." sentence). */
+      agentsMdRepos?: string[]
     }
   | { op: 'path-states'; paths: string[] }
   /**
    * Read-only: the checked-out branch of each repo folder; null when detached, unborn or not a repo. With `remotes`,
-   * each answer also carries the sanitized origin URL (an older host ignores the flag and answers branches only).
+   * each answer also carries the sanitized origin URL, and with `details` the last commit time and whether the repo
+   * has an `AGENTS.md` (an older host ignores the flags and answers what it knows).
    */
-  | { op: 'repo-branches'; paths: string[]; remotes?: boolean }
+  | { op: 'repo-branches'; paths: string[]; remotes?: boolean; details?: boolean }
+  /**
+   * Read-only (H3): whether each remote repository is public or private, asked of its host the way Aurox is signed in
+   * (GitHub `gh`, GitLab `glab`, Azure DevOps saved accounts). Unknown hosts, signed-out hosts and errors answer null.
+   */
+  | { op: 'remote-visibility'; urls: string[] }
   /**
    * Read-only: a repository's branch names. `repo` (a workspace repo folder, `.` for the root) is read from its own
    * refs without the network; any other repository, or one that gave none, is asked with `git ls-remote --heads`.
@@ -171,8 +181,18 @@ export type WorkspaceSetupEditResult =
       reason: 'changed' | 'missing' | 'not-utf8' | 'exists' | 'baseline' | 'destination'
     }
 
-/** One repo folder's Git facts; `remoteUrl` is null when there is no origin (or the folder is not a repo). */
-export type WorkspaceSetupRepoFact = { branch: string | null; remoteUrl: string | null }
+/**
+ * One repo folder's Git facts; `remoteUrl` is null when there is no origin (or the folder is not a repo).
+ * `lastCommitAt` (epoch ms) and `hasAgentsMd` come only from a host that serves `details` (H3).
+ */
+export type WorkspaceSetupRepoFact = {
+  branch: string | null
+  remoteUrl: string | null
+  lastCommitAt?: number | null
+  hasAgentsMd?: boolean
+}
+
+export type WorkspaceRemoteVisibility = 'public' | 'private'
 
 export type WorkspaceSetupHostOpResult = {
   inspect: WorkspaceSetupHostFacts
@@ -181,6 +201,7 @@ export type WorkspaceSetupHostOpResult = {
   'repo-branches': Record<string, string | null | WorkspaceSetupRepoFact>
   /** Null when the names could not be read (offline, no access, a host without Git). */
   'remote-branches': { branches: string[] | null }
+  'remote-visibility': Record<string, WorkspaceRemoteVisibility | null>
   'edit-file': WorkspaceSetupEditResult
   'ensure-dir': { created: boolean }
   'clone-admission': WorkspaceSetupCloneAdmission
@@ -280,13 +301,19 @@ export const WorkspaceSetupHostOpSchema = lazyZodSchema(() => {
       files: z.array(z.string()).max(256),
       paths: z.array(z.string()).max(256),
       folders: z.array(z.string()).max(256).optional(),
-      clones: z.array(z.object(clone)).max(256)
+      clones: z.array(z.object(clone)).max(256),
+      agentsMdRepos: z.array(z.string().max(512)).max(256).optional()
     }),
     z.object({ op: z.literal('path-states'), paths: z.array(z.string()).max(256) }),
     z.object({
       op: z.literal('repo-branches'),
       paths: z.array(z.string()).max(256),
-      remotes: z.boolean().optional()
+      remotes: z.boolean().optional(),
+      details: z.boolean().optional()
+    }),
+    z.object({
+      op: z.literal('remote-visibility'),
+      urls: z.array(z.string().max(2048)).max(256)
     }),
     z.object({
       op: z.literal('remote-branches'),

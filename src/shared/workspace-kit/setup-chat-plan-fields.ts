@@ -13,6 +13,16 @@ export function planSchemaVersion() {
 // control characters, line breaks and the bidi controls that can make a rule read differently from what it says.
 const LINE_BREAKER = /[\p{Cc}\p{Zl}\p{Zp}\u202A-\u202E\u2066-\u2069]/u
 
+/** Why `value` is not one line (a line break or control character), or null. */
+export function oneLineTextProblem(value: string): string | null {
+  const found = LINE_BREAKER.exec(value)?.[0]
+  if (found === undefined) {
+    return null
+  }
+  const code = found.codePointAt(0)?.toString(16).toUpperCase().padStart(4, '0')
+  return `must be one line; remove U+${code}`
+}
+
 /** One trimmed, non-empty line of at most `max` characters. */
 export function planLine(max: number) {
   return z
@@ -21,10 +31,9 @@ export function planLine(max: number) {
     .min(1)
     .max(max)
     .superRefine((value, ctx) => {
-      const found = LINE_BREAKER.exec(value)?.[0]
-      if (found !== undefined) {
-        const code = found.codePointAt(0)?.toString(16).toUpperCase().padStart(4, '0')
-        ctx.addIssue({ code: 'custom', message: `must be one line; remove U+${code}` })
+      const problem = oneLineTextProblem(value)
+      if (problem !== null) {
+        ctx.addIssue({ code: 'custom', message: problem })
       }
     })
 }

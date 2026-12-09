@@ -69,7 +69,10 @@ export function workspaceSetupInspectRequest(
     ],
     paths: [PERSONAL_DOCS_DIR, WORKSPACE_SETUP_DRAFT_DIR],
     folders: [...WORKSPACE_SKELETON_DIRS],
-    clones
+    clones,
+    ...(draft.kind === 'multi-repo'
+      ? { agentsMdRepos: includedDraftRepos(draft).map((repo) => repo.path) }
+      : {})
   }
 }
 

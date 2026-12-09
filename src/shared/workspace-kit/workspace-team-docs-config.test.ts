@@ -127,12 +127,12 @@ describe('team docs in .workspace/instructions.md', () => {
       ]
     })
     expect(lines).toContain(
-      '- `mobile` — implementation · repo knowledge: [mobile-docs/api](../mobile-docs/api) — branch main'
+      '- `mobile`: ../mobile — implementation · repo knowledge: [mobile-docs/api](../mobile-docs/api) — branch main.'
     )
     expect(lines).toContain(
-      '- `admin` · repo knowledge: `/Users/me/handbook` — outside the workspace'
+      '- `admin`: ../admin · repo knowledge: `/Users/me/handbook` — outside the workspace.'
     )
-    expect(lines).toContain('- `team-docs` — reference')
+    expect(lines).toContain('- `team-docs`: ../team-docs — reference.')
     expect(lines).toContain(
       'Team knowledge: [team-docs/teams/booking](../team-docs/teams/booking) — branch team/booking'
     )

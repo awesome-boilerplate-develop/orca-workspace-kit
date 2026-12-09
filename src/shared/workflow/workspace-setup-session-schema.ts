@@ -18,6 +18,7 @@ import { withDerivedMemberEdits } from './workspace-setup-member-edits'
 import { setupChatSessionFields } from './workspace-setup-chat-session-schema'
 import { scanReportSchema } from './workspace-setup-scan-report-schema'
 import { SETUP_DRAFT_FILE_NAMES } from './workspace-setup-chat-drafts'
+import { repoEditFieldsSchema } from './workspace-setup-repo-edit-fields-schema'
 import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
 
 function applyOpSchema() {
@@ -160,7 +161,7 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
         remoteUrl: z.string().nullable(),
         ignoredByRoot: z.boolean().nullable(),
         included: z.boolean(),
-        memberEdits: z.array(z.enum(['included', 'roles', 'path', 'clone', 'docs'])).optional(),
+        ...repoEditFieldsSchema(),
         docs: relativeOrExternalTeamDocs.optional(),
         onDisk: z.boolean().optional(),
         fromConfig: z.boolean().optional()

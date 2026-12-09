@@ -4,6 +4,7 @@
 import type { WorkspaceTeamDocs } from '../workspace-kit/workspace-instructions-config'
 import type { WorkSourceConnection, WorkSourceFlow } from './workspace-setup-work-source'
 import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
+import { REPO_WHAT_MAX_CHARS } from '../workspace-kit/workspace-instructions-config'
 import type { WorkspaceSetupSkillsDraft } from './workspace-setup-skills-draft'
 import { restoreSettingsScope, type SettingsUndoScope } from './workspace-settings-undo'
 import {
@@ -72,7 +73,38 @@ export function editDraftRepo(
 ): WorkspaceSetupDraftRepo {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: RepoPatch keys are WorkspaceSetupRepoField.
   const fields = Object.keys(patch) as WorkspaceSetupRepoField[]
-  return { ...row, ...patch, memberEdits: withFields(row.memberEdits, fields) }
+  // Typing keeps spaces as typed; only line breaks and the length limit are enforced while editing.
+  const what =
+    patch.what === undefined
+      ? {}
+      : {
+          what: patch.what.replace(/[\r\n\u0085\u2028\u2029]+/g, ' ').slice(0, REPO_WHAT_MAX_CHARS)
+        }
+  return { ...row, ...patch, ...what, memberEdits: withFields(row.memberEdits, fields) }
+}
+
+/**
+ * Suggest with <agent> (H3): lines for repos that still have no description. A typed line is never replaced; a row the
+ * member cleared again counts as empty and is filled.
+ */
+export function withSuggestedRepoWhat(
+  draft: WorkspaceSetupDraft,
+  suggestions: Readonly<Record<string, string>>
+): WorkspaceSetupDraft {
+  return {
+    ...draft,
+    repos: draft.repos.map((row) => {
+      const suggested = suggestions[row.path]?.trim()
+      return row.included && !row.what?.trim() && suggested
+        ? {
+            ...row,
+            what: suggested.slice(0, REPO_WHAT_MAX_CHARS),
+            whatFrom: 'chat' as const,
+            memberEdits: (row.memberEdits ?? []).filter((field) => field !== 'what')
+          }
+        : row
+    })
+  }
 }
 
 export function isMemberRepoField(

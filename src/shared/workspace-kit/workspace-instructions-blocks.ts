@@ -9,10 +9,14 @@ import {
   ALWAYS_HEADING,
   DOCS_HEADING,
   LEGACY_ALWAYS_HEADING,
+  READ_AGENTS_MD_SENTENCE,
   REPOSITORIES_HEADING,
+  renderLegacyRepositoryLine,
+  renderRepositoryLine,
   RULES_HEADING,
   SKILLS_HEADING
 } from './workspace-instructions-body'
+import type { WorkspaceInstructionsConfig } from './workspace-instructions-config'
 import type { LockedRuleLine, RuleLine } from './workspace-rule-lines'
 import { ruleLinesOf } from './workspace-rule-lines'
 
@@ -194,6 +198,43 @@ export function withSavedKnowledgeWording(
       : line.replace(' · repo knowledge: ', ' · team docs: ')
     return old !== line && saved.has(old.trimEnd()) ? old : line
   })
+}
+
+type SavedRepo = WorkspaceInstructionsConfig['repos'][number]
+
+/** The saved repo bullets that end with the read-first sentence: that fact came from the host at the last Apply. */
+export function agentsMdReposInSavedText(savedText: string, repos: readonly SavedRepo[]): string[] {
+  const saved = savedText.split(/\r?\n/).map((line) => line.trimEnd())
+  return repos
+    .filter((repo) =>
+      saved.some(
+        (line) =>
+          line.endsWith(` ${READ_AGENTS_MD_SENTENCE}`) &&
+          line.startsWith(renderRepositoryLine(repo, false).replace(/\.( Clone from .*)?$/, ''))
+      )
+    )
+    .map((repo) => repo.path)
+}
+
+/**
+ * The rendered repository bullets in the pre-H3 wording where the saved file still has them that way, so `before`
+ * equals the file and the next save rewrites each line once instead of refusing it as hand-edited.
+ */
+export function withSavedRepositoryWording(
+  rendered: readonly string[],
+  savedText: string,
+  repos: readonly SavedRepo[]
+): string[] {
+  const saved = new Set(savedText.split(/\r?\n/).map((line) => line.trimEnd()))
+  const legacy = new Map(
+    repos.flatMap((repo) => {
+      const old = renderLegacyRepositoryLine(repo)
+      return old !== renderRepositoryLine(repo, false) && saved.has(old.trimEnd())
+        ? [[renderRepositoryLine(repo, false), old] as const]
+        : []
+    })
+  )
+  return rendered.map((line) => legacy.get(line) ?? line)
 }
 
 export function generatedSections(lines: readonly string[]): GeneratedSections {

@@ -32,7 +32,11 @@ export type WorkspaceInstructionsBodyInput = {
   docLinks: readonly WorkspaceDocLink[]
   /** The Every task section: rules every agent follows on every task (one line each, kept as given). */
   alwaysLines?: readonly string[]
+  /** Repo folders holding an `AGENTS.md` (read at Apply); their line ends with the read-first sentence (H3). */
+  agentsMdRepos?: readonly string[]
 }
+
+export const READ_AGENTS_MD_SENTENCE = 'Read its AGENTS.md first.'
 
 export const PERSONAL_DOCS_LINE =
   'Personal docs: [.personal-docs/](../.personal-docs/) — stories, analysis, plans, NOW.md, evidence'
@@ -60,10 +64,9 @@ export function renderWorkspaceInstructionsBody(input: WorkspaceInstructionsBody
     lines.push(ALWAYS_HEADING, '', ...always, '')
   }
   lines.push(REPOSITORIES_HEADING, '')
+  const agentsMd = new Set(input.agentsMdRepos ?? [])
   for (const repo of input.config.repos) {
-    const name = repo.path === WORKSPACE_ROOT_REPO_PATH ? 'This repository' : codeSpan(repo.path)
-    const docs = repo.docs ? ` · repo knowledge: ${teamDocsTarget(repo.docs)}` : ''
-    lines.push(`${withDescription(`- ${name}`, repo.roles.join(', '))}${docs}`)
+    lines.push(renderRepositoryLine(repo, agentsMd.has(repo.path)))
   }
   if (input.config.repos.length === 0) {
     lines.push('- None yet.')
@@ -90,6 +93,36 @@ export function renderWorkspaceInstructionsBody(input: WorkspaceInstructionsBody
     lines.push(DOCS_HEADING, '', ...input.docLinks.map(renderDocLink), '')
   }
   return lines
+}
+
+type ConfigRepo = WorkspaceInstructionsConfig['repos'][number]
+
+/**
+ * One repository bullet. A folder repo follows the Home Repo pattern (H3):
+ * ``- `<path>` (<what>): ../<path> — <roles>[ · repo knowledge: <target>]. Clone from <remote> if missing. Read its AGENTS.md first.``
+ * The single-repo `This repository` line is unchanged.
+ */
+export function renderRepositoryLine(repo: ConfigRepo, hasAgentsMd: boolean): string {
+  const docs = repo.docs ? ` · repo knowledge: ${teamDocsTarget(repo.docs)}` : ''
+  if (repo.path === WORKSPACE_ROOT_REPO_PATH) {
+    return `${withDescription('- This repository', repo.roles.join(', '))}${docs}`
+  }
+  const what = repo.what ? oneLine(repo.what) : ''
+  const roles = repo.roles.join(', ')
+  const link = `../${repo.path}`
+  const head = `- ${codeSpan(repo.path)}${what ? ` (${what})` : ''}: ${link}`
+  const tail = [
+    repo.remote ? `Clone from ${oneLine(repo.remote)} if missing.` : '',
+    hasAgentsMd ? READ_AGENTS_MD_SENTENCE : ''
+  ].filter(Boolean)
+  return `${head}${roles ? ` — ${roles}` : ''}${docs}.${tail.length > 0 ? ` ${tail.join(' ')}` : ''}`
+}
+
+/** The line as files saved before H3 wrote it: ``- `<path>` — <roles>[ · repo knowledge: <target>]``. */
+export function renderLegacyRepositoryLine(repo: ConfigRepo): string {
+  const docs = repo.docs ? ` · repo knowledge: ${teamDocsTarget(repo.docs)}` : ''
+  const name = repo.path === WORKSPACE_ROOT_REPO_PATH ? 'This repository' : codeSpan(repo.path)
+  return `${withDescription(`- ${name}`, repo.roles.join(', '))}${docs}`
 }
 
 /** Every non-blank line of one body section, as written. */

@@ -98,6 +98,7 @@ export function assertWorkspaceSetupOpAllowed(op: WorkspaceSetupHostOp): void {
       .filter((path) => path !== PERSONAL_DOCS_DIR && path !== WORKSPACE_SETUP_DRAFT_DIR)
       .forEach(refuse)
     op.folders?.filter((path) => !isSkeletonFolder(path)).forEach(refuse)
+    op.agentsMdRepos?.filter((path) => workspaceRelativePathError(path) !== null).forEach(refuse)
   } else if (op.op === 'edit-file' && !editAllowed(op.path, op.edit)) {
     refuse(`${op.path} with that change`)
   } else if (op.op === 'append-rule-lines' && !isRuleFile(op.path)) {

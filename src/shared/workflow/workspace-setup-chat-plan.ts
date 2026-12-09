@@ -68,8 +68,24 @@ function newChatRow(entry: PlanRepo): WorkspaceSetupDraftRepo {
     clone,
     onDisk: false,
     // An `existing` folder nobody found waits unticked until a rescan finds it or the member ticks it.
-    included: clone !== null
+    included: clone !== null,
+    ...(entry.what ? { what: entry.what, whatFrom: 'chat' as const } : {})
   }
+}
+
+/** The plan's "What it is" fills a row only where the member (or the saved file) has not put words of their own. */
+function withPlanWhat(row: WorkspaceSetupDraftRepo, entry: PlanRepo): WorkspaceSetupDraftRepo {
+  const own =
+    isMemberRepoField(row, 'what') ||
+    (row.fromConfig === true && row.what && row.whatFrom !== 'chat')
+  return !entry.what || (own && row.what?.trim()) || row.what === entry.what
+    ? row
+    : {
+        ...row,
+        what: entry.what,
+        whatFrom: 'chat',
+        memberEdits: (row.memberEdits ?? []).filter((f) => f !== 'what')
+      }
 }
 
 function keptBy(row: WorkspaceSetupDraftRepo, field: 'included' | 'roles' | 'clone' | 'docs') {
@@ -140,9 +156,12 @@ function mergedRow(
   }
   const changed = roles !== row.roles || !sameClone(clone, row.clone) || included !== row.included
   // A row the plan changes is labelled From chat; one it only confirms keeps its label. A manual row stays manual.
-  return changed
-    ? { ...row, roles, clone, included, source: row.source === 'manual' ? 'manual' : 'chat' }
-    : row
+  return withPlanWhat(
+    changed
+      ? { ...row, roles, clone, included, source: row.source === 'manual' ? 'manual' : 'chat' }
+      : row,
+    entry
+  )
 }
 
 /** A repo's own docs from the plan: taken unless the member (or the saved file) set them, then a note to accept. */

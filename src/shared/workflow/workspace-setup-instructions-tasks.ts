@@ -7,8 +7,10 @@ import type { WorkspaceRuleLink } from '../workspace-kit/workspace-instructions-
 import { renderWorkspaceInstructionsBody } from '../workspace-kit/workspace-instructions-body'
 import type { WorkspaceInstructionsConfig } from '../workspace-kit/workspace-instructions-config'
 import {
+  agentsMdReposInSavedText,
   generatedSections,
-  withSavedKnowledgeWording
+  withSavedKnowledgeWording,
+  withSavedRepositoryWording
 } from '../workspace-kit/workspace-instructions-blocks'
 import { planInstructionsEdit } from '../workspace-kit/workspace-instructions-splices'
 import { WORKSPACE_INSTRUCTIONS_PATH } from '../workspace-kit/workspace-managed-blocks'
@@ -40,6 +42,16 @@ export type InstructionsTasks = {
 
 type RenderInput = Parameters<typeof renderWorkspaceInstructionsBody>[0]
 
+/** H3: the repos whose line carries "Read its AGENTS.md first.": what the host found at Apply, else what the scan saw. */
+function agentsMdRepos(input: WorkspaceSetupPlanInput): string[] {
+  return (
+    input.facts.agentsMdRepos ??
+    input.draft.repos
+      .filter((repo) => repo.included && repo.hasAgentsMd === true)
+      .map((repo) => repo.path)
+  )
+}
+
 function blockAsSaved(input: WorkspaceSetupPlanInput): string[] | null {
   const text = input.facts.files[WORKSPACE_INSTRUCTIONS_PATH]?.text
   const parsed = text ? readWorkspaceInstructions(text) : null
@@ -50,15 +62,21 @@ function blockAsSaved(input: WorkspaceSetupPlanInput): string[] | null {
     a.file.localeCompare(b.file)
   )
   try {
+    const saved = text ?? ''
     return withSavedKnowledgeWording(
-      renderWorkspaceInstructionsBody({
-        workspaceName: input.workspaceName,
-        config: parsed.config,
-        rules,
-        docLinks: parsed.docLinks,
-        alwaysLines: parsed.alwaysLines
-      }),
-      text ?? ''
+      withSavedRepositoryWording(
+        renderWorkspaceInstructionsBody({
+          workspaceName: input.workspaceName,
+          config: parsed.config,
+          rules,
+          docLinks: parsed.docLinks,
+          alwaysLines: parsed.alwaysLines,
+          agentsMdRepos: agentsMdReposInSavedText(saved, parsed.config.repos)
+        }),
+        saved,
+        parsed.config.repos
+      ),
+      saved
     )
   } catch {
     return null
@@ -69,7 +87,11 @@ function render(
   input: WorkspaceSetupPlanInput,
   rest: Omit<RenderInput, 'workspaceName'>
 ): string[] {
-  return renderWorkspaceInstructionsBody({ workspaceName: input.workspaceName, ...rest })
+  return renderWorkspaceInstructionsBody({
+    workspaceName: input.workspaceName,
+    agentsMdRepos: agentsMdRepos(input),
+    ...rest
+  })
 }
 
 export function instructionsTasks(

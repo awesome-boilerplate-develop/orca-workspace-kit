@@ -7,14 +7,9 @@ import {
 import { checkClaudeAgentsImport } from '../../../shared/workspace-kit/claude-agents-import'
 import { applyWorkspaceFileEdit } from '../../../shared/workspace-kit/workspace-file-edit'
 import type { WorkspaceFileEdit } from '../../../shared/workspace-kit/workspace-file-edit'
-import { readdir } from 'node:fs/promises'
 import type { LiveRuleRequirement } from '../../../shared/workspace-kit/workspace-live-rule-requirement'
 import { holdsLiveRule } from '../../../shared/workspace-kit/workspace-live-rule-requirement'
-import {
-  CLAUDE_MEMORY_FILES,
-  GITKEEP_FILE,
-  PERSONAL_DOCS_DIR
-} from '../../../shared/workspace-kit/workspace-managed-blocks'
+import { CLAUDE_MEMORY_FILES } from '../../../shared/workspace-kit/workspace-managed-blocks'
 import type {
   WorkspaceSetupCloneAdmission,
   WorkspaceSetupEditResult,
@@ -43,6 +38,7 @@ import {
   readOriginUrl,
   readPathStates,
   readRepoBranches,
+  repoHasAgentsMd,
   readLosslessText,
   readSetupFile,
   samePath
@@ -52,7 +48,9 @@ import { readSetupDraftsOnHost, removeSetupDrafts } from './workspace-setup-draf
 import { claudeFiles, claudeVersion } from './workspace-setup-claude-files'
 import { assertWorkspaceSetupOpAllowed } from './workspace-setup-host-allowlist'
 import { readRemoteBranches } from './workspace-setup-remote-branches'
+import { readRemoteVisibilities } from './workspace-setup-remote-visibility'
 import { runWorkspaceSkillsOp } from './workspace-setup-skills-ops'
+import { ensurePersonalDocs, ensureSkeletonFolder } from './workspace-setup-skeleton-folders'
 
 async function inspect(
   root: string,
@@ -102,6 +100,15 @@ async function inspect(
   for (const relative of op.folders ?? []) {
     folders[relative] = await folderState(root, relative)
   }
+  const agentsMdRepos: string[] = []
+  for (const relative of op.agentsMdRepos ?? []) {
+    if (
+      (await pathState(root, relative)) === 'git-repo' &&
+      (await repoHasAgentsMd(root, relative))
+    ) {
+      agentsMdRepos.push(relative)
+    }
+  }
   const clones: Record<string, WorkspaceSetupCloneAdmission> = {}
   for (const request of op.clones) {
     clones[request.path] = await admitClone(root, request, options)
@@ -118,7 +125,8 @@ async function inspect(
     claude: { files: claude, version },
     appendRuleLines: true,
     ruleLineEdits: true,
-    skillsApply: true
+    skillsApply: true,
+    agentsMdRepos
   }
 }
 
@@ -242,34 +250,6 @@ async function claudeImport(
   return editFile(root, op.fileName, op.edit, undefined)
 }
 
-/** `.personal-docs/` exists already (a plain folder or the member's own repo) or is created; a file there refuses. */
-async function ensurePersonalDocs(root: string): Promise<{ created: boolean }> {
-  const target = await resolveContainedPath(root, PERSONAL_DOCS_DIR, { targetMayBeRepo: true })
-  if (target.existing) {
-    if (!target.existing.isDirectory()) {
-      throw new WorkspaceSetupRefusal(`${PERSONAL_DOCS_DIR} exists and is not a folder.`)
-    }
-    return { created: false }
-  }
-  return { created: await ensureContainedDirectory(root, PERSONAL_DOCS_DIR) }
-}
-
-/**
- * A skeleton folder is created when missing; while it holds nothing it gets an empty `.gitkeep`, created exclusively
- * (never overwritten). A folder that already has entries is left as it is, and a `.gitkeep` is never removed.
- */
-async function ensureSkeletonFolder(root: string, relative: string): Promise<{ created: boolean }> {
-  const createdFolder = await ensureContainedDirectory(root, relative)
-  const folder = await resolveContainedPath(root, relative)
-  if ((await readdir(folder.absolute)).length > 0) {
-    return { created: createdFolder }
-  }
-  const keep = `${relative}/${GITKEEP_FILE}`
-  const target = await resolveContainedPath(root, keep)
-  const written = await writeManagedTextFile(target.absolute, keep, null, '')
-  return { created: createdFolder || written.status === 'written' }
-}
-
 /** Runs one setup op against a registered root on this host; `expectedRootPath` pins the root Review used. */
 export async function runWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['op']>(
   rootPath: string,
@@ -292,9 +272,17 @@ export async function runWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['op
       case 'path-states':
         return readPathStates(root, request.paths)
       case 'repo-branches':
-        return readRepoBranches(root, request.paths, options, request.remotes === true)
+        return readRepoBranches(
+          root,
+          request.paths,
+          options,
+          request.remotes === true,
+          request.details === true
+        )
       case 'remote-branches':
         return readRemoteBranches(root, request.url, request.repo, options)
+      case 'remote-visibility':
+        return readRemoteVisibilities(request.urls)
       case 'edit-file':
         return editFile(root, request.path, request.edit, request.expect)
       case 'ensure-dir':

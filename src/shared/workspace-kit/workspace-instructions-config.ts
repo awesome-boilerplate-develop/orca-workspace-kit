@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { oneLineTextProblem } from './setup-chat-plan-fields'
 import {
   externalFolderPathError,
   workspaceCloneUrlError,
@@ -15,6 +16,9 @@ export const WORKSPACE_INSTRUCTIONS_SCHEMA_VERSION = 1
 
 /** `.` names the root itself: the single repo of a single-repo workspace. */
 export const WORKSPACE_ROOT_REPO_PATH = '.'
+
+/** H3: the one-line "What it is" of a repository. */
+export const REPO_WHAT_MAX_CHARS = 100
 
 /** The Repositories step's role catalog (3.3) until the workspace configures its own. */
 export const DEFAULT_WORKSPACE_ROLES = [
@@ -97,6 +101,10 @@ export const workspaceInstructionsConfigSchema = lazyZodSchema(() => {
     path: repoPath,
     roles: emptyAsDefault(z.array(z.string()).default([])),
     docs: emptyAsDefault(teamDocs.optional()),
+    // H3: what the repository is for, one line; absent when nobody described it.
+    what: emptyAsDefault(checkedString(oneLineTextProblem, REPO_WHAT_MAX_CHARS).optional()),
+    // H3: the origin at Apply or the clone URL; absent when the repo has none.
+    remote: emptyAsDefault(checkedString(workspaceCloneUrlError, 2048).optional()),
     // The Link prefix of this repo's repo-specific skills and subagents (3.6b); only while it has linked ones.
     skillPrefix: emptyAsDefault(
       checkedString((value) =>

@@ -27,6 +27,7 @@ import type { WorkSourceFlow } from './workspace-setup-work-source'
 import { sanitizedWorkSourceDraft, workSourceFlowOf } from './workspace-setup-work-source'
 import { sanitizeSetupUrl } from './workspace-setup-url'
 import { stripPastedUrlCredentials } from './workspace-setup-clone-paste'
+import { repoRemoteUrl, repoWhatText } from './workspace-setup-repo-what'
 
 /** D15: a plain root or a root holding repos is multi-repo; a Git root without nested repos is single-repo. */
 export type WorkspaceSetupKind = 'multi-repo' | 'single-repo'
@@ -35,7 +36,7 @@ export type WorkspaceSetupKind = 'multi-repo' | 'single-repo'
 export type WorkspaceSetupRepoSource = 'scan' | 'chat' | 'manual'
 
 /** Row fields the member can set on the Repositories step; `clone` covers its URL and branch. */
-export type WorkspaceSetupRepoField = 'included' | 'roles' | 'path' | 'clone' | 'docs'
+export type WorkspaceSetupRepoField = 'included' | 'roles' | 'path' | 'clone' | 'docs' | 'what'
 
 export type WorkspaceSetupDraftRepo = {
   /** Root-relative folder with `/` separators; `.` is the root itself (single-repo only). */
@@ -51,6 +52,14 @@ export type WorkspaceSetupDraftRepo = {
   ignoredByRoot: boolean | null
   /** False keeps the row but leaves it out of the config, `.gitignore` and registration. */
   included: boolean
+  /** H3 "What it is": one line, at most REPO_WHAT_MAX_CHARS. Absent or empty: nobody described the repo yet. */
+  what?: string
+  /** Where `what` came from when the member did not type it: the Start chat plan or Suggest. Absent: saved config. */
+  whatFrom?: 'chat'
+  /** H3: epoch ms of the newest commit, read from the repo's host with the scan; null without commits, absent unknown. */
+  lastCommitAt?: number | null
+  /** H3: the folder holds an `AGENTS.md` (read with the scan; Apply reads it again). Absent: unknown. */
+  hasAgentsMd?: boolean
   /** This repo's own team docs (multi-repo, 3.6); same shapes as `docs.team`. Absent: none. */
   docs?: WorkspaceTeamDocs
   /** Fields the member set; a chat plan never overrides them. A `manual` row is the member's in full. Absent: none. */
@@ -214,6 +223,8 @@ export function draftFromWorkspaceConfig(
     repos: config.repos.map((repo) => ({
       ...scannedWorkspaceRepo(repo.path),
       roles: [...repo.roles],
+      ...(repo.what ? { what: repo.what } : {}),
+      ...(repo.remote ? { remoteUrl: repo.remote } : {}),
       ...(repo.docs ? { docs: repo.docs } : {}),
       fromConfig: true
     })),
@@ -309,6 +320,12 @@ export function workspaceConfigFromDraft(
     repos: included.map((repo) => ({
       path: repo.path,
       roles: [...repo.roles],
+      ...(draft.kind === 'multi-repo' && repoWhatText(repo.what)
+        ? { what: repoWhatText(repo.what) }
+        : {}),
+      ...(draft.kind === 'multi-repo' && repoRemoteUrl(repo)
+        ? { remote: repoRemoteUrl(repo) }
+        : {}),
       ...(repo.docs && !isTeamDocsEmpty(repo.docs) ? { docs: repo.docs } : {}),
       ...(prefixByRepo[repo.path] ? { skillPrefix: prefixByRepo[repo.path] } : {})
     })),

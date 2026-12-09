@@ -1,5 +1,6 @@
 // Host-side reads for Project Setup: lossless text, path states and Git answers, all inside the root.
-import { readdir, readFile, realpath, stat } from 'node:fs/promises'
+import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises'
+import { join } from 'node:path'
 import { isUtf8 } from 'node:buffer'
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import {
@@ -58,30 +59,58 @@ export async function readOriginUrl(
   const url = await gitText(cwd, ['config', '--get', 'remote.origin.url'], options)
   return url ? sanitizeSetupUrl(url) : null
 }
+/** Unix seconds of the newest commit as epoch ms; null for a repo without commits. */
+async function readLastCommitAt(cwd: string, options: GitRuntimeOptions): Promise<number | null> {
+  const seconds = Number(await gitText(cwd, ['log', '-1', '--format=%ct'], options))
+  return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null
+}
+
+/** Whether the repo folder holds a regular `AGENTS.md` of its own (a link or folder of that name does not count). */
+export async function repoHasAgentsMd(root: string, relative: string): Promise<boolean> {
+  try {
+    const { absolute } = await resolveContainedPath(root, relative, { targetMayBeRepo: true })
+    return (await lstat(join(absolute, 'AGENTS.md'))).isFile()
+  } catch {
+    return false
+  }
+}
+
 /**
  * One read per repo folder, in parallel; a path that is not a repo on disk reads as unknown. `remotes` adds the
- * origin URL (one more Git call per repo) and answers `{ branch, remoteUrl }` instead of the bare branch.
+ * origin URL (one more Git call per repo) and answers `{ branch, remoteUrl }` instead of the bare branch; `details`
+ * adds the last commit time and whether the repo has an `AGENTS.md` (H3).
  */
 export async function readRepoBranches(
   root: string,
   paths: readonly string[],
   options: GitRuntimeOptions,
-  remotes = false
+  remotes = false,
+  details = false
 ): Promise<Record<string, string | null | WorkspaceSetupRepoFact>> {
+  const withRemotes = remotes || details
   const entries = await Promise.all(
     paths.map(async (relative) => {
       if ((await pathState(root, relative)) !== 'git-repo') {
-        return [relative, remotes ? { branch: null, remoteUrl: null } : null] as const
+        return [relative, withRemotes ? { branch: null, remoteUrl: null } : null] as const
       }
       const { absolute } = await resolveContainedPath(root, relative, { targetMayBeRepo: true })
-      if (!remotes) {
+      if (!withRemotes) {
         return [relative, await readCurrentBranch(absolute, options)] as const
       }
-      const [branch, remoteUrl] = await Promise.all([
+      const [branch, remoteUrl, lastCommitAt, hasAgentsMd] = await Promise.all([
         readCurrentBranch(absolute, options),
-        readOriginUrl(absolute, options)
+        readOriginUrl(absolute, options),
+        details ? readLastCommitAt(absolute, options) : undefined,
+        details ? repoHasAgentsMd(root, relative) : undefined
       ])
-      return [relative, { branch, remoteUrl }] as const
+      return [
+        relative,
+        {
+          branch,
+          remoteUrl,
+          ...(details ? { lastCommitAt: lastCommitAt ?? null, hasAgentsMd } : {})
+        }
+      ] as const
     })
   )
   return Object.fromEntries(entries)

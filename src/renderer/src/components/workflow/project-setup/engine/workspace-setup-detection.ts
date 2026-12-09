@@ -33,10 +33,19 @@ export type ScannedWorkspaceRepo = {
   ignoredByRoot: boolean | null
   branch?: string | null
   remoteUrl?: string | null
+  /** Epoch ms of its newest commit; null without commits, absent when the host could not say (H3). */
+  lastCommitAt?: number | null
+  /** The folder holds an `AGENTS.md`; absent when the host could not say (H3). */
+  hasAgentsMd?: boolean
 }
 
 /** What the host knows of a repo folder; a field is absent when the host cannot answer it. */
-export type WorkspaceRepoGitFacts = { branch?: string | null; remoteUrl?: string | null }
+export type WorkspaceRepoGitFacts = {
+  branch?: string | null
+  remoteUrl?: string | null
+  lastCommitAt?: number | null
+  hasAgentsMd?: boolean
+}
 
 export type WorkspaceRepoScan =
   /** `report` is set when the scan stopped (repo cap, timeout), hit the depth limit, or could not read some folders. */
@@ -127,7 +136,12 @@ export async function readRepoGitFacts(
     return null
   }
   try {
-    return await callWorkspaceSetupHostOp(root, { op: 'repo-branches', paths, remotes: true })
+    return await callWorkspaceSetupHostOp(root, {
+      op: 'repo-branches',
+      paths,
+      remotes: true,
+      details: true
+    })
   } catch {
     return null
   }
@@ -140,7 +154,12 @@ export function gitFactsOf(
 ): WorkspaceRepoGitFacts {
   const answer = answers[path] ?? null
   return typeof answer === 'object' && answer !== null
-    ? { branch: answer.branch, remoteUrl: answer.remoteUrl }
+    ? {
+        branch: answer.branch,
+        remoteUrl: answer.remoteUrl,
+        ...(answer.lastCommitAt !== undefined ? { lastCommitAt: answer.lastCommitAt } : {}),
+        ...(answer.hasAgentsMd !== undefined ? { hasAgentsMd: answer.hasAgentsMd } : {})
+      }
     : { branch: answer }
 }
 

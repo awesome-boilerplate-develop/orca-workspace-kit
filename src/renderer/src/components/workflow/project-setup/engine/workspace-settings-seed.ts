@@ -66,11 +66,13 @@ async function withRepoBranches(
     ? {
         ...draft,
         repos: draft.repos.map((repo) => {
-          const { branch, remoteUrl } = gitFactsOf(facts, repo.path)
+          const { branch, remoteUrl, lastCommitAt, hasAgentsMd } = gitFactsOf(facts, repo.path)
           return {
             ...repo,
             branch: branch ?? null,
-            ...(remoteUrl !== undefined ? { remoteUrl } : {})
+            ...(remoteUrl !== undefined ? { remoteUrl } : {}),
+            ...(lastCommitAt !== undefined ? { lastCommitAt } : {}),
+            ...(hasAgentsMd !== undefined ? { hasAgentsMd } : {})
           }
         })
       }

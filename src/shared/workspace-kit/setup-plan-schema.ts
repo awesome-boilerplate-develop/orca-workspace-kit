@@ -6,6 +6,7 @@ import { planLine, planSchemaVersion } from './setup-chat-plan-fields'
 import {
   checkedString,
   DEFAULT_WORKSPACE_ROLES,
+  REPO_WHAT_MAX_CHARS,
   WORKSPACE_ROOT_REPO_PATH
 } from './workspace-instructions-config'
 import {
@@ -91,6 +92,11 @@ export function createSetupPlanSchema(roles: readonly string[] = DEFAULT_WORKSPA
       url: cloneUrl.optional().describe('Required when source is "clone"; only then.'),
       branch: branch.optional().describe('Branch to clone; only for source "clone".'),
       roles: z.array(role).min(1),
+      what: planLine(REPO_WHAT_MAX_CHARS)
+        .optional()
+        .describe(
+          'One line (at most 100 characters) saying what this repository is for, e.g. "Booking REST API (NestJS + PostgreSQL)". Leave out when you did not read enough to tell.'
+        ),
       teamDocs: teamDocs
         .nullish()
         .describe("This repository's own team knowledge; leave out (or null) when it has none."),
