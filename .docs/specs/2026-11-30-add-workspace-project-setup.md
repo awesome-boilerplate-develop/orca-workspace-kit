@@ -230,6 +230,7 @@ Chốt 2026-12-04, đưa vào Phase 1. [Mockup](https://claude.ai/artifact/GeiMp
 - Liệt kê từng việc sẽ làm (Clone, Run, Create, Modify) và nội dung `.workspace/instructions.md`.
 - Thứ tự với workspace nhiều repo: clone repo, clone team knowledge, `git init` và `.gitignore`, lưu kết nối board, `.personal-docs/`, `.workspace/instructions.md`, `.workspace/rules/`, chép và liên kết skill/subagent (3.6b, mục 4), sửa skill, `AGENTS.md`.
 - Thứ tự với workspace một repo: `.git/info/exclude`, lưu kết nối board, `.personal-docs/`, `.workspace/`, `AGENTS.md`.
+- **Skill và subagent (chốt 2026-12-09, bước 4 của Home Repo pattern):** mỗi nhóm một dòng (vd. _Link 7 skills from MCare21.AutomationTest_, _Copy 2 skills to the root_), mở ra xem từng mục. Xong hết thì _✓ 7/7_; có mục không làm được thì _6/7 · 1 skipped_, mở ra thấy lý do của từng mục (vd. _autotest-onboard: a folder with this name already exists in the root_). Retry và Skip áp cho cả nhóm; Retry chỉ làm lại các mục chưa xong.
 - Clone hiện giai đoạn (ví dụ _receiving objects_) theo tiến độ thật của `git clone --progress`.
 - **Run in background:** member đi làm việc khác, tab workspace mang nhãn **Applying…**, Overview có banner **View progress**. Xong thì có toast; có bước lỗi thì banner **Needs attention** dẫn về đúng chỗ lỗi.
 - Việc lỗi giữ thông báo ngay tại dòng đó, có **Retry**, **Open terminal at root** (để đăng nhập git hay sửa môi trường) và **Skip**. Việc đã xong không chạy lại.
