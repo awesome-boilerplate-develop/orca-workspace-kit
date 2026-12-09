@@ -34,7 +34,7 @@ function statusPill(status: RulesTeamDocsStatus, t: Translate): React.JSX.Elemen
   }
 }
 
-/** Scope and kind in words: "docs of api · local folder", "whole workspace · github.com/acme/team-docs". */
+/** Scope and kind in words: "repo knowledge of api · local folder", "whole workspace · github.com/acme/team-docs". */
 function sourceHint(source: RulesTeamDocsSource, t: Translate): string {
   const scope =
     source.repoPath === null
