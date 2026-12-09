@@ -11,13 +11,10 @@ import {
 import { useAppStore } from '@/store/index'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
-import SidebarHeader from './chrome/SidebarHeader'
 import SidebarNav from './chrome/SidebarNav'
 import { setSidebarLiveWidth } from './chrome/sidebar-live-width'
 import SetupScriptPromptCard from './setup-script-prompts/SetupScriptPromptCard'
 import WorktreeList from './worktree-list/listing/WorktreeList'
-import WslMovedProjectsSection from '../wsl-move/WslMovedProjectsSection'
-import HiddenProjectsSection from './hidden-projects/HiddenProjectsSection'
 import SidebarToolbar from './chrome/SidebarToolbar'
 import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
@@ -35,8 +32,6 @@ import { SidebarContentViewport } from './SidebarContentViewport'
 import { SidebarSectionDragOverlay } from './SidebarSectionDragOverlay'
 import { useBotsEnabled } from '@/lib/bot-catalog'
 import { StartupWorktreeRefreshStatus } from './worktree-list/listing/StartupWorktreeRefreshStatus'
-import { WorktreeCardsIntroNotice } from './workspace-card/template/WorktreeCardsIntroNotice'
-import { WorktreeCardsUpdateNotice } from './workspace-card/template/WorktreeCardsUpdateNotice'
 import {
   selectRailPageHidesWorkspaceList,
   selectWorkspaceListOpen,
@@ -46,6 +41,8 @@ import { useRailPageListFocusRelease } from '@/components/app-rail/rail-page-lis
 import { setWorkspaceListRegionPresent } from '@/components/app-rail/workspace-list-region-presence'
 import { SidebarModalHost } from './SidebarModalHost'
 import { WorkflowMenu } from '../workflow/menu/WorkflowMenu'
+import { WorkspaceWorktreesHeader } from '../workflow/menu/WorkspaceWorktreesHeader'
+import { PROJECTS_SECTION_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
 import { selectActiveWorkspaceTabRepoId } from '../workflow/workspace-tabs/workspace-tab-membership'
 
 const SidebarBotsSection = lazyWithRetry(() =>
@@ -125,9 +122,7 @@ function Sidebar({
     solidifyWorkspaceBoardFromDrag,
     cancelWorkspaceBoardDragPreview
   } = useWorkspaceBoardPanel()
-  const [projectsCollapseTarget, setProjectsCollapseTarget] = React.useState<HTMLDivElement | null>(
-    null
-  )
+  const worktreesFolded = useAppStore((s) => s.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY))
 
   const repoCount = repos.length
   const previousRepoCountRef = React.useRef(repoCount)
@@ -203,28 +198,21 @@ function Sidebar({
       {workflowMenuShown ? (
         <SidebarProjectsListSlot botsShown={botsShown}>
           <WorkflowMenu reorderable={botsShown} />
-          {/* The active workspace tab's worktrees, Orca's Projects list scoped to the tab (spec S7). */}
-          <SidebarHeader
-            // Activity stays off in the fork (S2): no bell, and the header is always the list's.
-            activityInbox
-            onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
-            projectsCollapseTarget={setProjectsCollapseTarget}
-          />
-          <StartupWorktreeRefreshStatus />
-          <WorktreeCardsUpdateNotice />
-          <WorktreeCardsIntroNotice />
-          <WorktreeList
-            scrollOffsetRef={worktreeScrollOffsetRef}
-            scrollAnchorRef={worktreeScrollAnchorRef}
-            workspaceBoardOpen={workspaceBoardOpen}
-            onWorktreeCardClick={closeWorkspaceBoard}
-            onWorkspaceBoardDragPreviewStart={previewWorkspaceBoardFromDrag}
-            onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
-            onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
-            projectsCollapseTarget={projectsCollapseTarget}
-          />
-          <WslMovedProjectsSection />
-          <HiddenProjectsSection />
+          {/* The active workspace tab's root as one Orca project (spec S7): no Projects header or options. */}
+          <WorkspaceWorktreesHeader />
+          {/* Hidden, not unmounted, so the folded list keeps its scroll and dialogs. */}
+          <div className={cn('flex min-h-0 flex-1 flex-col', worktreesFolded && 'hidden')}>
+            <StartupWorktreeRefreshStatus />
+            <WorktreeList
+              scrollOffsetRef={worktreeScrollOffsetRef}
+              scrollAnchorRef={worktreeScrollAnchorRef}
+              workspaceBoardOpen={workspaceBoardOpen}
+              onWorktreeCardClick={closeWorkspaceBoard}
+              onWorkspaceBoardDragPreviewStart={previewWorkspaceBoardFromDrag}
+              onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
+              onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
+            />
+          </div>
         </SidebarProjectsListSlot>
       ) : null}
     </React.Fragment>

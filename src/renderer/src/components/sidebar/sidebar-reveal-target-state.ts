@@ -32,6 +32,7 @@ import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
+import { getWorktreeLineageAncestors } from '../../../../shared/sidebar-list/lineage/worktree-lineage-projection'
 import { selectWorkspaceTabListScope } from './worktree-list/listing/workspace-tab-list-scope'
 import {
   getActiveSidebarWorkspaceId,
@@ -183,13 +184,23 @@ function targetFrom(
     : target
 }
 
-/** The fork lists worktrees only for the active workspace tab (spec S7), never legacy folder workspaces. */
+/** The fork lists only the active workspace tab's root project (spec S7): its rows, and other repos' rows nesting under them. */
 function listsInWorkspaceTab(state: AppState, worktreeId: string): boolean {
   const scope = selectWorkspaceTabListScope(state)
+  if (scope === null || parseWorkspaceKey(worktreeId)?.type === 'folder') {
+    return false
+  }
+  if (scope.projectRepoIds.includes(getRepoIdFromWorktreeId(worktreeId))) {
+    return true
+  }
+  const worktreeMap = getIndexedWorktreeMap(selectWorktreesByRepo(state))
+  const worktree = worktreeMap.get(worktreeId)
   return (
-    scope !== null &&
-    parseWorkspaceKey(worktreeId)?.type !== 'folder' &&
-    scope.filterRepoIds.includes(getRepoIdFromWorktreeId(worktreeId))
+    worktree !== undefined &&
+    scope.filterRepoIds.includes(worktree.repoId) &&
+    getWorktreeLineageAncestors(worktree, state.worktreeLineageById, worktreeMap).some((ancestor) =>
+      scope.projectRepoIds.includes(ancestor.repoId)
+    )
   )
 }
 

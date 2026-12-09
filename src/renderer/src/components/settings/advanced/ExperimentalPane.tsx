@@ -16,7 +16,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { AgentDashboardExperimentalSetting } from '../../dashboard/settings/AgentDashboardExperimentalSetting'
 import { EphemeralVmsExperimentalSetting } from '../virtual-machines/recipes/EphemeralVmsExperimentalSetting'
 import { AppRailExperimentalSetting } from '../../app-rail/AppRailExperimentalSetting'
-import { APP_RAIL_AVAILABLE } from '../../../../../shared/workflow/workflow-fork-surfaces'
+import {
+  APP_RAIL_AVAILABLE,
+  SIDEBAR_NEW_WORKTREE_CARDS_FORCED
+} from '../../../../../shared/workflow/workflow-fork-surfaces'
 import { ActivityCenterExperimentalSetting } from '../../activity/settings/ActivityCenterExperimentalSetting'
 import { WslHostsExperimentalSetting } from '../wsl/hosts/WslHostsExperimentalSetting'
 import { wslHostsAvailable } from '../../../runtime/hosts/wsl/use-wsl-hosts-enabled'
@@ -60,9 +63,9 @@ export function ExperimentalPane({
     sharedCodexServersSettingAvailable() &&
     matchesSettingsSearch(searchQuery, [getExperimentalSearchEntry().sharedCodexServers])
   const sharedCodexServersEnabled = settings.experimentalSharedCodexServers === true
-  const showNewWorktreeCardStyle = matchesSettingsSearch(searchQuery, [
-    getExperimentalSearchEntry().newWorktreeCardStyle
-  ])
+  const showNewWorktreeCardStyle =
+    !SIDEBAR_NEW_WORKTREE_CARDS_FORCED &&
+    matchesSettingsSearch(searchQuery, [getExperimentalSearchEntry().newWorktreeCardStyle])
   const showAppRail =
     APP_RAIL_AVAILABLE && matchesSettingsSearch(searchQuery, [getExperimentalSearchEntry().appRail])
   const showActivityCenter =

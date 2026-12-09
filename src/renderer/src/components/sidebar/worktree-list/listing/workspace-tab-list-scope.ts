@@ -11,16 +11,19 @@ import { workspaceMemberRepos } from '@/components/workflow/menu/active-workflow
 import { selectActiveWorkspaceTabRepoId } from '@/components/workflow/workspace-tabs/workspace-tab-membership'
 
 /**
- * The Projects list of the active workspace tab (sidebar spec S7): only the tab's member repos, on its host.
+ * The worktree list of the active workspace tab (sidebar spec S7): the tab's root repo as one Orca project, on its host.
  * Not a filter: the saved repo filter is ignored while a tab is active and never written, and Clear filters skips it.
  */
 export type WorkspaceTabListScope = {
   tabRepoId: string
-  /** Member repo ids, plus a sentinel so hiding every member never widens the list to all projects. */
+  /** Member repo ids, plus a sentinel so hiding every member never widens the list to all projects.
+   *  Child repos pass only so their lineage children can nest under a root card (projectRepoIds). */
   filterRepoIds: readonly string[]
+  /** The one project the list shows; other member repos' rows list only as lineage children of its rows. */
+  projectRepoIds: readonly string[]
   /** Set only when a member repo id also lives on another host, so the list never mixes host twins. */
   hostId: ExecutionHostId | undefined
-  /** Project groups holding a member repo, with their ancestors; other groups would render as empty headers. */
+  /** Project groups holding the root repo, with their ancestors; other groups would render as empty headers. */
   projectGroupIds: ReadonlySet<string>
 }
 
@@ -98,10 +101,18 @@ export function selectWorkspaceTabListScope(state: ScopeState): WorkspaceTabList
   cachedScope = {
     tabRepoId,
     filterRepoIds: [...members.map((repo) => repo.id), NO_LISTED_REPO_ID],
+    projectRepoIds: [tabRepoId],
     hostId: root && hasHostTwin(state.repos, members) ? getRepoExecutionHostId(root) : undefined,
-    projectGroupIds: memberProjectGroupIds(members, state.projectGroups ?? [])
+    projectGroupIds: memberProjectGroupIds(root ? [root] : [], state.projectGroups ?? [])
   }
   return cachedScope
+}
+
+/** The list shows one project, so it never groups (spec S7); the saved grouping stays for Orca's other views. */
+export function selectSidebarListGroupBy(
+  state: ScopeState & Pick<AppState, 'groupBy'>
+): AppState['groupBy'] {
+  return selectWorkspaceTabListScope(state) ? 'none' : state.groupBy
 }
 
 /** The project groups the scoped list may render; unscoped, all of them. */

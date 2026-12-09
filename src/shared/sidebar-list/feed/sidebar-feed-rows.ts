@@ -75,6 +75,8 @@ export type SidebarFeedView = {
   localHostLabel: string
   /** The desktop window's own saved host order, which it writes; a phone reads the host's. */
   workspaceHostOrder?: readonly ExecutionHostId[]
+  /** A list of just these projects (visible-worktrees.ts); it orders their main checkouts first like a project group. */
+  projectRepoIds?: readonly string[]
 }
 
 /** The catalog the feed does not carry: every host's repos (repo.list), groups and projects. */
@@ -171,6 +173,7 @@ export function planSidebarFeedRows(
     worktreeLineageById: lineageById,
     lineageParentIdentities: index.lineageParentIdentities,
     filterRepoIds: view.filters.filterRepoIds,
+    projectRepoIds: view.projectRepoIds,
     preserveLineageParentOrder: view.sortBy === 'manual',
     forcedVisibleWorktreeIds: extras.forcedVisibleWorktreeIds
   })
@@ -239,6 +242,7 @@ export function planSidebarFeedRows(
     defaultHostId,
     pinnedDisplayPolicy: view.pinnedDisplayPolicy,
     filterRepoIds: view.filters.filterRepoIds,
+    mainWorktreesFirst: view.projectRepoIds !== undefined,
     hiddenProjects
   })
   return {

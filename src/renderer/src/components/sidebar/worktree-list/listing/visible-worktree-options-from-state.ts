@@ -33,6 +33,7 @@ export function buildVisibleWorktreeOptionsFromState(
   return {
     filterRepoIds: filters.filterRepoIds,
     scopeHostId: filters.scopeHostId,
+    projectRepoIds: filters.projectRepoIds,
     showSleepingWorkspaces: state.showSleepingWorkspaces,
     tabsByWorktree: state.tabsByWorktree,
     ptyIdsByTabId: state.ptyIdsByTabId,

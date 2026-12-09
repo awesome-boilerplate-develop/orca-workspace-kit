@@ -120,7 +120,8 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
       defaultHostId,
       hostLabelOverrides: getHostDisplayLabelOverrides(settings),
       localHostLabel: getLocalExecutionHostLabel(),
-      workspaceHostOrder
+      workspaceHostOrder,
+      projectRepoIds: filterState.projectRepoIds
     }),
     [
       groupBy,
@@ -160,7 +161,8 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
     repos,
     visibleReposForRows,
     detectedWorktreesByRepo: args.detectedWorktreesByRepo,
-    filterRepoIds: filterState.filterRepoIds
+    // Imported/inbox cards are per project, so only the listed one's.
+    filterRepoIds: filterState.projectRepoIds ?? filterState.filterRepoIds
   })
   const { importedWorktreesByRepo, newExternalWorktreesInboxByRepo } = externalWorktreeCards
   // The window-model list leaves these out too (compute-visible-worktrees.ts).

@@ -11,7 +11,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { OptionChoiceSubmenu } from './OptionChoiceSubmenu'
 import SidebarRepositoryFilterSection from './SidebarRepositoryFilterSection'
-import { selectWorkspaceTabListScope } from '../listing/workspace-tab-list-scope'
 import { WorkspaceFilterOptionRow } from './workspace-filter-option-row'
 import {
   getSidebarHostVisibilityLabel,
@@ -218,8 +217,6 @@ export function WorkspaceOptionsMenuItems({
   preserveWorkspaceBoardOpen?: boolean
 }): JSX.Element {
   const repoCount = useAppStore((s) => s.repos.length)
-  // A workspace tab is the list's scope, so the project filter would only overlap it (spec S7).
-  const workspaceTabScoped = useAppStore((s) => selectWorkspaceTabListScope(s) !== null)
   const groupBy = useAppStore((s) => s.groupBy)
   const showSleepingWorkspaces = useAppStore((s) => s.showSleepingWorkspaces)
   const hideWorkspacesFromOtherDevices = useAppStore((s) => s.hideWorkspacesFromOtherDevices)
@@ -233,7 +230,7 @@ export function WorkspaceOptionsMenuItems({
     hideWorkspacesFromOtherDevices,
     newCardStyle,
     hasRemoteHosts: shouldShowHostScopeControls(hostOptions),
-    projectCount: workspaceTabScoped ? 0 : repoCount,
+    projectCount: repoCount,
     mayHaveServerHosts: !runtimeEnvironmentCatalogHydrated || runtimeEnvironmentCount > 0
   })
 

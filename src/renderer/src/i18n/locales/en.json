@@ -32661,6 +32661,10 @@
       "manyBoardsAction": "Open Project Setup",
       "boardFailed": "{{provider}} could not read this board.",
       "noMatchStates": "Try All states, or clear the search."
+    },
+    "worktrees": {
+      "title": "Worktrees",
+      "newWorktree": "New worktree"
     }
   }
 }

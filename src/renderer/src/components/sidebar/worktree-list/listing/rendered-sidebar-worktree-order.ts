@@ -43,6 +43,7 @@ import { selectSidebarListFilterState } from '../controls/sidebar-filter-actions
 import {
   folderWorkspacesInListScope,
   projectGroupsInListScope,
+  selectSidebarListGroupBy,
   selectWorkspaceTabListScope
 } from './workspace-tab-list-scope'
 
@@ -77,15 +78,16 @@ export function computeRenderedSidebarRows(
   )
   const listScope = selectWorkspaceTabListScope(state)
   const projectGroups = projectGroupsInListScope(listScope, state.projectGroups ?? [])
+  const groupBy = selectSidebarListGroupBy(state)
   const { prCache } = selectWorktreeListReviewCacheInputs(
     state,
-    state.groupBy,
+    groupBy,
     state.worktreeCardProperties
   )
 
   const repoMap = getIndexedRepoMap(state.repos)
   const rows = planSidebarRows({
-    groupBy: state.groupBy,
+    groupBy,
     sortBy: state.sortBy,
     worktrees: [...visibleWorktrees],
     repoMap,
@@ -118,6 +120,7 @@ export function computeRenderedSidebarRows(
     defaultHostId,
     pinnedDisplayPolicy,
     filterRepoIds: selectSidebarListFilterState(state).filterRepoIds,
+    mainWorktreesFirst: listScope !== null,
     hiddenProjects: indexHiddenProjects(state.repos, defaultHostId)
   }).render(state.collapsedGroups)
 

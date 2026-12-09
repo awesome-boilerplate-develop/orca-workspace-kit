@@ -80,6 +80,8 @@ export type SidebarRowPlanInputs = {
   defaultHostId: ExecutionHostId
   pinnedDisplayPolicy: PinnedWorktreeDisplayPolicy
   filterRepoIds: readonly string[]
+  /** Orders main checkouts first in every section, as a project group does; a one-project list sets it. */
+  mainWorktreesFirst?: boolean
   /** A hidden project's rows reach the plan only under a folder workspace; they never make its section. */
   hiddenProjects?: HiddenProjects
 }
@@ -174,7 +176,8 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
         repoOrder,
         projectOrderBy,
         renderableFolderWorkspaces,
-        projectGroupPaths
+        projectGroupPaths,
+        mainWorktreesFirst: inputs.mainWorktreesFirst === true
       })
   })
   const pinnedSectionWorktrees =

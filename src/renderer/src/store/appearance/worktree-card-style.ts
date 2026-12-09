@@ -1,4 +1,5 @@
 import type { AppState } from '../types'
+import { SIDEBAR_NEW_WORKTREE_CARDS_FORCED } from '../../../../shared/workflow/workflow-fork-surfaces'
 
 export type DrawnWorktreeCardStyleState = Pick<AppState, 'settings' | 'worktreeCardsIntroChoice'>
 
@@ -9,6 +10,7 @@ export type DrawnWorktreeCardStyleState = Pick<AppState, 'settings' | 'worktreeC
  */
 export function selectDrawsNewWorktreeCards(state: DrawnWorktreeCardStyleState): boolean {
   return (
+    SIDEBAR_NEW_WORKTREE_CARDS_FORCED ||
     state.worktreeCardsIntroChoice === 'new' ||
     state.settings?.experimentalNewWorktreeCardStyle === true
   )

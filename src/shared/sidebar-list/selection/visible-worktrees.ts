@@ -28,6 +28,8 @@ export type VisibleSidebarWorktreeInputs = {
   /** Parents resolved once over every visible store's complete rows; ancestor injection reuses them. */
   lineageParentIdentities?: SidebarLineageParentIdentities
   filterRepoIds: readonly string[]
+  /** Set when the list shows only these projects: other repos' rows stay only as lineage children of their rows. */
+  projectRepoIds?: readonly string[]
   injectLineageAncestors?: boolean
   preserveLineageParentOrder?: boolean
   forcedVisibleWorktreeIds?: readonly string[]
@@ -43,6 +45,7 @@ export function selectVisibleSidebarWorktrees({
   worktreeLineageById,
   lineageParentIdentities,
   filterRepoIds,
+  projectRepoIds,
   injectLineageAncestors,
   preserveLineageParentOrder,
   forcedVisibleWorktreeIds
@@ -88,15 +91,50 @@ export function selectVisibleSidebarWorktrees({
   }
   all = sortWorktreesByRank(all, rankOf)
 
-  return injectLineageAncestors === false || preserveLineageParentOrder
-    ? all
-    : addVisibleLineageAncestors(
-        all,
-        ancestorByIdentity,
-        worktreeLineageById,
-        selectedRepoIds,
-        lineageParentIdentities
+  const visible =
+    injectLineageAncestors === false || preserveLineageParentOrder
+      ? all
+      : addVisibleLineageAncestors(
+          all,
+          ancestorByIdentity,
+          worktreeLineageById,
+          selectedRepoIds,
+          lineageParentIdentities
+        )
+  return projectRepoIds
+    ? withinListedProjects(
+        visible,
+        new Set(projectRepoIds),
+        getSidebarLineageParentsByIdentity(
+          worktreeLineageById,
+          ancestorByIdentity,
+          lineageParentIdentities
+        )
       )
+    : visible
+}
+
+/** Keeps the listed projects' rows and, from other repos, only rows nesting under one of them by lineage. */
+function withinListedProjects(
+  worktrees: Worktree[],
+  projectRepoIds: ReadonlySet<string>,
+  parentByIdentity: ReadonlyMap<string, Worktree>
+): Worktree[] {
+  const nestsInProject = (worktree: Worktree): boolean => {
+    const seen = new Set<string>()
+    let current: Worktree | undefined = worktree
+    while (current && !seen.has(getWorktreeHostIdentity(current))) {
+      if (projectRepoIds.has(current.repoId)) {
+        return true
+      }
+      seen.add(getWorktreeHostIdentity(current))
+      current = parentByIdentity.get(getWorktreeHostIdentity(current))
+    }
+    return false
+  }
+  return worktrees.every((worktree) => projectRepoIds.has(worktree.repoId))
+    ? worktrees
+    : worktrees.filter(nestsInProject)
 }
 
 const MAX_PACKED_RANK = 0xffff

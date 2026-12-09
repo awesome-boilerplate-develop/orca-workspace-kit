@@ -58,7 +58,11 @@ function scopeVisibleHostIds(
 }
 
 type StoredSidebarFilterState = Pick<AppState, Exclude<keyof SidebarFilterState, 'scopeHostId'>>
-export type SidebarListFilterState = StoredSidebarFilterState & { scopeHostId?: ExecutionHostId }
+export type SidebarListFilterState = StoredSidebarFilterState & {
+  scopeHostId?: ExecutionHostId
+  /** The workspace tab's one project (workspace-tab-list-scope.ts). */
+  projectRepoIds?: readonly string[]
+}
 
 const NO_FILTER_REPO_IDS: readonly string[] = []
 let cachedSidebarFilterState: StoredSidebarFilterState | undefined
@@ -119,7 +123,12 @@ export function selectSidebarListFilterState(state: AppState): SidebarListFilter
     cachedListFilterState = {
       base,
       scope,
-      value: { ...base, filterRepoIds: scope.filterRepoIds, scopeHostId: scope.hostId }
+      value: {
+        ...base,
+        filterRepoIds: scope.filterRepoIds,
+        projectRepoIds: scope.projectRepoIds,
+        scopeHostId: scope.hostId
+      }
     }
   }
   return cachedListFilterState.value

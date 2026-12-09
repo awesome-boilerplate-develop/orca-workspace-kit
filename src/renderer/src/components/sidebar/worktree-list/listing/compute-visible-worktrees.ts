@@ -24,6 +24,8 @@ export type VisibleWorktreeOptions = {
   filterRepoIds: readonly string[]
   /** The workspace tab's host when its repos have host twins (workspace-tab-list-scope.ts). */
   scopeHostId?: ExecutionHostId
+  /** The workspace tab's one project; other repos' rows list only as its lineage children. */
+  projectRepoIds?: readonly string[]
   showSleepingWorkspaces: boolean
   tabsByWorktree: Record<string, Pick<TerminalTab, 'id'>[]> | null
   ptyIdsByTabId: Record<string, string[]> | null
@@ -77,6 +79,7 @@ export function computeVisibleWorktrees(
     worktreeLineageById: opts.worktreeLineageById,
     lineageParentIdentities: opts.lineageParentIdentities,
     filterRepoIds: opts.filterRepoIds,
+    projectRepoIds: opts.projectRepoIds,
     injectLineageAncestors: opts.injectLineageAncestors,
     preserveLineageParentOrder: opts.preserveLineageParentOrder,
     forcedVisibleWorktreeIds: opts.forcedVisibleWorktreeIds

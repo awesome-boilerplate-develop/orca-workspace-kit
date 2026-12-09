@@ -79,7 +79,8 @@ export function useVisibleSidebarWorktrees(args: {
     alwaysShowDefaultBranchWorkspace,
     visibleWorkspaceHostIds,
     workspaceHostScope,
-    scopeHostId
+    scopeHostId,
+    projectRepoIds
   } = filterState
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
   const botListedWorktreeIdentities = useBotListedWorktreeIdentities()
@@ -132,6 +133,7 @@ export function useVisibleSidebarWorktrees(args: {
     const visible = computeVisibleWorktrees(worktreesByRepo, sortedIds, {
       filterRepoIds,
       scopeHostId,
+      projectRepoIds,
       showSleepingWorkspaces,
       tabsByWorktree,
       ptyIdsByTabId,
@@ -170,6 +172,7 @@ export function useVisibleSidebarWorktrees(args: {
     botListedWorktreeIdentities,
     filterRepoIds,
     scopeHostId,
+    projectRepoIds,
     showSleepingWorkspaces,
     hideDefaultBranchWorkspace,
     hideAutomationGeneratedWorkspaces,

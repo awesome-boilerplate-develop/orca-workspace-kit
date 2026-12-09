@@ -5,7 +5,10 @@ import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { getNewWorktreeCardStyleSearchEntry } from './new-worktree-card-style-search-entry'
 import { getAppRailSearchEntry } from '../../app-rail/app-rail-search-entry'
-import { APP_RAIL_AVAILABLE } from '../../../../../shared/workflow/workflow-fork-surfaces'
+import {
+  APP_RAIL_AVAILABLE,
+  SIDEBAR_NEW_WORKTREE_CARDS_FORCED
+} from '../../../../../shared/workflow/workflow-fork-surfaces'
 import { getActivityCenterSearchEntry } from '../../activity/settings/activity-center-search-entry'
 import { getEphemeralVmsSearchEntry } from '../virtual-machines/recipes/ephemeral-vms-search'
 import { getWslHostsExperimentalSearchEntry } from '../wsl/hosts/wsl-hosts-experimental-search'
@@ -254,7 +257,8 @@ const getAvailableExperimentalSearchEntries = createLocalizedCatalog(
       ([key]) =>
         (key !== 'sharedCodexServers' || sharedCodexServersSettingAvailable()) &&
         // The workflow fork hides the rail and Activity Center settings, so search must not land on them.
-        ((key !== 'appRail' && key !== 'activityCenter') || APP_RAIL_AVAILABLE)
+        ((key !== 'appRail' && key !== 'activityCenter') || APP_RAIL_AVAILABLE) &&
+        (key !== 'newWorktreeCardStyle' || !SIDEBAR_NEW_WORKTREE_CARDS_FORCED)
     )
 )
 

@@ -5,7 +5,6 @@ import { useTranslate } from '@/i18n/use-translate'
 import { SidebarHeaderActions } from './sidebar-header-actions'
 import { SidebarSectionHeader } from '../SidebarSectionHeader'
 import { PROJECTS_SECTION_GROUP_KEY } from '../../../../../shared/sidebar-list/sections/group-keys'
-import { SIDEBAR_ADD_PROJECT_AVAILABLE } from '../../../../../shared/workflow/workflow-fork-surfaces'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverAnchor } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -164,7 +163,6 @@ const SidebarHeader = React.memo(function SidebarHeader({
             onWorkspaceBoardMenuOpenChange={onWorkspaceBoardMenuOpenChange}
             agentsViewActive={agentsViewActive}
             inboxShowing={inboxShowing}
-            addProjectShown={SIDEBAR_ADD_PROJECT_AVAILABLE}
             activityOptionsTarget={activityOptionsTarget}
           />
         </>

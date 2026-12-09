@@ -35,7 +35,7 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     repos,
     visibleReposForRows: visibleScope.visibleReposForRows,
     detectedWorktreesByRepo: args.detectedWorktreesByRepo,
-    filterRepoIds: filterState.filterRepoIds
+    filterRepoIds: filterState.projectRepoIds ?? filterState.filterRepoIds
   })
   const rowModel = useSidebarSectionRows({
     groupBy: args.groupBy,
@@ -60,6 +60,7 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     importedWorktreesByRepo: externalWorktreeCards.importedWorktreesByRepo,
     newExternalWorktreesInboxByRepo: externalWorktreeCards.newExternalWorktreesInboxByRepo,
     filterRepoIds: filterState.filterRepoIds,
+    mainWorktreesFirst: filterState.projectRepoIds !== undefined,
     visibleWorkspaceHostIds: filterState.visibleWorkspaceHostIds,
     workspaceHostScope: filterState.workspaceHostScope
   })
