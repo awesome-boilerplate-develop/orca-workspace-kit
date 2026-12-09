@@ -27,7 +27,7 @@ const item = (
   name,
   agentName: kind === 'agent' ? name : null,
   signature: `${kind}-${name}`,
-  newestMs: 1,
+  changedMs: 1,
   files: 2,
   bytes: 900,
   installed: false,
@@ -40,6 +40,8 @@ const SCAN: WorkspaceSetupSkillsScan = {
   found: [
     item('api', 'skill', 'review-pr'),
     item('web', 'skill', 'review-pr'),
+    item('api', 'skill', 'release-checklist', { signature: 'rc-api', changedMs: 1_000 }),
+    item('web', 'skill', 'release-checklist', { signature: 'rc-web', changedMs: 2_000 }),
     item('api', 'skill', 'db-migrate'),
     item('api', 'agent', 'release-notes'),
     item('web', 'skill', 'storybook'),
@@ -60,11 +62,13 @@ const SCAN: WorkspaceSetupSkillsScan = {
 function initial(): WorkspaceSetupSkillsDraft {
   return {
     skipped: false,
-    // The member chose Copy for the one that holds a secret-looking text, so the warning shows.
+    // The member chose Shared for a skill that holds a secret-looking text (the warning shows) and for copies that differ (the question shows).
     decisions: proposeSkillDecisions(SCAN.found, [], null).map((decision) =>
       decision.name === 'deploy'
         ? { ...decision, type: 'shared', from: 'autotest', memberEdited: true }
-        : decision
+        : decision.name === 'release-checklist'
+          ? { ...decision, type: 'shared', from: 'web', memberEdited: true }
+          : decision
     ),
     prefixes: { api: 'api', web: 'web', autotest: 'autotest' }
   }
@@ -101,7 +105,7 @@ function Step({ open }: { open: string[] | 'all' }): React.JSX.Element {
             group={group}
             open={opened[group.id] ?? (open === 'all' || open.includes(group.id))}
             onOpenChange={(next) => setOpened((state) => ({ ...state, [group.id]: next }))}
-            prefix={group.repo ? (skills.prefixes[group.repo] ?? '') : ''}
+            prefix={skills.prefixes[group.repo] ?? ''}
             otherPrefixes={Object.entries(skills.prefixes)
               .filter(([repo]) => repo !== group.repo)
               .map(([, prefix]) => prefix)}
@@ -120,6 +124,16 @@ function Step({ open }: { open: string[] | 'all' }): React.JSX.Element {
 
 export const oneRepoOpen = defineFixture({ width: 760, render: () => <Step open={['api']} /> })
 export const collapsedWithNeedsYou = defineFixture({ width: 760, render: () => <Step open={[]} /> })
+export const typeSelectOpen = defineFixture({
+  width: 760,
+  render: () => <Step open={['api']} />,
+  interact: async (frame) => {
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    frame.querySelector<HTMLElement>('[data-setup-skill-set="skill"] button')?.click()
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    frame.querySelector<HTMLElement>('[data-setup-skill-set="skill"] [role="combobox"]')?.click()
+  }
+})
 export const secretWarning = defineFixture({
   width: 760,
   render: () => <Step open={['autotest']} />,

@@ -12,26 +12,26 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import type { SkillItemType } from '../../../../../../shared/workspace-kit/skill-plan-schema'
-import { copiesToRoot } from '../../../../../../shared/workflow/workspace-setup-skills-draft'
 import { SkillTypeSelect } from './SkillTypeSelect'
 import type { SkillRow } from './skills-view-model'
 
 /** One skill or subagent: its name and why, its Type, where a copy comes from, and what needs the member. */
 export function SkillRowView({
   row,
+  repo,
   fresh,
   isNew = false,
-  repoSpecificAllowed,
   onType,
   onFrom,
   onLinkInstead,
   onSkip
 }: {
   row: SkillRow
+  /** The repo group this line is shown in. */
+  repo: string
   fresh: boolean
   /** Settings page: found in a repository and not yet in the saved config. */
   isNew?: boolean
-  repoSpecificAllowed: boolean
   onType: (type: SkillItemType) => void
   onFrom: (repo: string) => void
   onLinkInstead: () => void
@@ -39,13 +39,16 @@ export function SkillRowView({
 }): React.JSX.Element {
   const t = useTranslate()
   const { decision } = row
+  const holders = row.found.map((item) => item.repo)
   const why =
     row.problem ??
     decision.why ??
-    (decision.repos.length > 1
-      ? t('workflow.setup.skills.inRepos', 'In {{repos}}', { repos: decision.repos.join(', ') })
-      : t('workflow.setup.skills.onlyHere', 'Only in {{repo}}', { repo: decision.repos[0] ?? '' }))
-  const sources = copiesToRoot(decision.type) ? decision.repos : []
+    (holders.length > 1
+      ? t('workflow.setup.skills.alsoIn', 'Also in {{repos}}', {
+          repos: holders.filter((other) => other !== repo).join(', ')
+        })
+      : t('workflow.setup.skills.onlyHere', 'Only in {{repo}}', { repo: holders[0] ?? '' }))
+  const question = row.copyQuestion
   return (
     <li
       className={cn('flex flex-col gap-1 py-1', fresh ? 'rounded-md bg-accent px-2' : '')}
@@ -64,8 +67,31 @@ export function SkillRowView({
             </Badge>
           ) : null}
           <span className="block text-xs text-muted-foreground">{why}</span>
+          {row.sameContent.length > 1 ? (
+            <span className="block text-xs text-muted-foreground" data-setup-skill-same-content>
+              {t('workflow.setup.skills.sameContent', 'Same content in {{repos}}', {
+                repos: row.sameContent.join(', ')
+              })}
+            </span>
+          ) : null}
         </div>
-        {sources.length > 1 && decision.from ? (
+        <SkillTypeSelect
+          value={decision.type}
+          label={t('workflow.setup.skills.typeFor', 'Type for {{name}}', { name: decision.name })}
+          onChange={onType}
+        />
+      </div>
+      {question && decision.from ? (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-md bg-muted px-2 py-1.5 text-xs"
+          data-setup-skill-question
+        >
+          <span className="min-w-0 flex-1">
+            {t(
+              'workflow.setup.skills.whichCopy',
+              'The copies differ. Which repository’s copy goes to the root? The newest commit is proposed.'
+            )}
+          </span>
           <Select value={decision.from} onValueChange={onFrom}>
             <SelectTrigger
               size="sm"
@@ -77,21 +103,19 @@ export function SkillRowView({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {sources.map((repo) => (
+              {question.repos.map((repo) => (
                 <SelectItem key={repo} value={repo}>
-                  {repo}
+                  {repo === question.recommended
+                    ? t('workflow.setup.skills.newestCommit', '{{repo}} · newest commit', {
+                        repo
+                      })
+                    : repo}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-        ) : null}
-        <SkillTypeSelect
-          value={decision.type}
-          repoSpecificAllowed={repoSpecificAllowed}
-          label={t('workflow.setup.skills.typeFor', 'Type for {{name}}', { name: decision.name })}
-          onChange={onType}
-        />
-      </div>
+        </div>
+      ) : null}
       {row.secret ? (
         <div
           className="flex flex-wrap items-center gap-2 text-xs text-status-warning-text"

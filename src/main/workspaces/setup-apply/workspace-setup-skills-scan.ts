@@ -10,9 +10,12 @@ import {
 import {
   CLAUDE_AGENTS_DIR,
   CLAUDE_SKILLS_DIR,
+  repoSkillItemPath,
   type SkillItemKind
 } from '../../../shared/workspace-kit/skill-link-paths'
 import { lstatOrNull, resolveContainedPath } from './workspace-setup-containment'
+import { gitText } from './workspace-setup-host-reads'
+import type { GitRuntimeOptions } from '../../git/command-runner/git-runtime-options'
 import {
   findSecretInSkillItem,
   readRepoSkillItem,
@@ -113,12 +116,30 @@ async function skillNames(folder: string): Promise<string[]> {
   return names
 }
 
+/** When the item's folder last changed: its newest git commit, else (untracked, no git) the newest file mtime. */
+async function itemChangedMs(
+  repoAbsolute: string,
+  kind: SkillItemKind,
+  name: string,
+  mtimeMs: number,
+  options: GitRuntimeOptions
+): Promise<number> {
+  const seconds = await gitText(
+    repoAbsolute,
+    ['log', '-1', '--format=%ct', '--', repoSkillItemPath(kind, name)],
+    options
+  )
+  const committed = seconds !== null && /^\d+$/.test(seconds) ? Number(seconds) * 1000 : null
+  return committed ?? mtimeMs
+}
+
 async function foundItem(
   repo: string,
   repoAbsolute: string,
   kind: SkillItemKind,
   name: string,
-  installed: ReadonlySet<string>
+  installed: ReadonlySet<string>,
+  options: GitRuntimeOptions
 ): Promise<WorkspaceSetupSkillFound | null> {
   const item = await readRepoSkillItem(repoAbsolute, kind, name)
   if (!item) {
@@ -137,7 +158,7 @@ async function foundItem(
     name,
     agentName: kind === 'agent' ? agentFrontmatterName(text) : null,
     signature: readable ? await skillItemSignature(item) : 'unreadable',
-    newestMs: item.newestMs,
+    changedMs: await itemChangedMs(repoAbsolute, kind, name, item.mtimeMs, options),
     files: item.files.length,
     bytes: item.bytes,
     installed: installed.has(name),
@@ -174,7 +195,8 @@ async function rootClaudeNames(root: string): Promise<WorkspaceSetupSkillsScan['
 
 export async function scanWorkspaceSkills(
   root: string,
-  repos: readonly string[]
+  repos: readonly string[],
+  options: GitRuntimeOptions = {}
 ): Promise<WorkspaceSetupSkillsScan> {
   const result: WorkspaceSetupSkillsScan = {
     found: [],
@@ -203,7 +225,7 @@ export async function scanWorkspaceSkills(
           break
         }
         try {
-          const found = await foundItem(repo, repoAbsolute, kind, name, installed)
+          const found = await foundItem(repo, repoAbsolute, kind, name, installed, options)
           if (found) {
             result.found.push(found)
           }

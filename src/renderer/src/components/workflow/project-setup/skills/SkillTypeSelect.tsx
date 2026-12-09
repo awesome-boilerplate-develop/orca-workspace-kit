@@ -10,26 +10,23 @@ import {
 import type { SkillItemType } from '../../../../../../shared/workspace-kit/skill-plan-schema'
 import { actionOf } from './skills-view-model'
 
-const SKILL_TYPES: readonly SkillItemType[] = ['shared', 'duplicate', 'repo-specific', 'installed']
+const SKILL_TYPES: readonly SkillItemType[] = ['repo-specific', 'shared', 'installed']
 const MIXED = 'mixed'
 
-/** The Type of one item or of a whole Skills / Subagents set; Repo-specific needs a repo prefix, so a mixed group has none. */
+/** The Type of one item or of a whole Skills / Subagents set; A mixed set has no single Type. */
 export function SkillTypeSelect({
   value,
-  repoSpecificAllowed,
   label,
   onChange
 }: {
   value: SkillItemType | typeof MIXED
-  repoSpecificAllowed: boolean
   label: string
   onChange: (type: SkillItemType) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const names: Record<SkillItemType, string> = {
-    shared: t('workflow.setup.skills.typeShared', 'Shared'),
-    duplicate: t('workflow.setup.skills.typeDuplicate', 'Duplicate'),
     'repo-specific': t('workflow.setup.skills.typeRepo', 'Repo-specific'),
+    shared: t('workflow.setup.skills.typeShared', 'Shared'),
     installed: t('workflow.setup.skills.typeInstalled', 'Installed')
   }
   return (
@@ -52,11 +49,7 @@ export function SkillTypeSelect({
           </SelectItem>
         ) : null}
         {SKILL_TYPES.map((type) => (
-          <SelectItem
-            key={type}
-            value={type}
-            disabled={type === 'repo-specific' && !repoSpecificAllowed}
-          >
+          <SelectItem key={type} value={type}>
             {names[type]}
           </SelectItem>
         ))}
@@ -79,8 +72,6 @@ export function useSkillActionText(): (type: SkillItemType | typeof MIXED) => st
     if (action === 'leave') {
       return t('workflow.setup.skills.actionLeave', 'Leave as is')
     }
-    return type === 'duplicate'
-      ? t('workflow.setup.skills.actionDuplicate', 'Keep one copy in root')
-      : t('workflow.setup.skills.actionCopy', 'Copy to root')
+    return t('workflow.setup.skills.actionCopy', 'Copy to root')
   }
 }

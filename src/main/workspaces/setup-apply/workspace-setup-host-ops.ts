@@ -321,7 +321,7 @@ export async function runWorkspaceSetupHostOp<K extends WorkspaceSetupHostOp['op
         return readSetupDraftsOnHost(root)
       case 'skills-scan':
       case 'skills-apply':
-        return runWorkspaceSkillsOp(root, request)
+        return runWorkspaceSkillsOp(root, request, options)
     }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the switch returns the result type of `op.op`, which is K.

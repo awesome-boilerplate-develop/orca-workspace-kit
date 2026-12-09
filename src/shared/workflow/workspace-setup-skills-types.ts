@@ -16,9 +16,10 @@ export type WorkspaceSetupSkillFound = {
   name: string
   /** A subagent's `name` field: the name Claude Code loads it by (two with one name load once). */
   agentName: string | null
-  /** Hash of the item's files, so equal items in two repos are recognised as one. */
+  /** Hash of the item's files (line endings normalised), so equal items in two repos are recognised as one. */
   signature: string
-  newestMs: number
+  /** Time of the newest git commit touching the item's folder (ms); the newest file mtime only when git gives none. */
+  changedMs: number
   files: number
   bytes: number
   /** Named in a skills lockfile of the repo: installed from a marketplace or plugin, not written by the team. */

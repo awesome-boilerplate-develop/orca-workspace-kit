@@ -41,7 +41,7 @@ function groupSummary(group: SkillGroup, t: Translate): string {
     .join(' · ')
 }
 
-/** One repo's items (or those found in several repos), split into Skills and Subagents; a Type for each set. */
+/** One repo's items, split into Skills and Subagents; a Type for each set. */
 export function SkillGroupView({
   group,
   open,
@@ -63,7 +63,7 @@ export function SkillGroupView({
 }): React.JSX.Element {
   const t = useTranslate()
   const actionText = useSkillActionText()
-  const title = group.repo ?? t('workflow.setup.skills.multiRepo', 'In more than one repository')
+  const title = group.repo
   const sets: { kind: SkillItemKind; rows: SkillRow[] }[] = (['skill', 'agent'] as const)
     .map((kind) => ({ kind, rows: group.rows.filter((row) => row.decision.kind === kind) }))
     .filter((set) => set.rows.length > 0)
@@ -95,14 +95,12 @@ export function SkillGroupView({
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        {group.repo !== null ? (
-          <SkillsPrefixStrip
-            prefix={prefix}
-            rows={group.rows}
-            taken={otherPrefixes}
-            onChange={(next) => handlers.onPrefix(group.repo ?? '', next)}
-          />
-        ) : null}
+        <SkillsPrefixStrip
+          prefix={prefix}
+          rows={group.rows}
+          taken={otherPrefixes}
+          onChange={(next) => handlers.onPrefix(group.repo, next)}
+        />
         {sets.map((set) => {
           const type = sharedType(set.rows)
           const label =
@@ -138,7 +136,6 @@ export function SkillGroupView({
                   </div>
                   <SkillTypeSelect
                     value={type}
-                    repoSpecificAllowed={group.repo !== null}
                     label={t(
                       'workflow.setup.skills.typeForAll',
                       'Type for all {{set}} in {{group}}',
@@ -159,9 +156,9 @@ export function SkillGroupView({
                       <SkillRowView
                         key={row.key}
                         row={row}
+                        repo={group.repo}
                         fresh={fresh.has(row.key)}
                         isNew={newKeys?.has(row.key) ?? false}
-                        repoSpecificAllowed={group.repo !== null}
                         onType={(next) => handlers.onRowType(row, next)}
                         onFrom={(repo) => handlers.onFrom(row, repo)}
                         onLinkInstead={() => handlers.onLinkInstead(row)}

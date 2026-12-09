@@ -254,7 +254,7 @@ export function SkillsSection({
                   onOpenChange={(open) =>
                     setOpenGroups((current) => ({ ...current, [group.id]: open }))
                   }
-                  prefix={group.repo ? (skills.prefixes[group.repo] ?? '') : ''}
+                  prefix={skills.prefixes[group.repo] ?? ''}
                   otherPrefixes={Object.entries(skills.prefixes)
                     .filter(([repo]) => repo !== group.repo)
                     .map(([, prefix]) => prefix)}

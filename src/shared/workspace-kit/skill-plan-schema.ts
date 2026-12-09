@@ -14,7 +14,7 @@ import { workspaceRelativePathError } from './workspace-relative-path'
 
 export const SKILL_PLAN_KIND = 'skill-plan'
 
-export const SKILL_ITEM_TYPES = ['shared', 'duplicate', 'repo-specific', 'installed'] as const
+export const SKILL_ITEM_TYPES = ['repo-specific', 'shared', 'installed'] as const
 export type SkillItemType = (typeof SKILL_ITEM_TYPES)[number]
 
 export function createSkillPlanSchema() {
@@ -31,11 +31,11 @@ export function createSkillPlanSchema() {
       type: z
         .enum(SKILL_ITEM_TYPES)
         .describe(
-          'shared: the same in several repos, copied to the root. duplicate: same name, different content, copy one. repo-specific: stays in its repo, linked from the root. installed: from a marketplace or plugin, left alone.'
+          'repo-specific (the default): stays in its repo, linked from the root with the repo prefix. shared: one copy goes to the root. installed: from a marketplace or plugin, left alone.'
         ),
       from: repoFolder
         .optional()
-        .describe('The repository whose version is copied; only for shared and duplicate.'),
+        .describe('The repository whose version is copied; only for shared.'),
       why: planLine(240)
     })
     .strict()
@@ -44,16 +44,12 @@ export function createSkillPlanSchema() {
       if (problem !== null) {
         ctx.addIssue({ code: 'custom', path: ['name'], message: `${value.name}: ${problem}` })
       }
-      const copies = value.type === 'shared' || value.type === 'duplicate'
+      const copies = value.type === 'shared'
       if (copies && value.from === undefined) {
-        ctx.addIssue({ code: 'custom', path: ['from'], message: `${value.type} needs from` })
+        ctx.addIssue({ code: 'custom', path: ['from'], message: 'shared needs from' })
       }
       if (!copies && value.from !== undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['from'],
-          message: 'from is only for shared and duplicate'
-        })
+        ctx.addIssue({ code: 'custom', path: ['from'], message: 'from is only for shared' })
       }
     })
 

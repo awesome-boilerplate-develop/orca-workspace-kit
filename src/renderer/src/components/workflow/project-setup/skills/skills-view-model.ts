@@ -10,7 +10,10 @@ import {
 } from '../../../../../../shared/workspace-kit/skill-link-paths'
 import type { SkillItemType } from '../../../../../../shared/workspace-kit/skill-plan-schema'
 import {
+  contentsDiffer,
   copiesToRoot,
+  newestHolder,
+  sameContentRepos,
   skillDecisionKey,
   skillsConfigParts,
   type WorkspaceSetupSkillDecision,
@@ -33,17 +36,19 @@ export type SkillRow = {
   clash: string | null
   /** Why the item cannot be copied or linked at all. */
   problem: string | null
+  /** Repos holding the same name with the same content: a note on the line, never a question. */
+  sameContent: string[]
+  /** Set only when the member picked Shared for copies that differ: whose copy goes to the root (newest commit proposed). */
+  copyQuestion: { repos: string[]; recommended: string } | null
 }
 
 export type SkillGroup = {
   id: string
-  /** The repo whose prefix the group's links use; null for "In more than one repository". */
-  repo: string | null
+  /** The repo whose prefix the group's links use. */
+  repo: string
   rows: SkillRow[]
   needsYou: boolean
 }
-
-export const MULTI_REPO_GROUP = '__multi'
 
 function foundFor(
   scan: WorkspaceSetupSkillsScan,
@@ -53,7 +58,7 @@ function foundFor(
   return scan.found.filter((item) => skillDecisionKey(item) === key)
 }
 
-/** The rows of the list, grouped: items in several repos first, then one group per repo in the scan's order. */
+/** The rows of the list, one group per repo in the scan's order; an item held by several repos is in each of them. */
 export function skillGroups(
   draft: WorkspaceSetupSkillsDraft,
   scan: WorkspaceSetupSkillsScan,
@@ -74,21 +79,27 @@ export function skillGroups(
         found,
         secret: secret && source ? { repo: source.repo, ...secret } : null,
         clash: clashes.get(skillDecisionKey(decision)) ?? null,
-        problem: found.find((item) => item.problem !== null)?.problem ?? null
+        problem: found.find((item) => item.problem !== null)?.problem ?? null,
+        sameContent: sameContentRepos(found),
+        copyQuestion:
+          decision.type === 'shared' && contentsDiffer(found)
+            ? {
+                repos: found.filter((item) => item.problem === null).map((item) => item.repo),
+                recommended: newestHolder(found).repo
+              }
+            : null
       }
     ]
   })
-  const groupOf = (row: SkillRow): string =>
-    row.decision.repos.length > 1 ? MULTI_REPO_GROUP : (row.decision.repos[0] ?? MULTI_REPO_GROUP)
-  const ids = [MULTI_REPO_GROUP, ...repoOrder]
-  return ids.flatMap((id): SkillGroup[] => {
-    const own = rows.filter((row) => groupOf(row) === id)
+  // A name several repos hold stays in each holder's group: its Type is not a property of one repo.
+  return repoOrder.flatMap((id): SkillGroup[] => {
+    const own = rows.filter((row) => row.found.some((item) => item.repo === id))
     return own.length === 0
       ? []
       : [
           {
             id,
-            repo: id === MULTI_REPO_GROUP ? null : id,
+            repo: id,
             rows: own,
             needsYou: own.some((row) => row.secret !== null || row.clash !== null)
           }
@@ -115,7 +126,7 @@ export function sharedType(rows: readonly SkillRow[]): SkillItemType | 'mixed' {
   return types.size === 1 ? ([...types][0] ?? 'mixed') : 'mixed'
 }
 
-/** A row set to `type`: copies come from the newest holder (or the kept source), links stay in the repos listed. */
+/** A row set to `type`: copies come from the holder with the newest commit (or the kept source), links stay in the repos listed. */
 export function withSkillType(
   row: SkillRow,
   type: SkillItemType,
@@ -129,13 +140,11 @@ export function withSkillType(
       ? { ...rest, repos: found.map((item) => item.repo) }
       : rest
   }
-  const holders = found.filter((item) => item.problem === null)
   const kept = decision.from && decision.repos.includes(decision.from) ? decision.from : undefined
-  const newest = holders.reduce<WorkspaceSetupSkillFound | undefined>(
-    (best, item) => (best === undefined || item.newestMs > best.newestMs ? item : best),
-    undefined
-  )
-  const from = kept ?? newest?.repo ?? repoOrder.find((repo) => decision.repos.includes(repo))
+  const from =
+    kept ??
+    (found.length > 0 ? newestHolder(found).repo : undefined) ??
+    repoOrder.find((repo) => decision.repos.includes(repo))
   return from === undefined ? base : { ...base, from }
 }
 

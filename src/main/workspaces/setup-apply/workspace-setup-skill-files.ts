@@ -33,7 +33,8 @@ export type ReadSkillItem = {
   absolute: string
   files: SkillItemFile[]
   bytes: number
-  newestMs: number
+  /** Newest file mtime: only the fallback when git has no commit for the item. */
+  mtimeMs: number
   /** Why it cannot be copied; the files list is then incomplete. */
   problem: string | null
 }
@@ -70,7 +71,7 @@ export async function repoClaudeFolder(
 async function walkSkillFolder(folder: string): Promise<ReadSkillItem> {
   const files: SkillItemFile[] = []
   let bytes = 0
-  let newestMs = 0
+  let mtimeMs = 0
   let problem: string | null = null
   const visit = async (dir: string, relative: string): Promise<void> => {
     for (const entry of (await readdir(dir)).sort()) {
@@ -90,7 +91,7 @@ async function walkSkillFolder(folder: string): Promise<ReadSkillItem> {
       } else if (stats.isFile()) {
         files.push({ relative: shown, absolute, size: stats.size, mtimeMs: stats.mtimeMs })
         bytes += stats.size
-        newestMs = Math.max(newestMs, stats.mtimeMs)
+        mtimeMs = Math.max(mtimeMs, stats.mtimeMs)
         if (files.length > SKILL_COPY_MAX_FILES || bytes > SKILL_COPY_MAX_BYTES) {
           problem = 'too large to copy'
         }
@@ -100,7 +101,7 @@ async function walkSkillFolder(folder: string): Promise<ReadSkillItem> {
     }
   }
   await visit(folder, '')
-  return { absolute: folder, files, bytes, newestMs, problem }
+  return { absolute: folder, files, bytes, mtimeMs, problem }
 }
 
 /**
@@ -128,7 +129,7 @@ export async function readRepoSkillItem(
   const inside = async (): Promise<boolean> =>
     relativePathInsideRoot(await realpath(folder), await realpath(absolute)) !== null
   if (stats.isSymbolicLink() || !(await inside())) {
-    return { absolute, files: [], bytes: 0, newestMs: 0, problem: 'is a link' }
+    return { absolute, files: [], bytes: 0, mtimeMs: 0, problem: 'is a link' }
   }
   if (kind === 'agent') {
     return stats.isFile()
@@ -136,7 +137,7 @@ export async function readRepoSkillItem(
           absolute,
           files: [{ relative: `${name}.md`, absolute, size: stats.size, mtimeMs: stats.mtimeMs }],
           bytes: stats.size,
-          newestMs: stats.mtimeMs,
+          mtimeMs: stats.mtimeMs,
           problem: null
         }
       : null
@@ -144,14 +145,21 @@ export async function readRepoSkillItem(
   return stats.isDirectory() ? walkSkillFolder(absolute) : null
 }
 
-/** SHA-256 over the item's file names and bytes: equal items in two repos hash alike. */
+/** CRLF to LF in text files, so a Windows and a Unix checkout of one skill hash alike; binary files stay as read. */
+export function normalizeLineEndings(bytes: Buffer): Buffer {
+  return bytes.includes(0)
+    ? bytes
+    : Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1')
+}
+
+/** SHA-256 over the item's file names and bytes (CRLF as LF): equal items in two repos hash alike. */
 export async function skillItemSignature(item: ReadSkillItem): Promise<string> {
   const hash = createHash('sha256')
   for (const file of item.files) {
     hash
       .update(file.relative)
       .update('\0')
-      .update(await readFile(file.absolute))
+      .update(normalizeLineEndings(await readFile(file.absolute)))
       .update('\0')
   }
   return hash.digest('hex').slice(0, 32)

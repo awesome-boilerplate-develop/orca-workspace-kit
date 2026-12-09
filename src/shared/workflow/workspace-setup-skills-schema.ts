@@ -19,7 +19,11 @@ export function skillsDraftSchema() {
           z.object({
             kind: z.enum(['skill', 'agent']),
             name: z.string().max(200),
-            type: z.enum(['shared', 'duplicate', 'repo-specific', 'installed']),
+            // `duplicate` was a type of earlier drafts: it reads as shared, keeping its `from` repo.
+            type: z.preprocess(
+              (value) => (value === 'duplicate' ? 'shared' : value),
+              z.enum(['shared', 'repo-specific', 'installed'])
+            ),
             repos: z.array(z.string().max(512)).max(256),
             from: z.string().max(512).optional(),
             memberEdited: z.boolean().optional(),

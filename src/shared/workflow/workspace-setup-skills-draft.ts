@@ -20,7 +20,7 @@ export type WorkspaceSetupSkillDecision = {
   type: SkillItemType
   /** Every listed repo that holds it. */
   repos: string[]
-  /** `shared` and `duplicate`: the repo whose version is copied. */
+  /** `shared`: the repo whose version is copied. */
   from?: string
   /** The member set the type or source; a later plan or scan never overrides it. */
   memberEdited?: boolean
@@ -44,31 +44,35 @@ export function emptySkillsDraft(): WorkspaceSetupSkillsDraft {
 export const skillDecisionKey = (item: { kind: SkillItemKind; name: string }): string =>
   `${item.kind}:${item.name.toLowerCase()}`
 
-export const copiesToRoot = (type: SkillItemType): boolean =>
-  type === 'shared' || type === 'duplicate'
+export const copiesToRoot = (type: SkillItemType): boolean => type === 'shared'
 
-const newest = (found: readonly WorkspaceSetupSkillFound[]): WorkspaceSetupSkillFound =>
-  found.reduce((best, item) => (item.newestMs > best.newestMs ? item : best))
-
-/** What the rules alone propose for a name found in these repos (3.6b): the default before the plan or the member. */
-function ruleProposal(group: readonly WorkspaceSetupSkillFound[]): {
-  type: SkillItemType
-  from?: string
-} {
-  if (group.every((item) => item.installed || item.problem !== null)) {
-    return { type: 'installed' }
-  }
-  const usable = group.filter((item) => item.problem === null)
-  if (usable.length === 1 && group.length === 1) {
-    return { type: 'repo-specific' }
-  }
-  // A copy source must be free of secret-looking text; with none, the items stay in their repos.
+/** The holder whose folder changed last (newest git commit), preferring one free of secret-looking text. */
+export function newestHolder(found: readonly WorkspaceSetupSkillFound[]): WorkspaceSetupSkillFound {
+  const usable = found.filter((item) => item.problem === null)
   const clean = usable.filter((item) => item.secret === null)
-  if (clean.length === 0) {
-    return { type: 'repo-specific' }
-  }
-  const same = new Set(usable.map((item) => item.signature)).size === 1
-  return { type: same ? 'shared' : 'duplicate', from: newest(clean).repo }
+  const pool = clean.length > 0 ? clean : usable.length > 0 ? usable : found
+  return pool.reduce((best, item) => (item.changedMs > best.changedMs ? item : best))
+}
+
+/** The repos holding the same name with the same content (empty unless two or more usable holders match). */
+export function sameContentRepos(found: readonly WorkspaceSetupSkillFound[]): string[] {
+  const usable = found.filter((item) => item.problem === null)
+  return usable.length > 1 && new Set(usable.map((item) => item.signature)).size === 1
+    ? usable.map((item) => item.repo)
+    : []
+}
+
+/** True when two or more holders have different content: only then a Shared copy needs a choice of source. */
+export function contentsDiffer(found: readonly WorkspaceSetupSkillFound[]): boolean {
+  const usable = found.filter((item) => item.problem === null)
+  return usable.length > 1 && new Set(usable.map((item) => item.signature)).size > 1
+}
+
+/** What the rules alone propose (3.6b): every item a repo holds is linked from it, whether or not the content matches. */
+function ruleProposal(group: readonly WorkspaceSetupSkillFound[]): SkillItemType {
+  return group.every((item) => item.installed || item.problem !== null)
+    ? 'installed'
+    : 'repo-specific'
 }
 
 function groupFound(
@@ -107,14 +111,13 @@ export function proposeSkillDecisions(
         ...(kept.from && !repos.includes(kept.from) ? { from: undefined } : {})
       }
     }
-    const rules = ruleProposal(group)
     // Claude's plan wins over what an earlier plan or the rules chose; with no word in this plan, the earlier stays.
     const item = planned.get(key) ?? before.get(key)
-    const type = item?.type ?? rules.type
+    const type = item?.type ?? ruleProposal(group)
     const wanted = item?.from !== undefined && repos.includes(item.from) ? item.from : undefined
     const decision: WorkspaceSetupSkillDecision = { kind, name, type, repos }
     if (copiesToRoot(type)) {
-      decision.from = wanted ?? rules.from ?? newest(group).repo
+      decision.from = wanted ?? newestHolder(group).repo
     }
     if (item?.why) {
       decision.why = item.why
