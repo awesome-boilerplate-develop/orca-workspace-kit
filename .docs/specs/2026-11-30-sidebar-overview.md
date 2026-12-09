@@ -24,7 +24,7 @@ Spec nhỏ theo chức năng · Chờ review · Chi tiết hóa W01 (thanh trái
 | S4  | Menu workflow nằm ở **chỗ của section Projects**, để dùng lại phần chia khung và đổi chỗ với Bots.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | S5  | Mục nào chưa có ở phase hiện tại thì **ẩn hẳn**, không hiện dạng mờ.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | S6  | Màn workflow (Overview, Story Plan, Board…) **mở thành một work tab** ở hàng thứ hai, giống mọi tab khác. Chọn mục ở menu trái thì tab đó đổi nội dung.                                                                                                                                                                                                                                                                                                                                                                                  |
-| S7  | **Danh sách worktree theo workspace (chốt 2026-12-08, [mockup](https://claude.ai/artifact/TpUnber1AUnbuxg5c8Lp97)):** ngay dưới menu workflow là section Projects (`WorktreeList`) **nguyên như Orca**, chỉ chứa worktree thuộc workspace của tab đang mở. Mockup chỉ chốt vị trí; tính năng là của Orca, không thêm gì riêng. Chi tiết ở mục 3b.                                                                                                                                                                                        |
+| S7  | **Danh sách worktree theo workspace (chốt 2026-12-08, sửa 2026-12-09, [mockup](https://claude.ai/artifact/TpUnber1AUnbuxg5c8Lp97) bản 2):** ngay dưới menu workflow, hiện workspace **như Orca hiện đúng một project là root của workspace** (như A1H thêm vào Orca), và chỉ project đó. Giao diện theo mockup bản 2, tính năng của Orca. Chi tiết ở mục 3b.                                                                                                                                                                             |
 
 ## 3. Menu workflow
 
@@ -43,10 +43,11 @@ Mục đang chọn được nhớ riêng theo từng workspace (xem [spec Worksp
 
 ## 3b. Danh sách worktree của workspace (S7)
 
-- **Vị trí:** trong khung của menu workflow, ngay dưới menu. Menu đứng yên, danh sách cuộn riêng. Không có tab workspace thì không có danh sách (như menu).
-- **Giống Orca:** thẻ worktree (nhánh, ⌂ checkout chính, agent và trạng thái, chip _N child_), header với nút tùy chọn (Group by, Sort by, Project order, Card style, Filters), menu chuột phải, kéo thả, tạo worktree, các banner và thông báo đi kèm danh sách.
-- **Chỉ của workspace này:** giữ worktree có repo thuộc tab đang mở theo đúng quy tắc của menu (`workspaceMemberRepos`): repo của tab và repo con đã đăng ký nằm trong root mà không tab sâu hơn nào nhận, cùng host. Worktree nằm ngoài thư mục root vẫn hiện vì xét theo repo. Đổi tab thì danh sách đổi theo.
-- **Bỏ:** bộ lọc repo trong tùy chọn (chồng lên phạm vi workspace). Các tùy chọn khác vẫn lưu cho cả máy như Orca.
+- **Ý chính:** một workspace hiện như một project Orca, là **root của workspace** (workspace một repo: repo đó; nhiều repo: thư mục root, như A1H). Danh sách chỉ có project đó.
+- **Vị trí:** trong khung của menu workflow, ngay dưới menu. Menu đứng yên, danh sách cuộn riêng. Không có tab workspace thì không có danh sách.
+- **Nội dung:** thẻ checkout chính của root (avatar, nhánh hoặc tên thư mục, ⌂, thời gian, dòng _N agents_ gập được), các worktree khác của repo root, và worktree con (lineage) gập dưới chip _N child_ của thẻ cha như Orca. **Repo con không xuất hiện** (trong Orca chúng không phải project); worktree của repo con chỉ hiện khi là worktree con của một thẻ đang hiện, nằm dưới thẻ cha. Worktree nằm ngoài thư mục root vẫn hiện vì xét theo repo. Đổi tab thì danh sách đổi theo; cùng host với tab.
+- **Giao diện (mockup bản 2):** tiêu đề **Worktrees · N**, nút gập và **＋** tạo worktree cho repo root. Kiểu thẻ mới của Orca, không nhóm theo project, không có header Projects, không có menu tùy chọn (Group by, Sort by, Card style, Filters) và không có Add project.
+- **Tính năng của Orca giữ nguyên:** bấm thẻ mở worktree, bấm dòng agent mở tab của agent, menu chuột phải, trạng thái agent, Cmd+1–9 và Reveal current theo đúng danh sách.
 
 ## 4. Overview (1.6)
 
@@ -70,4 +71,4 @@ Dữ liệu của thẻ Continue đến từ Phase 2–4: snapshot story, analys
 - **O3** · Workspace vừa setup xong có Overview đúng với kết quả setup: repo theo role, rules, team docs, board.
 - **O4** · Workspace đang setup dở có banner Finish setup; đang Apply nền có banner View progress; có bước lỗi có banner Needs attention. Bấm vào thì mở lại Project Setup với các câu trả lời và tiến độ cũ.
 - **O5** · Search ⌘K vẫn tìm trên mọi workspace. Chọn kết quả thuộc workspace khác thì chuyển sang tab đó.
-- **O6** · Tab workspace một repo chỉ hiện worktree của repo đó (kể cả worktree con nằm ngoài root); tab nhiều repo hiện worktree của root và các repo con; đổi tab thì danh sách đổi theo; tùy chọn và thao tác giống Orca.
+- **O6** · Mỗi tab workspace chỉ hiện project root của nó như Orca hiện project đó (một thẻ checkout chính, worktree khác của root, worktree con dưới chip); repo con không thành thẻ hay nhóm riêng; đổi tab thì danh sách đổi theo; giao diện theo mockup bản 2.
