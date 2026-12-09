@@ -32067,9 +32067,6 @@
         "count": "{{done}} of {{total}}",
         "retrySkipped": "Retry skipped steps",
         "item": {
-          "written": "Written",
-          "pending": "Waiting",
-          "skipped": "Skipped",
           "skippedCount": "· {{count}} skipped"
         }
       },
