@@ -9,7 +9,7 @@ This step lets Claude look through your repositories, suggest where each skill a
 ## When to use it
 
 - Your repositories have their own skills or subagents and you want them available from the workspace root from the first message.
-- The same skill exists in several repositories and you want one clear copy.
+- The same skill exists in several repositories and you want each one reachable under its own prefix, or one shared copy.
 
 ## How the screen is laid out
 
@@ -20,22 +20,23 @@ This step lets Claude look through your repositories, suggest where each skill a
 
 Under the step description a one-line summary says what Apply will do, for example "Apply writes in the root · 13 links · 0 copies · .gitignore · instructions.md" (with "N left as is" when some items stay). It updates as soon as you change a **Type** or a prefix. Press **View details** to open "What Apply writes in the root", which lists every path under **Links**, **Copies**, **.gitignore · Aurox block** and **.workspace/instructions.md**. Empty sections are hidden. It states "Nothing changes in the repositories". Close it with ✕, **Close**, Esc or a click outside.
 
-## The four types
+## The three types
 
 Each item has a **Type**. Apply never deletes or edits anything inside your repositories.
 
-| Type          | What Apply does                                                                                                                             |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shared        | Copies it into the root (`.claude/skills/<name>/` or `.claude/agents/<name>.md`). You can commit the copy.                                  |
-| Duplicate     | The same item exists in several repositories. You pick one version (the most recently changed is suggested), then it is copied like Shared. |
-| Repo-specific | Leaves it in its repository and creates a link `<prefix>-<name>` in the root.                                                               |
-| Installed     | Leaves it alone: a skill installed from a marketplace or plugin, or one you choose not to bring to the root.                                |
+| Type          | What Apply does                                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repo-specific | The default for every item. Leaves it in its repository and creates a link `<prefix>-<name>` in the root.                                         |
+| Shared        | Copies it into the root (`.claude/skills/<name>/` or `.claude/agents/<name>.md`). You can commit the copy. Only you choose it; Claude never does. |
+| Installed     | Leaves it alone: a skill installed from a marketplace or plugin, or one you choose not to bring to the root.                                      |
+
+A skill can depend on its repository (relative paths, packages, test commands, its `AGENTS.md`). That is why Aurox links by default, and the prefix tells the agent which repository the skill is for. If the same name is in two repositories you get two links, for example `/api-deploy` and `/web-deploy`, even when the content is identical.
 
 ## Read and edit the list
 
 1. Look at the groups. Each repository is one block with **Skills (n)** and **Subagents (n)**. The group line shows the item names and one **Type** menu for the whole group (**Mixed** when the items have different types).
 2. Open a group to change one item. Each item has a one-line reason from Claude.
-3. Anything with the same name in several repositories sits in **In more than one repo** at the top.
+3. An item with the same name in several repositories appears in each of those repositories. Its reason line says "Also in <other repositories>". When the content is identical it adds "Same content in <repositories>"; this is only a note and nothing is asked. You may set it to **Shared** if the copy does not use anything from its repository.
 4. At the bottom, collapsed and with no actions: **Already in the workspace root** and **Other tools · not touched** (for example Copilot's `.github/skills`).
 5. Click a repository name to collapse or expand it. A collapsed block shows one summary line such as "MCare21.AutomationTest · 13 items · 13 links as `autotest-*`". With two or more repositories you also get **Collapse all / Expand all**.
 
@@ -53,15 +54,19 @@ Rules when you edit it: only `a-z` and `0-9`, 3 to 14 characters, not the same a
 
 A skill is called by its folder name, so the link `<prefix>-<name>` always works (for example `/autotest-generate-test`) and never replaces a skill of the root. A subagent is recognised by the `name` written inside its file; the file name does not matter, and when two subagents share a `name` Claude loads only one. A Repo-specific subagent whose `name` clashes with the root or another repository shows a warning on its group: "Rename it in the repo or set it to Installed". Aurox does not edit files in the repository.
 
+## Choosing which copy is shared
+
+If you set an item to **Shared** and its copies differ between repositories, the row shows "The copies differ. Which repository's copy goes to the root? The newest commit is proposed." with a menu of repositories; the proposed one is marked "<repo> · newest commit". With identical copies there is no question.
+
 ## Questions from Claude
 
-When Claude needs your choice (for example which version of a Duplicate to keep), it asks a numbered list. Each question has a suggested answer. Press **Accept recommendations** to take them all. If questions are still open when you press **Continue**, a message tells you why it cannot continue.
+When Claude needs your choice, it asks a numbered list. Each question has a suggested answer. Press **Accept recommendations** to take them all. If questions are still open when you press **Continue**, a message tells you why it cannot continue.
 
 ## Secrets
 
 Claude is told not to read or copy `.env` files, keys or tokens. If a skill looks like it holds a secret, Claude says so in the chat and suggests Repo-specific instead of a copy.
 
-Aurox also checks the files of every Shared or Duplicate item before copying, for things like `password=`, `token:`, private key blocks and keys that start with `ghp_`, `github_pat_`, `AKIA` or `xox`. If something matches, the item stops with "Looks like a secret in <file>:<line>" (the value is never shown) and two buttons:
+Aurox also checks the files of every Shared item before copying, for things like `password=`, `token:`, private key blocks and keys that start with `ghp_`, `github_pat_`, `AKIA` or `xox`. If something matches, the item stops with "Looks like a secret in <file>:<line>" (the value is never shown) and two buttons:
 
 - **Link instead**: the item becomes Repo-specific; the file stays in the repository and in the root `.gitignore`.
 - **Skip**: the item is not brought to the root.

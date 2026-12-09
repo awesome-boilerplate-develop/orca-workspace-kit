@@ -20,22 +20,23 @@ Bước này cho Claude duyệt các repo, đề xuất mỗi skill và subagent
 
 Dưới phần mô tả bước có một dòng tóm tắt việc Apply sẽ làm, ví dụ "Apply writes in the root · 13 links · 0 copies · .gitignore · instructions.md" (thêm "N left as is" khi có mục để yên). Dòng này cập nhật ngay khi bạn đổi **Type** hay prefix. Bấm **View details** để mở "What Apply writes in the root", liệt kê từng đường dẫn trong **Links**, **Copies**, **.gitignore · Aurox block** và **.workspace/instructions.md**. Phần trống thì ẩn. Dialog ghi "Nothing changes in the repositories". Đóng bằng ✕, **Close**, Esc hoặc bấm ra ngoài.
 
-## Bốn loại
+## Ba loại
 
 Mỗi mục có một **Type**. Apply không bao giờ xóa hay sửa gì trong repo của bạn.
 
-| Type          | Apply làm gì                                                                                            |
-| ------------- | ------------------------------------------------------------------------------------------------------- |
-| Shared        | Chép vào root (`.claude/skills/<tên>/` hoặc `.claude/agents/<tên>.md`). Bản chép commit được.           |
-| Duplicate     | Cùng một mục có ở nhiều repo. Bạn chọn một bản (đề xuất bản đổi gần nhất), rồi nó được chép như Shared. |
-| Repo-specific | Để yên trong repo và tạo một liên kết `<prefix>-<tên>` ở root.                                          |
-| Installed     | Để yên: skill cài từ marketplace hoặc plugin, hoặc mục bạn chọn không đưa lên root.                     |
+| Type          | Apply làm gì                                                                                                                                   |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repo-specific | Mặc định cho mọi mục. Để yên trong repo và tạo một liên kết `<prefix>-<tên>` ở root.                                                           |
+| Shared        | Chép vào root (`.claude/skills/<tên>/` hoặc `.claude/agents/<tên>.md`). Bản chép commit được. Chỉ bạn mới chọn loại này; Claude không tự chọn. |
+| Installed     | Để yên: skill cài từ marketplace hoặc plugin, hoặc mục bạn chọn không đưa lên root.                                                            |
+
+Một skill có thể dựa vào repo của nó (đường dẫn tương đối, package, lệnh test, `AGENTS.md`). Vì vậy Aurox mặc định liên kết, và prefix cho agent biết skill dành cho repo nào. Cùng tên ở hai repo thì có hai liên kết, ví dụ `/api-deploy` và `/web-deploy`, kể cả khi nội dung giống hệt.
 
 ## Đọc và sửa danh sách
 
 1. Xem các nhóm. Mỗi repo là một khối có **Skills (n)** và **Subagents (n)**. Dòng nhóm hiện tên các mục và một menu **Type** cho cả nhóm (**Mixed** khi các mục khác loại).
 2. Mở nhóm để đổi từng mục. Mỗi mục có một dòng lý do của Claude.
-3. Thứ cùng tên ở nhiều repo nằm trong **In more than one repo** ở đầu.
+3. Mục cùng tên ở nhiều repo hiện trong từng repo đó. Dòng lý do ghi "Also in <các repo khác>". Nếu nội dung giống hệt, có thêm "Same content in <các repo>"; đây chỉ là ghi chú, không hỏi gì. Bạn có thể đặt **Shared** nếu bản chép không dùng gì của repo.
 4. Ở cuối, gập sẵn và không có hành động: **Already in the workspace root** và **Other tools · not touched** (ví dụ `.github/skills` của Copilot).
 5. Bấm tên repo để thu gọn hoặc mở. Khối thu gọn còn một dòng tóm tắt, ví dụ "MCare21.AutomationTest · 13 items · 13 links as `autotest-*`". Từ hai repo trở lên có thêm **Collapse all / Expand all**.
 
@@ -53,15 +54,19 @@ Khi bạn sửa: chỉ `a-z` và `0-9`, 3 đến 14 ký tự, không trùng pref
 
 Skill được gọi bằng tên thư mục, nên liên kết `<prefix>-<tên>` luôn gọi được (ví dụ `/autotest-generate-test`) và không đè skill của root. Subagent được nhận theo `name` viết trong file; tên file không có tác dụng, và hai subagent cùng `name` thì Claude chỉ nạp một. Subagent Repo-specific trùng `name` với root hoặc repo khác sẽ có cảnh báo trên nhóm: "Rename it in the repo or set it to Installed". Aurox không sửa file trong repo.
 
+## Chọn bản nào để dùng chung
+
+Nếu bạn đặt một mục thành **Shared** mà các bản ở các repo khác nhau, dòng đó hiện "The copies differ. Which repository's copy goes to the root? The newest commit is proposed." kèm menu chọn repo; repo được đề xuất ghi "<repo> · newest commit". Nếu các bản giống hệt thì không hỏi.
+
 ## Câu hỏi của Claude
 
-Khi cần bạn chọn (ví dụ giữ bản nào của một Duplicate), Claude hỏi bằng một danh sách đánh số. Mỗi câu có đáp án đề xuất. Bấm **Accept recommendations** để nhận hết. Nếu bấm **Continue** khi còn câu chưa trả lời, một thông báo cho biết vì sao chưa đi tiếp được.
+Khi cần bạn chọn, Claude hỏi bằng một danh sách đánh số. Mỗi câu có đáp án đề xuất. Bấm **Accept recommendations** để nhận hết. Nếu bấm **Continue** khi còn câu chưa trả lời, một thông báo cho biết vì sao chưa đi tiếp được.
 
 ## Bí mật
 
 Claude được dặn không đọc hay chép file `.env`, key, token. Nếu một skill có vẻ chứa bí mật, Claude báo trong chat và đề xuất Repo-specific thay vì chép.
 
-Aurox cũng quét file của mọi mục Shared hoặc Duplicate trước khi chép, tìm các thứ như `password=`, `token:`, khối private key và key bắt đầu bằng `ghp_`, `github_pat_`, `AKIA`, `xox`. Nếu khớp, mục đó dừng với "Looks like a secret in <file>:<dòng>" (không hiện giá trị) và hai nút:
+Aurox cũng quét file của mọi mục Shared trước khi chép, tìm các thứ như `password=`, `token:`, khối private key và key bắt đầu bằng `ghp_`, `github_pat_`, `AKIA`, `xox`. Nếu khớp, mục đó dừng với "Looks like a secret in <file>:<dòng>" (không hiện giá trị) và hai nút:
 
 - **Link instead**: mục thành Repo-specific; file ở lại repo và nằm trong `.gitignore` của root.
 - **Skip**: không đưa mục đó lên root.
