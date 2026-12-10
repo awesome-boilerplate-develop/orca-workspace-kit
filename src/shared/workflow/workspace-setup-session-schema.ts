@@ -292,7 +292,6 @@ const workspaceSetupSessionSchema = lazyZodSchema(() => {
       .nullable()
       .optional()
       .catch(null),
-    repositoriesDescribeClaimed: z.boolean().optional().catch(undefined),
     updatedAt: z.number()
   })
 })

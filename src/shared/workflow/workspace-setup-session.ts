@@ -201,11 +201,6 @@ export type WorkspaceSetupSession = {
    * never repeated on its own: it waits for the member's Send queued rules or I've pasted it.
    */
   pendingChatSend?: WorkspaceSetupQueuedSend | null
-  /**
-   * 3.3: Aurox claimed the one automatic "describe the repositories" message of this workspace. Written before the
-   * send and never cleared, so no mount, Back, Stop or restart sends a second one.
-   */
-  repositoriesDescribeClaimed?: boolean
   /** The member's answers to the current rule plan's questions and their send state (D17: kept across restart). */
   ruleAnswers?: WorkspaceSetupChatAnswers | null
   /** The member's answers to the current setup plan's open questions (3.2), kept the same way. */

@@ -80,7 +80,6 @@ export function SettingsRepositoriesGroup({
               context={context}
               chatView={null}
               agentLabel={agentLabel}
-              onAsk={onOpenRepositoriesChat}
               onEdit={onEdit}
               onRescan={onRescan}
             />

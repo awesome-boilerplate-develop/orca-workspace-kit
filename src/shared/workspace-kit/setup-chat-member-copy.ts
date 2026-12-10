@@ -8,6 +8,7 @@ type MemberCopy = {
   addConventionalCommits: string
   /** `{{rule}}` is the rule's text, `{{id}}` its id in the rule plan. */
   placeRule: string
+  /** The Repositories chip's label; the chat shows it as the member's message. */
   describeRepositories: string
 }
 
@@ -17,7 +18,7 @@ const ENGLISH: MemberCopy = {
   addNoPushMain: 'Add: never push directly to main',
   addConventionalCommits: 'Add: use conventional commits',
   placeRule: 'Place rule {{id}} in the best rule file and keep its id: “{{rule}}”',
-  describeRepositories: 'Write a one-sentence description for each repository that is missing one.'
+  describeRepositories: 'Suggest descriptions with AI'
 }
 
 const MEMBER_COPY: Record<string, MemberCopy> = {
@@ -28,7 +29,7 @@ const MEMBER_COPY: Record<string, MemberCopy> = {
     addNoPushMain: 'Thêm: không push thẳng lên main',
     addConventionalCommits: 'Thêm: dùng conventional commits',
     placeRule: 'Xếp rule {{id}} vào file phù hợp và giữ nguyên id: “{{rule}}”',
-    describeRepositories: 'Viết mô tả một câu cho các repository còn thiếu mô tả.'
+    describeRepositories: 'Gợi ý mô tả bằng AI'
   }
 }
 

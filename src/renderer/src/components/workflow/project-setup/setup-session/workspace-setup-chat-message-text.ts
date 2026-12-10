@@ -1,6 +1,7 @@
 // What each setup chat message says (3.2, 3.5, 3.12): the member's words, answers, the rules prompt or a fix request.
 import { buildSkillPlanPrompt } from '../../../../../../shared/workspace-kit/setup-chat-skill-prompt'
 import { buildSkillAnswersMessage } from '../../../../../../shared/workspace-kit/setup-chat-skill-answers'
+import { buildRepositoriesDescribePrompt } from '../../../../../../shared/workspace-kit/setup-chat-describe-prompt'
 import {
   buildRulePlanPrompt,
   buildSetupChatFixMessage,
@@ -15,7 +16,9 @@ import { readWorkspaceHostPlatform } from '../sections/use-workspace-host-platfo
 import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
 import {
   changedTeamDocs,
+  describePromptInput,
   liveDraft,
+  readRepoVisibilities,
   rulesPromptInput,
   skillsPromptInput,
   type SetupChatContext,
@@ -63,6 +66,13 @@ export async function setupChatMessageText(
       // Into a running chat: the launch's marker, so this prompt folds in the transcript too.
       return buildRulePlanPrompt({
         ...(await rulesPromptInput(context, message.chatRules ?? [])),
+        ...(context.session.chat?.promptNonce
+          ? { promptNonce: context.session.chat.promptNonce }
+          : {})
+      })
+    case 'describe-repositories':
+      return buildRepositoriesDescribePrompt({
+        ...describePromptInput(context, message.label, await readRepoVisibilities(context)),
         ...(context.session.chat?.promptNonce
           ? { promptNonce: context.session.chat.promptNonce }
           : {})

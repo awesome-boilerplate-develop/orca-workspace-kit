@@ -38,7 +38,6 @@ export function RepositoriesPreviewPane({
   onEdit,
   onUndo,
   onAcceptNote,
-  onAskDescribe,
   describing = null,
   onRescan,
   onChooseFolder = null,
@@ -54,7 +53,6 @@ export function RepositoriesPreviewPane({
   onEdit: (edit: WorkspaceSetupMemberEdit) => void
   onUndo: () => void
   onAcceptNote: (index: number) => void
-  onAskDescribe: () => void
   /** The agent is writing the empty descriptions now; Stop ends its turn. Null when it is not. */
   describing?: { onStop: () => void } | null
   onRescan: (() => Promise<WorkspaceScanReport | null>) | null
@@ -130,19 +128,6 @@ export function RepositoriesPreviewPane({
         </div>
       ) : null}
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 scrollbar-sleek">
-        {missing > 0 && !describingNow ? (
-          <p
-            className="flex flex-wrap items-center gap-2 text-sm text-status-warning-text"
-            data-setup-repos-undescribed
-          >
-            {t('workflow.setup.repos.undescribed', '{{count}} repositories have no description.', {
-              count: missing
-            })}
-            <Button type="button" size="xs" variant="outline" onClick={onAskDescribe}>
-              {t('workflow.setup.repos.askAgent', 'Ask {{agent}}', { agent: agentLabel })}
-            </Button>
-          </p>
-        ) : null}
         <SetupPlanNotes notes={notes} onAccept={onAcceptNote} />
         {report && !(report.kind === 'too-many' && capKept) ? (
           <ScanReportNotice

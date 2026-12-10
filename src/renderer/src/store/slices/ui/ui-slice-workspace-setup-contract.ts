@@ -63,6 +63,8 @@ export type WorkspaceSetupChatLive = {
   skillHighlights?: { ids: string[]; at: number } | null
   /** Repository rows the agent's last merged setup plan changed (3.3), by folder path, until its next reply. */
   repoHighlights?: { ids: string[]; at: number } | null
+  /** The Repositories chip's turn (3.3): `after` is the turn-end stamp before it, so the describing strip ends with it. */
+  repoDescribe?: { after: number | null } | null
   /** Repositories step Undo: the rows before each plan change, the member's or the agent's, newest last. */
   repoUndo?: WorkspaceSetupRepoSnapshot[]
   /** The host's answer for the Docs draft's team docs folders (3.5), from the last plan read; absent until one. */

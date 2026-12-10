@@ -96,11 +96,6 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
     await pressWizardPrimary(orcaPage, 'Start')
     await expect(orcaPage.getByText('Found 3 Git repositories under the root.')).toBeVisible()
     await pressWizardPrimary(orcaPage, 'Repositories')
-    // Arriving sends the one automatic describe request; the stub never ends a turn, so Stop it like a member can.
-    const describing = orcaPage.locator('[data-setup-repos-describing]')
-    await expect(describing).toBeVisible()
-    await describing.getByRole('button', { name: 'Stop' }).click()
-    await expect(describing).toBeHidden()
     await pressWizardPrimary(orcaPage, 'Workspace Git')
     await pressWizardPrimary(orcaPage, 'Knowledge')
     await pressWizardPrimary(orcaPage, 'Skills & subagents')

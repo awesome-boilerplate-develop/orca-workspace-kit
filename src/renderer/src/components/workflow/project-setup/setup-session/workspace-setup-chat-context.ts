@@ -1,5 +1,6 @@
 // Shared pieces of the setup chat controller: the workspace's session and root, its agent, refusals, prompt inputs.
 import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
+import { repositoryPreviewLines } from '../sections/repositories-preview-lines'
 import { useAppStore } from '@/store'
 import { readOwnedAgentSessionStatus } from '@/lib/agent-session/owned/owned-agent-session-messaging'
 import {
@@ -13,6 +14,7 @@ import type {
   SetupChatDraftKind,
   SetupPlanPromptInput
 } from '../../../../../../shared/workspace-kit/setup-chat-prompts'
+import type { RepositoriesDescribePromptInput } from '../../../../../../shared/workspace-kit/setup-chat-describe-prompt'
 import type { SkillPlanPromptInput } from '../../../../../../shared/workspace-kit/setup-chat-skill-prompt'
 import { readSkillsScan } from '../skills/workspace-setup-skills-scan'
 import type {
@@ -74,10 +76,24 @@ export type WorkspaceSetupChatMessage =
   | { kind: 'start-skills'; text?: string }
   /** The skill plan's questions with the member's answers (3.6b). */
   | { kind: 'skill-answers'; answers: SetupChatAnswer[] }
+  /** The Repositories chip (3.3): the describe prompt, with the chip's label as the member's message. */
+  | { kind: 'describe-repositories'; label: string }
   /** Team docs changed since the running Rules chat was told (3.5): a context-only turn with the sources now. */
   | { kind: 'team-docs-update' }
   /** Ask … to fix (3.12): the problems Orca found in that draft. */
   | { kind: 'fix'; draft: SetupChatDraftKind }
+
+/** How a start launches: the plain setup prompt, or one a chip or step supplies. */
+export type StartOptions = {
+  rules?: { chatRules: string[] }
+  /** The Repositories chip's describe prompt starts the session (3.3); `label` is the member's message. */
+  describe?: { label: string }
+  /** The skills prompt starts the session (3.6b); `message` is the member's first words. */
+  skills?: { message: string | null }
+  /** Launch again even though a session is recorded live (Restart after a terminal agent exited to its shell). */
+  restart?: boolean
+  manualFor?: WorkspaceSetupChatRefusal['manualFor']
+}
 
 export type SetupChatContext = {
   workspaceKey: string
@@ -216,6 +232,26 @@ export async function rulesPromptInput(
       rules.status === 'ready'
         ? rules.rules.map((rule) => ({ file: rule.file, when: rule.when }))
         : []
+  }
+}
+
+/** What the describe prompt lists: the included repositories as the preview shows them, and the scan facts. */
+export function describePromptInput(
+  context: SetupChatContext,
+  label: string,
+  visibilities: Record<string, 'public' | 'private' | null> = {}
+): RepositoriesDescribePromptInput {
+  const { scan } = setupPromptInput(context, visibilities)
+  const lines = repositoryPreviewLines(context.session.draft)
+  const included = new Set(lines.map((line) => line.path))
+  return {
+    roles: context.session.draft.roles,
+    platform: readWorkspaceHostPlatform(context.root),
+    language: workspaceSetupResolvedLanguage(context.session.draft),
+    scan: { ...scan, repos: scan.repos.filter((repo) => included.has(repo.path)) },
+    repos: lines.map(({ path, what, yours }) => ({ path, what, yours })),
+    teamDocs: rulesPromptTeamDocsFor(context.workspaceKey, context.session.draft, context.root),
+    message: label
   }
 }
 

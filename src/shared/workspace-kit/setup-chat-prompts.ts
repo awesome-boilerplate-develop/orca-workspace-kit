@@ -18,7 +18,7 @@ import {
 
 export type { RulesPromptTeamDocs, RulesPromptTeamDocsSource } from './setup-chat-team-docs-lines'
 
-export const SETUP_CHAT_PROMPT_VERSION = 8
+export const SETUP_CHAT_PROMPT_VERSION = 9
 
 export type SetupChatDraftKind = 'setup-plan' | 'rule-plan' | 'skill-plan'
 

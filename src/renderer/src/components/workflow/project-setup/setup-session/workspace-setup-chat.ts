@@ -8,6 +8,7 @@ import { createNonSecureContextUuid } from '../../../../../../shared/identifiers
 import type { OwnedAgentSessionLaunch } from '@/lib/agent-session/owned/owned-agent-session'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import { isTuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
+import { describeLaunchPrompt } from './workspace-setup-describe-launch'
 import {
   buildRulePlanPrompt,
   buildSetupChatHandoverPrompt,
@@ -45,6 +46,7 @@ import {
   skillsPromptInput,
   workspaceSetupChatAvailability,
   type SetupChatContext,
+  type StartOptions,
   type WorkspaceSetupChatMessage,
   type WorkspaceSetupChatResult
 } from './workspace-setup-chat-context'
@@ -157,15 +159,6 @@ export function startWorkspaceSetupChat(
   return runSetupChatExclusive(workspaceKey, () => startUnlocked(workspaceKey, options))
 }
 
-type StartOptions = {
-  rules?: { chatRules: string[] }
-  /** The skills prompt starts the session (3.6b); `message` is the member's first words. */
-  skills?: { message: string | null }
-  /** Launch again even though a session is recorded live (Restart after a terminal agent exited to its shell). */
-  restart?: boolean
-  manualFor?: WorkspaceSetupChatRefusal['manualFor']
-}
-
 async function startUnlocked(
   workspaceKey: string,
   options: StartOptions
@@ -187,8 +180,9 @@ async function startUnlocked(
   const rules = options.rules
     ? { ...(await rulesPromptInput(context, options.rules.chatRules)), promptNonce }
     : null
+  const visibilities = await readRepoVisibilities(context)
   const setup = {
-    ...setupPromptInput(context, await readRepoVisibilities(context)),
+    ...setupPromptInput(context, visibilities),
     promptNonce
   }
   const previous = context.session.chat
@@ -209,11 +203,13 @@ async function startUnlocked(
         setup,
         rules: handoverRules
       })
-    : skills
-      ? buildSkillPlanPrompt(skills)
-      : rules
-        ? buildRulePlanPrompt(rules)
-        : buildSetupPlanPrompt(setup)
+    : options.describe
+      ? describeLaunchPrompt(context, options.describe.label, visibilities, promptNonce)
+      : skills
+        ? buildSkillPlanPrompt(skills)
+        : rules
+          ? buildRulePlanPrompt(rules)
+          : buildSetupPlanPrompt(setup)
   return launchAndRecord(
     workspaceKey,
     context,
@@ -224,7 +220,7 @@ async function startUnlocked(
     skills !== null,
     promptNonce,
     // The member's own words in a launch (typed rules or a chip) make its first turn theirs.
-    !options.rules?.chatRules.some((rule) => rule.trim() !== ''),
+    !options.describe && !options.rules?.chatRules.some((rule) => rule.trim() !== ''),
     handoverRules?.teamDocs ?? null,
     options.manualFor
   )
