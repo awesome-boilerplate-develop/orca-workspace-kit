@@ -98,7 +98,8 @@ Chung cho cả hai:
 - Nhãn trạng thái: **Rule match**, **From chat**, **Will clone**, **Review**.
 - **Theo Home Repo H3 (chốt 2026-12-10, [mockup](https://claude.ai/artifact/9LPnZiXphtkBjFPGqssbSX) bản 7).** Bước có **hai khung 50/50 như Rules** (dùng lại `RulesTwoPanes`); màn hẹp thì khung kết quả lên trên, chat xuống dưới.
   - **Trái: chat Talk to <agent>**, chính là phiên chat của Start mở tiếp (cùng transcript, cùng `setup-plan.json`). Không chat ở Start thì phiên chỉ khởi động khi member gõ hoặc bấm **Ask <agent>**. Dưới ô chat là một dòng gợi ý, không có chip: _"Ask <agent> to describe the repositories, change roles, leave one out, or add one to clone."_ Mọi thay đổi role, bỏ repo (Include) và thêm repo cần clone làm **qua chat**; không còn ô sửa, chip role, công tắc Include hay ô dán clone URL trên bước này.
-  - **Phải: Will be written on Apply**, chỉ là mục `## Repositories` sẽ ghi vào `.workspace/instructions.md` (không cả file), hiện bằng trình xem markdown của Orca với đúng toggle của editor (`EditorViewToggle`): **Source** (`<>`, các dòng markdown có số dòng và tô màu, chỉ đọc) và **Rich Editor** (bút chì, mặc định như Orca). Ở Rich Editor chỉ phần mô tả trong ngoặc sửa được tại chỗ (bấm hoặc Enter; Enter lưu, Esc hủy; tối đa 100 ký tự; repo chưa có mô tả hiện _(add what it is)_); tên repo, đường dẫn, role, _Clone from_, _AGENTS.md_ không sửa được. Dòng agent vừa đổi được tô nền nhạt tới lần trả lời sau. Mô tả member tự gõ có nhãn **✎ yours**: agent không đổi nó (`memberEdits` có `what`), trừ khi member nói rõ trong chat. Chân khung: _Change it in the chat_, **Rescan**, **Undo** (lùi lần đổi gần nhất, của member hay của agent).
+  - **Phải: Will be written on Apply**, chỉ là mục `## Repositories` sẽ ghi vào `.workspace/instructions.md` (không cả file), hiện bằng trình xem markdown của Orca với đúng toggle của editor (`EditorViewToggle`): **Source** (`<>`, các dòng markdown có số dòng và tô màu, chỉ đọc) và **Rich Editor** (bút chì, mặc định như Orca). Ở Rich Editor chỉ phần mô tả (sau tên đậm) sửa được tại chỗ, là chữ nằm liền trong dòng (không tách khối, không căn giữa) (bấm hoặc Enter; Enter lưu, Esc hủy; tối đa 100 ký tự; repo chưa có mô tả hiện _(add what it is)_); tên repo, đường dẫn, role, _Clone from_, _AGENTS.md_ không sửa được. Dòng agent vừa đổi được tô nền nhạt tới lần trả lời sau. Mô tả member tự gõ có nhãn **✎ yours**: agent không đổi nó (`memberEdits` có `what`), trừ khi member nói rõ trong chat. Chân khung: _Change it in the chat_, **Rescan**, **Undo** (lùi lần đổi gần nhất, của member hay của agent).
+  - **Nội dung mô tả (chốt 2026-12-10):** một câu khoảng 12 từ, bằng File language, nói repo **làm gì cho sản phẩm và ai dùng** (ví dụ _Admin console where clinic staff manage bookings, pets and schedules_), không marketing, không liệt kê thư viện. Agent đọc team knowledge (và repo knowledge) trước để dùng đúng tên sản phẩm và thuật ngữ. **Stack** là trường riêng (`repos[].stack`): 2–3 framework chính do Aurox đọc từ `package.json` và file cấu hình, agent sửa được qua chat; repo tài liệu không có. Câu trả lời trong chat ngắn (bằng Prompt language), không liệt kê lại từng mô tả vì đã ở preview.
   - Còn repo đang Include chưa có mô tả thì đầu khung phải có dòng _"N repositories have no description."_ với **Ask <agent>**: gửi vào chat _"Describe each repository without a description in one line."_; agent chỉ điền ô trống, không đè ✎ yours. Để trống vẫn Continue được. **Không** lấy README làm mô tả (thường chỉ là mô tả boilerplate).
   - **Commit cuối và Public/Private không hiện trên giao diện.** Aurox đọc commit cuối (`git log -1` ở host của workspace), Public/Private (hỏi host của remote bằng cách Orca đang đăng nhập: GitHub qua `gh`, GitLab qua `glab`, Azure DevOps qua tài khoản đã lưu; không có remote là local only; không hỏi được thì bỏ qua), nhánh, remote và việc repo có `AGENTS.md` hay không, rồi đưa vào ngữ cảnh của agent. Agent nhắc trong câu trả lời khi có repo không commit hơn 12 tháng hoặc private. Public/Private không ghi vào file.
 
@@ -336,7 +337,8 @@ roles: [implementation, runtime-verification, automation, reference]
 repos:
   - path: MCare21_Shell # tương đối với root, dấu /
     roles: [implementation]
-    what: Angular shell app that hosts the MFEs # H3, một dòng; bỏ khi trống
+    what: Shell app that hosts the clinic MFEs and the sign-in flow # H3: repo làm gì cho sản phẩm và ai dùng, một câu; bỏ khi trống
+    stack: Angular, Module Federation # 2–3 framework chính, Aurox đọc từ package.json và file cấu hình; bỏ khi không có
     remote: https://dev.azure.com/org/project/_git/MCare21_Shell # origin lúc Apply, hoặc URL clone; bỏ khi không có
     docs: # tùy chọn: kiến thức riêng của repo này, cùng dạng với docs.team
       repo: shell-docs
@@ -368,7 +370,10 @@ Team knowledge: [Mcare21.AgenticAI.V2/team-8](../Mcare21.AgenticAI.V2/team-8) �
 
 ## Repositories
 
-- `MCare21_Shell` (Angular shell app that hosts the MFEs): ../MCare21_Shell — implementation · repo knowledge: [shell-docs](../shell-docs). Clone from https://dev.azure.com/org/project/_git/MCare21_Shell if missing. Read its AGENTS.md first.
+- **MCare21_Shell**: Shell app that hosts the clinic MFEs and the sign-in flow
+  - Path: [MCare21_Shell/](../MCare21_Shell) · Role: implementation · Stack: Angular, Module Federation · Repo knowledge: [shell-docs](../shell-docs)
+  - Missing? From the workspace root: `git clone https://dev.azure.com/org/project/_git/MCare21_Shell MCare21_Shell`
+  - Read its `AGENTS.md` first.
 - …
 
 ## Skills and subagents
@@ -397,7 +402,7 @@ When working in a repository, use its own skills and subagents first (linked her
 - Quy tắc đường dẫn trong root: không có `\`, ký tự điều khiển, `:`; không có đoạn rỗng, `.`, `..`; không đoạn nào kết thúc bằng `.` hoặc dấu cách. `docs.team.externalFolder` phải là đường dẫn tuyệt đối.
 - URL: `workSource.url` chỉ http(s), không có user/password. `docs.team.url` (clone) nhận https, `ssh://` và dạng `git@host:path`, cho phép tên user (như Azure DevOps) nhưng không cho password.
 
-Dòng repo (H3, chốt 2026-12-09) theo mẫu của bài Home Repo: ``- `<path>` (<what>): ../<path> — <roles>[ · repo knowledge: <đích>]. Clone from <remote> if missing. Read its AGENTS.md first.`` Đường dẫn tương đối với `.workspace/`. Bỏ phần ngoặc khi `what` trống, bỏ câu _Clone from_ khi không có remote, câu _Read its AGENTS.md first._ chỉ có khi repo có `AGENTS.md` lúc Apply. Dòng của workspace một repo (`This repository`) giữ như cũ. File đã lưu theo dạng dòng cũ (``- `<path>` — <roles>``) được viết lại đúng một lần ở lần Apply kế tiếp, không bị coi là sửa tay (như cách đổi chữ Team docs → Team knowledge).
+Mục repo (H3, chốt 2026-12-09, định dạng sửa 2026-12-10, [mẫu](https://claude.ai/artifact/MAro9RkD3KhujEbfeBvaC2)): mỗi repo một mục danh sách. Dòng chính `- **<path>**: <what>` (bỏ `: <what>` khi trống). Dòng con: `Path: [<path>/](../<path>) · Role: <roles>[ · Stack: <stack>][ · Repo knowledge: <đích>]` (link tương đối với `.workspace/`); `Missing? From the workspace root: \`git clone <remote> <path>\``khi có remote;`Read its \`AGENTS.md\` first.`khi repo có`AGENTS.md` lúc Apply. Không ngoặc quanh mô tả. Dòng của workspace một repo (`This repository`) giữ như cũ. File đã lưu theo dạng cũ (trước H3, và dạng một dòng `` - `<path>` (<what>): ../<path> — <roles>. Clone from … `` của bản H3 đầu) được viết lại đúng một lần ở lần Apply kế tiếp, không bị coi là sửa tay.
 
 ### File rule (`.workspace/rules/*.md`)
 
@@ -469,7 +474,7 @@ Ghi `AGENTS.md` trước, rồi mới chạy kiểm Claude trên nội dung mớ
 - **P14** · Bấm Continue khi còn thiếu luôn hiện lý do; không có nút chính nào bị khóa mà không giải thích.
 - **P15** · Run in background: dùng được phần còn lại của app trong lúc Apply; lỗi khi đang chạy nền hiện banner Needs attention và mở lại đúng dòng lỗi.
 - **P16** · A1H: bước Skills & subagents đề xuất 7 skill và 6 subagent của `MCare21.AutomationTest` là Repo-specific với prefix `autotest`. Sau Apply, một phiên Claude Code mở ở root gọi được `/autotest-generate-test` và subagent `framework-reviewer` ngay từ đầu; không file nào trong repo con đổi; Apply lại không tạo thêm hay đổi liên kết.
-- **P17** · `owk-test-cases/multi-repo`, bỏ qua chat ở Start: bước Repositories hiện preview `## Repositories` với 5 dòng chưa có mô tả và dòng _5 repositories have no description_; bấm **Ask <agent>** thì chat khởi động và 5 mô tả được điền; sửa tay một mô tả ở Rich Editor rồi Ask lại thì dòng ✎ yours giữ nguyên; agent nhắc `sso` và `multi-repo-docs` là private. Sau Apply, mỗi repo một dòng ``- `<path>` (<what>): ../<path> — <roles>. Clone from <remote> if missing.``; workspace đã setup bằng dòng cũ Apply lại thì dòng được viết lại, không báo sửa tay.
+- **P17** · `owk-test-cases/multi-repo`, bỏ qua chat ở Start: bước Repositories hiện preview `## Repositories` với 5 dòng chưa có mô tả và dòng _5 repositories have no description_; bấm **Ask <agent>** thì chat khởi động và 5 mô tả được điền; sửa tay một mô tả ở Rich Editor rồi Ask lại thì dòng ✎ yours giữ nguyên; agent nhắc `sso` và `multi-repo-docs` là private. Sau Apply, mỗi repo là một mục `- **<path>**: <what>` với dòng con Path · Role · Stack và `Missing? … git clone <remote> <path>`; workspace đã setup bằng dòng cũ Apply lại thì dòng được viết lại, không báo sửa tay.
 
 ## 7. Ngoài phạm vi
 
