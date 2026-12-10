@@ -36,6 +36,8 @@ const buttonVariants = cva(
         // it darkens under a light label and lightens under a dark one.
         'theme-accent':
           'bg-theme-accent-fill text-theme-accent-foreground hover:bg-theme-accent-fill-hover',
+        // An outline chip that asks for attention, such as the one action that fills what is still empty.
+        'outline-accent': `${outlineButtonClasses} border-theme-accent dark:border-theme-accent`,
         ghost: 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
         // A quiet secondary action under a title, such as a toast's "Show list": muted until hovered.
         'ghost-muted': mutedGhostButtonClasses,

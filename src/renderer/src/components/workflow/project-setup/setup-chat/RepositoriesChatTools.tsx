@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/class-names'
 import { setupChatMemberCopy } from '../../../../../../shared/workspace-kit/setup-chat-member-copy'
 import { workspaceSetupResolvedLanguage } from '../sections/workspace-setup-language'
 import {
@@ -76,8 +75,7 @@ export function RepositoriesChatTools({
         <Button
           type="button"
           size="xs"
-          variant="outline"
-          className={cn(missing && 'border-ring')}
+          variant={missing ? 'outline-accent' : 'outline'}
           disabled={sending || working}
           onClick={describe}
           data-setup-repositories-chip="describeRepositories"
