@@ -8,6 +8,10 @@ import {
   type GitRuntimeOptions
 } from '../../git/command-runner/git-runtime-options'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
+import {
+  detectRepoStack,
+  REPO_STACK_TEXT_FILES
+} from '../../../shared/workflow/workspace-setup-repo-stack'
 import { sanitizeSetupUrl } from '../../../shared/workflow/workspace-setup-url'
 import type {
   WorkspaceSetupRepoFact,
@@ -75,6 +79,31 @@ export async function repoHasAgentsMd(root: string, relative: string): Promise<b
   }
 }
 
+const MAX_STACK_FILE_BYTES = 512 * 1024
+
+/** The 2–3 main frameworks from the repo root's `package.json` and common config files; undefined when none. */
+export async function readRepoStack(root: string, relative: string): Promise<string | undefined> {
+  try {
+    const { absolute } = await resolveContainedPath(root, relative, { targetMayBeRepo: true })
+    const names = await readdir(absolute)
+    const wanted = [
+      ...REPO_STACK_TEXT_FILES.filter((name) => names.includes(name)),
+      ...names.filter((name) => name.endsWith('.csproj')).slice(0, 1)
+    ]
+    const texts: Record<string, string> = {}
+    for (const name of wanted) {
+      const file = join(absolute, name)
+      const info = await lstat(file)
+      if (info.isFile() && info.size <= MAX_STACK_FILE_BYTES) {
+        texts[name] = await readFile(file, 'utf8')
+      }
+    }
+    return detectRepoStack({ names, texts })
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * One read per repo folder, in parallel; a path that is not a repo on disk reads as unknown. `remotes` adds the
  * origin URL (one more Git call per repo) and answers `{ branch, remoteUrl }` instead of the bare branch; `details`
@@ -97,18 +126,25 @@ export async function readRepoBranches(
       if (!withRemotes) {
         return [relative, await readCurrentBranch(absolute, options)] as const
       }
-      const [branch, remoteUrl, lastCommitAt, hasAgentsMd] = await Promise.all([
+      const [branch, remoteUrl, lastCommitAt, hasAgentsMd, detectedStack] = await Promise.all([
         readCurrentBranch(absolute, options),
         readOriginUrl(absolute, options),
         details ? readLastCommitAt(absolute, options) : undefined,
-        details ? repoHasAgentsMd(root, relative) : undefined
+        details ? repoHasAgentsMd(root, relative) : undefined,
+        details ? readRepoStack(root, relative) : undefined
       ])
       return [
         relative,
         {
           branch,
           remoteUrl,
-          ...(details ? { lastCommitAt: lastCommitAt ?? null, hasAgentsMd } : {})
+          ...(details
+            ? {
+                lastCommitAt: lastCommitAt ?? null,
+                hasAgentsMd,
+                ...(detectedStack !== undefined ? { detectedStack } : {})
+              }
+            : {})
         }
       ] as const
     })

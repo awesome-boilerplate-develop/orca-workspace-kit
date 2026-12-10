@@ -10,11 +10,15 @@ import { FORK_PRODUCT_IDENTITY } from '../app-lifecycle/identity/fork-product-id
 import { workspaceLanguagePromptName, type WorkspaceLanguage } from './workspace-language'
 import { numberedAgentsMd } from './setup-chat-agents-md-excerpt'
 import { SETUP_CHAT_PROMPT_HEADER, setupChatMemberMarker } from './setup-chat-prompt-fold'
-import { teamDocsLines, type RulesPromptTeamDocs } from './setup-chat-team-docs-lines'
+import {
+  teamDocsLines,
+  teamDocsSourceLines,
+  type RulesPromptTeamDocs
+} from './setup-chat-team-docs-lines'
 
 export type { RulesPromptTeamDocs, RulesPromptTeamDocsSource } from './setup-chat-team-docs-lines'
 
-export const SETUP_CHAT_PROMPT_VERSION = 7
+export const SETUP_CHAT_PROMPT_VERSION = 8
 
 export type SetupChatDraftKind = 'setup-plan' | 'rule-plan' | 'skill-plan'
 
@@ -45,6 +49,8 @@ export type SetupPlanPromptInput = SetupChatPromptHost & {
   scan: { repos: readonly SetupChatScanRepo[]; complete: boolean }
   /** What the member typed on Start to begin the chat, if anything. */
   description?: string | null
+  /** Team knowledge already chosen (a settings re-run); absent or empty: none yet. */
+  teamDocs?: RulesPromptTeamDocs
 }
 
 export type RulePlanPromptInput = SetupChatPromptHost & {
@@ -124,10 +130,23 @@ export function jsonSchemaBlock(schema: Record<string, unknown>): string {
   return ['```json', JSON.stringify(schema), '```'].join('\n')
 }
 
+/** How the agent words each repository's `what` and replies about the list (3.3, Nội dung mô tả). */
+function repositoryDescriptionLines(language: WorkspaceLanguage): string[] {
+  const files = workspaceLanguagePromptName(language.files)
+  const prompt = workspaceLanguagePromptName(language.prompt)
+  return [
+    "- Before you write any `what`, read the team knowledge above (when there is any) and each repository's own knowledge (README, docs, glossary, product overview) so the descriptions use the product's name and terms.",
+    `- \`what\` is one sentence of about 12 words, in ${files}, saying what the repository does for the product and who uses it, for example "Admin console where clinic staff manage bookings, pets and schedules". No marketing words, no library or framework lists (those go in \`stack\`), no parentheses. At most 100 characters. Leave it out for a repository you could not read.`,
+    '- Aurox lists a "detected stack" for a repository when it read one from package.json or config files. Set `stack` (one line, 2-3 main frameworks, at most 60 characters) only to correct or add to it; leave it out otherwise, and for a repository with no code (documentation only).',
+    `- Keep your chat reply short, in ${prompt}: do not list the descriptions again (the member sees them in Aurox's preview). Mention only the private repositories and the repositories with no commit in the last 12 months.`
+  ]
+}
+
 /** The Start step's prompt (3.2): the scan, the target file, its JSON Schema and the check. */
 export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
   const single = input.kind === 'single-repo'
   const target = SETUP_CHAT_DRAFT_PATHS['setup-plan']
+  const teamLines = single ? [] : teamDocsSourceLines(input.teamDocs)
   return [
     `${SETUP_CHAT_PROMPT_HEADER} setup-plan prompt v${SETUP_CHAT_PROMPT_VERSION}`,
     '',
@@ -138,6 +157,7 @@ export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
     '',
     ...scanLines(input.scan),
     '',
+    ...(teamLines.length > 0 ? [...teamLines, ''] : []),
     ...(input.description?.trim()
       ? [
           "Plan from the member's message below the instructions (their description of the workspace).",
@@ -151,7 +171,8 @@ export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
     ...languageLines(input.language, 'text a person reads in the plan (open questions, notes)'),
     single
       ? '- This workspace is the root repository itself: leave `repos` empty. Fill `teamDocs` only when the member names where team knowledge lives: a repository URL (`clone-url`, cloned into a folder of this repository that Aurox keeps out of its Git, or the repository itself as `workspace-repo` with repo ".") or a local folder.'
-      : '- List every repository the workspace should hold: `existing` for a folder that is already there, `clone` with its URL for one the member asks to add. Read folders only to choose roles and to write each `what`: one line, at most 100 characters, saying what the repository is for (read its README and manifest, never copy boilerplate); leave `what` out for a repository you could not read.',
+      : '- List every repository the workspace should hold: `existing` for a folder that is already there, `clone` with its URL for one the member asks to add. Read folders only to choose roles and to write each `what` and `stack`.',
+    ...(single ? [] : repositoryDescriptionLines(input.language)),
     single
       ? '- Leave `teamDocs` out unless the member says where team knowledge lives.'
       : "- Team knowledge is optional: the top-level `teamDocs` holds knowledge of the whole workspace, and a repo entry's own `teamDocs` holds knowledge of that repository only (agents read it when working in it). Leave both out unless the member says where team knowledge lives.",

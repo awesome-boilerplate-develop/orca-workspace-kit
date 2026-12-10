@@ -123,9 +123,7 @@ describe('team docs edits to saved instructions', () => {
       docLinks: [],
       alwaysLines: []
     })
-    const oldText = fileFor(cfg, DOCS_YAML)
-      .replace('Team knowledge:', 'Team docs:')
-      .replace(' · repo knowledge: ', ' · team docs: ')
+    const oldText = fileFor(cfg, DOCS_YAML).replace('Team knowledge:', 'Team docs:')
     const after = generatedSections(rendered)
     const plan = planInstructionsEdit({
       text: oldText,
@@ -143,7 +141,7 @@ describe('team docs edits to saved instructions', () => {
     }
     const written = applyFileSplices(oldText, plan.add) ?? ''
     expect(written.match(/Team knowledge:/g)).toHaveLength(1)
-    expect(written.match(/ · repo knowledge: /g)).toHaveLength(1)
+    expect(written.match(/ · Repo knowledge: /g)).toHaveLength(1)
     expect(written).not.toMatch(/team docs:/i)
   })
 })

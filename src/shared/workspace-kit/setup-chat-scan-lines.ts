@@ -9,6 +9,8 @@ export type SetupChatScanRepo = {
   /** Asked of the host (GitHub, GitLab, Azure DevOps); never written to a file. Absent when unknown. */
   visibility?: 'public' | 'private' | null
   hasAgentsMd?: boolean
+  /** What Aurox read from the repo's package.json and config files; the agent may correct it with `stack`. */
+  detectedStack?: string
 }
 
 const QUIET_MONTHS = 12
@@ -37,6 +39,7 @@ export function scanLines(
       commitFact(repo.lastCommitAt, now),
       repo.visibility ? repo.visibility : null,
       repo.hasAgentsMd ? 'has AGENTS.md' : null,
+      repo.detectedStack ? `detected stack ${inlineUntrusted(repo.detectedStack, 120)}` : null,
       repo.branch ? `branch ${inlineUntrusted(repo.branch, 200)}` : null,
       // Unknown is not absent: the scan may not have read them, so say nothing rather than "no remote".
       repo.remoteUrl ? `remote ${inlineUntrusted(repo.remoteUrl, 400)}` : null

@@ -20,6 +20,9 @@ export const WORKSPACE_ROOT_REPO_PATH = '.'
 /** H3: the one-line "What it is" of a repository. */
 export const REPO_WHAT_MAX_CHARS = 100
 
+/** H3: the 2–3 main frameworks of a repository, one line. */
+export const REPO_STACK_MAX_CHARS = 60
+
 /** The Repositories step's role catalog (3.3) until the workspace configures its own. */
 export const DEFAULT_WORKSPACE_ROLES = [
   'implementation',
@@ -103,6 +106,8 @@ export const workspaceInstructionsConfigSchema = lazyZodSchema(() => {
     docs: emptyAsDefault(teamDocs.optional()),
     // H3: what the repository is for, one line; absent when nobody described it.
     what: emptyAsDefault(checkedString(oneLineTextProblem, REPO_WHAT_MAX_CHARS).optional()),
+    // H3: the 2–3 main frameworks, one line; absent for a repository with none (docs only).
+    stack: emptyAsDefault(checkedString(oneLineTextProblem, REPO_STACK_MAX_CHARS).optional()),
     // H3: the origin at Apply or the clone URL; absent when the repo has none.
     remote: emptyAsDefault(checkedString(workspaceCloneUrlError, 2048).optional()),
     // The Link prefix of this repo's repo-specific skills and subagents (3.6b); only while it has linked ones.

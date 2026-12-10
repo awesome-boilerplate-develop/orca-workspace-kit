@@ -8,8 +8,15 @@ import { MarkdownPreviewBody } from '@/components/editor/markdown-preview/render
 import { REPO_WHAT_MAX_CHARS } from '../../../../../../shared/workspace-kit/workspace-instructions-config'
 import type { RepositoryPreviewLine } from './repositories-preview-lines'
 
+// Links are shown, never followed: the preview is not a place to leave the step.
 const INLINE_COMPONENTS = {
-  p: ({ children }: { children?: React.ReactNode }) => <>{children}</>
+  p: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+  a: ({ children }: { children?: React.ReactNode }) => (
+    <span className="text-theme-accent underline underline-offset-2">{children}</span>
+  ),
+  code: ({ children }: { children?: React.ReactNode }) => (
+    <code className="rounded-sm bg-muted px-1 font-mono text-xs">{children}</code>
+  )
 }
 
 function InlineMarkdown({ text }: { text: string }): React.JSX.Element {
@@ -26,10 +33,10 @@ function DescriptionEditor({
   const t = useTranslate()
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(line.what)
-  const buttonRef = useRef<HTMLButtonElement>(null)
+  const spanRef = useRef<HTMLSpanElement>(null)
   const close = (): void => {
     setEditing(false)
-    requestAnimationFrame(() => buttonRef.current?.focus())
+    requestAnimationFrame(() => spanRef.current?.focus())
   }
   if (editing) {
     return (
@@ -38,7 +45,7 @@ function DescriptionEditor({
         value={value}
         maxLength={REPO_WHAT_MAX_CHARS}
         aria-label={t('workflow.setup.repos.whatField', 'What {{repo}} is', { repo: line.path })}
-        className="inline-flex w-64 max-w-full"
+        className="inline-block h-6 w-[min(100%,28rem)] align-baseline"
         onChange={(event) => setValue(event.target.value)}
         onBlur={() => setEditing(false)}
         onKeyDown={(event) => {
@@ -56,29 +63,38 @@ function DescriptionEditor({
       />
     )
   }
+  const startEditing = (): void => {
+    setValue(line.what)
+    setEditing(true)
+  }
+  // An inline span, not a button: a button is an inline-block with centered text and would wrap as one block.
   return (
-    <button
-      ref={buttonRef}
-      type="button"
+    <span
+      ref={spanRef}
+      role="button"
+      tabIndex={0}
       data-setup-repo-what={line.path}
       aria-label={t('workflow.setup.repos.editWhat', 'Edit what {{repo}} is', { repo: line.path })}
       className={cn(
-        'cursor-text rounded-sm px-0.5 underline decoration-dotted underline-offset-2 hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
+        'cursor-text rounded-sm underline decoration-dotted underline-offset-2 hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
         line.what === '' ? 'text-muted-foreground italic' : ''
       )}
-      onClick={() => {
-        setValue(line.what)
-        setEditing(true)
+      onClick={startEditing}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          startEditing()
+        }
       }}
     >
       {line.what === '' ? t('workflow.setup.repos.addWhat', '(add what it is)') : line.what}
-    </button>
+    </span>
   )
 }
 
 /**
- * The section as Orca's markdown preview renders it, read-only except each line's bracketed description (the
- * rich editor cannot lock everything but those spans). Enter saves, Esc cancels.
+ * The section as Orca's markdown preview renders it, read-only except each entry's description after the bold name:
+ * inline text that wraps with the line. Enter saves, Esc cancels.
  */
 export function RepositoriesRichView({
   lines,
@@ -109,11 +125,9 @@ export function RepositoriesRichView({
                 highlights.has(line.path) ? 'bg-theme-accent/10' : ''
               )}
             >
-              <InlineMarkdown text={line.prefix.replace(/^- /, '')} />{' '}
-              {line.what === '' ? null : <span aria-hidden="true">(</span>}
+              <InlineMarkdown text={line.prefix.replace(/^- /, '')} />
+              {': '}
               <DescriptionEditor key={line.what} line={line} onSave={onSaveWhat} />
-              {line.what === '' ? null : <span aria-hidden="true">)</span>}
-              <InlineMarkdown text={line.rest} />
               {line.yours ? (
                 <span
                   data-setup-repo-yours
@@ -122,6 +136,15 @@ export function RepositoriesRichView({
                   <Pencil className="size-3" aria-hidden />
                   {t('workflow.setup.repos.yours', 'yours')}
                 </span>
+              ) : null}
+              {line.details.length > 0 ? (
+                <ul className="m-0 mt-1 flex list-[circle] flex-col gap-0.5 pl-5 text-muted-foreground">
+                  {line.details.map((detail) => (
+                    <li key={detail}>
+                      <InlineMarkdown text={detail.replace(/^\s*- /, '')} />
+                    </li>
+                  ))}
+                </ul>
               ) : null}
             </li>
           ))}

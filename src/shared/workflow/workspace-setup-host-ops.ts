@@ -190,6 +190,8 @@ export type WorkspaceSetupRepoFact = {
   remoteUrl: string | null
   lastCommitAt?: number | null
   hasAgentsMd?: boolean
+  /** The 2–3 main frameworks read from the repo's config files; absent when none or the host cannot say. */
+  detectedStack?: string
 }
 
 export type WorkspaceRemoteVisibility = 'public' | 'private'

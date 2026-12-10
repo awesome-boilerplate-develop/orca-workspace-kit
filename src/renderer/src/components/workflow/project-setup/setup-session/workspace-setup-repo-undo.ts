@@ -46,6 +46,7 @@ export function changedRepoPaths(
         !prior ||
         prior.included !== repo.included ||
         (prior.what ?? '') !== (repo.what ?? '') ||
+        (prior.stack ?? '') !== (repo.stack ?? '') ||
         prior.roles.join('\n') !== repo.roles.join('\n') ||
         JSON.stringify(prior.clone) !== JSON.stringify(repo.clone)
       )

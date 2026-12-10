@@ -9,10 +9,9 @@ import {
   ALWAYS_HEADING,
   DOCS_HEADING,
   LEGACY_ALWAYS_HEADING,
-  READ_AGENTS_MD_SENTENCE,
   REPOSITORIES_HEADING,
-  renderLegacyRepositoryLine,
-  renderRepositoryLine,
+  renderLegacyRepositoryLines,
+  renderRepositoryLines,
   RULES_HEADING,
   SKILLS_HEADING
 } from './workspace-instructions-body'
@@ -202,39 +201,50 @@ export function withSavedKnowledgeWording(
 
 type SavedRepo = WorkspaceInstructionsConfig['repos'][number]
 
-/** The saved repo bullets that end with the read-first sentence: that fact came from the host at the last Apply. */
+/** Index of `block` as consecutive lines of `lines`, or -1. */
+function indexOfBlock(lines: readonly string[], block: readonly string[]): number {
+  return lines.findIndex((_, start) =>
+    block.every((line, offset) => lines[start + offset] === line)
+  )
+}
+
+/** The saved repo entries that carry the read-first line (either format): that fact came from the host at the last Apply. */
 export function agentsMdReposInSavedText(savedText: string, repos: readonly SavedRepo[]): string[] {
   const saved = savedText.split(/\r?\n/).map((line) => line.trimEnd())
   return repos
-    .filter((repo) =>
-      saved.some(
-        (line) =>
-          line.endsWith(` ${READ_AGENTS_MD_SENTENCE}`) &&
-          line.startsWith(renderRepositoryLine(repo, false).replace(/\.( Clone from .*)?$/, ''))
-      )
+    .filter(
+      (repo) =>
+        indexOfBlock(saved, renderRepositoryLines(repo, true)) !== -1 ||
+        renderLegacyRepositoryLines(repo, true).some((block) => indexOfBlock(saved, block) !== -1)
     )
     .map((repo) => repo.path)
 }
 
 /**
- * The rendered repository bullets in the pre-H3 wording where the saved file still has them that way, so `before`
- * equals the file and the next save rewrites each line once instead of refusing it as hand-edited.
+ * The rendered repository entries in the two older wordings (pre-H3, and the one-line H3) where the saved file still
+ * has them that way, so `before` equals the file and the next save rewrites each entry once instead of refusing it as
+ * hand-edited.
  */
 export function withSavedRepositoryWording(
   rendered: readonly string[],
   savedText: string,
   repos: readonly SavedRepo[]
 ): string[] {
-  const saved = new Set(savedText.split(/\r?\n/).map((line) => line.trimEnd()))
-  const legacy = new Map(
-    repos.flatMap((repo) => {
-      const old = renderLegacyRepositoryLine(repo)
-      return old !== renderRepositoryLine(repo, false) && saved.has(old.trimEnd())
-        ? [[renderRepositoryLine(repo, false), old] as const]
-        : []
-    })
-  )
-  return rendered.map((line) => legacy.get(line) ?? line)
+  const saved = savedText.split(/\r?\n/).map((line) => line.trimEnd())
+  let lines = [...rendered]
+  for (const repo of repos) {
+    for (const hasAgentsMd of [true, false]) {
+      const current = renderRepositoryLines(repo, hasAgentsMd)
+      const old = renderLegacyRepositoryLines(repo, hasAgentsMd).find(
+        (block) => indexOfBlock(saved, block) !== -1 && block.join('\n') !== current.join('\n')
+      )
+      const at = old ? indexOfBlock(lines, current) : -1
+      if (old && at !== -1) {
+        lines = [...lines.slice(0, at), ...old, ...lines.slice(at + current.length)]
+      }
+    }
+  }
+  return lines
 }
 
 export function generatedSections(lines: readonly string[]): GeneratedSections {

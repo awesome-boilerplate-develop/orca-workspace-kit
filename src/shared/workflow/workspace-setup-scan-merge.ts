@@ -11,6 +11,7 @@ export function mergeScannedRepos(
     remoteUrl?: string | null
     lastCommitAt?: number | null
     hasAgentsMd?: boolean
+    detectedStack?: string
   }[]
 ): WorkspaceSetupDraft {
   if (draft.kind === 'single-repo') {
@@ -29,7 +30,8 @@ export function mergeScannedRepos(
           ...(found.branch !== undefined ? { branch: found.branch } : {}),
           ...(found.remoteUrl !== undefined ? { remoteUrl: found.remoteUrl } : {}),
           ...(found.lastCommitAt !== undefined ? { lastCommitAt: found.lastCommitAt } : {}),
-          ...(found.hasAgentsMd !== undefined ? { hasAgentsMd: found.hasAgentsMd } : {})
+          ...(found.hasAgentsMd !== undefined ? { hasAgentsMd: found.hasAgentsMd } : {}),
+          ...(found.detectedStack !== undefined ? { detectedStack: found.detectedStack } : {})
         }
       : repo
   })
@@ -42,7 +44,8 @@ export function mergeScannedRepos(
         branch: repo.branch ?? null,
         remoteUrl: repo.remoteUrl ?? null,
         ...(repo.lastCommitAt !== undefined ? { lastCommitAt: repo.lastCommitAt } : {}),
-        ...(repo.hasAgentsMd !== undefined ? { hasAgentsMd: repo.hasAgentsMd } : {})
+        ...(repo.hasAgentsMd !== undefined ? { hasAgentsMd: repo.hasAgentsMd } : {}),
+        ...(repo.detectedStack !== undefined ? { detectedStack: repo.detectedStack } : {})
       })
     }
   }

@@ -1,6 +1,6 @@
 import type React from 'react'
 
-const TOKEN_RE = /(`[^`]*`|\([^)]*\)|\.\.\/\S+|^## .*$)/g
+const TOKEN_RE = /(`[^`]*`|\*\*[^*]+\*\*|\[[^\]]*\]\([^)]*\)|^## .*$)/g
 
 function tokenClass(part: string): string | null {
   if (part.startsWith('## ')) {
@@ -9,10 +9,10 @@ function tokenClass(part: string): string | null {
   if (part.startsWith('`')) {
     return 'font-medium text-foreground'
   }
-  if (part.startsWith('(')) {
-    return 'text-muted-foreground'
+  if (part.startsWith('**')) {
+    return 'font-semibold text-foreground'
   }
-  return part.startsWith('../') ? 'underline' : null
+  return part.startsWith('[') ? 'text-theme-accent underline' : null
 }
 
 function highlighted(line: string): React.ReactNode {

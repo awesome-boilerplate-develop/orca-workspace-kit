@@ -66,7 +66,7 @@ export function renderWorkspaceInstructionsBody(input: WorkspaceInstructionsBody
   lines.push(REPOSITORIES_HEADING, '')
   const agentsMd = new Set(input.agentsMdRepos ?? [])
   for (const repo of input.config.repos) {
-    lines.push(renderRepositoryLine(repo, agentsMd.has(repo.path)))
+    lines.push(...renderRepositoryLines(repo, agentsMd.has(repo.path)))
   }
   if (input.config.repos.length === 0) {
     lines.push('- None yet.')
@@ -97,46 +97,64 @@ export function renderWorkspaceInstructionsBody(input: WorkspaceInstructionsBody
 
 type ConfigRepo = WorkspaceInstructionsConfig['repos'][number]
 
+export const READ_AGENTS_MD_LINE = `  - Read its \`AGENTS.md\` first.`
+
 /**
- * One repository bullet. A folder repo follows the Home Repo pattern (H3):
- * ``- `<path>` (<what>): ../<path> — <roles>[ · repo knowledge: <target>]. Clone from <remote> if missing. Read its AGENTS.md first.``
+ * One repository entry (H3). A folder repo is a bullet with its description and sub-bullets:
+ * ``- **<path>**: <what>`` / ``  - Path: [<path>/](../<path>) · Role: <roles>[ · Stack: <stack>][ · Repo knowledge: <target>]``
+ * / ``  - Missing? From the workspace root: `git clone <remote> <path>` `` / ``  - Read its `AGENTS.md` first.``
  * The single-repo `This repository` line is unchanged.
  */
-export function renderRepositoryLine(repo: ConfigRepo, hasAgentsMd: boolean): string {
+export function renderRepositoryLines(repo: ConfigRepo, hasAgentsMd: boolean): string[] {
   const parts = repositoryLineParts(repo, hasAgentsMd)
-  return `${parts.prefix}${parts.what ? ` (${parts.what})` : ''}${parts.rest}`
+  return [`${parts.prefix}${parts.what ? `: ${parts.what}` : ''}`, ...parts.details]
 }
 
-/** The line cut around its description, so a view can edit the description alone. */
+/** The entry cut around its description, so a view can edit the description alone. */
 export function repositoryLineParts(
   repo: ConfigRepo,
   hasAgentsMd: boolean
-): { prefix: string; what: string; rest: string } {
-  const docs = repo.docs ? ` · repo knowledge: ${teamDocsTarget(repo.docs)}` : ''
+): { prefix: string; what: string; details: string[] } {
   if (repo.path === WORKSPACE_ROOT_REPO_PATH) {
+    const docs = repo.docs ? ` · repo knowledge: ${teamDocsTarget(repo.docs)}` : ''
     return {
       prefix: `${withDescription('- This repository', repo.roles.join(', '))}${docs}`,
       what: '',
-      rest: ''
+      details: []
     }
   }
+  const facts = [
+    `Path: ${markdownLink(`${repo.path}/`, `../${encodePath(assertWorkspaceRelativePath(repo.path))}`)}`,
+    repo.roles.length > 0 ? `Role: ${repo.roles.join(', ')}` : '',
+    repo.stack ? `Stack: ${oneLine(repo.stack)}` : '',
+    repo.docs ? `Repo knowledge: ${teamDocsTarget(repo.docs)}` : ''
+  ].filter(Boolean)
+  return {
+    prefix: `- **${escapeBold(repo.path)}**`,
+    what: repo.what ? oneLine(repo.what) : '',
+    details: [
+      `  - ${facts.join(' · ')}`,
+      ...(repo.remote
+        ? [
+            `  - Missing? From the workspace root: ${codeSpan(`git clone ${oneLine(repo.remote)} ${repo.path}`)}`
+          ]
+        : []),
+      ...(hasAgentsMd ? [READ_AGENTS_MD_LINE] : [])
+    ]
+  }
+}
+
+/** The entry as files saved before the sub-bullet format wrote it: pre-H3 and the one-line H3 form. */
+export function renderLegacyRepositoryLines(repo: ConfigRepo, hasAgentsMd: boolean): string[][] {
+  const docs = repo.docs ? ` · repo knowledge: ${teamDocsTarget(repo.docs)}` : ''
   const roles = repo.roles.join(', ')
+  const preH3 = `${withDescription(`- ${codeSpan(repo.path)}`, roles)}${docs}`
   const tail = [
     repo.remote ? `Clone from ${oneLine(repo.remote)} if missing.` : '',
     hasAgentsMd ? READ_AGENTS_MD_SENTENCE : ''
   ].filter(Boolean)
-  return {
-    prefix: `- ${codeSpan(repo.path)}`,
-    what: repo.what ? oneLine(repo.what) : '',
-    rest: `: ../${repo.path}${roles ? ` — ${roles}` : ''}${docs}.${tail.length > 0 ? ` ${tail.join(' ')}` : ''}`
-  }
-}
-
-/** The line as files saved before H3 wrote it: ``- `<path>` — <roles>[ · repo knowledge: <target>]``. */
-export function renderLegacyRepositoryLine(repo: ConfigRepo): string {
-  const docs = repo.docs ? ` · repo knowledge: ${teamDocsTarget(repo.docs)}` : ''
-  const name = repo.path === WORKSPACE_ROOT_REPO_PATH ? 'This repository' : codeSpan(repo.path)
-  return `${withDescription(`- ${name}`, repo.roles.join(', '))}${docs}`
+  const oneLineH3 = `- ${codeSpan(repo.path)}${repo.what ? ` (${oneLine(repo.what)})` : ''}: ../${repo.path}${roles ? ` — ${roles}` : ''}${docs}.${tail.length > 0 ? ` ${tail.join(' ')}` : ''}`
+  return hasAgentsMd ? [[oneLineH3]] : [[preH3], [oneLineH3]]
 }
 
 /** Every non-blank line of one body section, as written. */
@@ -301,6 +319,10 @@ function decodePath(path: string): string {
 function withDescription(item: string, description: string): string {
   const text = oneLine(description)
   return text ? `${item} — ${text}` : item
+}
+
+function escapeBold(value: string): string {
+  return value.replace(/[\\*`[\]<]/g, (c) => `\\${c}`)
 }
 
 function codeSpan(value: string): string {

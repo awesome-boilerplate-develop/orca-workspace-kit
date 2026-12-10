@@ -12,7 +12,8 @@ export type RepositoryPreviewLine = {
   path: string
   prefix: string
   what: string
-  rest: string
+  /** The sub-bullets as written (`  - …`). */
+  details: string[]
   /** The member typed the description: the agent never overwrites it. */
   yours: boolean
 }
@@ -32,9 +33,10 @@ export function repositoryPreviewLines(draft: WorkspaceSetupDraft): RepositoryPr
 }
 
 export function repositoryPreviewSource(lines: readonly RepositoryPreviewLine[]): string {
-  const bullets = lines.map(
-    (line) => `${line.prefix}${line.what ? ` (${line.what})` : ''}${line.rest}`
-  )
+  const bullets = lines.flatMap((line) => [
+    `${line.prefix}${line.what ? `: ${line.what}` : ''}`,
+    ...line.details
+  ])
   return [REPOSITORIES_HEADING, '', ...(bullets.length > 0 ? bullets : ['- None yet.'])].join('\n')
 }
 

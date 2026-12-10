@@ -6,6 +6,7 @@ import { planLine, planSchemaVersion } from './setup-chat-plan-fields'
 import {
   checkedString,
   DEFAULT_WORKSPACE_ROLES,
+  REPO_STACK_MAX_CHARS,
   REPO_WHAT_MAX_CHARS,
   WORKSPACE_ROOT_REPO_PATH
 } from './workspace-instructions-config'
@@ -95,7 +96,12 @@ export function createSetupPlanSchema(roles: readonly string[] = DEFAULT_WORKSPA
       what: planLine(REPO_WHAT_MAX_CHARS)
         .optional()
         .describe(
-          'One line (at most 100 characters) saying what this repository is for, e.g. "Booking REST API (NestJS + PostgreSQL)". Leave out when you did not read enough to tell.'
+          'One sentence (about 12 words, at most 100 characters) saying what this repository does for the product and who uses it. No marketing, no library lists, no parentheses. Leave out when you did not read enough to tell.'
+        ),
+      stack: planLine(REPO_STACK_MAX_CHARS)
+        .optional()
+        .describe(
+          'The 2-3 main frameworks on one line (at most 60 characters), e.g. "NestJS, PostgreSQL". Leave out when Aurox detected them correctly, and for a repository with no code.'
         ),
       teamDocs: teamDocs
         .nullish()

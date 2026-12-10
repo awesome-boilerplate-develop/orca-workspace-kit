@@ -69,8 +69,14 @@ function newChatRow(entry: PlanRepo): WorkspaceSetupDraftRepo {
     onDisk: false,
     // An `existing` folder nobody found waits unticked until a rescan finds it or the member ticks it.
     included: clone !== null,
-    ...(entry.what ? { what: entry.what, whatFrom: 'chat' as const } : {})
+    ...(entry.what ? { what: entry.what, whatFrom: 'chat' as const } : {}),
+    ...(entry.stack ? { stack: entry.stack } : {})
   }
+}
+
+/** The plan's stack replaces the saved or detected one: the member cannot type it, so nothing of theirs is lost. */
+function withPlanStack(row: WorkspaceSetupDraftRepo, entry: PlanRepo): WorkspaceSetupDraftRepo {
+  return entry.stack && row.stack !== entry.stack ? { ...row, stack: entry.stack } : row
 }
 
 /** The plan's "What it is" fills a row only where the member (or the saved file) has not put words of their own. */
@@ -156,10 +162,13 @@ function mergedRow(
   }
   const changed = roles !== row.roles || !sameClone(clone, row.clone) || included !== row.included
   // A row the plan changes is labelled From chat; one it only confirms keeps its label. A manual row stays manual.
-  return withPlanWhat(
-    changed
-      ? { ...row, roles, clone, included, source: row.source === 'manual' ? 'manual' : 'chat' }
-      : row,
+  return withPlanStack(
+    withPlanWhat(
+      changed
+        ? { ...row, roles, clone, included, source: row.source === 'manual' ? 'manual' : 'chat' }
+        : row,
+      entry
+    ),
     entry
   )
 }

@@ -35,20 +35,34 @@ function render(cfg: WorkspaceInstructionsConfig, agentsMdRepos: string[] = []):
   })
 }
 
-describe('the H3 repository line', () => {
+describe('the H3 repository entry', () => {
   it('is written as the pattern says and its facts read back from the frontmatter', () => {
     const cfg = config([
-      { path: 'api', roles: ['implementation'], what: 'Booking REST API (NestJS)', remote: REMOTE },
+      {
+        path: 'api',
+        roles: ['implementation'],
+        what: 'Booking REST API for the clinic apps',
+        stack: 'NestJS, PostgreSQL',
+        remote: REMOTE,
+        docs: { folder: 'api-docs' }
+      },
       { path: 'docs', roles: ['reference'], remote: 'git@github.com:org/docs.git' },
-      { path: 'scripts', roles: ['implementation', 'reference'] }
+      { path: 'scripts', roles: ['implementation', 'reference'], what: 'Release scripts' }
     ])
     const lines = render(cfg, ['api', 'scripts'])
     expect(generatedSections(lines).repositories).toEqual([
       '## Repositories',
       '',
-      `- \`api\` (Booking REST API (NestJS)): ../api — implementation. Clone from ${REMOTE} if missing. Read its AGENTS.md first.`,
-      '- `docs`: ../docs — reference. Clone from git@github.com:org/docs.git if missing.',
-      '- `scripts`: ../scripts — implementation, reference. Read its AGENTS.md first.',
+      '- **api**: Booking REST API for the clinic apps',
+      '  - Path: [api/](../api) · Role: implementation · Stack: NestJS, PostgreSQL · Repo knowledge: [api-docs](../api-docs)',
+      `  - Missing? From the workspace root: \`git clone ${REMOTE} api\``,
+      '  - Read its `AGENTS.md` first.',
+      '- **docs**',
+      '  - Path: [docs/](../docs) · Role: reference',
+      '  - Missing? From the workspace root: `git clone git@github.com:org/docs.git docs`',
+      '- **scripts**: Release scripts',
+      '  - Path: [scripts/](../scripts) · Role: implementation, reference',
+      '  - Read its `AGENTS.md` first.',
       ''
     ])
     const written = writeWorkspaceInstructions(null, { config: cfg, generatedLines: lines })
@@ -63,51 +77,89 @@ describe('the H3 repository line', () => {
     expect(agentsMdReposInSavedText(written.text, read.config.repos)).toEqual(['api', 'scripts'])
   })
 
-  it('rewrites a block saved with the older line once, without calling it hand-edited', () => {
-    const old = config([{ path: 'api', roles: ['implementation'] }])
-    const next = config([
-      { path: 'api', roles: ['implementation'], what: 'The API', remote: REMOTE }
-    ])
-    const oldLine = '- `api` — implementation'
-    const saved = writeWorkspaceInstructions(null, {
-      config: old,
-      generatedLines: render(old).map((line) => (line.startsWith('- `api`') ? oldLine : line))
-    })
-    if (!saved.ok) {
-      throw new Error(saved.error)
-    }
-    const plan = (text: string) =>
-      planInstructionsEdit({
-        text,
-        config: next,
-        rows: [],
-        alwaysAdds: [],
-        docAdds: [],
-        before: generatedSections(withSavedRepositoryWording(render(old), text, old.repos)),
-        after: generatedSections(render(next)),
-        final: generatedSections(render(next))
+  const OLDER_FORMATS = {
+    'pre-H3': (agents: boolean) => (agents ? null : '- `api` — implementation'),
+    'one-line H3': (agents: boolean) =>
+      `- \`api\` (The API): ../api — implementation. Clone from ${REMOTE} if missing.${agents ? ' Read its AGENTS.md first.' : ''}`
+  }
+
+  for (const [name, oldLine] of Object.entries(OLDER_FORMATS)) {
+    for (const agents of [false, true]) {
+      const saved = oldLine(agents)
+      if (saved === null) {
+        continue
+      }
+      it(`rewrites a block saved in the ${name} format${agents ? ' with AGENTS.md' : ''} once, without calling it hand-edited`, () => {
+        const old = config([
+          name === 'pre-H3'
+            ? { path: 'api', roles: ['implementation'] }
+            : { path: 'api', roles: ['implementation'], what: 'The API', remote: REMOTE }
+        ])
+        const next = config([
+          {
+            path: 'api',
+            roles: ['implementation'],
+            what: 'The API',
+            stack: 'NestJS',
+            remote: REMOTE
+          }
+        ])
+        const savedFile = writeWorkspaceInstructions(null, {
+          config: old,
+          generatedLines: render(old, agents ? ['api'] : []).flatMap((line) =>
+            line.startsWith('- **api**') ? [saved] : line.startsWith('  - ') ? [] : [line]
+          )
+        })
+        if (!savedFile.ok) {
+          throw new Error(savedFile.error)
+        }
+        const plan = (text: string) =>
+          planInstructionsEdit({
+            text,
+            config: next,
+            rows: [],
+            alwaysAdds: [],
+            docAdds: [],
+            before: generatedSections(
+              withSavedRepositoryWording(
+                render(old, agentsMdReposInSavedText(text, old.repos)),
+                text,
+                old.repos
+              )
+            ),
+            after: generatedSections(render(next, agents ? ['api'] : [])),
+            final: generatedSections(render(next, agents ? ['api'] : []))
+          })
+        const accepted = plan(savedFile.text)
+        expect(accepted.ok).toBe(true)
+        if (!accepted.ok) {
+          return
+        }
+        const rewritten = applyFileSplices(savedFile.text, accepted.add) ?? ''
+        expect(rewritten).toContain(
+          '- **api**: The API\n  - Path: [api/](../api) · Role: implementation · Stack: NestJS\n'
+        )
+        expect(rewritten).not.toContain(`${saved}\n`)
+        expect(plan(savedFile.text.replace(saved, `${saved} (my own words)`)).ok).toBe(false)
       })
-    const accepted = plan(saved.text)
-    expect(accepted.ok).toBe(true)
-    if (!accepted.ok) {
-      return
     }
-    const rewritten = applyFileSplices(saved.text, accepted.add) ?? ''
-    expect(rewritten).toContain(
-      `- \`api\` (The API): ../api — implementation. Clone from ${REMOTE} if missing.`
-    )
-    expect(rewritten).not.toContain(`${oldLine}\n`)
-    expect(plan(saved.text.replace(oldLine, `${oldLine} (my own words)`)).ok).toBe(false)
-  })
+  }
 })
 
-describe('the setup plan `what`', () => {
-  const plan = (what: unknown) =>
+describe('the setup plan `what` and `stack`', () => {
+  const plan = (what: unknown, stack?: unknown) =>
     createSetupPlanSchema().safeParse({
       schemaVersion: 1,
       kind: 'setup-plan',
       repos: [
-        { path: 'api', source: 'existing', roles: ['implementation'], why: 'It is the API', what }
+        {
+          path: 'api',
+          source: 'existing',
+          roles: ['implementation'],
+          why: 'It is the API',
+          what,
+          ...(stack === undefined ? {} : { stack })
+        }
       ]
     })
 
@@ -116,5 +168,8 @@ describe('the setup plan `what`', () => {
     expect(plan('x'.repeat(100)).success).toBe(true)
     expect(plan('x'.repeat(101)).success).toBe(false)
     expect(plan('Booking API\nNestJS').success).toBe(false)
+    expect(plan('Booking API', 'NestJS, PostgreSQL').success).toBe(true)
+    expect(plan('Booking API', 'x'.repeat(61)).success).toBe(false)
+    expect(plan('Booking API', 'NestJS\nPostgreSQL').success).toBe(false)
   })
 })

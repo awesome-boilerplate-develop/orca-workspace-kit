@@ -18,8 +18,8 @@ export type RulesPromptTeamDocs = {
   afterApply: readonly RulesPromptTeamDocsSource[]
 }
 
-/** Team knowledge lines of the rules prompt and a team knowledge update; empty when the Knowledge step has none. */
-export function teamDocsLines(teamDocs: RulesPromptTeamDocs | undefined): string[] {
+/** The sources alone: where the team knowledge is and whether it can be read now; empty when there is none. */
+export function teamDocsSourceLines(teamDocs: RulesPromptTeamDocs | undefined): string[] {
   if (!teamDocs || (teamDocs.readable.length === 0 && teamDocs.afterApply.length === 0)) {
     return []
   }
@@ -38,7 +38,18 @@ export function teamDocsLines(teamDocs: RulesPromptTeamDocs | undefined): string
           'Cloned when the member applies (not on disk yet: do not read or clone them; you may link to the files they will hold):',
           ...teamDocs.afterApply.map((source) => row(source, source.linkPath))
         ]
-      : []),
+      : [])
+  ]
+}
+
+/** Team knowledge lines of the rules prompt and a team knowledge update; empty when the Knowledge step has none. */
+export function teamDocsLines(teamDocs: RulesPromptTeamDocs | undefined): string[] {
+  const sources = teamDocsSourceLines(teamDocs)
+  if (sources.length === 0) {
+    return []
+  }
+  return [
+    ...sources,
     'Whenever the member asks for rule suggestions: scan the repositories as usual, and also read the readable folders above (read only). Add each rule you find in them as a short `suggested` item with `source` set to the root-relative path of the doc it came from, and add `doc-link` items for the documents worth opening (for a folder cloned on Apply, the path it will have then). Rules drawn from the code have no `source`. Never copy a document into a rule.'
   ]
 }

@@ -27,7 +27,7 @@ import type { WorkSourceFlow } from './workspace-setup-work-source'
 import { sanitizedWorkSourceDraft, workSourceFlowOf } from './workspace-setup-work-source'
 import { sanitizeSetupUrl } from './workspace-setup-url'
 import { stripPastedUrlCredentials } from './workspace-setup-clone-paste'
-import { repoRemoteUrl, repoWhatText } from './workspace-setup-repo-what'
+import { repoConfigFacts } from './workspace-setup-repo-what'
 
 /** D15: a plain root or a root holding repos is multi-repo; a Git root without nested repos is single-repo. */
 export type WorkspaceSetupKind = 'multi-repo' | 'single-repo'
@@ -56,6 +56,10 @@ export type WorkspaceSetupDraftRepo = {
   what?: string
   /** Where `what` came from when the member did not type it: the Start chat plan or Suggest. Absent: saved config. */
   whatFrom?: 'chat'
+  /** H3: the 2–3 main frameworks, one line: from the saved config or the agent's plan; wins over `detectedStack`. */
+  stack?: string
+  /** H3: frameworks Aurox read from the repo's package.json and config files with the scan. Absent: unknown or none. */
+  detectedStack?: string
   /** H3: epoch ms of the newest commit, read from the repo's host with the scan; null without commits, absent unknown. */
   lastCommitAt?: number | null
   /** H3: the folder holds an `AGENTS.md` (read with the scan; Apply reads it again). Absent: unknown. */
@@ -224,6 +228,7 @@ export function draftFromWorkspaceConfig(
       ...scannedWorkspaceRepo(repo.path),
       roles: [...repo.roles],
       ...(repo.what ? { what: repo.what } : {}),
+      ...(repo.stack ? { stack: repo.stack } : {}),
       ...(repo.remote ? { remoteUrl: repo.remote } : {}),
       ...(repo.docs ? { docs: repo.docs } : {}),
       fromConfig: true
@@ -320,12 +325,7 @@ export function workspaceConfigFromDraft(
     repos: included.map((repo) => ({
       path: repo.path,
       roles: [...repo.roles],
-      ...(draft.kind === 'multi-repo' && repoWhatText(repo.what)
-        ? { what: repoWhatText(repo.what) }
-        : {}),
-      ...(draft.kind === 'multi-repo' && repoRemoteUrl(repo)
-        ? { remote: repoRemoteUrl(repo) }
-        : {}),
+      ...(draft.kind === 'multi-repo' ? repoConfigFacts(repo) : {}),
       ...(repo.docs && !isTeamDocsEmpty(repo.docs) ? { docs: repo.docs } : {}),
       ...(prefixByRepo[repo.path] ? { skillPrefix: prefixByRepo[repo.path] } : {})
     })),

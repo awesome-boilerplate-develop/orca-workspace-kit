@@ -37,6 +37,7 @@ export type ScannedWorkspaceRepo = {
   lastCommitAt?: number | null
   /** The folder holds an `AGENTS.md`; absent when the host could not say (H3). */
   hasAgentsMd?: boolean
+  detectedStack?: string
 }
 
 /** What the host knows of a repo folder; a field is absent when the host cannot answer it. */
@@ -45,6 +46,7 @@ export type WorkspaceRepoGitFacts = {
   remoteUrl?: string | null
   lastCommitAt?: number | null
   hasAgentsMd?: boolean
+  detectedStack?: string
 }
 
 export type WorkspaceRepoScan =
@@ -158,7 +160,8 @@ export function gitFactsOf(
         branch: answer.branch,
         remoteUrl: answer.remoteUrl,
         ...(answer.lastCommitAt !== undefined ? { lastCommitAt: answer.lastCommitAt } : {}),
-        ...(answer.hasAgentsMd !== undefined ? { hasAgentsMd: answer.hasAgentsMd } : {})
+        ...(answer.hasAgentsMd !== undefined ? { hasAgentsMd: answer.hasAgentsMd } : {}),
+        ...(answer.detectedStack !== undefined ? { detectedStack: answer.detectedStack } : {})
       }
     : { branch: answer }
 }

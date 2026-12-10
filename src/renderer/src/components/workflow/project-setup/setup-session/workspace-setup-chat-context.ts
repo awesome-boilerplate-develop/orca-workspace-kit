@@ -166,7 +166,7 @@ export async function readRepoVisibilities({
 }
 
 export function setupPromptInput(
-  { session, root }: SetupChatContext,
+  { workspaceKey, session, root }: SetupChatContext,
   visibilities: Record<string, 'public' | 'private' | null> = {}
 ): SetupPlanPromptInput {
   return {
@@ -185,12 +185,14 @@ export function setupPromptInput(
           ...(repo.remoteUrl && visibilities[repo.remoteUrl]
             ? { visibility: visibilities[repo.remoteUrl] }
             : {}),
-          ...(repo.hasAgentsMd !== undefined ? { hasAgentsMd: repo.hasAgentsMd } : {})
+          ...(repo.hasAgentsMd !== undefined ? { hasAgentsMd: repo.hasAgentsMd } : {}),
+          ...(repo.detectedStack ? { detectedStack: repo.detectedStack } : {})
         })),
       complete: session.detection.status === 'conclusive'
     },
     // Describe with … text still waiting for a launch is the newest; a launched agent's stays for handovers.
-    description: session.pendingDescription ?? session.chat?.description ?? null
+    description: session.pendingDescription ?? session.chat?.description ?? null,
+    teamDocs: rulesPromptTeamDocsFor(workspaceKey, session.draft, root)
   }
 }
 
