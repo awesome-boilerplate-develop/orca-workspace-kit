@@ -74,7 +74,7 @@ TC-REPO-01 Hai nửa và kết quả quét · TC-REPO-02 Đổi role qua chat ·
 2. Bấm một mô tả khác, gõ chữ rồi nhấn **Esc**.
 3. Bấm một mô tả, gõ 110 ký tự.
 4. Chọn hết chữ của một mô tả, xóa rồi nhấn **Enter**.
-   **Kết quả mong đợi:** bước 1 lưu chữ và hiện **yours**. Bước 2 giữ chữ cũ. Ở bước 3 ô dừng ở 100 ký tự. Ở bước 4 mục hiện **(add what it is)**. Mô tả là chữ nằm liền trong dòng: mô tả dài thì xuống dòng theo dòng, ô sửa không bị căn giữa hay tách thành khối riêng. Tên repo, **Path**, **Role**, **Stack**, **Missing?** và **Read its `AGENTS.md` first.** không sửa được. Mỗi lần lưu có thể lấy lại bằng **Undo**.
+   **Kết quả mong đợi:** bước 1 lưu chữ và hiện **yours**. Bước 2 giữ chữ cũ. Ở bước 3 ô dừng ở 100 ký tự. Ở bước 4 mục hiện **(add what it is)**. Mô tả là chữ nằm liền trong dòng: mô tả dài thì xuống dòng theo dòng, ô sửa không bị căn giữa hay tách thành khối riêng. Tên repo, **Path**, **Role**, **Stack**, **Remote** và **Read its `AGENTS.md` first.** không sửa được. Mỗi lần lưu có thể lấy lại bằng **Undo**.
 
 ### TC-REPO-10 Mô tả của bạn được giữ (yours)
 

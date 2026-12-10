@@ -74,7 +74,7 @@ TC-REPO-01 Two halves and the scan result Â· TC-REPO-02 Roles through the chat Â
 2. Click another description, type something and press **Esc**.
 3. Click a description, type 110 characters.
 4. Select all the text of a description, delete it and press **Enter**.
-   **Expected:** step 1 saves the text and shows **yours**. Step 2 leaves the old text. In step 3 the box stops at 100 characters. In step 4 the entry shows **(add what it is)**. The description is plain text inside the line: a long one wraps with the line and the editing box is not centred or split off as a block. Repository name, **Path**, **Role**, **Stack**, **Missing?** and **Read its `AGENTS.md` first.** cannot be edited. Each save can be taken back with **Undo**.
+   **Expected:** step 1 saves the text and shows **yours**. Step 2 leaves the old text. In step 3 the box stops at 100 characters. In step 4 the entry shows **(add what it is)**. The description is plain text inside the line: a long one wraps with the line and the editing box is not centred or split off as a block. Repository name, **Path**, **Role**, **Stack**, **Remote** and **Read its `AGENTS.md` first.** cannot be edited. Each save can be taken back with **Undo**.
 
 ### TC-REPO-10 Your description is kept (yours)
 
