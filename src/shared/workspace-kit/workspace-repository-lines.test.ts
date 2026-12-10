@@ -3,6 +3,7 @@ import { readWorkspaceInstructions, writeWorkspaceInstructions } from './workspa
 import {
   agentsMdReposInSavedText,
   generatedSections,
+  withSavedKnowledgeWording,
   withSavedRepositoryWording
 } from './workspace-instructions-blocks'
 import { renderWorkspaceInstructionsBody } from './workspace-instructions-body'
@@ -144,6 +145,56 @@ describe('the H3 repository entry', () => {
       })
     }
   }
+})
+
+describe('a block saved before both the H3 and the knowledge rename', () => {
+  it('is rewritten once, and still refused when hand-edited', () => {
+    const withDocs = (repo: WorkspaceInstructionsConfig['repos'][number]) => ({
+      ...config([{ ...repo, docs: { folder: 'api-docs' } }]),
+      docs: { team: { folder: 'team-docs' } }
+    })
+    const old = withDocs({ path: 'api', roles: ['implementation'] })
+    const next = withDocs({ path: 'api', roles: ['implementation'], what: 'The API' })
+    const oldLine = '- `api` — implementation · team docs: [api-docs](../api-docs)'
+    const savedFile = writeWorkspaceInstructions(null, {
+      config: old,
+      generatedLines: render(old).flatMap((line) =>
+        line.startsWith('- **api**')
+          ? [oldLine]
+          : line.startsWith('  - ')
+            ? []
+            : [line.replace('Team knowledge:', 'Team docs:')]
+      )
+    })
+    if (!savedFile.ok) {
+      throw new Error(savedFile.error)
+    }
+    const plan = (text: string) =>
+      planInstructionsEdit({
+        text,
+        config: next,
+        rows: [],
+        alwaysAdds: [],
+        docAdds: [],
+        before: generatedSections(
+          withSavedKnowledgeWording(withSavedRepositoryWording(render(old), text, old.repos), text)
+        ),
+        after: generatedSections(render(next)),
+        final: generatedSections(render(next))
+      })
+    const accepted = plan(savedFile.text)
+    expect(accepted.ok).toBe(true)
+    if (!accepted.ok) {
+      return
+    }
+    const rewritten = applyFileSplices(savedFile.text, accepted.add) ?? ''
+    expect(rewritten).toContain(
+      '- **api**: The API\n  - Path: [api/](../api) · Role: implementation · Repo knowledge: [api-docs](../api-docs)'
+    )
+    expect(rewritten).toContain('Team knowledge: [team-docs](../team-docs)')
+    expect(rewritten).not.toMatch(/team docs/i)
+    expect(plan(savedFile.text.replace(oldLine, `${oldLine} (my own words)`)).ok).toBe(false)
+  })
 })
 
 describe('the setup plan `what` and `stack`', () => {

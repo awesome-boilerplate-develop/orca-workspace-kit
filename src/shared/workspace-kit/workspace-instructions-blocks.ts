@@ -235,7 +235,12 @@ export function withSavedRepositoryWording(
   for (const repo of repos) {
     for (const hasAgentsMd of [true, false]) {
       const current = renderRepositoryLines(repo, hasAgentsMd)
-      const old = renderLegacyRepositoryLines(repo, hasAgentsMd).find(
+      // Each older format also comes in the pre-rename "team docs" wording.
+      const candidates = renderLegacyRepositoryLines(repo, hasAgentsMd).flatMap((block) => [
+        block,
+        block.map((line) => line.replace(' · repo knowledge: ', ' · team docs: '))
+      ])
+      const old = candidates.find(
         (block) => indexOfBlock(saved, block) !== -1 && block.join('\n') !== current.join('\n')
       )
       const at = old ? indexOfBlock(lines, current) : -1
