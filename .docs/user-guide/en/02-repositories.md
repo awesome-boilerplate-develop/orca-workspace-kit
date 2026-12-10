@@ -18,19 +18,26 @@ It is the **Repositories** step in a multi-repo workspace, and the **Repository*
 The step has two halves, like **Rules**. On a narrow window the right half moves above the left one.
 
 - **Left, Talk to <agent>:** the chat. If you talked to the agent on **Start**, this is the same conversation, so it already knows the plan. If you skipped the chat there, it starts when you type your first message or press **Ask <agent>**. Under the message box a line says: "Ask <agent> to describe the repositories, change roles, leave one out, or add one to clone."
-- **Right, Will be written on Apply:** the `## Repositories` part of `.workspace/instructions.md`, exactly as Apply will write it. One line per repository.
+- **Right, Will be written on Apply:** the `## Repositories` part of `.workspace/instructions.md`, exactly as Apply will write it. One entry per repository.
 
 Aurox has already scanned the folder, so every repository it found is on the right with a first guess of its role. The roles you can use are **implementation**, **runtime-verification**, **automation** and **reference**. A repository can have several.
 
 ## Multi-repo: step by step
 
-1. Open **Repositories**. Read the lines on the right. Each one looks like this:
+1. Open **Repositories**. Read the entries on the right. Each one looks like this:
 
    ```text
-   - `api` (Main REST API): ../api — implementation. Clone from https://github.com/your-org/api.git if missing. Read its AGENTS.md first.
+   - **api**: Main REST API that serves the booking apps
+     - Path: [api/](../api) · Role: implementation · Stack: NestJS, Express
+     - Missing? From the workspace root: `git clone https://github.com/your-org/api.git api`
+     - Read its `AGENTS.md` first.
    ```
 
-   It names the folder, says in brackets what the repository is, gives its roles, and tells agents where to clone it from. "Read its AGENTS.md first." only shows for a repository that has an `AGENTS.md`. "Clone from …" only shows when the repository has a remote.
+   The first line is the repository name in bold and, after a colon, a one-sentence description of what it does. Under it are short lines for agents:
+   - **Path** links to the folder and lists the **Role**, the **Stack** and the repository knowledge, if there are any.
+   - **Missing?** gives the `git clone` command, run from the workspace root. It only shows when the repository has a remote.
+   - **Read its `AGENTS.md` first.** only shows for a repository that has an `AGENTS.md`.
+   - **Stack** is the two or three main frameworks (for example "Angular, Module Federation"). Aurox reads it from the repository's `package.json` and similar config files. It is left out when Aurox finds nothing, and for repositories that only hold documents. You can ask the chat to change it.
 
 2. Change anything except the description **in the chat**. Type it in your own words, for example:
    - "Make `docs` a reference repository."
@@ -38,9 +45,9 @@ Aurox has already scanned the folder, so every repository it found is on the rig
    - "Add https://github.com/your-org/web.git, branch develop."
    - "Describe the repositories."
 
-   While the agent works, the chat says it is updating. When it is done, the lines it changed get a light background until your next message.
+   While the agent works, the chat says it is updating. When it is done, the entries it changed get a light background until your next message.
 
-3. Fix a description yourself, right on the line. See [Edit a description](#edit-a-description).
+3. Fix a description yourself, right in the entry. See [Edit a description](#edit-a-description).
 4. Switch the right half between **Rich Editor** (the pencil button, the default) and **Source** (the `<>` button). **Source** shows the raw markdown with line numbers and is read-only.
 5. Press **Undo** at the bottom right to take back the last change, whether you or the agent made it. Press it again to go further back. It is greyed out when there is nothing to undo.
 6. Press **Rescan** after you add or remove folders outside Aurox. If the scan cannot finish, the same notice as on **Start** appears above the lines (failed, partial, or more than 20 repositories).
@@ -48,13 +55,17 @@ Aurox has already scanned the folder, so every repository it found is on the rig
 
 ## Edit a description
 
-The words in brackets are the only part you edit by hand.
+The description after the bold name is the only part you edit by hand. It is plain text inside the line, so it wraps with it.
 
 1. In **Rich Editor**, click the description (it has a dotted underline) or focus it and press **Enter**. A repository without one shows **(add what it is)**.
 2. Type one line, up to 100 characters.
 3. Press **Enter** to save or **Esc** to cancel.
 
 A description you typed gets a small **yours** label. The agent never changes it, unless you tell it to in the chat. The agent may rewrite the descriptions it wrote itself.
+
+### What a good description says
+
+When the agent writes a description, it aims for one sentence of about 12 words, in the File language, saying what the repository does for the product and who uses it. For example: "Admin console where clinic staff manage bookings, pets and schedules". No marketing words and no list of libraries (that is what **Stack** is for). The agent reads your team knowledge first, so it uses your product's own names. If a description is not what you want, edit it or tell the chat.
 
 ## Repositories with no description
 
@@ -68,7 +79,7 @@ Aurox tells the agent, for each repository, when its last commit was, whether it
 
 ## Add a repository that is not on disk yet
 
-Ask the chat: "Add https://github.com/your-org/web.git" (add a branch after the URL if you want one, or paste a branch page link). The agent adds a line for it. Nothing is cloned now: **Apply** clones it into a folder named after the URL (without `.git`). A line for a repository still to clone says "Clone from … if missing." like the others.
+Ask the chat: "Add https://github.com/your-org/web.git" (add a branch after the URL if you want one, or paste a branch page link). The agent adds an entry for it. Nothing is cloned now: **Apply** clones it into a folder named after the URL (without `.git`). An entry for a repository still to clone has the same **Missing?** line with the `git clone` command, like the others.
 
 Good to know:
 

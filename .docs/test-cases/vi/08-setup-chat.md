@@ -25,7 +25,7 @@ TC-CHAT-01 Chat không tự mở · TC-CHAT-02 Mô tả folder trống · TC-CHA
 ### TC-CHAT-03 Plan ready và Review plan
 
 **Các bước:** Sau TC-CHAT-02, đọc thanh trạng thái.
-**Kết quả mong đợi:** **Plan ready** kèm "2 repositories" và "2 to clone". Bấm **Review plan →**: **Repositories** hiện hai dòng ở nửa phải, mỗi dòng có "Clone from <url> if missing.", đúng role bạn đã nói (api **implementation**, sso **reference**). Thanh đổi thành **Plan reviewed** kèm **Review again**.
+**Kết quả mong đợi:** **Plan ready** kèm "2 repositories" và "2 to clone". Bấm **Review plan →**: **Repositories** hiện hai dòng ở nửa phải, mỗi mục có dòng con **Missing?** với `git clone <url> <path>`, đúng role bạn đã nói (api **implementation**, sso **reference**). Thanh đổi thành **Plan reviewed** kèm **Review again**.
 
 ### TC-CHAT-04 Câu hỏi mở và Send answers
 

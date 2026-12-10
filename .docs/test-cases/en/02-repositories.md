@@ -4,7 +4,7 @@ Fixtures: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Org for URLs: `https://
 
 ## Contents
 
-TC-REPO-01 Two halves and the scan result · TC-REPO-02 Roles through the chat · TC-REPO-03 Leave a repository out · TC-REPO-04 Rescan · TC-REPO-05 Add a repository to clone · TC-REPO-06 Chat after skipping Start · TC-REPO-07 Chat continues from Start · TC-REPO-08 Ask for missing descriptions · TC-REPO-09 Edit a description in place · TC-REPO-10 Your description is kept (yours) · TC-REPO-11 Source and Rich Editor · TC-REPO-12 Single-repo Repository step · TC-REPO-13 Changed lines are highlighted · TC-REPO-14 What the agent knows, not shown · TC-REPO-15 Undo · TC-REPO-16 Narrow window · TC-REPO-17 Apply writes the lines · TC-REPO-18 Old instructions.md line is rewritten · TC-REPO-19 Settings tab · TC-REPO-20 Continue with no repository · TC-REPO-21 Empty descriptions do not block
+TC-REPO-01 Two halves and the scan result · TC-REPO-02 Roles through the chat · TC-REPO-03 Leave a repository out · TC-REPO-04 Rescan · TC-REPO-05 Add a repository to clone · TC-REPO-06 Chat after skipping Start · TC-REPO-07 Chat continues from Start · TC-REPO-08 Ask for missing descriptions · TC-REPO-09 Edit a description in place · TC-REPO-10 Your description is kept (yours) · TC-REPO-11 Source and Rich Editor · TC-REPO-12 Single-repo Repository step · TC-REPO-13 Changed lines are highlighted · TC-REPO-14 What the agent knows, not shown · TC-REPO-15 Undo · TC-REPO-16 Narrow window · TC-REPO-17 Apply writes the lines · TC-REPO-18 Old instructions.md line is rewritten · TC-REPO-19 Settings tab · TC-REPO-20 Continue with no repository · TC-REPO-21 Empty descriptions do not block · TC-REPO-22 Stack is detected · TC-REPO-23 Change the stack in the chat · TC-REPO-24 What a description says
 
 ---
 
@@ -12,25 +12,25 @@ TC-REPO-01 Two halves and the scan result · TC-REPO-02 Roles through the chat �
 
 **Setup:** `multi-repo/`, fresh, wizard at **Repositories**, Start skipped without chatting.
 **Steps:** Read the screen.
-**Expected:** left: **Talk to <agent>** with the line "Ask <agent> to describe the repositories, change roles, leave one out, or add one to clone." and a message box. Right: **Will be written on Apply** with a pencil and a `<>` toggle (pencil selected) and a **Repositories** heading. Five lines (admin-web, api, mobile, multi-repo-docs, sso), each ``- `<path>` … : ../<path> — <role>. Clone from <url> if missing.``. The lines have no brackets yet and show **(add what it is)**. There are no role chips, **Include** switches, status tags or URL box. Footer: "Change it in the chat", **Rescan**, **Undo** (greyed out).
+**Expected:** left: **Talk to <agent>** with the line "Ask <agent> to describe the repositories, change roles, leave one out, or add one to clone." and a message box. Right: **Will be written on Apply** with a pencil and a `<>` toggle (pencil selected) and a **Repositories** heading. Five entries (admin-web, api, mobile, multi-repo-docs, sso), each a bold name followed by a colon and **(add what it is)**, with sub-lines **Path: [<path>/](../<path>) · Role: <role>**, usually a **Stack**, and ``Missing? From the workspace root: `git clone <url> <path>` ``. The paths in the sub-lines are links but clicking them does not leave the step. There are no role chips, **Include** switches, status tags or URL box. Footer: "Change it in the chat", **Rescan**, **Undo** (greyed out).
 
 ### TC-REPO-02 Roles through the chat
 
 **Setup:** as TC-REPO-01.
 **Steps:** In the chat type "Make multi-repo-docs a reference repository and give api the automation role too."
-**Expected:** the chat shows the agent working, then done. `multi-repo-docs` reads `— reference`, `api` reads `— implementation, automation`. The changed lines have a light background. **Undo** is now available.
+**Expected:** the chat shows the agent working, then done. the **Role** sub-line of `multi-repo-docs` reads `Role: reference`, that of `api` reads `Role: implementation, automation`. The changed entries have a light background. **Undo** is now available.
 
 ### TC-REPO-03 Leave a repository out
 
 **Setup:** as TC-REPO-01.
 **Steps:** Type "Leave mobile out of the workspace." Then press **Continue** and read the **Review & Apply** step.
-**Expected:** the `mobile` line disappears from the right half. Review counts 4 repositories. Asking the chat to add it back restores the line.
+**Expected:** the `mobile` entry disappears from the right half. Review counts 4 repositories. Asking the chat to add it back restores the entry.
 
 ### TC-REPO-04 Rescan
 
 **Setup:** as TC-REPO-01.
 **Steps:** In a terminal rename a child folder, then press **Rescan**.
-**Expected:** the lines refresh. If the scan could not finish, the same notice as on **Start** appears above the lines (see TC-WIZ-17 to TC-WIZ-19). A **Choose another folder…** option shows only in the wizard.
+**Expected:** the entries refresh. If the scan could not finish, the same notice as on **Start** appears above the lines (see TC-WIZ-17 to TC-WIZ-19). A **Choose another folder…** option shows only in the wizard.
 
 ### TC-REPO-05 Add a repository to clone
 
@@ -39,14 +39,14 @@ TC-REPO-01 Two halves and the scan result · TC-REPO-02 Roles through the chat �
 
 1. In the chat type "Add https://github.com/awesome-boilerplate-develop/owk-test-api.git and https://github.com/awesome-boilerplate-develop/owk-test-sso.git, branch main."
 2. Continue to **Apply** later.
-   **Expected:** two lines for `owk-test-api` and `owk-test-sso`, each with "Clone from <url> if missing." and the default role **implementation**. Nothing is cloned until **Apply**. After **Apply** both folders exist and are registered in Aurox.
+   **Expected:** two lines for `owk-test-api` and `owk-test-sso`, each with a **Missing?** sub-line holding `git clone <url> <folder>` and the default role **implementation**. Nothing is cloned until **Apply**. After **Apply** both folders exist and are registered in Aurox.
    **Notes:** also try a branch page link, `https://github.com/awesome-boilerplate-develop/owk-test-api/tree/main`: the line uses the URL without `/tree/main`. A URL with a token in it is saved without the token.
 
 ### TC-REPO-06 Chat after skipping Start
 
 **Setup:** `multi-repo/`, Start skipped without chatting.
 **Steps:** Type "Describe the repositories." and press **Enter**.
-**Expected:** the chat starts ("Starting <agent>…", then working) and then fills the descriptions in brackets. No other part of the app is blocked.
+**Expected:** the chat starts ("Starting <agent>…", then working) and then fills the descriptions after the bold names. No other part of the app is blocked.
 
 ### TC-REPO-07 Chat continues from Start
 
@@ -74,7 +74,7 @@ TC-REPO-01 Two halves and the scan result · TC-REPO-02 Roles through the chat �
 2. Click another description, type something and press **Esc**.
 3. Click a description, type 110 characters.
 4. Select all the text of a description, delete it and press **Enter**.
-   **Expected:** step 1 saves the text and shows **yours**. Step 2 leaves the old text. In step 3 the box stops at 100 characters. In step 4 the line shows **(add what it is)** and the brackets disappear. Repository name, path, roles, "Clone from" and "Read its AGENTS.md first." cannot be edited. Each save can be taken back with **Undo**.
+   **Expected:** step 1 saves the text and shows **yours**. Step 2 leaves the old text. In step 3 the box stops at 100 characters. In step 4 the entry shows **(add what it is)**. The description is plain text inside the line: a long one wraps with the line and the editing box is not centred or split off as a block. Repository name, **Path**, **Role**, **Stack**, **Missing?** and **Read its `AGENTS.md` first.** cannot be edited. Each save can be taken back with **Undo**.
 
 ### TC-REPO-10 Your description is kept (yours)
 
@@ -86,7 +86,7 @@ TC-REPO-01 Two halves and the scan result · TC-REPO-02 Roles through the chat �
 
 **Setup:** as TC-REPO-10.
 **Steps:** Press the `<>` toggle, then the pencil toggle. Try to type in **Source**.
-**Expected:** **Source** shows `## Repositories` and the lines as markdown with line numbers, read-only. The text is the same as what **Apply** writes. **Rich Editor** shows the same lines formatted: the folder in code style, the descriptions editable. Edits made in one view show in the other.
+**Expected:** **Source** shows `## Repositories` and the lines as markdown with line numbers, read-only. The text is the same as what **Apply** writes. **Rich Editor** shows the same entries formatted: the name in bold, the sub-lines in a smaller list, links underlined but not followable, commands in code style, only the descriptions editable. Edits made in one view show in the other.
 
 ### TC-REPO-12 Single-repo Repository step
 
@@ -127,13 +127,13 @@ TC-REPO-01 Two halves and the scan result · TC-REPO-02 Roles through the chat �
 
 **Setup:** as TC-REPO-09.
 **Steps:** Finish setup, **Apply**, open `.workspace/instructions.md`.
-**Expected:** `## Repositories` has one line per repository, ``- `<path>` (<what>): ../<path> — <roles>. Clone from <remote> if missing.``, and ending in "Read its AGENTS.md first." only for a repository with an `AGENTS.md`. No brackets when the description is empty, no "Clone from" without a remote. The text equals what **Source** showed. The frontmatter has `what` and `remote` for each repository. Applying again changes nothing.
+**Expected:** `## Repositories` has one entry per repository: `- **<path>**: <what>` followed by `  - Path: [<path>/](../<path>) · Role: <roles> · Stack: <stack>`, ``  - Missing? From the workspace root: `git clone <remote> <path>` `` and ``  - Read its `AGENTS.md` first.``. The `: <what>` part is absent when the description is empty, **Stack** when none was found, **Missing?** without a remote, and the last line unless the repository has an `AGENTS.md`. There are no brackets around the description. The text equals what **Source** showed. The frontmatter has `what`, `stack` and `remote` for each repository (each only when it has a value). Applying again changes nothing.
 
 ### TC-REPO-18 Old instructions.md line is rewritten
 
-**Setup:** a workspace applied before this change, with lines like ``- `api` — implementation``.
+**Setup:** a workspace applied before this change, with lines like ``- `api` — implementation`` (before the format change) or the one-line form ``- `api` (Main REST API): ../api — implementation. Clone from … if missing.``.
 **Steps:** Open settings, change nothing in the file, make any small change and **Apply**.
-**Expected:** the repository lines are rewritten once in the new form. Aurox does not report a hand edit.
+**Expected:** the repository lines are rewritten once into the entry form (bold name, **Path**/**Role** sub-lines). A second **Apply** changes nothing. Aurox does not report a hand edit.
 
 ### TC-REPO-19 Settings tab
 
@@ -157,4 +157,27 @@ TC-REPO-01 Two halves and the scan result · TC-REPO-02 Roles through the chat �
 
 **Setup:** as TC-REPO-01.
 **Steps:** Press **Continue** without any description.
-**Expected:** you go to the next step. The lines are written without brackets.
+**Expected:** you go to the next step. The entries are written without a description part (just the bold name).
+
+### TC-REPO-22 Stack is detected
+
+**Setup:** a folder with a few small repos (`git init` each): one with a `package.json` that depends on `@angular/core`, one on `react` and `next`, one on `expo` and `react-native`, one with only a `README.md`. Wizard at **Repositories**.
+**Steps:** Read the **Path** sub-line of each entry.
+**Expected:** the Angular repo shows `Stack: Angular`; the Next.js one shows `Stack: Next.js` (not React as well); the Expo one shows `Expo` (not React Native, not React). The README-only repo has no **Stack** part. No entry lists more than three frameworks.
+**Notes:** Aurox reads the stack from `package.json` and similar files (Python, PHP, Ruby, Go, Rust, JVM, .NET, Flutter). Other languages follow the same idea; test one if you have a fixture.
+
+### TC-REPO-23 Change the stack in the chat
+
+**Setup:** as TC-REPO-22, agent working.
+**Steps:**
+
+1. Type "Set the stack of the Angular repo to Angular, Module Federation."
+2. Press **Undo**.
+   **Expected:** step 1 updates the **Stack** part of that entry's **Path** sub-line and the entry gets a light background. Step 2 brings back `Stack: Angular`. There is no box to edit the stack by hand.
+
+### TC-REPO-24 What a description says
+
+**Setup:** `multi-repo/`, Start skipped, some team knowledge already added on **Docs** if possible.
+**Steps:** Type "Describe the repositories." and read the descriptions and the chat reply.
+**Expected:** each description is one short sentence (about 12 words) in the File language saying what the repository does for the product and who uses it. It has no marketing words and does not list libraries. The chat reply is short and does not repeat every description, because they are already in the preview.
+**Notes:** the wording is up to the agent; judge the style, not the exact words.

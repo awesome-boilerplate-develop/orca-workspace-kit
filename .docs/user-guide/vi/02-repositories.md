@@ -18,19 +18,26 @@ Bước này cho Aurox biết workspace gồm những repo nào và mỗi repo d
 Bước này có hai nửa, giống bước **Rules**. Cửa sổ hẹp thì nửa phải nằm trên nửa trái.
 
 - **Trái, Talk to <agent>:** khung chat. Nếu bạn đã chat với agent ở **Start**, đây là cùng cuộc trò chuyện, nên agent đã biết kế hoạch. Nếu bạn bỏ qua chat ở đó, chat bắt đầu khi bạn gõ tin đầu tiên hoặc bấm **Ask <agent>**. Dưới ô nhập có một dòng: "Ask <agent> to describe the repositories, change roles, leave one out, or add one to clone."
-- **Phải, Will be written on Apply:** phần `## Repositories` của `.workspace/instructions.md`, đúng như Apply sẽ ghi. Mỗi repo một dòng.
+- **Phải, Will be written on Apply:** phần `## Repositories` của `.workspace/instructions.md`, đúng như Apply sẽ ghi. Mỗi repo một mục.
 
 Aurox đã quét folder, nên mọi repo tìm thấy đều nằm bên phải, kèm role đoán ban đầu. Các role dùng được: **implementation**, **runtime-verification**, **automation**, **reference**. Một repo có thể có nhiều role.
 
 ## Multi-repo: từng bước
 
-1. Mở **Repositories**. Đọc các dòng bên phải. Mỗi dòng trông như sau:
+1. Mở **Repositories**. Đọc các mục bên phải. Mỗi mục trông như sau:
 
    ```text
-   - `api` (Main REST API): ../api — implementation. Clone from https://github.com/your-org/api.git if missing. Read its AGENTS.md first.
+   - **api**: Main REST API that serves the booking apps
+     - Path: [api/](../api) · Role: implementation · Stack: NestJS, Express
+     - Missing? From the workspace root: `git clone https://github.com/your-org/api.git api`
+     - Read its `AGENTS.md` first.
    ```
 
-   Dòng cho biết tên folder, trong ngoặc là repo này là gì, role của nó, và chỗ để agent clone. "Read its AGENTS.md first." chỉ hiện với repo có `AGENTS.md`. "Clone from …" chỉ hiện khi repo có remote.
+   Dòng đầu là tên repo in đậm, sau dấu hai chấm là một câu mô tả repo làm gì. Bên dưới là mấy dòng ngắn cho agent:
+   - **Path** là link tới folder, kèm **Role**, **Stack** và kiến thức riêng của repo nếu có.
+   - **Missing?** là lệnh `git clone`, chạy từ root của workspace. Chỉ hiện khi repo có remote.
+   - **Read its `AGENTS.md` first.** chỉ hiện với repo có `AGENTS.md`.
+   - **Stack** là 2–3 framework chính (ví dụ "Angular, Module Federation"). Aurox đọc từ `package.json` và các file cấu hình tương tự. Không tìm thấy gì thì bỏ trống, và repo chỉ chứa tài liệu cũng không có. Bạn nhờ chat sửa được.
 
 2. Mọi thay đổi khác ngoài mô tả, hãy làm **trong chat**. Gõ bằng lời của bạn, ví dụ:
    - "Make `docs` a reference repository."
@@ -38,9 +45,9 @@ Aurox đã quét folder, nên mọi repo tìm thấy đều nằm bên phải, k
    - "Add https://github.com/your-org/web.git, branch develop."
    - "Describe the repositories."
 
-   Trong lúc agent làm việc, chat báo là đang cập nhật. Xong thì các dòng agent vừa đổi có nền nhạt cho tới tin nhắn kế tiếp của bạn.
+   Trong lúc agent làm việc, chat báo là đang cập nhật. Xong thì các mục agent vừa đổi có nền nhạt cho tới tin nhắn kế tiếp của bạn.
 
-3. Tự sửa mô tả ngay trên dòng. Xem [Sửa mô tả](#sửa-mô-tả).
+3. Tự sửa mô tả ngay trong mục. Xem [Sửa mô tả](#sửa-mô-tả).
 4. Chuyển nửa phải giữa **Rich Editor** (nút cây bút, mặc định) và **Source** (nút `<>`). **Source** hiện markdown thô có số dòng và chỉ để đọc.
 5. Bấm **Undo** ở góc dưới bên phải để lấy lại thay đổi gần nhất, dù là của bạn hay của agent. Bấm nữa để lùi tiếp. Nút mờ đi khi không còn gì để lùi.
 6. Bấm **Rescan** sau khi bạn thêm hoặc xóa folder ngoài Aurox. Nếu quét không xong, cùng khung thông báo như ở **Start** hiện phía trên các dòng (hỏng, quét dở, hoặc hơn 20 repo).
@@ -48,13 +55,17 @@ Aurox đã quét folder, nên mọi repo tìm thấy đều nằm bên phải, k
 
 ## Sửa mô tả
 
-Phần trong ngoặc là chỗ duy nhất bạn sửa bằng tay.
+Phần mô tả sau tên in đậm là chỗ duy nhất bạn sửa bằng tay. Nó là chữ nằm liền trong dòng, nên tự xuống dòng theo dòng.
 
 1. Ở **Rich Editor**, bấm vào mô tả (có gạch chân chấm) hoặc focus vào nó rồi nhấn **Enter**. Repo chưa có mô tả hiện **(add what it is)**.
 2. Gõ một dòng, tối đa 100 ký tự.
 3. Nhấn **Enter** để lưu hoặc **Esc** để hủy.
 
 Mô tả do bạn gõ có nhãn nhỏ **yours**. Agent không bao giờ đổi nó, trừ khi bạn nói trong chat. Agent có thể viết lại những mô tả do chính nó viết.
+
+### Một mô tả tốt nói gì
+
+Khi agent viết mô tả, nó nhắm tới một câu khoảng 12 từ, bằng File language, nói repo **làm gì cho sản phẩm và ai dùng**. Ví dụ: "Admin console where clinic staff manage bookings, pets and schedules". Không dùng từ quảng cáo, không liệt kê thư viện (đó là việc của **Stack**). Agent đọc team knowledge của bạn trước nên dùng đúng tên sản phẩm. Chưa ưng thì bạn sửa tay hoặc nhờ chat.
 
 ## Repo chưa có mô tả
 
@@ -68,7 +79,7 @@ Với mỗi repo, Aurox báo cho agent commit cuối là khi nào, repo public h
 
 ## Thêm repo chưa có trên máy
 
-Nhờ chat: "Add https://github.com/your-org/web.git" (muốn branch thì ghi sau URL, hoặc dán link trang branch). Agent thêm một dòng cho repo đó. Chưa clone gì lúc này: **Apply** clone vào folder đặt theo tên trong URL (bỏ `.git`). Dòng của repo sắp clone cũng ghi "Clone from … if missing." như các dòng khác.
+Nhờ chat: "Add https://github.com/your-org/web.git" (muốn branch thì ghi sau URL, hoặc dán link trang branch). Agent thêm một mục cho repo đó. Chưa clone gì lúc này: **Apply** clone vào folder đặt theo tên trong URL (bỏ `.git`). Mục của repo sắp clone cũng có dòng **Missing?** với lệnh `git clone`, như các mục khác.
 
 Cần biết:
 
