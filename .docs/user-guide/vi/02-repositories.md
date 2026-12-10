@@ -10,53 +10,71 @@ Bước này cho Aurox biết workspace gồm những repo nào và mỗi repo d
 
 - Bạn setup workspace multi-repo và muốn kiểm tra những gì Aurox tìm thấy.
 - Bạn cần thêm repo chưa có trên máy (clone bằng URL).
-- Bạn muốn đổi role của một repo.
+- Bạn muốn đổi role của một repo, hoặc bỏ một repo ra.
+- Bạn muốn mô tả mỗi repo trong một dòng để agent biết repo đó là gì.
+
+## Multi-repo: màn hình trông thế nào
+
+Bước này có hai nửa, giống bước **Rules**. Cửa sổ hẹp thì nửa phải nằm trên nửa trái.
+
+- **Trái, Talk to <agent>:** khung chat. Nếu bạn đã chat với agent ở **Start**, đây là cùng cuộc trò chuyện, nên agent đã biết kế hoạch. Nếu bạn bỏ qua chat ở đó, chat bắt đầu khi bạn gõ tin đầu tiên hoặc bấm **Ask <agent>**. Dưới ô nhập có một dòng: "Ask <agent> to describe the repositories, change roles, leave one out, or add one to clone."
+- **Phải, Will be written on Apply:** phần `## Repositories` của `.workspace/instructions.md`, đúng như Apply sẽ ghi. Mỗi repo một dòng.
+
+Aurox đã quét folder, nên mọi repo tìm thấy đều nằm bên phải, kèm role đoán ban đầu. Các role dùng được: **implementation**, **runtime-verification**, **automation**, **reference**. Một repo có thể có nhiều role.
 
 ## Multi-repo: từng bước
 
-1. Mở **Repositories**. Aurox đã quét folder, nên mọi repo tìm thấy đều có trong danh sách, kèm đường dẫn và gợi ý ngắn như "package.json suggests …" hoặc "Found on disk; no signature file suggests a role."
-2. Đọc thẻ trạng thái trên mỗi dòng:
-   - **Rule match**: role khớp với những gì Aurox đoán từ file tìm thấy.
-   - **Review**: bạn tự kiểm tra role.
-   - **Will clone**: chưa có trên máy; Apply sẽ clone.
-   - **From chat**: do setup chat đề xuất.
-   - **Left out**: bạn đã tắt repo này.
-3. Đặt role bằng các chip trên dòng. Role mặc định: **implementation**, **runtime-verification**, **automation**, **reference**. Một repo có thể có nhiều role. Nếu Aurox gợi ý một role, sẽ có link **Add <role>**.
-4. Đọc dòng thông tin dưới tên mỗi repo: branch, **commit cuối** (ví dụ "8 days ago"), **Public** hoặc **Private**, và remote. Repo **Will clone** ghi "not cloned yet". Commit cuối hơn một năm thì chữ đổi sang màu cảnh báo; rê chuột vào để xem "No commits in over a year. Keep it in this workspace?".
-5. Điền **What it is** cho từng repo: một dòng, tối đa 100 ký tự, nói repo dùng để làm gì. Nhãn nhỏ bên phải là **From chat** (chat setup đề xuất) hoặc **Edited** (bạn đã sửa). Để trống vẫn bấm **Continue** được.
-6. Muốn bỏ một repo đã quét, tắt công tắc **Include**. Dòng do bạn thêm thì có nút thùng rác thay vào đó.
-7. Bấm **Rescan** sau khi bạn thêm hoặc xóa folder ngoài Aurox. Nếu quét không xong, cùng khung thông báo như ở **Start** hiện dưới nút (hỏng, quét dở, hoặc hơn 20 repo).
-
-Bạn sẽ thấy: khi bấm **Continue**, Aurox kiểm tra từng dòng. Lỗi hiện ngay dưới dòng đó, và đầu màn hình báo "Fix the repositories marked below."
-
-## What it is và khung Preview
-
-- Nếu bạn bỏ qua chat setup, **What it is** ban đầu để trống. Đầu danh sách có dòng "N repositories have no description. <agent> can read them and suggest one line each." Bấm **Suggest with <agent>**: agent chỉ điền các ô còn trống và không đè chữ bạn đã gõ. Hết ô trống thì dòng này biến mất. Aurox không lấy README, vì README thường chỉ là mô tả chung chung.
-- **Public / Private** được hỏi từ host của repo bằng tài khoản Aurox đang đăng nhập. Repo không có remote hiện **Local only**. Chưa đăng nhập, host lạ hoặc lỗi mạng thì không hiện gì và bạn vẫn đi tiếp được. Nhãn này chỉ để xem trên màn hình, không ghi vào file nào. Nó được hỏi khi mở bước và sau **Rescan**, không hỏi lại mỗi lần gõ.
-- Khung **Preview** bên cạnh danh sách hiện các dòng `## Repositories` mà Aurox sẽ ghi vào `instructions.md`. Khung đổi ngay khi bạn sửa **What it is** hoặc role. Cửa sổ hẹp thì khung nằm dưới danh sách.
-
-## Clone bằng URL
-
-Dùng **Add by clone URL** để thêm repo chưa có trên máy.
-
-1. Dán mỗi URL một dòng vào ô. Sau URL có thể thêm branch, cách nhau bằng dấu cách:
+1. Mở **Repositories**. Đọc các dòng bên phải. Mỗi dòng trông như sau:
 
    ```text
-   https://github.com/your-org/api.git
-   https://github.com/your-org/web.git  develop
+   - `api` (Main REST API): ../api — implementation. Clone from https://github.com/your-org/api.git if missing. Read its AGENTS.md first.
    ```
 
-2. Bạn cũng có thể dán link trang branch, ví dụ `https://github.com/your-org/api/tree/main`. Aurox lấy repo và branch từ link đó.
-3. Bấm **Add**. Mỗi dòng hợp lệ thành một dòng có thẻ **Will clone**. Dòng có lỗi ở lại trong ô kèm lý do (ví dụ "web is already listed").
-4. Muốn sửa một dòng, bấm **Edit**. Bạn đổi được **Clone URL**, **Folder in the workspace** và **Branch (optional)**, rồi **Save** hoặc **Cancel**.
+   Dòng cho biết tên folder, trong ngoặc là repo này là gì, role của nó, và chỗ để agent clone. "Read its AGENTS.md first." chỉ hiện với repo có `AGENTS.md`. "Clone from …" chỉ hiện khi repo có remote.
+
+2. Mọi thay đổi khác ngoài mô tả, hãy làm **trong chat**. Gõ bằng lời của bạn, ví dụ:
+   - "Make `docs` a reference repository."
+   - "Leave `mobile` out."
+   - "Add https://github.com/your-org/web.git, branch develop."
+   - "Describe the repositories."
+
+   Trong lúc agent làm việc, chat báo là đang cập nhật. Xong thì các dòng agent vừa đổi có nền nhạt cho tới tin nhắn kế tiếp của bạn.
+
+3. Tự sửa mô tả ngay trên dòng. Xem [Sửa mô tả](#sửa-mô-tả).
+4. Chuyển nửa phải giữa **Rich Editor** (nút cây bút, mặc định) và **Source** (nút `<>`). **Source** hiện markdown thô có số dòng và chỉ để đọc.
+5. Bấm **Undo** ở góc dưới bên phải để lấy lại thay đổi gần nhất, dù là của bạn hay của agent. Bấm nữa để lùi tiếp. Nút mờ đi khi không còn gì để lùi.
+6. Bấm **Rescan** sau khi bạn thêm hoặc xóa folder ngoài Aurox. Nếu quét không xong, cùng khung thông báo như ở **Start** hiện phía trên các dòng (hỏng, quét dở, hoặc hơn 20 repo).
+7. Bấm **Continue**. Nếu có gì sai, lỗi hiện dưới các dòng.
+
+## Sửa mô tả
+
+Phần trong ngoặc là chỗ duy nhất bạn sửa bằng tay.
+
+1. Ở **Rich Editor**, bấm vào mô tả (có gạch chân chấm) hoặc focus vào nó rồi nhấn **Enter**. Repo chưa có mô tả hiện **(add what it is)**.
+2. Gõ một dòng, tối đa 100 ký tự.
+3. Nhấn **Enter** để lưu hoặc **Esc** để hủy.
+
+Mô tả do bạn gõ có nhãn nhỏ **yours**. Agent không bao giờ đổi nó, trừ khi bạn nói trong chat. Agent có thể viết lại những mô tả do chính nó viết.
+
+## Repo chưa có mô tả
+
+Nếu bạn bỏ qua chat setup, các mô tả ban đầu để trống. Đầu nửa phải có dòng "N repositories have no description." Bấm **Ask <agent>**. Aurox gửi vào chat câu "Describe each repository without a description in one line." Agent đọc các repo và chỉ điền những ô còn trống. Hết ô trống thì dòng này biến mất.
+
+Bạn có thể để trống mô tả mà vẫn bấm **Continue**. Aurox không chép README, vì README thường chung chung.
+
+## Những gì agent biết mà bạn không thấy
+
+Với mỗi repo, Aurox báo cho agent commit cuối là khi nào, repo public hay private (hỏi GitHub, GitLab hoặc Azure DevOps bằng tài khoản Aurox đang đăng nhập), và repo có `AGENTS.md` hay không. Không có gì trong số này hiện trên màn hình. Agent có thể nhắc trong câu trả lời về repo không có commit hơn một năm hoặc repo private, để bạn quyết định có giữ lại không. Public hay private không bao giờ được ghi vào file nào. Nếu Aurox không hỏi được (chưa đăng nhập, host lạ, không có mạng) thì không nói gì và bạn đi tiếp được.
+
+## Thêm repo chưa có trên máy
+
+Nhờ chat: "Add https://github.com/your-org/web.git" (muốn branch thì ghi sau URL, hoặc dán link trang branch). Agent thêm một dòng cho repo đó. Chưa clone gì lúc này: **Apply** clone vào folder đặt theo tên trong URL (bỏ `.git`). Dòng của repo sắp clone cũng ghi "Clone from … if missing." như các dòng khác.
 
 Cần biết:
 
-- Mỗi repo được clone vào folder đặt theo tên trong URL (bỏ `.git`).
-- Nếu bấm **Continue** khi trong ô còn chữ, các dòng hợp lệ sẽ được thêm giúp bạn.
 - Mật khẩu hoặc token nằm trong URL bị bỏ khỏi dữ liệu Aurox lưu. Hãy dùng đăng nhập Git thông thường.
-- Clone chạy lúc **Apply**, không phải bây giờ. Clone lỗi có thể thử lại mà không clone lại các repo đã xong.
-- Chữ đã dán được giữ lại nếu bạn rời setup rồi quay lại.
+- Clone lỗi có thể thử lại ở **Apply** mà không clone lại các repo đã xong.
+- Bước này không còn ô dán URL; hãy dùng chat.
 
 ## Single repo
 
@@ -66,7 +84,7 @@ Nếu có repo khác nằm cạnh, Aurox gợi ý thêm folder cha thành worksp
 
 ## Mẹo và giới hạn
 
-- **What it is** và dòng thông tin cũng hiện ở tab **Repositories** của trang settings.
+- Tab **Repositories** của trang settings hiện cùng hai nửa này. Chat nằm trong wizard, nên nửa trái có **Open Repositories chat**, bấm vào sẽ đưa bạn tới bước này. Sửa mô tả ở trang settings được tính là một thay đổi cần apply.
 
 - Repo được tìm ở mọi độ sâu, kể cả khi folder gốc là repo Git đã ignore chúng.
 - Repo bạn thêm được đăng ký trong Aurox như project bình thường, nên dùng được Source Control và pull request cho từng repo.
@@ -75,9 +93,11 @@ Nếu có repo khác nằm cạnh, Aurox gợi ý thêm folder cha thành worksp
 
 ## Vấn đề thường gặp
 
-- **Không tìm thấy repo nào.** Bấm **Rescan**, hoặc thêm clone URL.
+- **Không tìm thấy repo nào.** Bấm **Rescan**, hoặc nhờ chat thêm repo cần clone.
 - **"The scan could not look into every folder."** Đọc **Reason:** trong khung: folder không đọc được, quá thời gian, hoặc folder sâu hơn giới hạn. Xử lý nguyên nhân rồi **Rescan**, hoặc thêm phần thiếu bằng tay.
 - **"Aurox could not scan this folder for repositories."** Làm theo **Reason:** (ví dụ cấp quyền cho Aurox ở **Files and Folders** của macOS), rồi **Rescan**.
 - **"This folder has more than 20 repositories."** Một workspace thường chỉ có vài repo liên quan. Ở wizard, chọn **Choose another folder…** hoặc **Keep this folder**. Ở trang cài đặt không có **Choose another folder…** vì workspace đã setup xong.
 - **Repo có trên máy nhưng giờ không còn là repo.** Rescan hoặc xóa khỏi danh sách.
-- **Dòng clone báo folder đã bị chiếm.** Đổi **Folder in the workspace** bằng **Edit**.
+- **Repo sắp clone báo folder đã bị chiếm.** Nhờ chat dùng tên folder khác.
+- **Agent không trả lời.** Đọc trạng thái trong chat (ví dụ signed out hoặc stopped). Đăng nhập rồi gửi lại tin nhắn.
+- **Tôi đổi ý về một thay đổi.** Bấm **Undo**.

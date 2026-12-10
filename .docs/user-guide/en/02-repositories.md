@@ -10,53 +10,71 @@ It is the **Repositories** step in a multi-repo workspace, and the **Repository*
 
 - You set up a multi-repo workspace and want to check what Aurox found.
 - You need to add repositories that are not on disk yet (clone by URL).
-- You want to give a repository a different role.
+- You want to give a repository a different role, or leave one out.
+- You want to describe each repository in one line, so agents know what it is.
+
+## Multi-repo: how the step looks
+
+The step has two halves, like **Rules**. On a narrow window the right half moves above the left one.
+
+- **Left, Talk to <agent>:** the chat. If you talked to the agent on **Start**, this is the same conversation, so it already knows the plan. If you skipped the chat there, it starts when you type your first message or press **Ask <agent>**. Under the message box a line says: "Ask <agent> to describe the repositories, change roles, leave one out, or add one to clone."
+- **Right, Will be written on Apply:** the `## Repositories` part of `.workspace/instructions.md`, exactly as Apply will write it. One line per repository.
+
+Aurox has already scanned the folder, so every repository it found is on the right with a first guess of its role. The roles you can use are **implementation**, **runtime-verification**, **automation** and **reference**. A repository can have several.
 
 ## Multi-repo: step by step
 
-1. Open **Repositories**. Aurox has already scanned the folder, so every repository it found is listed, with its path and a short hint such as "package.json suggests …" or "Found on disk; no signature file suggests a role."
-2. Read the status tag on each row:
-   - **Rule match**: the role matches what Aurox expects from the files it found.
-   - **Review**: check the role yourself.
-   - **Will clone**: not on disk yet; Apply clones it.
-   - **From chat**: it came from the setup chat.
-   - **Left out**: you switched it off.
-3. Set the roles. Click the role chips on a row. The default roles are **implementation**, **runtime-verification**, **automation** and **reference**. A repository can have several roles. If Aurox suggests a role, a link **Add <role>** appears.
-4. Read the info line under each repository name: branch, **last commit** (for example "8 days ago"), **Public** or **Private**, and the remote. A repository that is **Will clone** shows "not cloned yet". If the last commit is more than a year old, the text turns to a warning colour; hover it to see "No commits in over a year. Keep it in this workspace?".
-5. Fill in **What it is** for each repository: one line, up to 100 characters, saying what the repository is for. A small label on the right shows **From chat** (the setup chat suggested it) or **Edited** (you changed it). You can leave it empty and still press **Continue**.
-6. To leave a scanned repository out, switch **Include** off. Rows you added yourself have a trash button instead.
-7. Press **Rescan** after you add or remove folders outside Aurox. If the scan cannot finish, the same notice as on **Start** appears under the button (failed, partial, or more than 20 repositories).
-
-What you see: when you press **Continue**, Aurox checks every row. A problem is shown under the row it belongs to, and a message at the top says "Fix the repositories marked below."
-
-## What it is, and the preview
-
-- If you skipped the setup chat, **What it is** starts empty. A line at the top says "N repositories have no description. <agent> can read them and suggest one line each." Press **Suggest with <agent>**: the agent fills only the empty boxes and never overwrites what you typed. When no box is empty, the line disappears. Aurox does not copy the README, because READMEs are usually generic.
-- **Public / Private** is asked from the repository's host with the account Aurox is already signed in to. A repository with no remote shows **Local only**. If you are not signed in, the host is unknown or the network fails, nothing is shown and you can still continue. This label is only for the screen; it is not saved in any file. It is checked when you open the step and after **Rescan**, not on every keystroke.
-- The **Preview** panel next to the list shows the `## Repositories` lines Aurox will write to `instructions.md`. It updates as you edit **What it is** or the roles. On a narrow window it sits under the list.
-
-## Clone by URL
-
-Use **Add by clone URL** to add repositories that are not on disk.
-
-1. Paste one URL per line in the box. After the URL you can add a branch, separated by a space:
+1. Open **Repositories**. Read the lines on the right. Each one looks like this:
 
    ```text
-   https://github.com/your-org/api.git
-   https://github.com/your-org/web.git  develop
+   - `api` (Main REST API): ../api — implementation. Clone from https://github.com/your-org/api.git if missing. Read its AGENTS.md first.
    ```
 
-2. You can also paste a branch page link, such as `https://github.com/your-org/api/tree/main`. Aurox takes the repository and the branch from it.
-3. Press **Add**. Each good line becomes a row tagged **Will clone**. Lines with a problem stay in the box with the reason (for example "web is already listed").
-4. To change a row, press **Edit**. You can change **Clone URL**, **Folder in the workspace** and **Branch (optional)**, then **Save** or **Cancel**.
+   It names the folder, says in brackets what the repository is, gives its roles, and tells agents where to clone it from. "Read its AGENTS.md first." only shows for a repository that has an `AGENTS.md`. "Clone from …" only shows when the repository has a remote.
+
+2. Change anything except the description **in the chat**. Type it in your own words, for example:
+   - "Make `docs` a reference repository."
+   - "Leave `mobile` out."
+   - "Add https://github.com/your-org/web.git, branch develop."
+   - "Describe the repositories."
+
+   While the agent works, the chat says it is updating. When it is done, the lines it changed get a light background until your next message.
+
+3. Fix a description yourself, right on the line. See [Edit a description](#edit-a-description).
+4. Switch the right half between **Rich Editor** (the pencil button, the default) and **Source** (the `<>` button). **Source** shows the raw markdown with line numbers and is read-only.
+5. Press **Undo** at the bottom right to take back the last change, whether you or the agent made it. Press it again to go further back. It is greyed out when there is nothing to undo.
+6. Press **Rescan** after you add or remove folders outside Aurox. If the scan cannot finish, the same notice as on **Start** appears above the lines (failed, partial, or more than 20 repositories).
+7. Press **Continue**. If something is wrong, the problem is shown under the lines.
+
+## Edit a description
+
+The words in brackets are the only part you edit by hand.
+
+1. In **Rich Editor**, click the description (it has a dotted underline) or focus it and press **Enter**. A repository without one shows **(add what it is)**.
+2. Type one line, up to 100 characters.
+3. Press **Enter** to save or **Esc** to cancel.
+
+A description you typed gets a small **yours** label. The agent never changes it, unless you tell it to in the chat. The agent may rewrite the descriptions it wrote itself.
+
+## Repositories with no description
+
+If you skipped the setup chat, descriptions start empty. A line at the top of the right half says "N repositories have no description." Press **Ask <agent>**. Aurox sends "Describe each repository without a description in one line." to the chat. The agent reads the repositories and fills only the empty ones. When none is empty, the line goes away.
+
+You can leave descriptions empty and still press **Continue**. Aurox does not copy the README, because READMEs are usually generic.
+
+## What the agent knows that you do not see
+
+Aurox tells the agent, for each repository, when its last commit was, whether it is public or private (asked from GitHub, GitLab or Azure DevOps with the account Aurox is already signed in to), and whether it has an `AGENTS.md`. None of this is shown on screen. The agent may mention in its reply a repository with no commit in over a year or a private one, so you can decide whether to keep it. Public or private is never written in any file. If Aurox cannot ask (not signed in, unknown host, no network), nothing is said and you can carry on.
+
+## Add a repository that is not on disk yet
+
+Ask the chat: "Add https://github.com/your-org/web.git" (add a branch after the URL if you want one, or paste a branch page link). The agent adds a line for it. Nothing is cloned now: **Apply** clones it into a folder named after the URL (without `.git`). A line for a repository still to clone says "Clone from … if missing." like the others.
 
 Good to know:
 
-- Each repository is cloned into a folder named after the URL (without `.git`).
-- If you press **Continue** with text still in the box, the valid lines are added for you.
-- A password or token inside a URL is removed from what Aurox saves. Use your normal Git sign-in instead.
-- Clone happens on **Apply**, not now. A clone that fails can be retried without cloning the finished ones again.
-- Pasted text is kept if you leave setup and come back.
+- A password or token inside a URL is removed from what Aurox saves. Use your normal Git sign-in.
+- A clone that fails can be retried on **Apply** without cloning the finished ones again.
+- There is no box to paste URLs on this step any more; use the chat.
 
 ## Single repo
 
@@ -66,7 +84,7 @@ If other repositories sit next to this one, Aurox suggests adding the parent fol
 
 ## Tips and limits
 
-- The same **What it is** and info line also appear on the **Repositories** tab of the settings page.
+- The **Repositories** tab of the settings page shows the same two halves. The chat itself lives in the wizard, so the left half has **Open Repositories chat**, which takes you to this step. Editing a description on the settings page counts as a change to apply.
 
 - Repositories are found at any depth, even when the root is a Git repository that ignores them.
 - Repositories you add are registered in Aurox as normal projects, so you can use Source Control and pull requests per repository.
@@ -76,9 +94,11 @@ If other repositories sit next to this one, Aurox suggests adding the parent fol
 
 ## Common problems
 
-- **No repositories found.** Press **Rescan**, or add clone URLs.
+- **No repositories found.** Press **Rescan**, or ask the chat to add repositories to clone.
 - **"The scan could not look into every folder."** Read the **Reason:** in the box: unreadable folders, a time limit, or folders deeper than the limit. Fix the cause and **Rescan**, or add the missing ones by hand.
 - **"Aurox could not scan this folder for repositories."** Follow the **Reason:** (for example allow Aurox in macOS **Files and Folders**), then **Rescan**.
 - **"This folder has more than 20 repositories."** A workspace usually holds a few related repositories. On the wizard, choose **Choose another folder…** or **Keep this folder**. On the settings page there is no **Choose another folder…**, because the workspace is already set up.
 - **A repository is on disk now but not a repository.** Rescan or remove it from the list.
-- **A clone row says the folder is occupied.** Change **Folder in the workspace** with **Edit**.
+- **A repository to clone says its folder is occupied.** Ask the chat to use another folder name.
+- **The agent is not answering.** Read the status in the chat (for example signed out or stopped). Sign in, then send your message again.
+- **I changed my mind about a change.** Press **Undo**.

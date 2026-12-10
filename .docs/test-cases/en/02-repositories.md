@@ -1,81 +1,92 @@
 # Test cases: Repositories
 
-Fixtures: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Org for URLs: `https://github.com/awesome-boilerplate-develop/`.
+Fixtures: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Org for URLs: `https://github.com/awesome-boilerplate-develop/`. These cases need a working setup agent (Claude or Codex) unless they say otherwise.
 
 ## Contents
 
-TC-REPO-01 Scan finds repositories · TC-REPO-02 Roles on a row · TC-REPO-03 Include switch · TC-REPO-04 Rescan · TC-REPO-05 Clone one URL · TC-REPO-06 Clone several URLs and a branch · TC-REPO-07 Branch-page link · TC-REPO-08 Bad lines stay in the box · TC-REPO-09 Duplicate folder · TC-REPO-10 Edit a Will clone row · TC-REPO-11 Continue adds pasted text · TC-REPO-12 Single-repo Repository step · TC-REPO-13 The same repository twice · TC-REPO-14 Info line on each row · TC-REPO-15 What it is, typed by hand · TC-REPO-16 Suggest with agent · TC-REPO-17 Preview panel and Apply · TC-REPO-18 Old instructions.md line is rewritten
+TC-REPO-01 Two halves and the scan result · TC-REPO-02 Roles through the chat · TC-REPO-03 Leave a repository out · TC-REPO-04 Rescan · TC-REPO-05 Add a repository to clone · TC-REPO-06 Chat after skipping Start · TC-REPO-07 Chat continues from Start · TC-REPO-08 Ask for missing descriptions · TC-REPO-09 Edit a description in place · TC-REPO-10 Your description is kept (yours) · TC-REPO-11 Source and Rich Editor · TC-REPO-12 Single-repo Repository step · TC-REPO-13 Changed lines are highlighted · TC-REPO-14 What the agent knows, not shown · TC-REPO-15 Undo · TC-REPO-16 Narrow window · TC-REPO-17 Apply writes the lines · TC-REPO-18 Old instructions.md line is rewritten · TC-REPO-19 Settings tab · TC-REPO-20 Continue with no repository · TC-REPO-21 Empty descriptions do not block
 
 ---
 
-### TC-REPO-01 Scan finds repositories
+### TC-REPO-01 Two halves and the scan result
 
-**Setup:** `multi-repo/`, fresh, wizard at **Repositories**.
-**Steps:** Read the list.
-**Expected:** 5 rows: api, sso, admin-web, mobile, multi-repo-docs, each with a hint ("… suggests …" or "Found on disk; no signature file suggests a role.") and a tag (**Rule match** or **Review**).
+**Setup:** `multi-repo/`, fresh, wizard at **Repositories**, Start skipped without chatting.
+**Steps:** Read the screen.
+**Expected:** left: **Talk to <agent>** with the line "Ask <agent> to describe the repositories, change roles, leave one out, or add one to clone." and a message box. Right: **Will be written on Apply** with a pencil and a `<>` toggle (pencil selected) and a **Repositories** heading. Five lines (admin-web, api, mobile, multi-repo-docs, sso), each ``- `<path>` … : ../<path> — <role>. Clone from <url> if missing.``. The lines have no brackets yet and show **(add what it is)**. There are no role chips, **Include** switches, status tags or URL box. Footer: "Change it in the chat", **Rescan**, **Undo** (greyed out).
 
-### TC-REPO-02 Roles on a row
-
-**Setup:** as TC-REPO-01.
-**Steps:** On `multi-repo-docs`, add **reference**. On `api`, add **automation** too.
-**Expected:** a repository can have several roles. If a hint exists, a link **Add <role>** shows until you add it. Roles show again on Review.
-
-### TC-REPO-03 Include switch
+### TC-REPO-02 Roles through the chat
 
 **Setup:** as TC-REPO-01.
-**Steps:** Switch **Include** off for `mobile`.
-**Expected:** the row shows **Left out** and no role chips. Review counts 4 repositories. Switching it on restores it.
+**Steps:** In the chat type "Make multi-repo-docs a reference repository and give api the automation role too."
+**Expected:** the chat shows the agent working, then done. `multi-repo-docs` reads `— reference`, `api` reads `— implementation, automation`. The changed lines have a light background. **Undo** is now available.
+
+### TC-REPO-03 Leave a repository out
+
+**Setup:** as TC-REPO-01.
+**Steps:** Type "Leave mobile out of the workspace." Then press **Continue** and read the **Review & Apply** step.
+**Expected:** the `mobile` line disappears from the right half. Review counts 4 repositories. Asking the chat to add it back restores the line.
 
 ### TC-REPO-04 Rescan
 
 **Setup:** as TC-REPO-01.
-**Steps:** In a terminal, rename a child folder, then press **Rescan**.
-**Expected:** the list refreshes. If the scan could not finish, the same notice as on **Start** appears below the button (see TC-WIZ-17 to TC-WIZ-19).
+**Steps:** In a terminal rename a child folder, then press **Rescan**.
+**Expected:** the lines refresh. If the scan could not finish, the same notice as on **Start** appears above the lines (see TC-WIZ-17 to TC-WIZ-19). A **Choose another folder…** option shows only in the wizard.
 
-### TC-REPO-05 Clone one URL
+### TC-REPO-05 Add a repository to clone
 
-**Setup:** `multi-repo/` or a new empty folder, at **Repositories**.
-**Steps:** Paste `https://github.com/awesome-boilerplate-develop/owk-test-api.git` in **Add by clone URL**, press **Add**.
-**Expected:** a row `owk-test-api` appears with tag **Will clone**, detail shows the URL, default role **implementation**; the box is empty. Nothing is cloned until **Apply**.
+**Setup:** an empty folder, wizard at **Repositories** (Start skipped).
+**Steps:**
 
-### TC-REPO-06 Clone several URLs and a branch
+1. In the chat type "Add https://github.com/awesome-boilerplate-develop/owk-test-api.git and https://github.com/awesome-boilerplate-develop/owk-test-sso.git, branch main."
+2. Continue to **Apply** later.
+   **Expected:** two lines for `owk-test-api` and `owk-test-sso`, each with "Clone from <url> if missing." and the default role **implementation**. Nothing is cloned until **Apply**. After **Apply** both folders exist and are registered in Aurox.
+   **Notes:** also try a branch page link, `https://github.com/awesome-boilerplate-develop/owk-test-api/tree/main`: the line uses the URL without `/tree/main`. A URL with a token in it is saved without the token.
 
-**Setup:** an empty folder, at **Repositories**.
-**Steps:** Paste two lines:
-`https://github.com/awesome-boilerplate-develop/owk-test-api.git`
-`https://github.com/awesome-boilerplate-develop/owk-test-sso.git  main`
-Press **Add**, then apply later.
-**Expected:** two **Will clone** rows; the second shows `· main`. After **Apply**, both are cloned into `owk-test-api` and `owk-test-sso` and registered in Aurox. The **Clone** rows show progress.
+### TC-REPO-06 Chat after skipping Start
 
-### TC-REPO-07 Branch-page link
+**Setup:** `multi-repo/`, Start skipped without chatting.
+**Steps:** Type "Describe the repositories." and press **Enter**.
+**Expected:** the chat starts ("Starting <agent>…", then working) and then fills the descriptions in brackets. No other part of the app is blocked.
 
-**Setup:** as TC-REPO-05.
-**Steps:** Paste `https://github.com/awesome-boilerplate-develop/owk-test-api/tree/main` and press **Add**.
-**Expected:** a **Will clone** row with branch `main` and URL without `/tree/main`.
+### TC-REPO-07 Chat continues from Start
 
-### TC-REPO-08 Bad lines stay in the box
+**Setup:** `multi-repo/`. At **Start** chat: "These are the 5 repositories of the booking product." Wait for **Plan ready**, then **Continue** to **Repositories**.
+**Steps:** Read the left half, then ask "Which repository is the API?".
+**Expected:** the left half shows the same conversation as on **Start**, not an empty one. The agent answers with the context it already has.
 
-**Setup:** as TC-REPO-05.
-**Steps:** Paste a valid URL on line 1, `not a url` on line 2, and `https://a.com/x.git main extra` on line 3. Press **Add**.
-**Expected:** line 1 becomes a row. Lines 2 and 3 stay in the box, each with a reason (line 3: "one URL and an optional branch per line").
+### TC-REPO-08 Ask for missing descriptions
 
-### TC-REPO-09 Duplicate folder
+**Setup:** as TC-REPO-01.
+**Steps:**
 
-**Setup:** `multi-repo/` where `api` is listed.
-**Steps:** Paste a URL ending in `/api.git`; press **Add**. Then paste the same URL twice.
-**Expected:** the line is rejected: "<url>: api is already listed". The same URL pasted twice gives one row and one rejection.
+1. Read the top of the right half.
+2. Edit the description of `api` by hand (TC-REPO-09).
+3. Press **Ask <agent>**.
+   **Expected:** a line "5 repositories have no description." with **Ask <agent>** (4 after step 2). After step 3 the chat shows "Describe each repository without a description in one line.", and the agent fills only the empty descriptions. `api` keeps your text. When none is empty the line goes away.
+   **Notes:** Aurox does not copy the README into the descriptions.
 
-### TC-REPO-10 Edit a Will clone row
+### TC-REPO-09 Edit a description in place
 
-**Setup:** after TC-REPO-05.
-**Steps:** Press **Edit**, change **Folder in the workspace** and **Branch (optional)**, press **Save**. Then **Edit** and **Cancel**.
-**Expected:** **Save** updates the row; **Cancel** leaves it. A trash button removes the row.
+**Setup:** after TC-REPO-08 step 3 (descriptions filled), **Rich Editor** selected.
+**Steps:**
 
-### TC-REPO-11 Continue adds pasted text
+1. Click the description of `sso`. Type a new one and press **Enter**.
+2. Click another description, type something and press **Esc**.
+3. Click a description, type 110 characters.
+4. Select all the text of a description, delete it and press **Enter**.
+   **Expected:** step 1 saves the text and shows **yours**. Step 2 leaves the old text. In step 3 the box stops at 100 characters. In step 4 the line shows **(add what it is)** and the brackets disappear. Repository name, path, roles, "Clone from" and "Read its AGENTS.md first." cannot be edited. Each save can be taken back with **Undo**.
 
-**Setup:** as TC-REPO-05 but do not press **Add**.
-**Steps:** Press **Continue**.
-**Expected:** the valid lines become **Will clone** rows (they appear again if you go back).
+### TC-REPO-10 Your description is kept (yours)
+
+**Setup:** after TC-REPO-09 step 1.
+**Steps:** In the chat type "Rewrite all repository descriptions to be shorter."
+**Expected:** the descriptions the agent wrote change; the one marked **yours** stays as you typed it. Then type "Replace the description of sso with 'Login service'": now it changes, because you asked for it.
+
+### TC-REPO-11 Source and Rich Editor
+
+**Setup:** as TC-REPO-10.
+**Steps:** Press the `<>` toggle, then the pencil toggle. Try to type in **Source**.
+**Expected:** **Source** shows `## Repositories` and the lines as markdown with line numbers, read-only. The text is the same as what **Apply** writes. **Rich Editor** shows the same lines formatted: the folder in code style, the descriptions editable. Edits made in one view show in the other.
 
 ### TC-REPO-12 Single-repo Repository step
 
@@ -83,58 +94,67 @@ Press **Add**, then apply later.
 **Steps:** Read the step.
 **Expected:** **Language** is on top; below it, the repository with branch, remote, tag **Git** and role **implementation**. The parent folder `owk-test-cases/` holds sibling repos, so "N other repositories sit next to this one…" may show. There is no chat and no clone box.
 
-### TC-REPO-13 The same repository twice
+### TC-REPO-13 Changed lines are highlighted
 
-**Setup:** an empty folder, at **Repositories**.
+**Setup:** as TC-REPO-01.
+**Steps:** Ask the chat to change one role. Look at the lines. Then send another message.
+**Expected:** only the lines the agent changed have a light background. The highlight goes away when the agent starts its next reply.
+
+### TC-REPO-14 What the agent knows, not shown
+
+**Setup:** `multi-repo/` with one repository whose last commit is over 12 months old (make a copy and set a commit date) and one private repository on GitHub, signed in to GitHub in Aurox.
 **Steps:**
 
-1. Paste `https://github.com/awesome-boilerplate-develop/owk-test-api.git` and press **Add**.
-2. Paste `https://github.com/awesome-boilerplate-develop/owk-test-sso.git`, press **Add**, then **Edit** it and set **Clone URL** to the owk-test-api URL and **Folder in the workspace** to `api-copy`. **Save**, then press **Continue**.
-   **Expected:** the problem is shown under the row ("… already clones this repository") and the top message says so; fix it by changing the URL back or removing the row.
+1. Ask "Describe the repositories."
+2. Read both halves.
+3. Sign out of GitHub, **Rescan**, ask again.
+   **Expected:** the screen never shows last commit dates, **Public** or **Private**, or a branch. The agent's reply may point out the quiet repository and the private one. Neither fact is in the lines or in `instructions.md`. After signing out nothing about public or private is said and no error appears; **Continue** works.
+   **Notes:** this cannot be checked with a stub agent.
 
-### TC-REPO-14 Info line on each row
+### TC-REPO-15 Undo
 
-**Setup:** `multi-repo/`, fresh, wizard at **Repositories**. Be signed in to GitHub in Aurox for one run, signed out for another.
-**Steps:**
+**Setup:** as TC-REPO-01.
+**Steps:** Make three changes: ask the chat to change a role, edit one description by hand, ask the chat to leave `mobile` out. Press **Undo** three times, then once more.
+**Expected:** each press reverses the latest change, whoever made it, in reverse order. After the third press the list is as at the start. The fourth press does nothing because **Undo** is greyed out.
 
-1. Read the line under each repository name.
-2. Add a clone URL (**Will clone** row) and read its line.
-3. Sign out of GitHub, press **Rescan**, read again.
-   **Expected:** each line shows branch · last commit (such as "8 days ago") · **Public** or **Private** · remote. The **Will clone** row says "not cloned yet". A repository with no remote shows **Local only**. Signed out: no **Public / Private** and no error, and **Continue** still works.
-   **Notes:** a repository whose last commit is over 12 months old shows warning-coloured text and the tooltip "No commits in over a year. Keep it in this workspace?".
+### TC-REPO-16 Narrow window
 
-### TC-REPO-15 What it is, typed by hand
+**Setup:** as TC-REPO-08.
+**Steps:** Make the window narrow.
+**Expected:** the right half is above the chat. Both halves still work.
 
-**Setup:** as TC-REPO-14, setup chat skipped.
-**Steps:**
+### TC-REPO-17 Apply writes the lines
 
-1. Type a line in **What it is** for `api`. Type 110 characters in another row.
-2. Press **Continue** with other rows empty.
-   **Expected:** the typed row shows **Edited**. The box stops at 100 characters. Empty boxes do not block **Continue**.
-
-### TC-REPO-16 Suggest with agent
-
-**Setup:** as TC-REPO-14, setup chat skipped, an agent available.
-**Steps:**
-
-1. Read the top of the list.
-2. Type your own text in **What it is** for `api`.
-3. Press **Suggest with <agent>**.
-   **Expected:** the line "5 repositories have no description. <agent> can read them and suggest one line each." shows (4 after step 2). After step 3 only empty boxes are filled, `api` keeps your text, new ones show **From chat**, and the line disappears once no box is empty.
-   **Notes:** Aurox does not copy the README into the boxes.
-
-### TC-REPO-17 Preview panel and Apply
-
-**Setup:** as TC-REPO-16.
-**Steps:**
-
-1. Watch **Preview** while you edit **What it is** and a role.
-2. Narrow the window.
-3. Finish setup and **Apply**, then open `.workspace/instructions.md`.
-   **Expected:** Preview updates at once. On a narrow window it sits under the list. Each repository line reads ``- `<path>` (<what>): ../<path> — <roles>. Clone from <remote> if missing.``, and ends with "Read its AGENTS.md first." only for a repository that has an `AGENTS.md`. No parentheses when **What it is** is empty; no "Clone from" when there is no remote.
+**Setup:** as TC-REPO-09.
+**Steps:** Finish setup, **Apply**, open `.workspace/instructions.md`.
+**Expected:** `## Repositories` has one line per repository, ``- `<path>` (<what>): ../<path> — <roles>. Clone from <remote> if missing.``, and ending in "Read its AGENTS.md first." only for a repository with an `AGENTS.md`. No brackets when the description is empty, no "Clone from" without a remote. The text equals what **Source** showed. The frontmatter has `what` and `remote` for each repository. Applying again changes nothing.
 
 ### TC-REPO-18 Old instructions.md line is rewritten
 
 **Setup:** a workspace applied before this change, with lines like ``- `api` — implementation``.
 **Steps:** Open settings, change nothing in the file, make any small change and **Apply**.
 **Expected:** the repository lines are rewritten once in the new form. Aurox does not report a hand edit.
+
+### TC-REPO-19 Settings tab
+
+**Setup:** an applied multi-repo workspace, settings page.
+**Steps:**
+
+1. Open the **Repositories** tab.
+2. Edit a description in place.
+3. Press **Open Repositories chat**.
+4. Press **Ask <agent>** (use a workspace with an empty description).
+   **Expected:** the same two halves. The left half has **Talk to <agent>**, the hint line and **Open Repositories chat**, and no message box. Step 2 counts as an unsaved change (the tab gets a dot and the bar shows the count). Steps 3 and 4 open the **Repositories** step in the wizard. **Undo changes** at the top of the group brings the saved text back.
+
+### TC-REPO-20 Continue with no repository
+
+**Setup:** an empty folder, at **Start** press **Continue** without describing anything, then **Add clone URLs on Repositories**.
+**Steps:** On **Repositories** read the right half, then press **Continue**.
+**Expected:** "None yet." on the right. The top message says at least one repository is needed. Ask the chat to add a repository and **Continue** works.
+**Notes:** the button is still named "Add clone URLs on Repositories", although this step has no URL box any more (see the report).
+
+### TC-REPO-21 Empty descriptions do not block
+
+**Setup:** as TC-REPO-01.
+**Steps:** Press **Continue** without any description.
+**Expected:** you go to the next step. The lines are written without brackets.

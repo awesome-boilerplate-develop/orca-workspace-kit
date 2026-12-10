@@ -25,13 +25,13 @@ TC-SET-01 Project Setup mở trang cài đặt · TC-SET-02 Sửa form không gh
 
 ### TC-SET-04 Discard và Undo của nó
 
-**Các bước:** Làm hai thay đổi (một role và một ô docs). Bấm **Discard**. Rồi bấm **Undo** trong thông báo.
+**Các bước:** Làm hai thay đổi (một mô tả repo và một ô docs). Bấm **Discard**. Rồi bấm **Undo** trong thông báo.
 **Kết quả mong đợi:** "Discarded 2 changes"; form về giá trị đã lưu; không ghi gì. **Undo** đưa hai thay đổi trở lại. Sau khi sửa tiếp, **Undo** báo "Undo is no longer available: the settings changed since."
 
 ### TC-SET-05 Undo changes cho một step
 
-**Các bước:** Đổi một role ở **Repositories** và một ô ở **Knowledge**. Tìm **Undo changes** ở đầu nhóm **Knowledge**; bấm.
-**Kết quả mong đợi:** chỉ **Knowledge** về giá trị đã lưu; thay đổi role vẫn còn. Thông báo "Knowledge: N changes undone" kèm **Redo**. Nút biến mất khi nhóm khớp với giá trị đã lưu.
+**Các bước:** Sửa một mô tả ở **Repositories** và một ô ở **Knowledge**. Tìm **Undo changes** ở đầu nhóm **Knowledge**; bấm.
+**Kết quả mong đợi:** chỉ **Knowledge** về giá trị đã lưu; thay đổi mô tả vẫn còn. Thông báo "Knowledge: N changes undone" kèm **Redo**. Nút biến mất khi nhóm khớp với giá trị đã lưu.
 
 ### TC-SET-06 Undo cho một khối Knowledge
 
@@ -133,7 +133,7 @@ TC-SET-01 Project Setup mở trang cài đặt · TC-SET-02 Sửa form không gh
 **Các bước:**
 
 1. Ở **Knowledge**, đổi một branch. Nhìn hàng tab, rồi chuyển sang **Rules**.
-2. Làm cho Apply bị từ chối (ví dụ gõ một repository URL không hợp lệ ở **Repositories**), bấm **Apply changes**.
+2. Làm cho Apply bị từ chối (ví dụ gõ một repository URL không hợp lệ ở form **Team knowledge** toàn workspace trong **Knowledge**), bấm **Apply changes**.
 3. Sửa lại ô đó.
 
 **Kết quả mong đợi:** sau bước 1 tab **Knowledge** có chấm xanh (nhãn "Unsaved changes"), kể cả khi không được chọn. Sau bước 2 tab có lỗi hiện chấm đỏ (nhãn "Needs attention"). Sau bước 3 chấm đỏ biến mất, chấm xanh còn tới khi bạn apply hoặc discard.
@@ -142,7 +142,7 @@ TC-SET-01 Project Setup mở trang cài đặt · TC-SET-02 Sửa form không gh
 
 **Các bước:**
 
-1. Đổi một role ở **Repositories**, một branch ở **Knowledge**, và **Prompt language** ở **Agent**.
+1. Sửa một mô tả ở **Repositories**, một branch ở **Knowledge**, và **Prompt language** ở **Agent**.
 2. Đọc thanh dưới cùng. Bấm **Knowledge** ở dòng "Changed in" của thanh.
 3. Bấm **Apply changes**.
 
@@ -150,9 +150,9 @@ TC-SET-01 Project Setup mở trang cài đặt · TC-SET-02 Sửa form không gh
 
 ### TC-SET-24 Apply bị từ chối thì mở tab có lỗi đầu tiên
 
-**Chuẩn bị:** một lỗi chưa lưu ở **Repositories** và một lỗi khác ở **Knowledge** (ví dụ mỗi nơi một URL không hợp lệ).
+**Chuẩn bị:** một lỗi chưa lưu ở hai tab, ví dụ URL không hợp lệ ở **Knowledge** và một giá trị không hợp lệ ở tab khác có ô nhập (**Repositories** không còn giữ được giá trị không hợp lệ, vì chỉ sửa mô tả tối đa 100 ký tự).
 **Các bước:** Đứng ở **Rules**. Bấm **Apply changes**.
-**Kết quả mong đợi:** Aurox mở **Repositories** (tab có lỗi đầu tiên theo thứ tự tab) và con trỏ vào ô lỗi đầu tiên. **Repositories** và **Knowledge** có chấm đỏ. Không có gì được ghi.
+**Kết quả mong đợi:** Aurox mở tab có lỗi đầu tiên theo thứ tự tab và con trỏ vào ô lỗi đầu tiên. Cả hai tab có chấm đỏ. Không có gì được ghi.
 
 ### TC-SET-25 Bàn phím trên tab
 

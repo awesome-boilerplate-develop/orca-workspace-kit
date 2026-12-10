@@ -69,7 +69,7 @@ If Aurox could not read the folder properly, a box appears under the scan line w
 
 If Aurox cannot tell the workspace type, pick it yourself under **Workspace type**: **Multi-repo: a folder of repositories** or **Single repo: this folder is the repository**.
 
-In an empty folder you must describe the repositories to the chat, or add clone URLs on the next step.
+In an empty folder you must describe the repositories to the chat, or ask the chat on the next step to add clone URLs.
 
 #### When the scan cannot finish
 
@@ -133,7 +133,7 @@ Applying a second time does not duplicate anything. Aurox never edits files insi
 
 ## Common problems
 
-- **"Add at least one repository…"** The folder is empty and nothing is planned. Describe the workspace to the setup chat, or paste clone URLs on **Repositories**.
+- **"Add at least one repository…"** The folder is empty and nothing is planned. Describe the workspace to the setup chat, or ask the chat on **Repositories** to add repositories to clone.
 - **"<agent> is signed out."** Sign in, or choose another AI.
 - **A row failed during Apply.** Read the message on the row, fix it (for example sign in to Git with **Open terminal at root**), then **Retry**.
 - **Banner "Needs attention".** A background Apply had a failed row. Click it to land on the failed row.

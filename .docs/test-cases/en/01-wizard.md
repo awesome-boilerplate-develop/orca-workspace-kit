@@ -42,7 +42,7 @@ TC-WIZ-01 Add a single-repo folder · TC-WIZ-02 Add a multi-repo folder · TC-WI
 **Steps:**
 
 1. Add the empty folder. At **Start**, press **Continue** without describing anything.
-   **Expected:** **Continue** is clickable. A message at the top says "At least one repository is needed. Describe the workspace with the setup chat, or add clone URLs on Repositories." with the button **Add clone URLs on Repositories**. Pressing it opens **Repositories**.
+   **Expected:** **Continue** is clickable. A message at the top says "At least one repository is needed. Describe the workspace with the setup chat, or add clone URLs on Repositories." with the button **Add clone URLs on Repositories**. Pressing it opens **Repositories**, where you ask the chat to add the repository (the step has no URL box).
    **Notes:** every step with missing data behaves the same: reason on top, field errors under the field.
 
 ### TC-WIZ-06 Choose AI: install and sign-in states
@@ -113,7 +113,7 @@ TC-WIZ-01 Add a single-repo folder · TC-WIZ-02 Add a multi-repo folder · TC-WI
 
 ### TC-WIZ-13 Run in background
 
-**Setup:** a workspace with at least one repository to clone (see TC-REPO-06).
+**Setup:** a workspace with at least one repository to clone (see TC-REPO-05).
 **Steps:** Press **Apply**, then **Run in background** while it runs. Open another screen.
 **Expected:** the tab shows **Applying…**; Overview shows **View progress**. When finished you get a message "Workspace set up". If a row failed, a **Needs attention** banner leads to the failed row.
 

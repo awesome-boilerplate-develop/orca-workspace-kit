@@ -3,7 +3,7 @@
 Hướng dẫn cho developer thiết lập workspace trong Aurox. Hãy đọc các trang theo thứ tự này.
 
 1. [Thêm workspace và thiết lập](01-add-workspace-and-wizard.md): một repo hay nhiều repo, từng bước, Finish later, Cancel setup và Apply ghi gì.
-2. [Repositories](02-repositories.md): quét, role và clone bằng URL.
+2. [Repositories](02-repositories.md): quét, chat với agent, mô tả repo và clone bằng URL.
 3. [Knowledge](04-docs.md): personal docs và team knowledge.
    3b. [Skills & subagents](11-skills-and-subagents.md): đưa skill và subagent của repo lên root (nhiều repo).
 4. [Rules](03-rules.md): sửa rule tại chỗ, pill file, Undo, rule lấy từ team knowledge.

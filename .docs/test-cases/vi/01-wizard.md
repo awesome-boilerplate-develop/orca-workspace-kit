@@ -42,7 +42,7 @@ TC-WIZ-01 Thêm folder single repo · TC-WIZ-02 Thêm folder multi-repo · TC-WI
 **Các bước:**
 
 1. Thêm folder trống. Ở **Start**, bấm **Continue** mà chưa mô tả gì.
-   **Kết quả mong đợi:** **Continue** bấm được. Đầu màn hình báo "At least one repository is needed. Describe the workspace with the setup chat, or add clone URLs on Repositories." kèm nút **Add clone URLs on Repositories**. Bấm nút này mở **Repositories**.
+   **Kết quả mong đợi:** **Continue** bấm được. Đầu màn hình báo "At least one repository is needed. Describe the workspace with the setup chat, or add clone URLs on Repositories." kèm nút **Add clone URLs on Repositories**. Bấm nút này mở **Repositories**, nơi bạn nhờ chat thêm repo (bước này không có ô dán URL).
    **Ghi chú:** mọi bước thiếu dữ liệu đều như vậy: lý do ở đầu màn, lỗi từng ô nằm dưới ô.
 
 ### TC-WIZ-06 Choose AI: cài đặt và đăng nhập
@@ -113,7 +113,7 @@ TC-WIZ-01 Thêm folder single repo · TC-WIZ-02 Thêm folder multi-repo · TC-WI
 
 ### TC-WIZ-13 Run in background
 
-**Chuẩn bị:** workspace có ít nhất một repo cần clone (xem TC-REPO-06).
+**Chuẩn bị:** workspace có ít nhất một repo cần clone (xem TC-REPO-05).
 **Các bước:** Bấm **Apply**, rồi **Run in background** khi đang chạy. Mở màn hình khác.
 **Kết quả mong đợi:** tab hiện **Applying…**; Overview có **View progress**. Xong có thông báo "Workspace set up". Nếu có dòng lỗi, banner **Needs attention** dẫn tới dòng lỗi.
 

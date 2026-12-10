@@ -69,7 +69,7 @@ Nếu Aurox không đọc được folder cho trọn vẹn, một khung hiện d
 
 Nếu Aurox không xác định được kiểu workspace, bạn tự chọn ở **Workspace type**: **Multi-repo: a folder of repositories** hoặc **Single repo: this folder is the repository**.
 
-Với folder trống, bạn phải mô tả repo cho chat, hoặc thêm clone URL ở bước sau.
+Với folder trống, bạn phải mô tả repo cho chat, hoặc nhờ chat ở bước sau thêm clone URL.
 
 #### Khi quét không xong
 
@@ -133,7 +133,7 @@ Apply lần hai không tạo thêm bản trùng. Aurox không sửa file nào tr
 
 ## Vấn đề thường gặp
 
-- **"Add at least one repository…"** Folder trống và chưa có gì trong kế hoạch. Mô tả workspace cho setup chat, hoặc dán clone URL ở **Repositories**.
+- **"Add at least one repository…"** Folder trống và chưa có gì trong kế hoạch. Mô tả workspace cho setup chat, hoặc nhờ chat ở **Repositories** thêm repo cần clone.
 - **"<agent> is signed out."** Đăng nhập, hoặc chọn AI khác.
 - **Một dòng lỗi lúc Apply.** Đọc thông báo trên dòng, sửa (ví dụ đăng nhập Git bằng **Open terminal at root**), rồi **Retry**.
 - **Banner "Needs attention".** Apply chạy nền có dòng lỗi. Bấm vào để tới đúng dòng đó.

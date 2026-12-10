@@ -11,7 +11,7 @@ Dòng mô tả ghi: "<tên> is set up. Change any setting here, or update it ste
 Dưới tiêu đề trang là một hàng **tab**, mỗi chủ đề một tab. Bấm một tab để xem chủ đề đó; mỗi lần chỉ hiện một chủ đề. Nội dung rộng tới khoảng 1040 px. Trên cửa sổ rộng, chủ đề có hai phần sẽ xếp hai phần cạnh nhau (**Agent** cạnh **Language**, team knowledge cạnh docs theo repo, v.v.); cửa sổ hẹp thì xếp dọc. Cửa sổ rất hẹp thì hàng tab cuộn ngang.
 
 - **Agent**: Setup AI, công tắc đặt nó làm agent mặc định của workspace, và phần **Language**.
-- **Repositories** (hoặc **Repository**): role của từng repo và thêm repo (dán clone URL).
+- **Repositories** (hoặc **Repository**): cùng hai nửa như bước trong wizard: các dòng Aurox sẽ ghi cho từng repo (sửa mô tả tại chỗ) và **Open Repositories chat** để đổi role, bỏ một repo hoặc thêm repo cần clone. Xem [Repositories](02-repositories.md).
 - **Workspace Git** (hoặc **Local files**): trạng thái Git, **Add remote…** (mở terminal ở folder gốc kèm lệnh cần chạy) và bản xem trước khối Aurox.
 - **Knowledge**: **Personal docs** với **Open in Explorer**, và đúng form Team knowledge như trong wizard ([Knowledge](04-docs.md)).
 - **Skills & subagents** (chỉ nhiều repo): các mục đã chép và đã liên kết theo repo, **Link prefix**, **Sync** cho bản chép thay liên kết và **Open Skills chat**, nút mở bước đó trong wizard. Xem [Skills & subagents](11-skills-and-subagents.md).

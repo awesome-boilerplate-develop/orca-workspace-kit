@@ -3,7 +3,7 @@
 Cases for Phase 1 (Project Setup), written as a user does them. Fixtures live in `/Volumes/Data/itsme/study/ai/owk-test-cases` (read its README for folders, URLs and branches; run `./reset-test-cases.sh` before a new build).
 
 1. [Add workspace and wizard](01-wizard.md): TC-WIZ-01 to 21
-2. [Repositories](02-repositories.md): TC-REPO-01 to 18
+2. [Repositories](02-repositories.md): TC-REPO-01 to 21
 3. [Knowledge](04-docs.md): TC-DOCS-01 to 28
    3b. [Skills & subagents](11-skills-and-subagents.md): TC-SKILL-01 to 25
 4. [Rules](03-rules.md): TC-RULES-01 to 32

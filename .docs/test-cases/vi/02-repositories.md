@@ -1,81 +1,92 @@
 # Test case: Repositories
 
-Fixture: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Org của URL: `https://github.com/awesome-boilerplate-develop/`.
+Fixture: `/Volumes/Data/itsme/study/ai/owk-test-cases`. Org của URL: `https://github.com/awesome-boilerplate-develop/`. Các case này cần một agent setup chạy được (Claude hoặc Codex) trừ khi case ghi khác.
 
 ## Mục lục
 
-TC-REPO-01 Quét thấy repo · TC-REPO-02 Role trên một dòng · TC-REPO-03 Công tắc Include · TC-REPO-04 Rescan · TC-REPO-05 Clone một URL · TC-REPO-06 Clone nhiều URL và branch · TC-REPO-07 Link trang branch · TC-REPO-08 Dòng lỗi ở lại trong ô · TC-REPO-09 Folder trùng · TC-REPO-10 Sửa dòng Will clone · TC-REPO-11 Continue thêm chữ đã dán · TC-REPO-12 Bước Repository của single repo · TC-REPO-13 Cùng một repo hai lần · TC-REPO-14 Dòng thông tin trên mỗi repo · TC-REPO-15 What it is, gõ tay · TC-REPO-16 Suggest with agent · TC-REPO-17 Khung Preview và Apply · TC-REPO-18 Dòng cũ trong instructions.md được viết lại
+TC-REPO-01 Hai nửa và kết quả quét · TC-REPO-02 Đổi role qua chat · TC-REPO-03 Bỏ một repo · TC-REPO-04 Rescan · TC-REPO-05 Thêm repo cần clone · TC-REPO-06 Chat sau khi bỏ qua Start · TC-REPO-07 Chat nối tiếp từ Start · TC-REPO-08 Nhờ điền mô tả còn thiếu · TC-REPO-09 Sửa mô tả tại chỗ · TC-REPO-10 Mô tả của bạn được giữ (yours) · TC-REPO-11 Source và Rich Editor · TC-REPO-12 Bước Repository của single repo · TC-REPO-13 Dòng vừa đổi được tô nền · TC-REPO-14 Agent biết nhưng không hiện · TC-REPO-15 Undo · TC-REPO-16 Cửa sổ hẹp · TC-REPO-17 Apply ghi các dòng · TC-REPO-18 Dòng cũ trong instructions.md được viết lại · TC-REPO-19 Tab trong settings · TC-REPO-20 Continue khi chưa có repo · TC-REPO-21 Mô tả trống không chặn
 
 ---
 
-### TC-REPO-01 Quét thấy repo
+### TC-REPO-01 Hai nửa và kết quả quét
 
-**Chuẩn bị:** `multi-repo/`, chưa thêm, wizard ở **Repositories**.
-**Các bước:** Đọc danh sách.
-**Kết quả mong đợi:** 5 dòng: api, sso, admin-web, mobile, multi-repo-docs, mỗi dòng có gợi ý ("… suggests …" hoặc "Found on disk; no signature file suggests a role.") và thẻ (**Rule match** hoặc **Review**).
+**Chuẩn bị:** `multi-repo/`, mới, wizard ở **Repositories**, bỏ qua Start mà không chat.
+**Các bước:** Đọc màn hình.
+**Kết quả mong đợi:** bên trái: **Talk to <agent>** với dòng "Ask <agent> to describe the repositories, change roles, leave one out, or add one to clone." và một ô nhập. Bên phải: **Will be written on Apply** với hai nút bút chì và `<>` (bút chì đang chọn) và tiêu đề **Repositories**. Năm dòng (admin-web, api, mobile, multi-repo-docs, sso), mỗi dòng ``- `<path>` … : ../<path> — <role>. Clone from <url> if missing.``. Các dòng chưa có ngoặc và hiện **(add what it is)**. Không có chip role, công tắc **Include**, thẻ trạng thái hay ô dán URL. Chân khung: "Change it in the chat", **Rescan**, **Undo** (mờ).
 
-### TC-REPO-02 Role trên một dòng
-
-**Chuẩn bị:** như TC-REPO-01.
-**Các bước:** Ở `multi-repo-docs`, thêm **reference**. Ở `api`, thêm cả **automation**.
-**Kết quả mong đợi:** một repo có nhiều role. Nếu có gợi ý, link **Add <role>** hiện cho tới khi bạn thêm. Role hiện lại ở Review.
-
-### TC-REPO-03 Công tắc Include
+### TC-REPO-02 Đổi role qua chat
 
 **Chuẩn bị:** như TC-REPO-01.
-**Các bước:** Tắt **Include** của `mobile`.
-**Kết quả mong đợi:** dòng hiện **Left out** và không còn chip role. Review đếm 4 repo. Bật lại thì trả về như cũ.
+**Các bước:** Trong chat gõ "Make multi-repo-docs a reference repository and give api the automation role too."
+**Kết quả mong đợi:** chat báo agent đang làm, rồi xong. `multi-repo-docs` ghi `— reference`, `api` ghi `— implementation, automation`. Các dòng đã đổi có nền nhạt. **Undo** dùng được.
+
+### TC-REPO-03 Bỏ một repo
+
+**Chuẩn bị:** như TC-REPO-01.
+**Các bước:** Gõ "Leave mobile out of the workspace." Rồi bấm **Continue** và đọc bước **Review & Apply**.
+**Kết quả mong đợi:** dòng `mobile` biến mất ở nửa phải. Review đếm 4 repo. Nhờ chat thêm lại thì dòng quay về.
 
 ### TC-REPO-04 Rescan
 
 **Chuẩn bị:** như TC-REPO-01.
 **Các bước:** Trong terminal đổi tên một folder con, rồi bấm **Rescan**.
-**Kết quả mong đợi:** danh sách cập nhật. Nếu quét không xong, cùng khung thông báo như ở **Start** hiện dưới nút (xem TC-WIZ-17 đến TC-WIZ-19).
+**Kết quả mong đợi:** các dòng cập nhật. Nếu quét không xong, cùng khung thông báo như ở **Start** hiện phía trên các dòng (xem TC-WIZ-17 đến TC-WIZ-19). **Choose another folder…** chỉ có trong wizard.
 
-### TC-REPO-05 Clone một URL
+### TC-REPO-05 Thêm repo cần clone
 
-**Chuẩn bị:** `multi-repo/` hoặc folder trống mới, ở **Repositories**.
-**Các bước:** Dán `https://github.com/awesome-boilerplate-develop/owk-test-api.git` vào **Add by clone URL**, bấm **Add**.
-**Kết quả mong đợi:** dòng `owk-test-api` hiện với thẻ **Will clone**, phần chi tiết ghi URL, role mặc định **implementation**; ô nhập trống. Chưa clone gì cho tới **Apply**.
+**Chuẩn bị:** folder trống, wizard ở **Repositories** (bỏ qua Start).
+**Các bước:**
 
-### TC-REPO-06 Clone nhiều URL và branch
+1. Trong chat gõ "Add https://github.com/awesome-boilerplate-develop/owk-test-api.git and https://github.com/awesome-boilerplate-develop/owk-test-sso.git, branch main."
+2. Để **Apply** ở bước sau.
+   **Kết quả mong đợi:** hai dòng `owk-test-api` và `owk-test-sso`, mỗi dòng có "Clone from <url> if missing." và role mặc định **implementation**. Chưa clone gì cho tới **Apply**. Sau **Apply** cả hai folder có mặt và được đăng ký trong Aurox.
+   **Ghi chú:** thử thêm link trang branch `https://github.com/awesome-boilerplate-develop/owk-test-api/tree/main`: dòng dùng URL không có `/tree/main`. URL có token thì token bị bỏ khi lưu.
 
-**Chuẩn bị:** folder trống, ở **Repositories**.
-**Các bước:** Dán hai dòng:
-`https://github.com/awesome-boilerplate-develop/owk-test-api.git`
-`https://github.com/awesome-boilerplate-develop/owk-test-sso.git  main`
-Bấm **Add**, rồi apply sau.
-**Kết quả mong đợi:** hai dòng **Will clone**; dòng thứ hai có `· main`. Sau **Apply**, cả hai được clone vào `owk-test-api` và `owk-test-sso` và đăng ký trong Aurox. Các dòng **Clone** hiện tiến độ.
+### TC-REPO-06 Chat sau khi bỏ qua Start
 
-### TC-REPO-07 Link trang branch
+**Chuẩn bị:** `multi-repo/`, bỏ qua Start mà không chat.
+**Các bước:** Gõ "Describe the repositories." và nhấn **Enter**.
+**Kết quả mong đợi:** chat khởi động ("Starting <agent>…", rồi working) và sau đó điền các mô tả trong ngoặc. Phần còn lại của app không bị chặn.
 
-**Chuẩn bị:** như TC-REPO-05.
-**Các bước:** Dán `https://github.com/awesome-boilerplate-develop/owk-test-api/tree/main` và bấm **Add**.
-**Kết quả mong đợi:** một dòng **Will clone** với branch `main`, URL không có `/tree/main`.
+### TC-REPO-07 Chat nối tiếp từ Start
 
-### TC-REPO-08 Dòng lỗi ở lại trong ô
+**Chuẩn bị:** `multi-repo/`. Ở chat của **Start**: "These are the 5 repositories of the booking product." Đợi **Plan ready**, rồi **Continue** tới **Repositories**.
+**Các bước:** Đọc nửa trái, rồi hỏi "Which repository is the API?".
+**Kết quả mong đợi:** nửa trái hiện đúng cuộc trò chuyện ở **Start**, không phải chat trống. Agent trả lời bằng ngữ cảnh đã có.
 
-**Chuẩn bị:** như TC-REPO-05.
-**Các bước:** Dán URL hợp lệ ở dòng 1, `not a url` ở dòng 2, và `https://a.com/x.git main extra` ở dòng 3. Bấm **Add**.
-**Kết quả mong đợi:** dòng 1 thành một dòng repo. Dòng 2 và 3 ở lại trong ô, mỗi dòng kèm lý do (dòng 3: "one URL and an optional branch per line").
+### TC-REPO-08 Nhờ điền mô tả còn thiếu
 
-### TC-REPO-09 Folder trùng
+**Chuẩn bị:** như TC-REPO-01.
+**Các bước:**
 
-**Chuẩn bị:** `multi-repo/` đã có `api` trong danh sách.
-**Các bước:** Dán một URL kết thúc bằng `/api.git`; bấm **Add**. Rồi dán cùng một URL hai lần.
-**Kết quả mong đợi:** dòng bị từ chối: "<url>: api is already listed". Cùng URL dán hai lần chỉ ra một dòng và một lần từ chối.
+1. Đọc đầu nửa phải.
+2. Tự sửa mô tả của `api` (TC-REPO-09).
+3. Bấm **Ask <agent>**.
+   **Kết quả mong đợi:** dòng "5 repositories have no description." kèm **Ask <agent>** (4 sau bước 2). Sau bước 3 chat hiện "Describe each repository without a description in one line.", và agent chỉ điền các mô tả còn trống. `api` giữ chữ của bạn. Hết ô trống thì dòng biến mất.
+   **Ghi chú:** Aurox không chép README vào mô tả.
 
-### TC-REPO-10 Sửa dòng Will clone
+### TC-REPO-09 Sửa mô tả tại chỗ
 
-**Chuẩn bị:** sau TC-REPO-05.
-**Các bước:** Bấm **Edit**, đổi **Folder in the workspace** và **Branch (optional)**, bấm **Save**. Rồi **Edit** và **Cancel**.
-**Kết quả mong đợi:** **Save** cập nhật dòng; **Cancel** giữ nguyên. Nút thùng rác xóa dòng.
+**Chuẩn bị:** sau bước 3 của TC-REPO-08 (mô tả đã điền), đang chọn **Rich Editor**.
+**Các bước:**
 
-### TC-REPO-11 Continue thêm chữ đã dán
+1. Bấm mô tả của `sso`. Gõ mô tả mới rồi nhấn **Enter**.
+2. Bấm một mô tả khác, gõ chữ rồi nhấn **Esc**.
+3. Bấm một mô tả, gõ 110 ký tự.
+4. Chọn hết chữ của một mô tả, xóa rồi nhấn **Enter**.
+   **Kết quả mong đợi:** bước 1 lưu chữ và hiện **yours**. Bước 2 giữ chữ cũ. Ở bước 3 ô dừng ở 100 ký tự. Ở bước 4 dòng hiện **(add what it is)** và cặp ngoặc biến mất. Tên repo, đường dẫn, role, "Clone from" và "Read its AGENTS.md first." không sửa được. Mỗi lần lưu có thể lấy lại bằng **Undo**.
 
-**Chuẩn bị:** như TC-REPO-05 nhưng chưa bấm **Add**.
-**Các bước:** Bấm **Continue**.
-**Kết quả mong đợi:** các dòng hợp lệ thành dòng **Will clone** (quay lại sẽ thấy).
+### TC-REPO-10 Mô tả của bạn được giữ (yours)
+
+**Chuẩn bị:** sau bước 1 của TC-REPO-09.
+**Các bước:** Trong chat gõ "Rewrite all repository descriptions to be shorter."
+**Kết quả mong đợi:** các mô tả do agent viết thì đổi; mô tả có nhãn **yours** giữ nguyên như bạn gõ. Sau đó gõ "Replace the description of sso with 'Login service'": lần này nó đổi, vì bạn yêu cầu.
+
+### TC-REPO-11 Source và Rich Editor
+
+**Chuẩn bị:** như TC-REPO-10.
+**Các bước:** Bấm nút `<>`, rồi nút bút chì. Thử gõ chữ ở **Source**.
+**Kết quả mong đợi:** **Source** hiện `## Repositories` và các dòng dưới dạng markdown có số dòng, chỉ đọc. Nội dung giống với những gì **Apply** ghi. **Rich Editor** hiện cùng các dòng đã định dạng: folder dạng code, mô tả sửa được. Sửa ở một chế độ thì chế độ kia cũng đổi.
 
 ### TC-REPO-12 Bước Repository của single repo
 
@@ -83,58 +94,67 @@ Bấm **Add**, rồi apply sau.
 **Các bước:** Đọc bước này.
 **Kết quả mong đợi:** **Language** ở trên cùng; bên dưới là repo với branch, remote, thẻ **Git** và role **implementation**. Folder cha `owk-test-cases/` có các repo anh em nên có thể hiện "N other repositories sit next to this one…". Không có chat và không có ô clone.
 
-### TC-REPO-13 Cùng một repo hai lần
+### TC-REPO-13 Dòng vừa đổi được tô nền
 
-**Chuẩn bị:** folder trống, ở **Repositories**.
+**Chuẩn bị:** như TC-REPO-01.
+**Các bước:** Nhờ chat đổi một role. Nhìn các dòng. Rồi gửi một tin nhắn khác.
+**Kết quả mong đợi:** chỉ những dòng agent vừa đổi có nền nhạt. Nền mất đi khi agent bắt đầu câu trả lời kế tiếp.
+
+### TC-REPO-14 Agent biết nhưng không hiện
+
+**Chuẩn bị:** `multi-repo/` có một repo với commit cuối hơn 12 tháng (làm bản sao và đặt ngày commit) và một repo private trên GitHub, đã đăng nhập GitHub trong Aurox.
 **Các bước:**
 
-1. Dán `https://github.com/awesome-boilerplate-develop/owk-test-api.git` và bấm **Add**.
-2. Dán `https://github.com/awesome-boilerplate-develop/owk-test-sso.git`, bấm **Add**, rồi **Edit** dòng đó, đặt **Clone URL** thành URL của owk-test-api và **Folder in the workspace** thành `api-copy`. **Save**, rồi bấm **Continue**.
-   **Kết quả mong đợi:** lỗi hiện dưới dòng ("… already clones this repository") và đầu màn hình cũng báo; sửa bằng cách đổi lại URL hoặc xóa dòng.
+1. Nhờ "Describe the repositories."
+2. Đọc cả hai nửa.
+3. Đăng xuất GitHub, **Rescan**, nhờ lại.
+   **Kết quả mong đợi:** màn hình không bao giờ hiện ngày commit cuối, **Public** hay **Private**, hay branch. Câu trả lời của agent có thể nhắc repo lâu không commit và repo private. Cả hai thông tin đều không có trong các dòng hay `instructions.md`. Sau khi đăng xuất không có lời nào về public hay private và không có lỗi; **Continue** dùng được.
+   **Ghi chú:** không kiểm được bằng agent giả lập (stub).
 
-### TC-REPO-14 Dòng thông tin trên mỗi repo
+### TC-REPO-15 Undo
 
-**Chuẩn bị:** `multi-repo/`, mới, wizard ở **Repositories**. Một lần đăng nhập GitHub trong Aurox, một lần chưa đăng nhập.
-**Các bước:**
+**Chuẩn bị:** như TC-REPO-01.
+**Các bước:** Làm ba thay đổi: nhờ chat đổi một role, tự sửa một mô tả, nhờ chat bỏ `mobile`. Bấm **Undo** ba lần, rồi thêm một lần nữa.
+**Kết quả mong đợi:** mỗi lần bấm lùi thay đổi gần nhất, dù của ai, theo thứ tự ngược. Sau lần thứ ba, danh sách như lúc đầu. Lần thứ tư không làm gì vì **Undo** đã mờ.
 
-1. Đọc dòng dưới tên mỗi repo.
-2. Thêm một clone URL (dòng **Will clone**) và đọc dòng của nó.
-3. Đăng xuất GitHub, bấm **Rescan**, đọc lại.
-   **Kết quả mong đợi:** mỗi dòng có branch · commit cuối (như "8 days ago") · **Public** hoặc **Private** · remote. Dòng **Will clone** ghi "not cloned yet". Repo không có remote hiện **Local only**. Khi chưa đăng nhập: không có **Public / Private** và không báo lỗi, **Continue** vẫn dùng được.
-   **Ghi chú:** repo có commit cuối hơn 12 tháng thì chữ màu cảnh báo, tooltip "No commits in over a year. Keep it in this workspace?".
+### TC-REPO-16 Cửa sổ hẹp
 
-### TC-REPO-15 What it is, gõ tay
+**Chuẩn bị:** như TC-REPO-08.
+**Các bước:** Thu hẹp cửa sổ.
+**Kết quả mong đợi:** nửa phải nằm trên chat. Cả hai nửa vẫn dùng được.
 
-**Chuẩn bị:** như TC-REPO-14, bỏ qua chat setup.
-**Các bước:**
+### TC-REPO-17 Apply ghi các dòng
 
-1. Gõ một dòng vào **What it is** của `api`. Gõ 110 ký tự ở một dòng khác.
-2. Bấm **Continue** khi các dòng còn lại để trống.
-   **Kết quả mong đợi:** dòng đã gõ hiện **Edited**. Ô dừng ở 100 ký tự. Ô trống không chặn **Continue**.
-
-### TC-REPO-16 Suggest with agent
-
-**Chuẩn bị:** như TC-REPO-14, bỏ qua chat setup, có một agent.
-**Các bước:**
-
-1. Đọc đầu danh sách.
-2. Gõ chữ của bạn vào **What it is** của `api`.
-3. Bấm **Suggest with <agent>**.
-   **Kết quả mong đợi:** dòng "5 repositories have no description. <agent> can read them and suggest one line each." hiện (4 sau bước 2). Sau bước 3 chỉ ô trống được điền, `api` giữ chữ của bạn, ô mới hiện **From chat**, và dòng biến mất khi hết ô trống.
-   **Ghi chú:** Aurox không chép README vào các ô.
-
-### TC-REPO-17 Khung Preview và Apply
-
-**Chuẩn bị:** như TC-REPO-16.
-**Các bước:**
-
-1. Xem **Preview** khi sửa **What it is** và một role.
-2. Thu hẹp cửa sổ.
-3. Hoàn tất setup và **Apply**, rồi mở `.workspace/instructions.md`.
-   **Kết quả mong đợi:** Preview đổi ngay. Cửa sổ hẹp thì khung nằm dưới danh sách. Mỗi dòng repo có dạng ``- `<path>` (<what>): ../<path> — <roles>. Clone from <remote> if missing.``, và kết thúc bằng "Read its AGENTS.md first." chỉ với repo có `AGENTS.md`. Không có ngoặc khi **What it is** trống; không có "Clone from" khi không có remote.
+**Chuẩn bị:** như TC-REPO-09.
+**Các bước:** Hoàn tất setup, **Apply**, mở `.workspace/instructions.md`.
+**Kết quả mong đợi:** `## Repositories` có một dòng cho mỗi repo, ``- `<path>` (<what>): ../<path> — <roles>. Clone from <remote> if missing.``, và kết thúc bằng "Read its AGENTS.md first." chỉ với repo có `AGENTS.md`. Mô tả trống thì không có ngoặc, không có remote thì không có "Clone from". Nội dung giống với **Source** đã hiện. Frontmatter có `what` và `remote` cho từng repo. Apply lại không đổi gì.
 
 ### TC-REPO-18 Dòng cũ trong instructions.md được viết lại
 
 **Chuẩn bị:** workspace đã Apply trước thay đổi này, có các dòng như ``- `api` — implementation``.
 **Các bước:** Mở settings, sửa một thay đổi nhỏ bất kỳ rồi **Apply**.
 **Kết quả mong đợi:** các dòng repo được viết lại một lần theo dạng mới. Aurox không báo là sửa tay.
+
+### TC-REPO-19 Tab trong settings
+
+**Chuẩn bị:** workspace multi-repo đã Apply, trang settings.
+**Các bước:**
+
+1. Mở tab **Repositories**.
+2. Sửa một mô tả tại chỗ.
+3. Bấm **Open Repositories chat**.
+4. Bấm **Ask <agent>** (dùng workspace có mô tả trống).
+   **Kết quả mong đợi:** cùng hai nửa. Nửa trái có **Talk to <agent>**, dòng gợi ý và **Open Repositories chat**, không có ô nhập. Bước 2 được tính là thay đổi chưa lưu (tab có chấm và thanh dưới hiện số). Bước 3 và 4 mở bước **Repositories** trong wizard. **Undo changes** ở đầu nhóm trả lại chữ đã lưu.
+
+### TC-REPO-20 Continue khi chưa có repo
+
+**Chuẩn bị:** folder trống, ở **Start** bấm **Continue** mà không mô tả gì, rồi **Add clone URLs on Repositories**.
+**Các bước:** Ở **Repositories** đọc nửa phải, rồi bấm **Continue**.
+**Kết quả mong đợi:** nửa phải ghi "None yet." Thông báo ở đầu nói cần ít nhất một repo. Nhờ chat thêm một repo thì **Continue** dùng được.
+**Ghi chú:** nút vẫn tên "Add clone URLs on Repositories" dù bước này không còn ô dán URL (xem báo cáo).
+
+### TC-REPO-21 Mô tả trống không chặn
+
+**Chuẩn bị:** như TC-REPO-01.
+**Các bước:** Bấm **Continue** mà không có mô tả nào.
+**Kết quả mong đợi:** bạn sang bước tiếp. Các dòng được ghi không có ngoặc.

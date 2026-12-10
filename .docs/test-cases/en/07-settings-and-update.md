@@ -25,13 +25,13 @@ TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes 
 
 ### TC-SET-04 Discard and its Undo
 
-**Steps:** Make two changes (a role and a docs field). Press **Discard**. Then press **Undo** in the message.
+**Steps:** Make two changes (a repository description and a docs field). Press **Discard**. Then press **Undo** in the message.
 **Expected:** "Discarded 2 changes"; forms show saved values; no write. **Undo** brings the two changes back. After another edit **Undo** says "Undo is no longer available: the settings changed since."
 
 ### TC-SET-05 Undo changes for a step
 
-**Steps:** Change a role in **Repositories** and a field in **Knowledge**. Find **Undo changes** at the top of the **Knowledge** group; press it.
-**Expected:** only **Knowledge** returns to saved values; the roles change stays. A message "Knowledge: N changes undone" with **Redo** shows. The button disappears when the group matches the saved values.
+**Steps:** Edit a description in **Repositories** and a field in **Knowledge**. Find **Undo changes** at the top of the **Knowledge** group; press it.
+**Expected:** only **Knowledge** returns to saved values; the description change stays. A message "Knowledge: N changes undone" with **Redo** shows. The button disappears when the group matches the saved values.
 
 ### TC-SET-06 Undo for a Knowledge block
 
@@ -133,7 +133,7 @@ TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes 
 **Steps:**
 
 1. In **Knowledge**, change a branch. Look at the tab row, then switch to **Rules**.
-2. Clear a required field so Apply is refused (for example set a repository URL to an invalid text in **Repositories**), press **Apply changes**.
+2. Clear a required field so Apply is refused (for example set an invalid repository URL in the whole-workspace **Team knowledge** form in **Knowledge**), press **Apply changes**.
 3. Fix the field.
 
 **Expected:** after step 1 the **Knowledge** tab has a blue dot (label "Unsaved changes"), even when you are on another tab. After step 2 the tab with the problem has a red dot (label "Needs attention"). After step 3 the red dot is gone and the blue one stays until you apply or discard.
@@ -142,7 +142,7 @@ TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes 
 
 **Steps:**
 
-1. Change a role in **Repositories**, a branch in **Knowledge**, and the **Prompt language** in **Agent**.
+1. Edit a description in **Repositories**, a branch in **Knowledge**, and the **Prompt language** in **Agent**.
 2. Read the bottom bar. Click **Knowledge** in the bar's "Changed in" line.
 3. Press **Apply changes**.
 
@@ -150,9 +150,9 @@ TC-SET-01 Project Setup opens the settings page · TC-SET-02 Edit a form writes 
 
 ### TC-SET-24 A refused Apply opens the first tab with a problem
 
-**Setup:** an unsaved problem in **Repositories** and another in **Knowledge** (for example an invalid URL in each).
+**Setup:** an unsaved problem in two tabs, for example an invalid URL in **Knowledge** and an invalid value in another tab with a form field (**Repositories** can no longer hold an invalid value, because it only edits descriptions of up to 100 characters).
 **Steps:** Stay on **Rules**. Press **Apply changes**.
-**Expected:** Aurox opens **Repositories** (the first tab with a problem, in tab order) and the cursor goes to the first invalid field. **Repositories** and **Knowledge** show red dots. Nothing is written.
+**Expected:** Aurox opens the first tab with a problem, in tab order, and the cursor goes to the first invalid field. Both tabs show red dots. Nothing is written.
 
 ### TC-SET-25 Tab keyboard
 

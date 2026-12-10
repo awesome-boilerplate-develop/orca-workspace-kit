@@ -11,7 +11,7 @@ The subtitle says: "<name> is set up. Change any setting here, or update it step
 Under the page title is a row of **tabs**, one per topic. Click a tab to see that topic; only one shows at a time. The content is up to about 1040 px wide. On a wide window a topic with two parts puts them side by side (**Agent** next to **Language**, team knowledge next to docs per repository, and so on); on a narrow window they stack. On a very narrow window the row of tabs scrolls sideways.
 
 - **Agent**: the Setup AI, the switch that makes it the workspace's default agent, and the **Language** settings.
-- **Repositories** (or **Repository**): roles of each repository and adding repositories (paste clone URLs).
+- **Repositories** (or **Repository**): the same two halves as the wizard step: the lines Aurox will write for each repository (edit a description in place) and **Open Repositories chat** to change roles, leave one out or add one to clone. See [Repositories](02-repositories.md).
 - **Workspace Git** (or **Local files**): the Git status, **Add remote…** (opens a terminal at the root with the command to run) and a preview of the Aurox block.
 - **Knowledge**: **Personal docs** with **Open in Explorer**, and the same Team knowledge form as in the wizard ([Knowledge](04-docs.md)).
 - **Skills & subagents** (multi-repo only): the copied and linked items per repository, the **Link prefix**, **Sync** for copies that replace a link, and **Open Skills chat**, which opens that step in the wizard. See [Skills & subagents](11-skills-and-subagents.md).

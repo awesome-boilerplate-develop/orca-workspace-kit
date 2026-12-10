@@ -3,7 +3,7 @@
 Guide for developers who set up a workspace in Aurox. Read the pages in this order.
 
 1. [Add a workspace and set it up](01-add-workspace-and-wizard.md): one repo or many, every step, Finish later, Cancel setup and what Apply writes.
-2. [Repositories](02-repositories.md): scan, roles and cloning by URL.
+2. [Repositories](02-repositories.md): scan, chat with the agent, descriptions and cloning by URL.
 3. [Knowledge](04-docs.md): personal docs and team knowledge.
    3b. [Skills & subagents](11-skills-and-subagents.md): bring repo skills and subagents to the workspace root (multi-repo).
 4. [Rules](03-rules.md): edit rules in place, file pills, Undo, rules from team knowledge.
