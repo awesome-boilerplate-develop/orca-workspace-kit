@@ -62,7 +62,7 @@ TC-REPO-01 Two halves and the scan result Â· TC-REPO-02 Roles through the chat Â
 1. Read the top of the right half.
 2. Edit the description of `api` by hand (TC-REPO-09).
 3. Press **Ask <agent>**.
-   **Expected:** a line "5 repositories have no description." with **Ask <agent>** (4 after step 2). After step 3 the chat shows "Describe each repository without a description in one line.", and the agent fills only the empty descriptions. `api` keeps your text. When none is empty the line goes away.
+   **Expected:** a line "5 repositories have no description." with **Ask <agent>** (4 after step 2). After step 3 the chat shows "Write a one-sentence description for each repository that is missing one.", and the agent fills only the empty descriptions. `api` keeps your text. When none is empty the line goes away.
    **Notes:** Aurox does not copy the README into the descriptions.
 
 ### TC-REPO-09 Edit a description in place

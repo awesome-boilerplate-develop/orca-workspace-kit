@@ -62,7 +62,7 @@ TC-REPO-01 Hai nửa và kết quả quét · TC-REPO-02 Đổi role qua chat ·
 1. Đọc đầu nửa phải.
 2. Tự sửa mô tả của `api` (TC-REPO-09).
 3. Bấm **Ask <agent>**.
-   **Kết quả mong đợi:** dòng "5 repositories have no description." kèm **Ask <agent>** (4 sau bước 2). Sau bước 3 chat hiện "Describe each repository without a description in one line.", và agent chỉ điền các mô tả còn trống. `api` giữ chữ của bạn. Hết ô trống thì dòng biến mất.
+   **Kết quả mong đợi:** dòng "5 repositories have no description." kèm **Ask <agent>** (4 sau bước 2). Sau bước 3 chat hiện "Write a one-sentence description for each repository that is missing one.", và agent chỉ điền các mô tả còn trống. `api` giữ chữ của bạn. Hết ô trống thì dòng biến mất.
    **Ghi chú:** Aurox không chép README vào mô tả.
 
 ### TC-REPO-09 Sửa mô tả tại chỗ

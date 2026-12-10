@@ -17,7 +17,7 @@ const ENGLISH: MemberCopy = {
   addNoPushMain: 'Add: never push directly to main',
   addConventionalCommits: 'Add: use conventional commits',
   placeRule: 'Place rule {{id}} in the best rule file and keep its id: “{{rule}}”',
-  describeRepositories: 'Describe each repository without a description in one line.'
+  describeRepositories: 'Write a one-sentence description for each repository that is missing one.'
 }
 
 const MEMBER_COPY: Record<string, MemberCopy> = {
@@ -28,7 +28,7 @@ const MEMBER_COPY: Record<string, MemberCopy> = {
     addNoPushMain: 'Thêm: không push thẳng lên main',
     addConventionalCommits: 'Thêm: dùng conventional commits',
     placeRule: 'Xếp rule {{id}} vào file phù hợp và giữ nguyên id: “{{rule}}”',
-    describeRepositories: 'Mô tả mỗi repository chưa có mô tả trong một dòng.'
+    describeRepositories: 'Viết mô tả một câu cho các repository còn thiếu mô tả.'
   }
 }
 

@@ -58,7 +58,7 @@ A description you typed gets a small **yours** label. The agent never changes it
 
 ## Repositories with no description
 
-If you skipped the setup chat, descriptions start empty. A line at the top of the right half says "N repositories have no description." Press **Ask <agent>**. Aurox sends "Describe each repository without a description in one line." to the chat. The agent reads the repositories and fills only the empty ones. When none is empty, the line goes away.
+If you skipped the setup chat, descriptions start empty. A line at the top of the right half says "N repositories have no description." Press **Ask <agent>**. Aurox sends "Write a one-sentence description for each repository that is missing one." to the chat. The agent reads the repositories and fills only the empty ones. When none is empty, the line goes away.
 
 You can leave descriptions empty and still press **Continue**. Aurox does not copy the README, because READMEs are usually generic.
 

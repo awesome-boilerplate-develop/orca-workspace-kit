@@ -58,7 +58,7 @@ Mô tả do bạn gõ có nhãn nhỏ **yours**. Agent không bao giờ đổi n
 
 ## Repo chưa có mô tả
 
-Nếu bạn bỏ qua chat setup, các mô tả ban đầu để trống. Đầu nửa phải có dòng "N repositories have no description." Bấm **Ask <agent>**. Aurox gửi vào chat câu "Describe each repository without a description in one line." Agent đọc các repo và chỉ điền những ô còn trống. Hết ô trống thì dòng này biến mất.
+Nếu bạn bỏ qua chat setup, các mô tả ban đầu để trống. Đầu nửa phải có dòng "N repositories have no description." Bấm **Ask <agent>**. Aurox gửi vào chat câu "Write a one-sentence description for each repository that is missing one." Agent đọc các repo và chỉ điền những ô còn trống. Hết ô trống thì dòng này biến mất.
 
 Bạn có thể để trống mô tả mà vẫn bấm **Continue**. Aurox không chép README, vì README thường chung chung.
 
