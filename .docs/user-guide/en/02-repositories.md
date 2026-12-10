@@ -11,30 +11,37 @@ It is the **Repositories** step in a multi-repo workspace, and the **Repository*
 - You set up a multi-repo workspace and want to check what Aurox found.
 - You need to add repositories that are not on disk yet (clone by URL).
 - You want to give a repository a different role, or leave one out.
-- You want each repository described in one line, so agents know what it is. Aurox asks the agent to do this for you.
+- You want each repository described in one line, so agents know what it is. Press **✦ Suggest descriptions with AI** and the agent writes them.
 
 ## Multi-repo: how the step looks
 
 The step has two halves, like **Rules**. On a narrow window the right half moves above the left one.
 
-- **Left, Talk to <agent>:** the chat. If you talked to the agent on **Start**, this is the same conversation, so it already knows the plan. If you skipped the chat there, it starts when you type your first message or press **Ask <agent>**. Under the message box a line says: "Ask <agent> to describe the repositories, change roles, leave one out, or add one to clone."
+- **Left, Talk to <agent>:** the chat. If you talked to the agent on **Start**, this is the same conversation, so it already knows the plan. If you skipped the chat there, it starts when you type your first message or press **✦ Suggest descriptions with AI**. Under the message box you find that one button and a line that says: "Ask <agent> to describe the repositories, change roles, leave one out, or add one to clone."
 - **Right, Will be written on Apply:** the `## Repositories` part of `.workspace/instructions.md`, exactly as Apply will write it. One entry per repository.
 
 Aurox has already scanned the folder, so every repository it found is on the right with a first guess of its role. The roles you can use are **implementation**, **runtime-verification**, **automation** and **reference**. A repository can have several.
 
 ## The agent describes the repositories for you
 
-When you open **Repositories** and some repositories have no description yet, Aurox asks the agent for them. It sends "Write a one-sentence description for each repository that is missing one." to the chat as a normal message, and starts the chat first if it is not running.
+Aurox does not send anything by itself when you open **Repositories**. Under the chat's message box is one button, **✦ Suggest descriptions with AI** (its label follows your Prompt language; in Vietnamese it reads "Gợi ý mô tả bằng AI"). While a repository still has no description, the button has a coloured outline and the empty descriptions show **(add what it is)**.
 
-While the agent works:
+Press the button:
+
+- The chat shows the button's label as your message. A separate set of instructions for describing is attached to it, folded under "setup instructions ›". You can open it to read it.
+- The agent reads your team knowledge first, then looks at each repository that is included (its README, its `package.json` and similar files, its main folders). A repository with no description gets one sentence. When every repository already has one, the agent only rewrites its own descriptions where it can say it better. It never changes a description marked **yours**, and it does not change roles, **Stack** or the list of repositories unless you ask.
+- It answers in two or three short sentences in your Prompt language. It does not repeat the descriptions, which are already on the right. It may point out a repository that is private or has had no commit in over a year.
+
+While the agent works on that turn:
 
 - What Aurox already knows (**Path**, **Role**, **Stack**, **Remote**) shows at once. Where a description will go, a soft moving bar shows.
 - A strip at the top of the right half says "<agent> is describing N repositories…" with a **Stop** button. **Stop** stops the agent's turn, like the stop button in the chat.
+- The button is greyed out until the turn ends.
 - You do not have to wait. **Continue** works at any time. A message you type meanwhile is sent after the agent finishes this turn.
 
-When the agent is done, the descriptions appear and the entries it wrote get a light background.
+When the agent is done, the descriptions appear and the entries it wrote get a light background. You can press the button again whenever you like, for example after you added a repository.
 
-Aurox does this **once per workspace**. It does not send it again if you press **Back** and return, close and reopen Aurox, or press **Stop**. It does not send it either when the descriptions already came from the chat on **Start**, or when the agent runs in a terminal (it has no chat here). In those cases you can still press **Ask <agent>** (see [Repositories with no description](#repositories-with-no-description)).
+If the agent runs in a terminal, there is no chat here. The button still works and sends the request to the terminal, like the **Rules** buttons do.
 
 ## Multi-repo: step by step
 
@@ -83,9 +90,7 @@ When the agent writes a description, it aims for one sentence of about 12 words,
 
 ## Repositories with no description
 
-Sometimes descriptions stay empty: you pressed **Stop** while the agent was describing them, the agent runs in a terminal, or Aurox already sent the request once before. A line at the top of the right half then says "N repositories have no description." Press **Ask <agent>**. Aurox sends "Write a one-sentence description for each repository that is missing one." to the chat. The agent reads the repositories and fills only the empty ones. When none is empty, the line goes away.
-
-You can leave descriptions empty and still press **Continue**. Aurox does not copy the README, because READMEs are usually generic.
+You can leave descriptions empty and still press **Continue**. Aurox does not copy the README, because READMEs are usually generic. If you pressed **Stop**, or the agent left some out, press **✦ Suggest descriptions with AI** again; the agent fills only the empty ones.
 
 ## What the agent knows that you do not see
 

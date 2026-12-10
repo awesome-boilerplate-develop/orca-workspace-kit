@@ -11,30 +11,37 @@ Bước này cho Aurox biết workspace gồm những repo nào và mỗi repo d
 - Bạn setup workspace multi-repo và muốn kiểm tra những gì Aurox tìm thấy.
 - Bạn cần thêm repo chưa có trên máy (clone bằng URL).
 - Bạn muốn đổi role của một repo, hoặc bỏ một repo ra.
-- Bạn muốn mỗi repo có mô tả một dòng để agent biết repo đó là gì. Aurox nhờ agent viết giúp bạn.
+- Bạn muốn mỗi repo có mô tả một dòng để agent biết repo đó là gì. Bấm **✦ Suggest descriptions with AI** (nhãn tiếng Việt: "Gợi ý mô tả bằng AI") và agent sẽ viết giúp bạn.
 
 ## Multi-repo: màn hình trông thế nào
 
 Bước này có hai nửa, giống bước **Rules**. Cửa sổ hẹp thì nửa phải nằm trên nửa trái.
 
-- **Trái, Talk to <agent>:** khung chat. Nếu bạn đã chat với agent ở **Start**, đây là cùng cuộc trò chuyện, nên agent đã biết kế hoạch. Nếu bạn bỏ qua chat ở đó, chat bắt đầu khi bạn gõ tin đầu tiên hoặc bấm **Ask <agent>**. Dưới ô nhập có một dòng: "Ask <agent> to describe the repositories, change roles, leave one out, or add one to clone."
+- **Trái, Talk to <agent>:** khung chat. Nếu bạn đã chat với agent ở **Start**, đây là cùng cuộc trò chuyện, nên agent đã biết kế hoạch. Nếu bạn bỏ qua chat ở đó, chat bắt đầu khi bạn gõ tin đầu tiên hoặc bấm **✦ Suggest descriptions with AI**. Dưới ô nhập có nút đó và một dòng: "Ask <agent> to describe the repositories, change roles, leave one out, or add one to clone."
 - **Phải, Will be written on Apply:** phần `## Repositories` của `.workspace/instructions.md`, đúng như Apply sẽ ghi. Mỗi repo một mục.
 
 Aurox đã quét folder, nên mọi repo tìm thấy đều nằm bên phải, kèm role đoán ban đầu. Các role dùng được: **implementation**, **runtime-verification**, **automation**, **reference**. Một repo có thể có nhiều role.
 
-## Agent tự mô tả các repo giúp bạn
+## Agent mô tả các repo giúp bạn
 
-Khi bạn mở **Repositories** mà còn repo chưa có mô tả, Aurox nhờ agent viết. Aurox gửi câu "Write a one-sentence description for each repository that is missing one." vào chat như một tin nhắn bình thường, và khởi động chat trước nếu nó chưa chạy.
+Aurox không tự gửi gì khi bạn mở **Repositories**. Dưới ô nhập của chat có một nút: **✦ Suggest descriptions with AI** (nhãn đổi theo Prompt language; nếu là tiếng Việt thì hiện "Gợi ý mô tả bằng AI"). Khi còn repo chưa có mô tả, nút có viền màu nổi bật và các ô mô tả trống hiện **(add what it is)**.
 
-Trong lúc agent làm việc:
+Bấm nút:
+
+- Chat hiện nhãn của nút như tin nhắn của bạn. Kèm theo là một bộ chỉ dẫn riêng cho việc mô tả, được gập lại dưới "setup instructions ›". Bạn mở ra đọc được.
+- Agent đọc team knowledge trước, rồi xem từng repo đang được đưa vào (README, `package.json` và các file tương tự, các thư mục chính). Repo chưa có mô tả thì được một câu. Khi repo nào cũng có mô tả rồi, agent chỉ viết lại mô tả của chính nó ở chỗ nào nói rõ hơn được. Agent không bao giờ đổi mô tả có nhãn **yours**, và không đổi role, **Stack** hay danh sách repo trừ khi bạn nhờ.
+- Agent trả lời hai, ba câu ngắn bằng Prompt language. Nó không nhắc lại các mô tả vì chúng đã ở nửa phải. Nó có thể nhắc một repo là private hoặc đã hơn một năm không có commit.
+
+Trong lượt agent đang làm:
 
 - Những gì Aurox đã biết (**Path**, **Role**, **Stack**, **Remote**) hiện ngay. Chỗ sắp có mô tả là một thanh mờ chạy.
 - Đầu nửa phải có dải "<agent> is describing N repositories…" kèm nút **Stop**. **Stop** dừng lượt của agent, giống nút dừng trong chat.
+- Nút bị mờ cho tới khi lượt kết thúc.
 - Bạn không phải chờ. **Continue** dùng được bất cứ lúc nào. Tin bạn gõ thêm trong lúc đó được gửi sau khi agent xong lượt này.
 
-Agent xong thì các mô tả hiện ra và những mục nó vừa viết có nền nhạt.
+Agent xong thì các mô tả hiện ra và những mục nó vừa viết có nền nhạt. Bạn bấm lại nút bất cứ lúc nào, ví dụ sau khi thêm một repo.
 
-Aurox chỉ làm việc này **một lần cho mỗi workspace**. Aurox không gửi lại khi bạn bấm **Back** rồi quay lại, tắt mở lại Aurox, hoặc bấm **Stop**. Aurox cũng không gửi khi các mô tả đã có từ chat ở **Start**, hoặc khi agent chạy trong terminal (ở đây không có chat). Những trường hợp đó bạn vẫn bấm được **Ask <agent>** (xem [Repo chưa có mô tả](#repo-chưa-có-mô-tả)).
+Nếu agent chạy trong terminal thì ở đây không có chat. Nút vẫn dùng được và gửi yêu cầu vào terminal, giống các nút của **Rules**.
 
 ## Multi-repo: từng bước
 
@@ -83,9 +90,7 @@ Khi agent viết mô tả, nó nhắm tới một câu khoảng 12 từ, bằng 
 
 ## Repo chưa có mô tả
 
-Đôi khi mô tả vẫn trống: bạn bấm **Stop** lúc agent đang viết, agent chạy trong terminal, hoặc Aurox đã gửi yêu cầu một lần trước đó. Khi đó đầu nửa phải có dòng "N repositories have no description." Bấm **Ask <agent>**. Aurox gửi vào chat câu "Write a one-sentence description for each repository that is missing one." Agent đọc các repo và chỉ điền những ô còn trống. Hết ô trống thì dòng này biến mất.
-
-Bạn có thể để trống mô tả mà vẫn bấm **Continue**. Aurox không chép README, vì README thường chung chung.
+Bạn có thể để trống mô tả mà vẫn bấm **Continue**. Aurox không chép README, vì README thường chung chung. Nếu bạn đã bấm **Stop**, hoặc agent bỏ sót vài repo, bấm lại **✦ Suggest descriptions with AI**; agent chỉ điền những ô còn trống.
 
 ## Những gì agent biết mà bạn không thấy
 
