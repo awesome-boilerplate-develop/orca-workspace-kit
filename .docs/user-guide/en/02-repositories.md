@@ -11,7 +11,7 @@ It is the **Repositories** step in a multi-repo workspace, and the **Repository*
 - You set up a multi-repo workspace and want to check what Aurox found.
 - You need to add repositories that are not on disk yet (clone by URL).
 - You want to give a repository a different role, or leave one out.
-- You want to describe each repository in one line, so agents know what it is.
+- You want each repository described in one line, so agents know what it is. Aurox asks the agent to do this for you.
 
 ## Multi-repo: how the step looks
 
@@ -22,20 +22,34 @@ The step has two halves, like **Rules**. On a narrow window the right half moves
 
 Aurox has already scanned the folder, so every repository it found is on the right with a first guess of its role. The roles you can use are **implementation**, **runtime-verification**, **automation** and **reference**. A repository can have several.
 
+## The agent describes the repositories for you
+
+When you open **Repositories** and some repositories have no description yet, Aurox asks the agent for them. It sends "Write a one-sentence description for each repository that is missing one." to the chat as a normal message, and starts the chat first if it is not running.
+
+While the agent works:
+
+- What Aurox already knows (**Path**, **Role**, **Stack**, **Remote**) shows at once. Where a description will go, a soft moving bar shows.
+- A strip at the top of the right half says "<agent> is describing N repositories…" with a **Stop** button. **Stop** stops the agent's turn, like the stop button in the chat.
+- You do not have to wait. **Continue** works at any time. A message you type meanwhile is sent after the agent finishes this turn.
+
+When the agent is done, the descriptions appear and the entries it wrote get a light background.
+
+Aurox does this **once per workspace**. It does not send it again if you press **Back** and return, close and reopen Aurox, or press **Stop**. It does not send it either when the descriptions already came from the chat on **Start**, or when the agent runs in a terminal (it has no chat here). In those cases you can still press **Ask <agent>** (see [Repositories with no description](#repositories-with-no-description)).
+
 ## Multi-repo: step by step
 
 1. Open **Repositories**. Read the entries on the right. Each one looks like this:
 
    ```text
+   If a folder is missing, clone its Remote into that path from the workspace root.
+
    - **api**: Main REST API that serves the booking apps
-     - Path: [api/](../api) · Role: implementation · Stack: NestJS, Express
-     - Missing? From the workspace root: `git clone https://github.com/your-org/api.git api`
+     - Path: [api/](../api) · Role: implementation · Stack: NestJS, Express · Remote: https://github.com/your-org/api.git
      - Read its `AGENTS.md` first.
    ```
 
-   The first line is the repository name in bold and, after a colon, a one-sentence description of what it does. Under it are short lines for agents:
-   - **Path** links to the folder and lists the **Role**, the **Stack** and the repository knowledge, if there are any.
-   - **Missing?** gives the `git clone` command, run from the workspace root. It only shows when the repository has a remote.
+   The sentence at the top is written once, under the **Repositories** heading, when at least one repository has a remote. It tells agents what to do when a folder is missing. Then each repository has an entry. Its first line is the name in bold and, after a colon, a one-sentence description of what it does. Under it are short lines for agents:
+   - **Path** links to the folder and lists the **Role**, the **Stack**, the repository knowledge and the **Remote** (the URL to clone from), if there are any.
    - **Read its `AGENTS.md` first.** only shows for a repository that has an `AGENTS.md`.
    - **Stack** is the two or three main frameworks (for example "Angular, Module Federation"). Aurox reads it from the repository's `package.json` and similar config files. It is left out when Aurox finds nothing, and for repositories that only hold documents. You can ask the chat to change it.
 
@@ -45,7 +59,7 @@ Aurox has already scanned the folder, so every repository it found is on the rig
    - "Add https://github.com/your-org/web.git, branch develop."
    - "Describe the repositories."
 
-   While the agent works, the chat says it is updating. When it is done, the entries it changed get a light background until your next message.
+   While the agent works, the chat says it is updating. When it is done, the entries it changed get a light background until your next message. A repository you asked the chat to add shows a **Will clone** badge next to its name (see [Add a repository that is not on disk yet](#add-a-repository-that-is-not-on-disk-yet)).
 
 3. Fix a description yourself, right in the entry. See [Edit a description](#edit-a-description).
 4. Switch the right half between **Rich Editor** (the pencil button, the default) and **Source** (the `<>` button). **Source** shows the raw markdown with line numbers and is read-only.
@@ -69,7 +83,7 @@ When the agent writes a description, it aims for one sentence of about 12 words,
 
 ## Repositories with no description
 
-If you skipped the setup chat, descriptions start empty. A line at the top of the right half says "N repositories have no description." Press **Ask <agent>**. Aurox sends "Write a one-sentence description for each repository that is missing one." to the chat. The agent reads the repositories and fills only the empty ones. When none is empty, the line goes away.
+Sometimes descriptions stay empty: you pressed **Stop** while the agent was describing them, the agent runs in a terminal, or Aurox already sent the request once before. A line at the top of the right half then says "N repositories have no description." Press **Ask <agent>**. Aurox sends "Write a one-sentence description for each repository that is missing one." to the chat. The agent reads the repositories and fills only the empty ones. When none is empty, the line goes away.
 
 You can leave descriptions empty and still press **Continue**. Aurox does not copy the README, because READMEs are usually generic.
 
@@ -79,7 +93,7 @@ Aurox tells the agent, for each repository, when its last commit was, whether it
 
 ## Add a repository that is not on disk yet
 
-Ask the chat: "Add https://github.com/your-org/web.git" (add a branch after the URL if you want one, or paste a branch page link). The agent adds an entry for it. Nothing is cloned now: **Apply** clones it into a folder named after the URL (without `.git`). An entry for a repository still to clone has the same **Missing?** line with the `git clone` command, like the others.
+Ask the chat: "Add https://github.com/your-org/web.git" (add a branch after the URL if you want one, or paste a branch page link). The agent adds an entry for it. Nothing is cloned now: **Apply** clones it into a folder named after the URL (without `.git`). An entry for a repository still to clone has a **Will clone** badge next to its name and **Remote** on its **Path** line, like the others. The badge only shows in **Rich Editor**; it is not written to the file. Its **Stack** stays empty until the clone is done.
 
 Good to know:
 

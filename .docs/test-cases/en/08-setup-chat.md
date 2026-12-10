@@ -25,7 +25,7 @@ TC-CHAT-01 Chat does not open by itself · TC-CHAT-02 Describe an empty folder �
 ### TC-CHAT-03 Plan ready and Review plan
 
 **Steps:** After TC-CHAT-02, read the bar.
-**Expected:** **Plan ready** with "2 repositories" and "2 to clone". Press **Review plan →**: **Repositories** shows two lines on the right, each with a **Missing?** sub-line holding `git clone <url> <path>`, with the roles you gave (api **implementation**, sso **reference**). The bar changes to **Plan reviewed** with **Review again**.
+**Expected:** **Plan ready** with "2 repositories" and "2 to clone". Press **Review plan →**: **Repositories** shows two lines on the right, each with a **Will clone** badge and **Remote: <url>** on its **Path** sub-line, with the roles you gave (api **implementation**, sso **reference**). The bar changes to **Plan reviewed** with **Review again**.
 
 ### TC-CHAT-04 Open questions and Send answers
 

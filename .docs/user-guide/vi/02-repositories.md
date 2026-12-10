@@ -11,7 +11,7 @@ Bước này cho Aurox biết workspace gồm những repo nào và mỗi repo d
 - Bạn setup workspace multi-repo và muốn kiểm tra những gì Aurox tìm thấy.
 - Bạn cần thêm repo chưa có trên máy (clone bằng URL).
 - Bạn muốn đổi role của một repo, hoặc bỏ một repo ra.
-- Bạn muốn mô tả mỗi repo trong một dòng để agent biết repo đó là gì.
+- Bạn muốn mỗi repo có mô tả một dòng để agent biết repo đó là gì. Aurox nhờ agent viết giúp bạn.
 
 ## Multi-repo: màn hình trông thế nào
 
@@ -22,20 +22,34 @@ Bước này có hai nửa, giống bước **Rules**. Cửa sổ hẹp thì n�
 
 Aurox đã quét folder, nên mọi repo tìm thấy đều nằm bên phải, kèm role đoán ban đầu. Các role dùng được: **implementation**, **runtime-verification**, **automation**, **reference**. Một repo có thể có nhiều role.
 
+## Agent tự mô tả các repo giúp bạn
+
+Khi bạn mở **Repositories** mà còn repo chưa có mô tả, Aurox nhờ agent viết. Aurox gửi câu "Write a one-sentence description for each repository that is missing one." vào chat như một tin nhắn bình thường, và khởi động chat trước nếu nó chưa chạy.
+
+Trong lúc agent làm việc:
+
+- Những gì Aurox đã biết (**Path**, **Role**, **Stack**, **Remote**) hiện ngay. Chỗ sắp có mô tả là một thanh mờ chạy.
+- Đầu nửa phải có dải "<agent> is describing N repositories…" kèm nút **Stop**. **Stop** dừng lượt của agent, giống nút dừng trong chat.
+- Bạn không phải chờ. **Continue** dùng được bất cứ lúc nào. Tin bạn gõ thêm trong lúc đó được gửi sau khi agent xong lượt này.
+
+Agent xong thì các mô tả hiện ra và những mục nó vừa viết có nền nhạt.
+
+Aurox chỉ làm việc này **một lần cho mỗi workspace**. Aurox không gửi lại khi bạn bấm **Back** rồi quay lại, tắt mở lại Aurox, hoặc bấm **Stop**. Aurox cũng không gửi khi các mô tả đã có từ chat ở **Start**, hoặc khi agent chạy trong terminal (ở đây không có chat). Những trường hợp đó bạn vẫn bấm được **Ask <agent>** (xem [Repo chưa có mô tả](#repo-chưa-có-mô-tả)).
+
 ## Multi-repo: từng bước
 
 1. Mở **Repositories**. Đọc các mục bên phải. Mỗi mục trông như sau:
 
    ```text
+   If a folder is missing, clone its Remote into that path from the workspace root.
+
    - **api**: Main REST API that serves the booking apps
-     - Path: [api/](../api) · Role: implementation · Stack: NestJS, Express
-     - Missing? From the workspace root: `git clone https://github.com/your-org/api.git api`
+     - Path: [api/](../api) · Role: implementation · Stack: NestJS, Express · Remote: https://github.com/your-org/api.git
      - Read its `AGENTS.md` first.
    ```
 
-   Dòng đầu là tên repo in đậm, sau dấu hai chấm là một câu mô tả repo làm gì. Bên dưới là mấy dòng ngắn cho agent:
-   - **Path** là link tới folder, kèm **Role**, **Stack** và kiến thức riêng của repo nếu có.
-   - **Missing?** là lệnh `git clone`, chạy từ root của workspace. Chỉ hiện khi repo có remote.
+   Câu ở trên cùng được ghi một lần, dưới tiêu đề **Repositories**, khi có ít nhất một repo có remote. Câu này bảo agent làm gì khi thiếu một folder. Sau đó mỗi repo có một mục. Dòng đầu là tên in đậm, sau dấu hai chấm là một câu mô tả repo làm gì. Bên dưới là mấy dòng ngắn cho agent:
+   - **Path** là link tới folder, kèm **Role**, **Stack**, kiến thức riêng của repo và **Remote** (URL để clone) nếu có.
    - **Read its `AGENTS.md` first.** chỉ hiện với repo có `AGENTS.md`.
    - **Stack** là 2–3 framework chính (ví dụ "Angular, Module Federation"). Aurox đọc từ `package.json` và các file cấu hình tương tự. Không tìm thấy gì thì bỏ trống, và repo chỉ chứa tài liệu cũng không có. Bạn nhờ chat sửa được.
 
@@ -45,7 +59,7 @@ Aurox đã quét folder, nên mọi repo tìm thấy đều nằm bên phải, k
    - "Add https://github.com/your-org/web.git, branch develop."
    - "Describe the repositories."
 
-   Trong lúc agent làm việc, chat báo là đang cập nhật. Xong thì các mục agent vừa đổi có nền nhạt cho tới tin nhắn kế tiếp của bạn.
+   Trong lúc agent làm việc, chat báo là đang cập nhật. Xong thì các mục agent vừa đổi có nền nhạt cho tới tin nhắn kế tiếp của bạn. Repo bạn nhờ chat thêm có nhãn **Will clone** cạnh tên (xem [Thêm repo chưa có trên máy](#thêm-repo-chưa-có-trên-máy)).
 
 3. Tự sửa mô tả ngay trong mục. Xem [Sửa mô tả](#sửa-mô-tả).
 4. Chuyển nửa phải giữa **Rich Editor** (nút cây bút, mặc định) và **Source** (nút `<>`). **Source** hiện markdown thô có số dòng và chỉ để đọc.
@@ -69,7 +83,7 @@ Khi agent viết mô tả, nó nhắm tới một câu khoảng 12 từ, bằng 
 
 ## Repo chưa có mô tả
 
-Nếu bạn bỏ qua chat setup, các mô tả ban đầu để trống. Đầu nửa phải có dòng "N repositories have no description." Bấm **Ask <agent>**. Aurox gửi vào chat câu "Write a one-sentence description for each repository that is missing one." Agent đọc các repo và chỉ điền những ô còn trống. Hết ô trống thì dòng này biến mất.
+Đôi khi mô tả vẫn trống: bạn bấm **Stop** lúc agent đang viết, agent chạy trong terminal, hoặc Aurox đã gửi yêu cầu một lần trước đó. Khi đó đầu nửa phải có dòng "N repositories have no description." Bấm **Ask <agent>**. Aurox gửi vào chat câu "Write a one-sentence description for each repository that is missing one." Agent đọc các repo và chỉ điền những ô còn trống. Hết ô trống thì dòng này biến mất.
 
 Bạn có thể để trống mô tả mà vẫn bấm **Continue**. Aurox không chép README, vì README thường chung chung.
 
@@ -79,7 +93,7 @@ Với mỗi repo, Aurox báo cho agent commit cuối là khi nào, repo public h
 
 ## Thêm repo chưa có trên máy
 
-Nhờ chat: "Add https://github.com/your-org/web.git" (muốn branch thì ghi sau URL, hoặc dán link trang branch). Agent thêm một mục cho repo đó. Chưa clone gì lúc này: **Apply** clone vào folder đặt theo tên trong URL (bỏ `.git`). Mục của repo sắp clone cũng có dòng **Missing?** với lệnh `git clone`, như các mục khác.
+Nhờ chat: "Add https://github.com/your-org/web.git" (muốn branch thì ghi sau URL, hoặc dán link trang branch). Agent thêm một mục cho repo đó. Chưa clone gì lúc này: **Apply** clone vào folder đặt theo tên trong URL (bỏ `.git`). Mục của repo sắp clone có nhãn **Will clone** cạnh tên và **Remote** trên dòng **Path**, như các mục khác. Nhãn chỉ hiện ở **Rich Editor**, không ghi vào file. **Stack** của nó để trống cho tới khi clone xong.
 
 Cần biết:
 
