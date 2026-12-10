@@ -34,6 +34,7 @@ import {
   readWorkspaceRules
 } from '../../workspace-kit/workspace-kit-snapshot'
 import {
+  callWorkspaceSetupHostOp,
   resolveWorkspaceSetupRoot,
   selectWorkspaceSetupSession,
   type WorkspaceSetupRoot
@@ -142,7 +143,32 @@ export function pickedLaunchOptions(
   return picked?.agent === agent ? picked.options : undefined
 }
 
-export function setupPromptInput({ session, root }: SetupChatContext): SetupPlanPromptInput {
+/** Public or private per remote URL, as the host's provider CLI answers; empty when it cannot say. */
+export async function readRepoVisibilities({
+  session,
+  root
+}: SetupChatContext): Promise<Record<string, 'public' | 'private' | null>> {
+  const urls = [
+    ...new Set(
+      session.draft.repos.flatMap((repo) =>
+        repo.onDisk === true && repo.remoteUrl ? [repo.remoteUrl] : []
+      )
+    )
+  ]
+  if (urls.length === 0) {
+    return {}
+  }
+  try {
+    return await callWorkspaceSetupHostOp(root, { op: 'remote-visibility', urls })
+  } catch {
+    return {}
+  }
+}
+
+export function setupPromptInput(
+  { session, root }: SetupChatContext,
+  visibilities: Record<string, 'public' | 'private' | null> = {}
+): SetupPlanPromptInput {
   return {
     kind: session.draft.kind,
     roles: session.draft.roles,
@@ -151,7 +177,16 @@ export function setupPromptInput({ session, root }: SetupChatContext): SetupPlan
     scan: {
       repos: session.draft.repos
         .filter((repo) => repo.onDisk === true && repo.path !== WORKSPACE_ROOT_REPO_PATH)
-        .map((repo) => ({ path: repo.path, branch: repo.branch, remoteUrl: repo.remoteUrl })),
+        .map((repo) => ({
+          path: repo.path,
+          branch: repo.branch,
+          remoteUrl: repo.remoteUrl,
+          ...(repo.lastCommitAt !== undefined ? { lastCommitAt: repo.lastCommitAt } : {}),
+          ...(repo.remoteUrl && visibilities[repo.remoteUrl]
+            ? { visibility: visibilities[repo.remoteUrl] }
+            : {}),
+          ...(repo.hasAgentsMd !== undefined ? { hasAgentsMd: repo.hasAgentsMd } : {})
+        })),
       complete: session.detection.status === 'conclusive'
     },
     // Describe with … text still waiting for a launch is the newest; a launched agent's stays for handovers.

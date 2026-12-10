@@ -30,6 +30,7 @@ export type WorkspaceSetupChatView = {
   /** Rows the last merged rule plan added or moved. */
   ruleHighlights: WorkspaceSetupChatLive['ruleHighlights'] | null
   skillHighlights: WorkspaceSetupChatLive['skillHighlights'] | null
+  repoHighlights: WorkspaceSetupChatLive['repoHighlights'] | null
 }
 
 /** A valid plan read for this launch whose content the member has not reviewed. */
@@ -97,6 +98,7 @@ export function useWorkspaceSetupChat(
     skillPlanReady:
       chat !== null && unreviewed(live.drafts['skill-plan'], chat, chat.reviewed.skillPlan ?? null),
     ruleHighlights: live.ruleHighlights ?? null,
-    skillHighlights: live.skillHighlights ?? null
+    skillHighlights: live.skillHighlights ?? null,
+    repoHighlights: live.repoHighlights ?? null
   }
 }

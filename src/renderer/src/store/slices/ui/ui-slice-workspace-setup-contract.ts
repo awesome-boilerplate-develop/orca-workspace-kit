@@ -47,6 +47,8 @@ export type WorkspaceSetupChatRefusal = {
   manualFor?: { kind: 'queue'; batchKey: string } | { kind: 'answers'; key: string }
 }
 
+export type WorkspaceSetupRepoSnapshot = Pick<WorkspaceSetupDraft, 'repos' | 'pendingCloneUrls'>
+
 /** Transient view of a workspace's setup chat: Orca's last read of each draft and the last refusal. */
 export type WorkspaceSetupChatLive = {
   drafts: {
@@ -59,6 +61,10 @@ export type WorkspaceSetupChatLive = {
   ruleHighlights?: { ids: string[]; at: number } | null
   /** Skills & subagents rows the last merged skill plan moved (3.6b), by item key. */
   skillHighlights?: { ids: string[]; at: number } | null
+  /** Repository rows the agent's last merged setup plan changed (3.3), by folder path, until its next reply. */
+  repoHighlights?: { ids: string[]; at: number } | null
+  /** Repositories step Undo: the rows before each plan change, the member's or the agent's, newest last. */
+  repoUndo?: WorkspaceSetupRepoSnapshot[]
   /** The host's answer for the Docs draft's team docs folders (3.5), from the last plan read; absent until one. */
   teamDocsPaths?: Readonly<Record<string, WorkspaceSetupPathState>> | null
 }

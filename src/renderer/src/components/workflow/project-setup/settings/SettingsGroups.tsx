@@ -16,13 +16,13 @@ import { RetryButton, usePersonalDocsBlockedReason } from '../../workspace-kit/W
 import { AgentInstructionsSection } from '../sections/AgentInstructionsSection'
 import { AgentSection } from '../sections/AgentSection'
 import { DocsSection } from '../sections/DocsSection'
-import { RepositoriesSection } from '../sections/RepositoriesSection'
 import { RepositorySection } from '../sections/RepositorySection'
 import { GroupUndoAction } from '../sections/SetupUndoControls'
 import type { WorkspaceSetupSectionContext } from '../sections/setup-section-props'
 import type { WorkspaceSetupAgents } from '../sections/use-workspace-setup-agents'
 import { SettingsEditorBlock } from './SettingsEditorBlock'
 import { SettingsGitGroup } from './SettingsGitGroup'
+import { SettingsRepositoriesGroup } from './SettingsRepositoriesGroup'
 import { SettingsRulesGroup } from './SettingsRulesGroup'
 import { SettingsWorkSourceGroup } from './SettingsWorkSourceGroup'
 import { LanguageSection, languageLeadText } from '../sections/LanguageSection'
@@ -88,7 +88,10 @@ export function SettingsGroups({
   onEdit: (edit: WorkspaceSetupMemberEdit) => void
   onRescan: () => Promise<WorkspaceScanReport | null>
   onOpenTerminal: () => void
-  openWizard: (stepId: 'rules' | 'skills' | 'work-source', chatMessage?: string) => Promise<boolean>
+  openWizard: (
+    stepId: 'repositories' | 'rules' | 'skills' | 'work-source',
+    chatMessage?: string
+  ) => Promise<boolean>
   /** Shown with the host's Claude check even though the page records none until the member chooses. */
   agentInstructions: WorkspaceSetupDraft['agentInstructions']
   onAgentInstructionsEdit: (edit: WorkspaceSetupMemberEdit) => void
@@ -148,29 +151,29 @@ export function SettingsGroups({
         </SettingsTopicColumns>
       )
     case 'repositories':
-      return (
+      return single ? (
         <SettingsEditorBlock
           block="repositories"
           title={reposTitle}
           action={
             <GroupUndoAction
               context={context}
-              scope={{ kind: 'step', step: single ? 'repository' : 'repositories' }}
+              scope={{ kind: 'step', step: 'repository' }}
               what={reposTitle}
             />
           }
         >
-          {single ? (
-            <RepositorySection value={draft.repos} onEdit={onEdit} context={context} />
-          ) : (
-            <RepositoriesSection
-              value={{ repos: draft.repos, pendingCloneUrls: draft.pendingCloneUrls }}
-              onEdit={onEdit}
-              context={context}
-              onRescan={onRescan}
-            />
-          )}
+          <RepositorySection value={draft.repos} onEdit={onEdit} context={context} />
         </SettingsEditorBlock>
+      ) : (
+        <SettingsRepositoriesGroup
+          workspaceKey={view.root.key}
+          context={context}
+          agentLabel={agentLabel}
+          onEdit={onEdit}
+          onRescan={onRescan}
+          onOpenRepositoriesChat={() => void openWizard('repositories')}
+        />
       )
     case 'git':
       return (

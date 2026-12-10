@@ -1,21 +1,18 @@
 import { keepWorkspaceSetupScanCap } from '../engine/workspace-setup-start'
 import type { WorkspaceScanReport } from '../../../../../../shared/workflow/workspace-setup-scan-report'
 import type React from 'react'
-import { MessageSquare } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
-import { Button } from '@/components/ui/button'
 import type { WorkspaceSetupKind } from '../../../../../../shared/workflow/workspace-setup-draft'
 import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
-import {
-  WORKSPACE_SETUP_STEPS,
-  type WorkspaceSetupSession,
-  type WorkspaceSetupStepId
+import type {
+  WorkspaceSetupSession,
+  WorkspaceSetupStepId
 } from '../../../../../../shared/workflow/workspace-setup-session'
 import { AgentInstructionsSection } from '../sections/AgentInstructionsSection'
 import { AgentSection } from '../sections/AgentSection'
 import { DocsSection } from '../sections/DocsSection'
 import { LocalFilesSection } from '../sections/LocalFilesSection'
-import { RepositoriesSection } from '../sections/RepositoriesSection'
+import { RepositoriesResultPane } from '../sections/RepositoriesResultPane'
 import { RepositorySection } from '../sections/RepositorySection'
 import { RulesSection } from '../sections/RulesSection'
 import { SkillsSection } from '../skills/SkillsSection'
@@ -108,34 +105,16 @@ export function WizardStepBody({
       )
     case 'repositories':
       return (
-        <div className="flex flex-col gap-4">
-          {session.chat === null && WORKSPACE_SETUP_STEPS[draft.kind].includes('start') ? (
-            <p className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-              {t('workflow.setup.repos.describeShortcut', 'Rather describe the workspace?')}
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                onClick={() => onGoTo('start')}
-                data-setup-describe-shortcut
-              >
-                <MessageSquare aria-hidden />
-                {t('workflow.setup.chat.describeWith', 'Describe with {{agent}}', {
-                  agent: agentLabel
-                })}
-              </Button>
-            </p>
-          ) : null}
-          <SetupPlanNotes notes={notes} onAccept={acceptNote} />
-          <RepositoriesSection
-            value={{ repos: draft.repos, pendingCloneUrls: draft.pendingCloneUrls }}
-            onEdit={onEdit}
-            context={context}
-            onRescan={onRescan}
-            onChooseFolder={onChooseFolder}
-            onKeepCap={() => keepWorkspaceSetupScanCap(workspaceKey)}
-          />
-        </div>
+        <RepositoriesResultPane
+          workspaceKey={workspaceKey}
+          context={context}
+          chatView={chatView}
+          agentLabel={agentLabel}
+          onEdit={onEdit}
+          onRescan={onRescan}
+          onChooseFolder={onChooseFolder}
+          onKeepCap={() => keepWorkspaceSetupScanCap(workspaceKey)}
+        />
       )
     case 'repository':
       return (

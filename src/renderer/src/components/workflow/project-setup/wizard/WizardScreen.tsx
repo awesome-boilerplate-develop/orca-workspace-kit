@@ -4,11 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStateViewActive } from '@/store/retained-views/app-state-view'
-import { pastedCloneEdits } from '../../../../../../shared/workflow/workspace-setup-clone-paste'
-import {
-  applyMemberDraftEdit,
-  type WorkspaceSetupMemberEdit
-} from '../../../../../../shared/workflow/workspace-setup-member-edits'
+import type { WorkspaceSetupMemberEdit } from '../../../../../../shared/workflow/workspace-setup-member-edits'
 import {
   OPTIONAL_WORKSPACE_SETUP_STEPS,
   WORKSPACE_SETUP_STEPS,
@@ -179,20 +175,7 @@ export function WizardScreen({
       }
       current = store().workspaceSetupByWorkspace[key] ?? session
     }
-    // Pasted clone URLs are part of the answer: Continue adds the valid lines and keeps the rejected ones.
-    const pasted = stepId === 'repositories' ? pastedCloneEdits(current.draft) : []
-    pasted.forEach(onEdit)
-    const committed = pasted.reduce(applyMemberDraftEdit, current.draft)
-    const committedSession = { ...current, draft: committed }
-    const reason =
-      committed === draft
-        ? blocker
-        : workspaceSetupStepBlocker(stepId, {
-            session: committedSession,
-            problems: workspaceSetupProblems(committedSession, plan, agents),
-            plan,
-            agents
-          })
+    const reason = blocker
     if (reason) {
       flagAttempt()
       return
@@ -379,7 +362,9 @@ export function WizardScreen({
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <WizardContentArea
-          rulesPanes={(stepId === 'rules' || stepId === 'skills') && run === null}
+          rulesPanes={
+            (stepId === 'rules' || stepId === 'skills' || stepId === 'repositories') && run === null
+          }
           header={header}
           notices={notices}
           main={main}

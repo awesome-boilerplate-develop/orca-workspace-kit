@@ -31892,29 +31892,16 @@
       },
       "repos": {
         "rolesOf": "Roles of {{repo}}",
-        "leftOut": "Left out",
-        "willClone": "Will clone",
-        "fromChat": "From chat",
-        "ruleMatch": "Rule match",
-        "review": "Review",
-        "hint": "{{file}} suggests {{role}}",
-        "noHint": "Found on disk; no signature file suggests a role.",
-        "remove": "Remove {{repo}}",
-        "include": "Include",
-        "useHint": "Add {{role}}",
-        "lead": "Roles tell agents where to change code, run checks or only read. A repository can hold several roles. Saved to .workspace/instructions.md.",
-        "empty": "No repositories yet. Paste clone URLs below, or Rescan the folder.",
-        "pasteLabel": "Add by clone URL",
-        "add": "Add",
-        "pasteHint": "One URL per line, optionally followed by a branch. Apply clones each into a folder named after it. Continue adds them too.",
-        "cloneUrl": "Clone URL",
-        "cloneFolder": "Folder in the workspace",
-        "cloneBranch": "Branch (optional)",
-        "cancelEdit": "Cancel",
-        "saveEdit": "Save",
-        "editNamed": "Edit {{repo}}",
-        "edit": "Edit",
-        "describeShortcut": "Rather describe the workspace?"
+        "willBeWritten": "Will be written on Apply",
+        "changeInChat": "Change it in the chat",
+        "chatHint": "Ask {{agent}} to describe the repositories, change roles, leave one out, or add one to clone.",
+        "askAgent": "Ask {{agent}}",
+        "addWhat": "(add what it is)",
+        "editWhat": "Edit what {{repo}} is",
+        "whatField": "What {{repo}} is",
+        "yours": "yours",
+        "none": "None yet.",
+        "undescribed": "{{count}} repositories have no description."
       },
       "rescan": "Rescan",
       "repo": {
@@ -32247,7 +32234,9 @@
         "tabChanged": "Unsaved changes",
         "skillsHint": "Skills and subagents of the repositories, linked or copied into the workspace root’s .claude folder.",
         "skillsChatHint": "Open the Skills chat to tell {{agent}} what to add or change. The list on the right updates.",
-        "openSkillsChat": "Open Skills chat"
+        "openSkillsChat": "Open Skills chat",
+        "repositoriesHint": "The repositories of this workspace, as .workspace/instructions.md lists them.",
+        "openRepositoriesChat": "Open Repositories chat"
       },
       "addRule": {
         "tooLong": "A rule for the setup chat holds at most {{max}} characters, and at most {{count}} wait at once."
@@ -32318,7 +32307,6 @@
         "answersSentPlan": "Sent. {{agent}} updates the plan; review it when it is ready.",
         "describeOverLimit": "Keep it under {{max}} characters.",
         "describeLead": "Tell {{agent}} which repositories to clone, their roles, and where team knowledge lives — or continue and fill the table yourself.",
-        "describeWith": "Describe with {{agent}}",
         "planChanged": "The plan changed before your answers were sent. Review the new questions.",
         "planChangedHint": "Nothing was sent to {{agent}}.",
         "planChangedAnswers": "The plan changed before your answers were sent — review the new questions.",

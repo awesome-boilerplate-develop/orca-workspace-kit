@@ -19,27 +19,28 @@ import {
   useWorkspaceSetupChat,
   type WorkspaceSetupChatView
 } from '../setup-session/workspace-setup-chat-view'
-import {
-  useWorkspaceSetupSessionTabId,
-  workspaceSetupSessionOwner
-} from '../setup-session/workspace-setup-session'
+import { useWorkspaceSetupSessionTabId } from '../setup-session/workspace-setup-session'
 import { useWorkspaceSetupDraftWatch } from '../setup-session/use-workspace-setup-draft-watch'
 import type { WorkspaceSetupRoot } from '../engine/workspace-setup-root'
-import { useAppStore } from '@/store'
-import { readOwnedAgentSessionStatus } from '@/lib/agent-session/owned/owned-agent-session-messaging'
 import { onRulesEditorSettled, rulesEditorBusy } from '../sections/rules-pane-editing'
 import {
   settleOwnSetupChatTurn,
   reviewWorkspaceRulePlan,
   ruleSuggestionsRequested
 } from '../setup-session/workspace-setup-chat-review'
+import { useRepositoriesPlanAutoMerge } from './use-repositories-plan-auto-merge'
+import { setupChatTurnOver, stillSettledAt, SUPERSEDED_RETRY_MS } from './setup-chat-turn'
+
+export { setupChatTurnOver }
 import { reviewWorkspaceSkillPlan } from '../setup-session/workspace-setup-chat-skill-review'
 import { scannedRepos } from '../wizard/StartStep'
 
 export function isSetupChatStep(
   stepId: WorkspaceSetupStepId
-): stepId is 'start' | 'rules' | 'skills' {
-  return stepId === 'start' || stepId === 'rules' || stepId === 'skills'
+): stepId is 'start' | 'repositories' | 'rules' | 'skills' {
+  return (
+    stepId === 'start' || stepId === 'repositories' || stepId === 'rules' || stepId === 'skills'
+  )
 }
 
 /**
@@ -120,22 +121,6 @@ function useSetupChatLifecycle({
     }
   }, [active, autoSend, relaunch, stepId, workspaceKey])
 }
-
-/** The agent is between turns (a terminal agent without status reports never leaves `starting`). */
-export function setupChatTurnOver(view: Pick<WorkspaceSetupChatView, 'phase' | 'chat'>): boolean {
-  return view.phase !== 'working' && !(view.phase === 'starting' && view.chat?.surface === 'chat')
-}
-
-/** The agent is still between the same turns it was when the read started: a merge of that read may land. */
-function stillSettledAt(workspaceKey: string, turnEndedAt: number | null): boolean {
-  const status = readOwnedAgentSessionStatus(
-    useAppStore.getState(),
-    workspaceSetupSessionOwner(workspaceKey)
-  )
-  return status.phase !== 'working' && status.turnEndedAt === turnEndedAt
-}
-
-const SUPERSEDED_RETRY_MS = 500
 
 /**
  * 3.5: the Rules table takes the latest valid rule plan once the agent's turn ends (6A merge, the member's edits
@@ -266,7 +251,7 @@ export type WizardSetupChat = {
   /** The session's hidden tab, drawn by the panel's surface. */
   tabId: string | null
   /** The step that shows the chat (Start, Rules); null on other steps and while applying. */
-  step: 'start' | 'rules' | 'skills' | null
+  step: 'start' | 'repositories' | 'rules' | 'skills' | null
   /** An empty folder has nothing to continue with: Describe with … is Start's way forward until a chat exists. */
   describeFirst: boolean
 }
@@ -286,6 +271,11 @@ export function useWizardSetupChat(
   useSetupChatLifecycle({ workspaceKey, root, session, stepId, shown, view })
   useRulePlanAutoMerge(workspaceKey, view, session.apply !== null)
   useSkillPlanAutoMerge(workspaceKey, view, session.apply !== null)
+  useRepositoriesPlanAutoMerge(
+    workspaceKey,
+    view,
+    shown && stepId === 'repositories' && !session.apply
+  )
   const step = session.apply === null && isSetupChatStep(stepId) ? stepId : null
   const describeFirst =
     step === 'start' &&

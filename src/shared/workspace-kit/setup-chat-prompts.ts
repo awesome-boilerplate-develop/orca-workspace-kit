@@ -14,7 +14,7 @@ import { teamDocsLines, type RulesPromptTeamDocs } from './setup-chat-team-docs-
 
 export type { RulesPromptTeamDocs, RulesPromptTeamDocsSource } from './setup-chat-team-docs-lines'
 
-export const SETUP_CHAT_PROMPT_VERSION = 6
+export const SETUP_CHAT_PROMPT_VERSION = 7
 
 export type SetupChatDraftKind = 'setup-plan' | 'rule-plan' | 'skill-plan'
 
@@ -24,9 +24,11 @@ export const SETUP_CHAT_DRAFT_PATHS: Record<SetupChatDraftKind, string> = {
   'skill-plan': `${WORKSPACE_SETUP_DRAFT_DIR}/skill-plan.json`
 }
 
+import { scanLines, type SetupChatScanRepo } from './setup-chat-scan-lines'
+
 const MAX_FIX_ISSUES = 25
 
-export type SetupChatScanRepo = { path: string; branch: string | null; remoteUrl: string | null }
+export type { SetupChatScanRepo }
 
 export type SetupChatPromptHost = {
   /** The OS the agent's shell runs on; Windows shells do not expand `${ORCA_CLI_COMMAND:-…}`. */
@@ -116,25 +118,6 @@ export function memberMessageLines(
 /** A follow-up Orca sends for the member: the languages again, so a fix or answers keep them. */
 export function followUpLanguageLine(language: WorkspaceLanguage): string {
   return `Reply in ${workspaceLanguagePromptName(language.prompt)}; write file text in ${workspaceLanguagePromptName(language.files)}.`
-}
-
-function scanLines(scan: SetupPlanPromptInput['scan']): string[] {
-  const rows = scan.repos.map((repo) => {
-    const facts = [
-      repo.branch ? `branch ${inlineUntrusted(repo.branch, 200)}` : null,
-      // Unknown is not absent: the scan may not have read them, so say nothing rather than "no remote".
-      repo.remoteUrl ? `remote ${inlineUntrusted(repo.remoteUrl, 400)}` : null
-    ].filter((fact) => fact !== null)
-    const path = inlineUntrusted(repo.path, 260)
-    return facts.length > 0 ? `- ${path} (${facts.join(', ')})` : `- ${path}`
-  })
-  return [
-    "Aurox's scan of the root (folders relative to it):",
-    ...(rows.length > 0 ? rows : ['- No Git repositories were found under the root.']),
-    ...(scan.complete
-      ? []
-      : ['The scan could not look into every folder, so other repositories may exist.'])
-  ]
 }
 
 export function jsonSchemaBlock(schema: Record<string, unknown>): string {

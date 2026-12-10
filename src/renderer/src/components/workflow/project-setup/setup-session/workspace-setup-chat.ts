@@ -40,6 +40,7 @@ import {
   refuse,
   pickedLaunchOptions,
   rulesPromptInput,
+  readRepoVisibilities,
   setupPromptInput,
   skillsPromptInput,
   workspaceSetupChatAvailability,
@@ -186,7 +187,10 @@ async function startUnlocked(
   const rules = options.rules
     ? { ...(await rulesPromptInput(context, options.rules.chatRules)), promptNonce }
     : null
-  const setup = { ...setupPromptInput(context), promptNonce }
+  const setup = {
+    ...setupPromptInput(context, await readRepoVisibilities(context)),
+    promptNonce
+  }
   const previous = context.session.chat
   const handoverRules =
     rules ?? (previous?.rulesStarted ? await rulesPromptInput(context, []) : null)
@@ -315,7 +319,7 @@ async function changeAgentUnlocked(
   const prompt = buildSetupChatHandoverPrompt({
     previousAgentLabel: isTuiAgent(previous.agent) ? getAgentLabel(previous.agent) : previous.agent,
     drafts: ownedDraftPaths(context.session),
-    setup: { ...setupPromptInput(context), promptNonce },
+    setup: { ...setupPromptInput(context, await readRepoVisibilities(context)), promptNonce },
     rules
   })
   return launchAndRecord(

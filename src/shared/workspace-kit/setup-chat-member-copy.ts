@@ -8,6 +8,7 @@ type MemberCopy = {
   addConventionalCommits: string
   /** `{{rule}}` is the rule's text, `{{id}}` its id in the rule plan. */
   placeRule: string
+  describeRepositories: string
 }
 
 const ENGLISH: MemberCopy = {
@@ -15,7 +16,8 @@ const ENGLISH: MemberCopy = {
   organizeAgentsMd: 'Organize my AGENTS.md',
   addNoPushMain: 'Add: never push directly to main',
   addConventionalCommits: 'Add: use conventional commits',
-  placeRule: 'Place rule {{id}} in the best rule file and keep its id: “{{rule}}”'
+  placeRule: 'Place rule {{id}} in the best rule file and keep its id: “{{rule}}”',
+  describeRepositories: 'Describe each repository without a description in one line.'
 }
 
 const MEMBER_COPY: Record<string, MemberCopy> = {
@@ -25,7 +27,8 @@ const MEMBER_COPY: Record<string, MemberCopy> = {
     organizeAgentsMd: 'Sắp xếp AGENTS.md của tôi',
     addNoPushMain: 'Thêm: không push thẳng lên main',
     addConventionalCommits: 'Thêm: dùng conventional commits',
-    placeRule: 'Xếp rule {{id}} vào file phù hợp và giữ nguyên id: “{{rule}}”'
+    placeRule: 'Xếp rule {{id}} vào file phù hợp và giữ nguyên id: “{{rule}}”',
+    describeRepositories: 'Mô tả mỗi repository chưa có mô tả trong một dòng.'
   }
 }
 

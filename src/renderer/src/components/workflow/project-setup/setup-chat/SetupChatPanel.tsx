@@ -42,6 +42,7 @@ import { SetupChatDescribe } from './SetupChatDescribe'
 import { scannedRepos } from '../wizard/StartStep'
 import { RulesChatTools } from './RulesChatTools'
 import { SkillsChatTools } from './SkillsChatTools'
+import { RepositoriesChatTools } from './RepositoriesChatTools'
 import { QueuedRules } from './QueuedRules'
 import { capitalizeSentenceStarts } from '../setup-copy-sentences'
 import { useRulesTeamDocsSources } from '../setup-session/rules-team-docs-sources'
@@ -117,7 +118,7 @@ function ChatPanel({
   onOpenTerminal
 }: {
   workspaceKey: string
-  stepId: 'start' | 'rules' | 'skills'
+  stepId: 'start' | 'repositories' | 'rules' | 'skills'
   session: WorkspaceSetupSession
   view: WorkspaceSetupChatView
   tabId: string | null
@@ -131,7 +132,8 @@ function ChatPanel({
   const [busy, setBusy] = useState<Busy>(null)
   const rules = stepId === 'rules'
   const skills = stepId === 'skills'
-  const paned = rules || skills
+  const repositories = stepId === 'repositories'
+  const paned = rules || skills || repositories
   const chosen = session.draft.agent.agentId
   const chosenAgent = chosen && isTuiAgent(chosen) ? chosen : null
   const recorded = view.chat?.agent ?? null
@@ -213,7 +215,7 @@ function ChatPanel({
     paned && view.chat && !refusal
       ? working
         ? capitalizeSentenceStarts(
-            skills
+            skills || repositories
               ? t('workflow.setup.chat.skillsUpdating', '{{agent}} is updating the list…', {
                   agent: agentLabel
                 })
@@ -350,6 +352,18 @@ function ChatPanel({
         </div>
       ) : paned ? (
         <div className="flex-1" />
+      ) : null}
+      {repositories ? (
+        <div className="border-t border-border px-4 py-3">
+          <RepositoriesChatTools
+            workspaceKey={workspaceKey}
+            session={session}
+            view={view}
+            agentLabel={agentLabel}
+            agent={agent}
+            composer={!showSurface}
+          />
+        </div>
       ) : null}
       {skills ? (
         <div className="border-t border-border px-4 py-3">

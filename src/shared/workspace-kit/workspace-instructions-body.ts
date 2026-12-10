@@ -103,19 +103,33 @@ type ConfigRepo = WorkspaceInstructionsConfig['repos'][number]
  * The single-repo `This repository` line is unchanged.
  */
 export function renderRepositoryLine(repo: ConfigRepo, hasAgentsMd: boolean): string {
+  const parts = repositoryLineParts(repo, hasAgentsMd)
+  return `${parts.prefix}${parts.what ? ` (${parts.what})` : ''}${parts.rest}`
+}
+
+/** The line cut around its description, so a view can edit the description alone. */
+export function repositoryLineParts(
+  repo: ConfigRepo,
+  hasAgentsMd: boolean
+): { prefix: string; what: string; rest: string } {
   const docs = repo.docs ? ` · repo knowledge: ${teamDocsTarget(repo.docs)}` : ''
   if (repo.path === WORKSPACE_ROOT_REPO_PATH) {
-    return `${withDescription('- This repository', repo.roles.join(', '))}${docs}`
+    return {
+      prefix: `${withDescription('- This repository', repo.roles.join(', '))}${docs}`,
+      what: '',
+      rest: ''
+    }
   }
-  const what = repo.what ? oneLine(repo.what) : ''
   const roles = repo.roles.join(', ')
-  const link = `../${repo.path}`
-  const head = `- ${codeSpan(repo.path)}${what ? ` (${what})` : ''}: ${link}`
   const tail = [
     repo.remote ? `Clone from ${oneLine(repo.remote)} if missing.` : '',
     hasAgentsMd ? READ_AGENTS_MD_SENTENCE : ''
   ].filter(Boolean)
-  return `${head}${roles ? ` — ${roles}` : ''}${docs}.${tail.length > 0 ? ` ${tail.join(' ')}` : ''}`
+  return {
+    prefix: `- ${codeSpan(repo.path)}`,
+    what: repo.what ? oneLine(repo.what) : '',
+    rest: `: ../${repo.path}${roles ? ` — ${roles}` : ''}${docs}.${tail.length > 0 ? ` ${tail.join(' ')}` : ''}`
+  }
 }
 
 /** The line as files saved before H3 wrote it: ``- `<path>` — <roles>[ · repo knowledge: <target>]``. */
