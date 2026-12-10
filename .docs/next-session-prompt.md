@@ -45,7 +45,7 @@ Mình tiếp tục dự án **Aurox**, một ADE fork từ Orca.
      - Nếu không được thì đổi sang khuyên dùng PAT cho org cá nhân.
    - Jira: chạy thật bằng API token mình tạo. Board OWKM/OWKO.
    - Linear và GitLab: chưa có token, chưa chạy thật.
-3. **Phần còn lại của Phase 1: gửi tự động cho agent chạy trong terminal** (mục 5 của Việc tiếp theo). Cần mockup trước.
+3. **Phase 1 đã xong phần sửa giới hạn.** Tự gửi cho agent chạy trong terminal để sau (mục Làm sau trong `progress.md`).
 4. **Phase 2:**
    - Rà lại `.docs/specs/2026-11-30-story-analysis.md` theo góp ý dùng thử, rồi lên plan, rồi triển khai.
    - Sau đó brainstorm Phase 3–5, từng phase một. Phase 3 đang dừng ở câu 3.1: draft plan tạo từ đâu.
