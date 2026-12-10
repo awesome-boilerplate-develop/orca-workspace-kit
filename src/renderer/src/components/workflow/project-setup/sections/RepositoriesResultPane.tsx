@@ -7,6 +7,7 @@ import { repositoriesChatLive } from '../setup-chat/RepositoriesChatTools'
 import { acceptWorkspaceSetupPlanNote } from '../setup-session/workspace-setup-chat-review'
 import { sendRepositoriesChatMessage } from '../setup-session/workspace-setup-repositories-chat'
 import type { WorkspaceSetupChatView } from '../setup-session/workspace-setup-chat-view'
+import { stopWorkspaceSetupChatTurn } from '../setup-session/workspace-setup-session'
 import { undoRepoChange } from '../setup-session/workspace-setup-repo-undo'
 import { workspaceSetupResolvedLanguage } from './workspace-setup-language'
 import { RepositoriesPreviewPane } from './RepositoriesPreviewPane'
@@ -66,6 +67,11 @@ export function RepositoriesResultPane({
               ),
               repositoriesChatLive(chatView)
             )
+      }
+      describing={
+        working && chatView?.chat?.surface === 'chat'
+          ? { onStop: () => stopWorkspaceSetupChatTurn(workspaceKey) }
+          : null
       }
       onRescan={onRescan}
       onChooseFolder={onChooseFolder}

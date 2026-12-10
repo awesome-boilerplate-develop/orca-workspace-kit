@@ -32,6 +32,12 @@ import { useRepositoriesPlanAutoMerge } from './use-repositories-plan-auto-merge
 import { setupChatTurnOver, stillSettledAt, SUPERSEDED_RETRY_MS } from './setup-chat-turn'
 
 export { setupChatTurnOver }
+import { autoDescribeRepositories } from '../setup-session/workspace-setup-repositories-auto-describe'
+import {
+  repositoryPreviewLines,
+  undescribedRepositoryCount
+} from '../sections/repositories-preview-lines'
+import { repositoriesChatLive } from './RepositoriesChatTools'
 import { reviewWorkspaceSkillPlan } from '../setup-session/workspace-setup-chat-skill-review'
 import { scannedRepos } from '../wizard/StartStep'
 
@@ -53,9 +59,37 @@ function queuedRulesAutoSend(
   view: WorkspaceSetupChatView,
   root: WorkspaceSetupRoot
 ): boolean {
-  if (!queuedRulesBatchKey(session) || queuedRulesSend(session)) {
+  return (
+    queuedRulesBatchKey(session) !== null &&
+    !queuedRulesSend(session) &&
+    nativeChatTakesMessage(session, view, root)
+  )
+}
+
+/**
+ * Repositories (3.3): the agent describes the repositories on arrival, once per workspace. Not when descriptions
+ * already came from the Start chat (some repo has one while a chat exists), or the claim is already written.
+ */
+function repositoriesAutoDescribe(
+  session: WorkspaceSetupSession,
+  view: WorkspaceSetupChatView,
+  root: WorkspaceSetupRoot
+): boolean {
+  if (session.repositoriesDescribeClaimed) {
     return false
   }
+  const lines = repositoryPreviewLines(session.draft)
+  const missing = undescribedRepositoryCount(lines)
+  const describedByChat = session.chat !== null && missing < lines.length
+  return missing > 0 && !describedByChat && nativeChatTakesMessage(session, view, root)
+}
+
+/** A native chat (never a terminal agent) between turns, or one a send would start. */
+function nativeChatTakesMessage(
+  session: WorkspaceSetupSession,
+  view: WorkspaceSetupChatView,
+  root: WorkspaceSetupRoot
+): boolean {
   const chat = session.chat
   if (chat !== null && view.phase !== 'gone' && view.phase !== 'failed') {
     const between = view.phase === 'idle' || view.phase === 'needs-input'
@@ -112,6 +146,7 @@ function useSetupChatLifecycle({
 
   // The claim is written to the session before the send, so this runs once per batch across mounts and restarts.
   const autoSend = queuedRulesAutoSend(session, view, root)
+  const describeDue = repositoriesAutoDescribe(session, view, root)
   useEffect(() => {
     if (!active || stepId !== 'rules' || !autoSend || relaunch !== null) {
       return
@@ -120,6 +155,15 @@ function useSetupChatLifecycle({
       void sendQueuedSetupChatRules(workspaceKey, { explicit: false })
     }
   }, [active, autoSend, relaunch, stepId, workspaceKey])
+
+  useEffect(() => {
+    if (!active || stepId !== 'repositories' || !describeDue || relaunch !== null) {
+      return
+    }
+    if (workspaceSetupChatAvailability(workspaceKey) === null) {
+      void autoDescribeRepositories(workspaceKey, repositoriesChatLive(view))
+    }
+  }, [active, describeDue, relaunch, stepId, view, workspaceKey])
 }
 
 /**

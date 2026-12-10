@@ -3,8 +3,10 @@ import { useRef, useState } from 'react'
 import { Pencil } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { MarkdownPreviewBody } from '@/components/editor/markdown-preview/render-tree/MarkdownPreviewBody'
+import { CLONE_INTRO_LINE } from '../../../../../../shared/workspace-kit/workspace-instructions-body'
 import { REPO_WHAT_MAX_CHARS } from '../../../../../../shared/workspace-kit/workspace-instructions-config'
 import type { RepositoryPreviewLine } from './repositories-preview-lines'
 
@@ -99,10 +101,16 @@ function DescriptionEditor({
 export function RepositoriesRichView({
   lines,
   highlights,
+  cloneIntro,
+  describing,
   onSaveWhat
 }: {
   lines: readonly RepositoryPreviewLine[]
   highlights: ReadonlySet<string>
+  /** Apply writes the clone sentence under the heading. */
+  cloneIntro: boolean
+  /** The agent is writing the empty descriptions: a bar stands in for each. */
+  describing: boolean
   onSaveWhat: (path: string, what: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -111,6 +119,11 @@ export function RepositoriesRichView({
       <div className="text-base font-semibold" data-setup-repos-heading>
         {t('workflow.workspace.repositories', 'Repositories')}
       </div>
+      {cloneIntro ? (
+        <p className="m-0 text-muted-foreground" data-setup-repos-clone-intro>
+          {CLONE_INTRO_LINE}
+        </p>
+      ) : null}
       {lines.length === 0 ? (
         <p className="text-muted-foreground">{t('workflow.setup.repos.none', 'None yet.')}</p>
       ) : (
@@ -126,8 +139,26 @@ export function RepositoriesRichView({
               )}
             >
               <InlineMarkdown text={line.prefix.replace(/^- /, '')} />
+              {line.willClone ? (
+                <Badge
+                  variant="outline"
+                  className="ml-1.5 align-baseline"
+                  data-setup-repo-will-clone
+                >
+                  {t('workflow.setup.repos.willClone', 'Will clone')}
+                </Badge>
+              ) : null}
               {': '}
-              <DescriptionEditor key={line.what} line={line} onSave={onSaveWhat} />
+              {describing && line.what === '' ? (
+                <span
+                  role="status"
+                  aria-label={t('workflow.setup.repos.describingWhat', 'Description being written')}
+                  data-setup-repo-skeleton={line.path}
+                  className="inline-block h-3.5 w-40 max-w-full animate-pulse rounded-sm bg-foreground/10 align-middle motion-reduce:animate-none"
+                />
+              ) : (
+                <DescriptionEditor key={line.what} line={line} onSave={onSaveWhat} />
+              )}
               {line.yours ? (
                 <span
                   data-setup-repo-yours

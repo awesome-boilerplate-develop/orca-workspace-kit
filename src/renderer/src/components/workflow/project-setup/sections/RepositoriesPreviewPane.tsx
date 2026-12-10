@@ -13,6 +13,7 @@ import { pushRepoUndo, repoSnapshot } from '../setup-session/workspace-setup-rep
 import { RepositoriesRichView } from './RepositoriesRichView'
 import { RepositoriesSourceView } from './RepositoriesSourceView'
 import {
+  repositoryPreviewHasCloneIntro,
   repositoryPreviewLines,
   repositoryPreviewSource,
   undescribedRepositoryCount
@@ -38,6 +39,7 @@ export function RepositoriesPreviewPane({
   onUndo,
   onAcceptNote,
   onAskDescribe,
+  describing = null,
   onRescan,
   onChooseFolder = null,
   onKeepCap = null
@@ -53,6 +55,8 @@ export function RepositoriesPreviewPane({
   onUndo: () => void
   onAcceptNote: (index: number) => void
   onAskDescribe: () => void
+  /** The agent is writing the empty descriptions now; Stop ends its turn. Null when it is not. */
+  describing?: { onStop: () => void } | null
   onRescan: (() => Promise<WorkspaceScanReport | null>) | null
   onChooseFolder?: (() => void) | null
   onKeepCap?: (() => void) | null
@@ -65,9 +69,11 @@ export function RepositoriesPreviewPane({
   const [reportCount, setReportCount] = useState(0)
   const [capKept, setCapKept] = useState(false)
   const lines = useMemo(() => repositoryPreviewLines(draft), [draft])
-  const source = useMemo(() => repositoryPreviewSource(lines), [lines])
+  const cloneIntro = useMemo(() => repositoryPreviewHasCloneIntro(draft), [draft])
+  const source = useMemo(() => repositoryPreviewSource(lines, cloneIntro), [lines, cloneIntro])
   const highlighted = useMemo(() => new Set(highlights), [highlights])
   const missing = undescribedRepositoryCount(lines)
+  const describingNow = describing !== null && missing > 0
   const problems = context.showErrors
     ? sectionProblems(context.problems, SECTION_PROBLEM_FIELDS.repositories)
     : []
@@ -98,8 +104,33 @@ export function RepositoriesPreviewPane({
           onChange={(value) => setMode(value === 'source' ? 'source' : 'rich')}
         />
       </div>
+      {describingNow ? (
+        <div
+          className="flex items-center gap-2 border-b border-border px-4 py-2 text-sm"
+          role="status"
+          data-setup-repos-describing
+        >
+          <Loader2
+            className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+            aria-hidden
+          />
+          <span className="min-w-0 flex-1">
+            {t(
+              'workflow.setup.repos.describing',
+              '{{agent}} is describing {{count}} repositories…',
+              {
+                agent: agentLabel,
+                count: missing
+              }
+            )}
+          </span>
+          <Button type="button" size="xs" variant="outline" onClick={describing.onStop}>
+            {t('workflow.setup.repos.describingStop', 'Stop')}
+          </Button>
+        </div>
+      ) : null}
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 scrollbar-sleek">
-        {missing > 0 ? (
+        {missing > 0 && !describingNow ? (
           <p
             className="flex flex-wrap items-center gap-2 text-sm text-status-warning-text"
             data-setup-repos-undescribed
@@ -130,6 +161,8 @@ export function RepositoriesPreviewPane({
           <RepositoriesRichView
             lines={lines}
             highlights={highlighted}
+            cloneIntro={cloneIntro}
+            describing={describingNow}
             onSaveWhat={(path, what) => {
               pushRepoUndo(workspaceKey, repoSnapshot(draft))
               onEdit({ kind: 'repo', path, patch: { what } })

@@ -31901,7 +31901,11 @@
         "whatField": "What {{repo}} is",
         "yours": "yours",
         "none": "None yet.",
-        "undescribed": "{{count}} repositories have no description."
+        "undescribed": "{{count}} repositories have no description.",
+        "describing": "{{agent}} is describing {{count}} repositories…",
+        "describingStop": "Stop",
+        "willClone": "Will clone",
+        "describingWhat": "Description being written"
       },
       "rescan": "Rescan",
       "repo": {

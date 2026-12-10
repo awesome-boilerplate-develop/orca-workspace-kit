@@ -44,6 +44,9 @@ export const ALWAYS_HEADING = '## Every task'
 /** The section's heading before the Rules pane (3.5); read so older files keep their lines. */
 export const LEGACY_ALWAYS_HEADING = '## Always'
 export const REPOSITORIES_HEADING = '## Repositories'
+/** Written once under the heading when any folder repo has a remote; each Path line carries its own `· Remote:`. */
+export const CLONE_INTRO_LINE =
+  'If a folder is missing, clone its Remote into that path from the workspace root.'
 export const SKILLS_HEADING = '## Skills and subagents'
 export const SKILLS_PRIORITY_LINE =
   "When working in a repository, use its own skills and subagents first (linked here as `<prefix>-<name>`), then the workspace's, then your global ones."
@@ -64,6 +67,9 @@ export function renderWorkspaceInstructionsBody(input: WorkspaceInstructionsBody
     lines.push(ALWAYS_HEADING, '', ...always, '')
   }
   lines.push(REPOSITORIES_HEADING, '')
+  if (repositoriesHaveRemote(input.config.repos)) {
+    lines.push(CLONE_INTRO_LINE, '')
+  }
   const agentsMd = new Set(input.agentsMdRepos ?? [])
   for (const repo of input.config.repos) {
     lines.push(...renderRepositoryLines(repo, agentsMd.has(repo.path)))
@@ -97,12 +103,17 @@ export function renderWorkspaceInstructionsBody(input: WorkspaceInstructionsBody
 
 type ConfigRepo = WorkspaceInstructionsConfig['repos'][number]
 
+export function repositoriesHaveRemote(repos: readonly ConfigRepo[]): boolean {
+  return repos.some((repo) => repo.path !== WORKSPACE_ROOT_REPO_PATH && Boolean(repo.remote))
+}
+
 export const READ_AGENTS_MD_LINE = `  - Read its \`AGENTS.md\` first.`
 
 /**
  * One repository entry (H3). A folder repo is a bullet with its description and sub-bullets:
  * ``- **<path>**: <what>`` / ``  - Path: [<path>/](../<path>) · Role: <roles>[ · Stack: <stack>][ · Repo knowledge: <target>]``
- * / ``  - Missing? From the workspace root: `git clone <remote> <path>` `` / ``  - Read its `AGENTS.md` first.``
+ * / ``  - Read its `AGENTS.md` first.``; `· Remote: <remote>` ends the Path line, and the section's clone sentence
+ * ({@link CLONE_INTRO_LINE}) sits under the heading.
  * The single-repo `This repository` line is unchanged.
  */
 export function renderRepositoryLines(repo: ConfigRepo, hasAgentsMd: boolean): string[] {
@@ -127,24 +138,17 @@ export function repositoryLineParts(
     `Path: ${markdownLink(`${repo.path}/`, `../${encodePath(assertWorkspaceRelativePath(repo.path))}`)}`,
     repo.roles.length > 0 ? `Role: ${repo.roles.join(', ')}` : '',
     repo.stack ? `Stack: ${oneLine(repo.stack)}` : '',
-    repo.docs ? `Repo knowledge: ${teamDocsTarget(repo.docs)}` : ''
+    repo.docs ? `Repo knowledge: ${teamDocsTarget(repo.docs)}` : '',
+    repo.remote ? `Remote: ${oneLine(repo.remote)}` : ''
   ].filter(Boolean)
   return {
     prefix: `- **${escapeBold(repo.path)}**`,
     what: repo.what ? oneLine(repo.what) : '',
-    details: [
-      `  - ${facts.join(' · ')}`,
-      ...(repo.remote
-        ? [
-            `  - Missing? From the workspace root: ${codeSpan(`git clone ${oneLine(repo.remote)} ${repo.path}`)}`
-          ]
-        : []),
-      ...(hasAgentsMd ? [READ_AGENTS_MD_LINE] : [])
-    ]
+    details: [`  - ${facts.join(' · ')}`, ...(hasAgentsMd ? [READ_AGENTS_MD_LINE] : [])]
   }
 }
 
-/** The entry as files saved before the sub-bullet format wrote it: pre-H3 and the one-line H3 form. */
+/** The entry as files saved before the current format wrote it: pre-H3, the one-line H3 form, and the `Missing?` sub-bullet. */
 export function renderLegacyRepositoryLines(repo: ConfigRepo, hasAgentsMd: boolean): string[][] {
   const docs = repo.docs ? ` · repo knowledge: ${teamDocsTarget(repo.docs)}` : ''
   const roles = repo.roles.join(', ')
@@ -154,7 +158,15 @@ export function renderLegacyRepositoryLines(repo: ConfigRepo, hasAgentsMd: boole
     hasAgentsMd ? READ_AGENTS_MD_SENTENCE : ''
   ].filter(Boolean)
   const oneLineH3 = `- ${codeSpan(repo.path)}${repo.what ? ` (${oneLine(repo.what)})` : ''}: ../${repo.path}${roles ? ` — ${roles}` : ''}${docs}.${tail.length > 0 ? ` ${tail.join(' ')}` : ''}`
-  return hasAgentsMd ? [[oneLineH3]] : [[preH3], [oneLineH3]]
+  const current = renderRepositoryLines({ ...repo, remote: undefined }, hasAgentsMd)
+  const missingBullet = repo.remote
+    ? [
+        ...current.slice(0, 2),
+        `  - Missing? From the workspace root: ${codeSpan(`git clone ${oneLine(repo.remote)} ${repo.path}`)}`,
+        ...current.slice(2)
+      ]
+    : current
+  return hasAgentsMd ? [[oneLineH3], missingBullet] : [[preH3], [oneLineH3], missingBullet]
 }
 
 /** Every non-blank line of one body section, as written. */

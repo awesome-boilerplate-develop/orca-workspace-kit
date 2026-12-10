@@ -1,5 +1,7 @@
 import {
+  CLONE_INTRO_LINE,
   REPOSITORIES_HEADING,
+  repositoriesHaveRemote,
   repositoryLineParts
 } from '../../../../../../shared/workspace-kit/workspace-instructions-body'
 import {
@@ -16,6 +18,8 @@ export type RepositoryPreviewLine = {
   details: string[]
   /** The member typed the description: the agent never overwrites it. */
   yours: boolean
+  /** Apply clones this repo (the agent added it through the chat): shown, never written. */
+  willClone: boolean
 }
 
 /** The `## Repositories` section of `.workspace/instructions.md` as Apply will write it, line by line. */
@@ -27,17 +31,31 @@ export function repositoryPreviewLines(draft: WorkspaceSetupDraft): RepositoryPr
     return {
       path: repo.path,
       ...parts,
-      yours: row !== undefined && parts.what !== '' && (row.memberEdits ?? []).includes('what')
+      yours: row !== undefined && parts.what !== '' && (row.memberEdits ?? []).includes('what'),
+      willClone: Boolean(row?.clone)
     }
   })
 }
 
-export function repositoryPreviewSource(lines: readonly RepositoryPreviewLine[]): string {
+/** The clone sentence Apply writes under the heading: whenever any repository has a remote. */
+export function repositoryPreviewHasCloneIntro(draft: WorkspaceSetupDraft): boolean {
+  return repositoriesHaveRemote(workspaceConfigFromDraft(draft).repos)
+}
+
+export function repositoryPreviewSource(
+  lines: readonly RepositoryPreviewLine[],
+  cloneIntro: boolean
+): string {
   const bullets = lines.flatMap((line) => [
     `${line.prefix}${line.what ? `: ${line.what}` : ''}`,
     ...line.details
   ])
-  return [REPOSITORIES_HEADING, '', ...(bullets.length > 0 ? bullets : ['- None yet.'])].join('\n')
+  return [
+    REPOSITORIES_HEADING,
+    '',
+    ...(cloneIntro ? [CLONE_INTRO_LINE, ''] : []),
+    ...(bullets.length > 0 ? bullets : ['- None yet.'])
+  ].join('\n')
 }
 
 /** Included repositories with no description: the pane offers to ask the agent for them. */

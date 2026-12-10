@@ -6,7 +6,7 @@ import {
   withSavedKnowledgeWording,
   withSavedRepositoryWording
 } from './workspace-instructions-blocks'
-import { renderWorkspaceInstructionsBody } from './workspace-instructions-body'
+import { CLONE_INTRO_LINE, renderWorkspaceInstructionsBody } from './workspace-instructions-body'
 import type { WorkspaceInstructionsConfig } from './workspace-instructions-config'
 import { applyFileSplices } from './workspace-file-splices'
 import { planInstructionsEdit } from './workspace-instructions-splices'
@@ -54,13 +54,13 @@ describe('the H3 repository entry', () => {
     expect(generatedSections(lines).repositories).toEqual([
       '## Repositories',
       '',
+      'If a folder is missing, clone its Remote into that path from the workspace root.',
+      '',
       '- **api**: Booking REST API for the clinic apps',
-      '  - Path: [api/](../api) · Role: implementation · Stack: NestJS, PostgreSQL · Repo knowledge: [api-docs](../api-docs)',
-      `  - Missing? From the workspace root: \`git clone ${REMOTE} api\``,
+      `  - Path: [api/](../api) · Role: implementation · Stack: NestJS, PostgreSQL · Repo knowledge: [api-docs](../api-docs) · Remote: ${REMOTE}`,
       '  - Read its `AGENTS.md` first.',
       '- **docs**',
-      '  - Path: [docs/](../docs) · Role: reference',
-      '  - Missing? From the workspace root: `git clone git@github.com:org/docs.git docs`',
+      '  - Path: [docs/](../docs) · Role: reference · Remote: git@github.com:org/docs.git',
       '- **scripts**: Release scripts',
       '  - Path: [scripts/](../scripts) · Role: implementation, reference',
       '  - Read its `AGENTS.md` first.',
@@ -78,15 +78,33 @@ describe('the H3 repository entry', () => {
     expect(agentsMdReposInSavedText(written.text, read.config.repos)).toEqual(['api', 'scripts'])
   })
 
-  const OLDER_FORMATS = {
-    'pre-H3': (agents: boolean) => (agents ? null : '- `api` — implementation'),
-    'one-line H3': (agents: boolean) =>
+  it('has no clone sentence when no repository has a remote', () => {
+    const lines = render(config([{ path: 'scripts', roles: ['reference'] }]))
+    expect(generatedSections(lines).repositories).toEqual([
+      '## Repositories',
+      '',
+      '- **scripts**',
+      '  - Path: [scripts/](../scripts) · Role: reference',
+      ''
+    ])
+  })
+
+  const OLDER_FORMATS: Record<string, (agents: boolean) => string[] | null> = {
+    'pre-H3': (agents) => (agents ? null : ['- `api` — implementation']),
+    'one-line H3': (agents) => [
       `- \`api\` (The API): ../api — implementation. Clone from ${REMOTE} if missing.${agents ? ' Read its AGENTS.md first.' : ''}`
+    ],
+    'Missing? sub-bullet': (agents) => [
+      '- **api**: The API',
+      '  - Path: [api/](../api) · Role: implementation',
+      `  - Missing? From the workspace root: \`git clone ${REMOTE} api\``,
+      ...(agents ? ['  - Read its `AGENTS.md` first.'] : [])
+    ]
   }
 
-  for (const [name, oldLine] of Object.entries(OLDER_FORMATS)) {
+  for (const [name, oldLines] of Object.entries(OLDER_FORMATS)) {
     for (const agents of [false, true]) {
-      const saved = oldLine(agents)
+      const saved = oldLines(agents)
       if (saved === null) {
         continue
       }
@@ -105,10 +123,14 @@ describe('the H3 repository entry', () => {
             remote: REMOTE
           }
         ])
+        const withoutIntro = render(old, agents ? ['api'] : [])
+          .join('\n')
+          .replace(`${CLONE_INTRO_LINE}\n\n`, '')
+          .split('\n')
         const savedFile = writeWorkspaceInstructions(null, {
           config: old,
-          generatedLines: render(old, agents ? ['api'] : []).flatMap((line) =>
-            line.startsWith('- **api**') ? [saved] : line.startsWith('  - ') ? [] : [line]
+          generatedLines: withoutIntro.flatMap((line) =>
+            line.startsWith('- **api**') ? saved : line.startsWith('  - ') ? [] : [line]
           )
         })
         if (!savedFile.ok) {
@@ -138,10 +160,11 @@ describe('the H3 repository entry', () => {
         }
         const rewritten = applyFileSplices(savedFile.text, accepted.add) ?? ''
         expect(rewritten).toContain(
-          '- **api**: The API\n  - Path: [api/](../api) · Role: implementation · Stack: NestJS\n'
+          `${CLONE_INTRO_LINE}\n\n- **api**: The API\n  - Path: [api/](../api) · Role: implementation · Stack: NestJS · Remote: ${REMOTE}\n`
         )
-        expect(rewritten).not.toContain(`${saved}\n`)
-        expect(plan(savedFile.text.replace(saved, `${saved} (my own words)`)).ok).toBe(false)
+        expect(rewritten).not.toContain('Missing?')
+        expect(rewritten).not.toContain('- `api`')
+        expect(plan(savedFile.text.replace(saved[0], `${saved[0]} (my own words)`)).ok).toBe(false)
       })
     }
   }

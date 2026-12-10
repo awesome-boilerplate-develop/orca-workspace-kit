@@ -17,7 +17,7 @@ import {
   useStructuredAgentSessionHostQueuesCommands,
   useStructuredAgentSessionHostQueuesMessagesState
 } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
-import { structuredAgentSessionStopControl } from '../../../../../../shared/agent-session/view/structured-agent-session-stop-control'
+import { useStructuredAgentSessionStopControl } from './writes/use-structured-agent-session-stop-control'
 import type { AgentSessionPromptResponse } from '../../../../../../shared/agent-session/requests/prompts/agent-session-question-answer'
 import {
   respondToStructuredAgentSessionPrompt,
@@ -292,7 +292,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     promptSuggestion: transportState.promptSuggestion,
     backgroundTasks: transportState.backgroundTasks,
     turnId: transportState.turnId,
-    ...structuredAgentSessionStopControl({
+    ...useStructuredAgentSessionStopControl(sessionId, {
       published: transportEnabled,
       ...legacyLaunchStop,
       host: stopControl,

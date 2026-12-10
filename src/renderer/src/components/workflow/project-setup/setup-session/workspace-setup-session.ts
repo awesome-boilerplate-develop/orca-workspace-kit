@@ -11,6 +11,7 @@ import {
   type OwnedAgentSessionStop,
   type OwnedAgentSessionSurface
 } from '@/lib/agent-session/owned/owned-agent-session'
+import { stopOwnedAgentSessionTurn } from '@/lib/agent-session/owned/owned-agent-session-stop-turn'
 import { registerOwnedTabRevealer } from '@/lib/workspace/tabs/owned/owned-tab-reveal'
 import { selectWorkflowWorkspaceRoot } from '../../menu/active-workflow-workspace'
 import { selectWorkflowItem } from '../../tab/workflow-tab-open'
@@ -23,6 +24,11 @@ export function workspaceSetupSessionOwner(
   const root = selectWorkflowWorkspaceRoot(useAppStore.getState(), workspaceKey, executionHostId)
   const host = root?.executionHostId ?? executionHostId
   return { kind: 'workflow-setup', workspaceKey, ...(host ? { executionHostId: host } : {}) }
+}
+
+/** Presses the Stop of the setup chat's native view (the composer's own); false when that view is not mounted. */
+export function stopWorkspaceSetupChatTurn(workspaceKey: string): boolean {
+  return stopOwnedAgentSessionTurn(workspaceSetupSessionOwner(workspaceKey))
 }
 
 /**

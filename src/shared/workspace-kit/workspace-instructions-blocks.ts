@@ -7,6 +7,7 @@ import { splitFrontmatter } from './markdown-frontmatter-split'
 import { GENERATED_BLOCK_WORDING } from './marked-block-wording'
 import {
   ALWAYS_HEADING,
+  CLONE_INTRO_LINE,
   DOCS_HEADING,
   LEGACY_ALWAYS_HEADING,
   REPOSITORIES_HEADING,
@@ -248,6 +249,11 @@ export function withSavedRepositoryWording(
         lines = [...lines.slice(0, at), ...old, ...lines.slice(at + current.length)]
       }
     }
+  }
+  // Every older format predates the clone sentence under the heading, so a file in one has no such line to match.
+  const intro = lines.indexOf(CLONE_INTRO_LINE)
+  if (intro !== -1 && !saved.includes(CLONE_INTRO_LINE) && lines[intro + 1] === '') {
+    lines.splice(intro, 2)
   }
   return lines
 }
