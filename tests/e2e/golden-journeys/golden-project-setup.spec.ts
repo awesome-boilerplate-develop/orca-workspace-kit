@@ -119,6 +119,11 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
     expect(instructionsText).toContain('aurox:begin')
     expect(instructionsText).toContain('aurox:end')
     expect(instructionsText).toContain('kind: multi-repo')
+    expect(instructionsText).toContain('- **api**')
+    expect(instructionsText).toContain('  - Path: [api/](../api) · Role: implementation')
+    expect(instructionsText).toContain(
+      '  - Missing? From the workspace root: `git clone https://example.invalid/golden/api.git api`'
+    )
     expect(readFileSync(path.join(multiRepo, 'AGENTS.md'), 'utf8')).toContain('aurox:begin')
     const gitignore = readFileSync(path.join(multiRepo, '.gitignore'), 'utf8')
     expect(gitignore).toContain('# aurox:begin')
