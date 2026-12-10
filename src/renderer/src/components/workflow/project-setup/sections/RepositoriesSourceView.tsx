@@ -33,12 +33,12 @@ function highlighted(line: string): React.ReactNode {
 
 /** Read-only markdown source of the section, with line numbers and light highlighting. */
 export function RepositoriesSourceView({ text }: { text: string }): React.JSX.Element {
-  let offset = 0
-  const lines = text.split('\n').map((line, n) => {
-    const row = { at: offset, number: n + 1, line }
-    offset += line.length + 1
-    return row
-  })
+  const raw = text.split('\n')
+  const lines = raw.map((line, n) => ({
+    at: raw.slice(0, n).reduce((sum, previous) => sum + previous.length + 1, 0),
+    number: n + 1,
+    line
+  }))
   return (
     <ol
       className="m-0 list-none p-0 font-mono text-xs leading-relaxed select-text"

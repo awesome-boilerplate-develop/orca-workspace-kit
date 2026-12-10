@@ -110,9 +110,9 @@ export function RepositoriesRichView({
               )}
             >
               <InlineMarkdown text={line.prefix.replace(/^- /, '')} />{' '}
-              <span aria-hidden="true">(</span>
+              {line.what === '' ? null : <span aria-hidden="true">(</span>}
               <DescriptionEditor key={line.what} line={line} onSave={onSaveWhat} />
-              <span aria-hidden="true">)</span>
+              {line.what === '' ? null : <span aria-hidden="true">)</span>}
               <InlineMarkdown text={line.rest} />
               {line.yours ? (
                 <span
