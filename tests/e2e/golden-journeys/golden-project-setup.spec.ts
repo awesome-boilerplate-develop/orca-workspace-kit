@@ -10,7 +10,7 @@ import {
 } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import type { ElectronApplication, Locator, Page } from '@stablyai/playwright-test'
+import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
 import { test } from '../desktop/electron-fixtures/orca-app'
 import { waitForSessionReady } from '../desktop/renderer-probes/store'
@@ -129,10 +129,6 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
     // 5. Project Setup is now the settings page: edit, undo, edit again, apply.
     await expect(orcaPage.getByText(/multi-repo is set up\. Change any setting here/)).toBeVisible()
     await expect(orcaPage.getByRole('button', { name: 'Update with wizard' })).toBeVisible()
-    const roleChip = (repo: string, role: string): Locator =>
-      orcaPage
-        .getByRole('toolbar', { name: `Roles of ${repo}` })
-        .getByRole('button', { name: role })
     const unsaved = orcaPage.getByText('1 unsaved change')
     const docsUrl = orcaPage.getByRole('textbox', { name: 'Repository URL' })
     await orcaPage.getByRole('tab', { name: /^Knowledge/ }).click()
@@ -154,14 +150,18 @@ test('adds a multi-repo workspace, applies Project Setup, edits settings, and ke
 
     // 6. Leave an unsaved edit, visit another workspace, and come back to the same page.
     await orcaPage.getByRole('tab', { name: /^Repositories/ }).click()
-    await roleChip('api', 'reference').click()
+    await orcaPage.getByRole('button', { name: 'Edit what api is' }).click()
+    await orcaPage.getByRole('textbox', { name: 'What api is' }).fill('Public API')
+    await orcaPage.keyboard.press('Enter')
     await expect(unsaved).toBeVisible()
     await addWorkspace(orcaPage, electronApp, oneRepo)
     await expect(orcaPage.getByText(/^Project Setup · step 1 of 8$/)).toBeVisible()
     await orcaPage.getByRole('tab', { name: /multi-repo/ }).click()
     await expect(orcaPage.getByText(/multi-repo is set up\. Change any setting here/)).toBeVisible()
     await expect(unsaved).toBeVisible()
-    await expect(roleChip('api', 'reference')).toHaveAttribute('data-state', 'on')
+    await expect(orcaPage.getByRole('button', { name: 'Edit what api is' })).toHaveText(
+      'Public API'
+    )
   } finally {
     rmSync(fixtureRoot, { recursive: true, force: true })
   }

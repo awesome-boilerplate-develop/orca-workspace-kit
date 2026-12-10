@@ -1,5 +1,6 @@
 // Settings page (3.11): what the member changed against the saved settings, which Apply rows those changes call
 // for, and how they carry over when `.workspace/instructions.md` changed on disk meanwhile (Reload).
+import { repoWhatText } from './workspace-setup-repo-what'
 import { isTeamDocsEmpty } from '../workspace-kit/workspace-instructions-config'
 import { foldWorkspacePath } from '../workspace-kit/workspace-repo-folder'
 import { isDeepEqual } from './canonical-deep-equal'
@@ -31,7 +32,9 @@ export type WorkspaceSettingsChange =
 
 /** What a repo row contributes to the saved settings and to Apply. */
 function repoSetting(row: WorkspaceSetupDraftRepo | undefined): unknown {
-  return row?.included ? { roles: [...row.roles].sort(), clone: row.clone } : null
+  return row?.included
+    ? { roles: [...row.roles].sort(), clone: row.clone, what: repoWhatText(row.what) ?? null }
+    : null
 }
 
 function byFolded<T>(items: readonly T[], key: (item: T) => string): Map<string, T> {

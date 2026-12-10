@@ -92,9 +92,9 @@ export function RepositoriesRichView({
   const t = useTranslate()
   return (
     <div className="flex flex-col gap-2 text-sm" data-setup-repos-rich>
-      <h2 className="text-base font-semibold">
+      <div className="text-base font-semibold" data-setup-repos-heading>
         {t('workflow.workspace.repositories', 'Repositories')}
-      </h2>
+      </div>
       {lines.length === 0 ? (
         <p className="text-muted-foreground">{t('workflow.setup.repos.none', 'None yet.')}</p>
       ) : (
