@@ -1,6 +1,7 @@
 // What Orca sends for the member's answers (3.2 setup plan, 3.5 rule plan): exact text, then the languages again.
 import { inlineUntrusted, untrustedContent } from '../quoted-text-fence'
-import { followUpLanguageLine, SETUP_CHAT_DRAFT_PATHS } from './setup-chat-prompts'
+import { followUpLanguageValues, SETUP_CHAT_DRAFT_PATHS } from './setup-chat-prompts'
+import { renderSetupPrompt } from './setup-prompt-registry'
 import type { WorkspaceLanguage } from './workspace-language'
 
 export type SetupChatAnswer = {
@@ -13,20 +14,31 @@ export type SetupChatAnswer = {
 
 export type SetupPlanAnswer = { question: string; answer: string }
 
+/** Values the rule-answers half of the answers template reads, unused by the setup-plan message. */
+const NO_RULE_ANSWER_VALUES = {
+  answerLines: '',
+  newRules: '',
+  batchId: '',
+  rulePlanPath: ''
+}
+
 /** Send answers (3.2): the setup plan's open questions with the member's answers, in one message. */
 export function buildSetupPlanAnswersMessage(
   answers: readonly SetupPlanAnswer[],
   language: WorkspaceLanguage
 ): string {
-  return [
+  return renderSetupPrompt('answers', {
+    ...followUpLanguageValues(language),
+    planAnswers: true,
+    ruleAnswers: false,
     // Exact text both ways: JSON in a fence keeps brackets, quotes and newlines as the member wrote them.
-    untrustedContent(
+    answersBlock: untrustedContent(
       'the member’s answers to the setup-plan open questions (JSON)',
       JSON.stringify(answers, null, 2)
     ),
-    `Update ${SETUP_CHAT_DRAFT_PATHS['setup-plan']} with these answers, drop the questions they settle from \`openQuestions\`, run the check again, and end your turn.`,
-    followUpLanguageLine(language)
-  ].join('\n')
+    setupPlanPath: SETUP_CHAT_DRAFT_PATHS['setup-plan'],
+    ...NO_RULE_ANSWER_VALUES
+  })
 }
 
 /** Send answers (3.5): every answer in one message, so the agent rewrites the rule plan once. */
@@ -44,17 +56,15 @@ export function buildSetupChatAnswersMessage(
     const other = answer.other?.trim() ? `: "${inlineUntrusted(answer.other, 400)}"` : ''
     return `- ${answer.questionId} = ${choice}${other}`
   })
-  return [
-    ...(lines.length > 0 ? ['Answers to the rule-plan questions:', ...lines] : []),
-    ...(newRules.length > 0
-      ? ['New rules from the member:', ...newRules.map((rule) => `- ${inlineUntrusted(rule, 400)}`)]
-      : []),
-    ...(batchId && newRules.length > 0
-      ? [
-          `These rules are batch ${batchId}; it may arrive more than once. If the rule plan already holds them, keep it as it is.`
-        ]
-      : []),
-    `Update ${SETUP_CHAT_DRAFT_PATHS['rule-plan']}, run the check again, and end your turn.`,
-    followUpLanguageLine(language)
-  ].join('\n')
+  return renderSetupPrompt('answers', {
+    ...followUpLanguageValues(language),
+    planAnswers: false,
+    ruleAnswers: true,
+    answerLines: lines.join('\n'),
+    newRules: newRules.map((rule) => `- ${inlineUntrusted(rule, 400)}`).join('\n'),
+    batchId: newRules.length > 0 ? (batchId ?? '') : '',
+    rulePlanPath: SETUP_CHAT_DRAFT_PATHS['rule-plan'],
+    answersBlock: '',
+    setupPlanPath: ''
+  })
 }

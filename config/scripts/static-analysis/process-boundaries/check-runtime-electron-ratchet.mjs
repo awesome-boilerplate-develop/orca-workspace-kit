@@ -120,6 +120,8 @@ export async function collectElectronImporters(entryPoints, { plugins = [] } = {
       sourcefile: 'runtime-electron-ratchet-entry.ts'
     },
     bundle: true,
+    // Only the import graph matters; `?raw` Markdown templates (setup-prompts) need a loader to resolve.
+    loader: { '.md': 'text' },
     write: false,
     outdir: path.join(ROOT, 'runtime-electron-ratchet-metafile-only'),
     platform: 'node',

@@ -1,0 +1,1 @@
+- The member writes in {{promptLanguage}}. Write every chat reply and every question to the member in {{promptLanguage}}, whatever language these instructions are in.
