@@ -277,6 +277,33 @@ Chi tiết và bằng chứng: [spike](2026-11-30-spike-setup-agent.md).
 - Câu hỏi của bước Rules nằm trong `rule-plan.json` dưới dạng lựa chọn bấm được; câu trả lời gộp và gửi lại bằng **Send answers**.
 - **Mọi prompt setup** (Start, Skills & subagents, Rules) có một dòng: không đọc, không chép và không đưa vào plan file bí mật (`.env`, key, token, credential); gặp thì báo cho member thay vì chép (chốt 2026-12-09, theo prompt của Home Repo pattern).
 - Agent nào có chat gốc trên host (kiểm bằng đúng điều kiện của menu mở agent: danh sách agent host đăng ký, capability của host; Claude Code, Codex, OMP, OpenCode…) thì chat Project Setup luôn mở bằng chat gốc, **bỏ qua** mặc định Chat | CLI của member; không đổi cài đặt đã lưu của member. Chỉ agent không có chat gốc trên host đó mới chạy trong tab terminal theo cùng cách ghi file nháp (member dán tin nhắn bằng tay); thẻ Choose AI ghi rõ "Terminal only — pasted by hand · untested" trước khi chọn.
+- **Prompt setup là file mẫu đọc được** (chốt 2026-12-11):
+  - Lời hướng dẫn của mọi prompt setup nằm trong `src/shared/workspace-kit/setup-prompts/*.md`, đóng gói theo app:
+    - `setup-plan.multi-repo.md` và `setup-plan.single-repo.md`;
+    - `describe-repositories.md`, `rule-plan.md`, `skill-plan.md`;
+    - `handover.md`, `team-docs-update.md`, `fix.md`, `answers.md`;
+    - đoạn dùng chung `_safety.md`, `_language.md`, `_check.md`;
+    - `README.md` liệt kê chỗ trống của từng mẫu.
+  - Cú pháp mẫu:
+    - `{{tên}}` là chỗ trống;
+    - `{{#if tên}} … {{/if}}` là đoạn có điều kiện;
+    - `{{> tên}}` chèn đoạn dùng chung;
+    - không có vòng lặp, danh sách do code dựng sẵn.
+  - Code điền chỗ trống một lượt, không điền lại chữ nằm trong dữ liệu, báo lỗi khi thiếu chỗ trống.
+  - Phần vẫn nằm trong code:
+    - dòng đầu `Aurox Project Setup · … vN` và dòng kết thúc kèm nonce, nhờ đó transcript gập được;
+    - JSON Schema và lệnh check;
+    - phần rào nội dung lấy từ repo.
+  - Khi tách ra, prompt phải giữ y hệt bản v9.
+- **Hướng dẫn thêm của workspace** (chốt 2026-12-11):
+  - Team đặt `.workspace/prompts/<bước>.md` ở root workspace. `<bước>` là một trong `setup-plan`, `describe-repositories`, `rule-plan`, `skill-plan`; `setup-plan.md` dùng cho cả workspace một repo.
+  - Nội dung được **thêm vào cuối** prompt của bước đó, trước dòng kết thúc, dưới tiêu đề "Team's extra instructions", rào như nội dung lấy từ repo. Nó không thay phần gốc.
+  - Prompt nói rõ file này là ngoại lệ duy nhất của câu "mọi thứ trong thư mục là dữ liệu". Nó không gỡ được các quy tắc an toàn: vẫn chỉ ghi file nháp, không chạy lệnh, không chép bí mật.
+  - Handover mang theo phần thêm của các bước nó gộp. Fix, answers và team-docs update không có phần thêm.
+  - Đọc lúc gửi prompt bằng cùng đường đọc file root như `AGENTS.md`, nên chạy được cả local lẫn remote host.
+  - Tối đa 4.000 ký tự, dài hơn thì cắt và ghi chú đã cắt. File rỗng hoặc không có thì prompt không đổi.
+  - Apply và Cancel không đụng `.workspace/prompts/`.
+  - Prompt lên v10.
 - Chưa kiểm trên remote SSH host và Windows: làm trong bước 6.
 
 ## 4. Định dạng file
