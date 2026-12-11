@@ -11,6 +11,7 @@
 *.ts text eol=lf
 *.tsx text eol=lf
 *.html text eol=lf
+/src/shared/workspace-kit/setup-prompts/*.md text eol=lf
 # Bundled plugin trees are byte-hashed; CRLF checkout would break the pinned hash.
 /resources/plugins/** text eol=lf
 # Keep patch diffs stable; pnpm hashes them with LF normalization.
