@@ -19,7 +19,7 @@ Mình tiếp tục dự án **Aurox**, một ADE fork từ Orca.
 
 ## Trạng thái hiện tại
 
-- **DMG mới nhất:** `.outputs/aurox-0b53841d24d-macos-arm64.dmg`. Mình đang test bản này.
+- **DMG mới nhất:** `.outputs/aurox-ecd6d3190e0-macos-arm64.dmg`. Mình đang test bản này.
 - **Đã xong gần đây** (chi tiết và commit trong `progress.md`):
   - Mỗi workspace một kanban.
   - Azure CLI lấy token theo tenant của org.
@@ -28,6 +28,7 @@ Mình tiếp tục dự án **Aurox**, một ADE fork từ Orca.
   - Docs đứng trước Rules. Khi nhờ gợi ý rule, agent đọc thêm team docs đọc được, rule lấy từ docs ghi _from \<file\>_.
   - Khóa (PAT, token) lưu giống Orca.
   - Danh sách worktree dưới menu Workflow: workspace hiện như một project Orca (như A1H), chỉ project root; header Worktrees · N (spec thanh trái S7, mockup bản 2).
+  - Bước Repositories: chip _Gợi ý mô tả bằng AI_ do mình bấm (thay bản tự gửi khi vào bước), dòng Path có Remote, nhãn Will clone.
 - **Bộ test kanban có sẵn:**
   - GitHub Project #3 (68 mục) và #4 (21 mục), có 6 mục bất thường X1–X6 (bảng trong README của `owk-test-cases`).
   - Jira `thanhluanbkhn.atlassian.net`: OWKM (board 3, 68 mục), OWKO (board 4, 23 mục).
@@ -36,7 +37,7 @@ Mình tiếp tục dự án **Aurox**, một ADE fork từ Orca.
 
 ## Việc tiếp theo, theo thứ tự
 
-1. **Nhận góp ý của mình** sau khi test DMG `0b53841d24d`:
+1. **Nhận góp ý của mình** sau khi test DMG `ecd6d3190e0`:
    - Ghi góp ý vào mục "Góp ý sau dùng thử" trong `progress.md`.
    - Sửa từng điểm theo quy trình: giải thích → mockup (nếu có UI) → mình OK → giao worker → review, gate, merge.
 2. **Kiểm chứng còn mở, cần mình thao tác:**
@@ -90,4 +91,4 @@ Mình tiếp tục dự án **Aurox**, một ADE fork từ Orca.
   - Commit message kết thúc bằng dòng Co-Authored-By của Claude.
   - Không push khi chưa được đồng ý.
 
-Bắt đầu bằng việc hỏi mình đã test DMG `0b53841d24d` chưa và có góp ý gì không.
+Bắt đầu bằng việc hỏi mình đã test DMG `ecd6d3190e0` chưa và có góp ý gì không.
