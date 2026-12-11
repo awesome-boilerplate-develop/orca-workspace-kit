@@ -12,7 +12,7 @@
 
 ## Mở tab
 
-1. Ở menu **Workflow**, chọn **Board**. Mục này nằm giữa **Overview** và **Project Docs**.
+1. Ở menu **Workflow**, chọn **Board**. Mục này nằm giữa **Overview** và **Personal docs**.
 2. Một tab tên **Board** mở trong workspace. Chọn **Board** lần nữa thì quay lại đúng tab đó.
 
 Bạn cũng mở được bằng **Open Tasks** ở **Project Setup → Work Source**, hoặc từ dòng **Board** ở **Overview**.

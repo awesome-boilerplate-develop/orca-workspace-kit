@@ -12,13 +12,13 @@ TC-BOARD-01 Vị trí mục menu · TC-BOARD-02 Chưa có board thì không có 
 
 **Chuẩn bị:** `multi-repo/` đã setup và nối board.
 **Các bước:** Mở menu **Workflow**.
-**Kết quả mong đợi:** thứ tự là **Overview**, **Board**, **Project Docs**, **Project Setup**. Không thấy mục của Phase 2 trở đi.
+**Kết quả mong đợi:** thứ tự là **Overview**, **Board**, **Personal docs**, **Project Setup**. Không thấy mục của Phase 2 trở đi.
 
 ### TC-BOARD-02 Chưa có board thì không có mục menu
 
 **Chuẩn bị:** `one-repo/` đã setup với **Skip · connect later** ở Work Source.
 **Các bước:** Mở menu **Workflow**. Sau đó nối board ở **Project Setup → Work Source** và **Apply changes**.
-**Kết quả mong đợi:** trước khi nối không có mục **Board**. Sau khi apply nó hiện giữa **Overview** và **Project Docs**.
+**Kết quả mong đợi:** trước khi nối không có mục **Board**. Sau khi apply nó hiện giữa **Overview** và **Personal docs**.
 
 ### TC-BOARD-03 Mở từ menu
 

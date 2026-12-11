@@ -12,13 +12,13 @@ TC-BOARD-01 Menu item position · TC-BOARD-02 No board, no menu item · TC-BOARD
 
 **Setup:** `multi-repo/` set up with a board.
 **Steps:** Open the **Workflow** menu.
-**Expected:** the order is **Overview**, **Board**, **Project Docs**, **Project Setup**. No other Phase 2+ items are visible.
+**Expected:** the order is **Overview**, **Board**, **Personal docs**, **Project Setup**. No other Phase 2+ items are visible.
 
 ### TC-BOARD-02 No board, no menu item
 
 **Setup:** `one-repo/` set up with **Skip · connect later** on Work Source.
 **Steps:** Open the **Workflow** menu. Then connect a board in **Project Setup → Work Source** and **Apply changes**.
-**Expected:** before connecting, there is no **Board** item. After applying it appears between **Overview** and **Project Docs**.
+**Expected:** before connecting, there is no **Board** item. After applying it appears between **Overview** and **Personal docs**.
 
 ### TC-BOARD-03 Open from the menu
 

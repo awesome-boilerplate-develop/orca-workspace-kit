@@ -13,7 +13,7 @@ Không mở tab workspace nào thì không có menu **Workflow**, cũng không c
 
 ## Bạn sẽ thấy gì
 
-1. Mở một tab workspace. Dưới **Overview**, **Project Docs** và **Project Setup** là header **Worktrees · N** (N là số thẻ), rồi tới các thẻ.
+1. Mở một tab workspace. Dưới **Overview**, **Personal docs** và **Project Setup** là header **Worktrees · N** (N là số thẻ), rồi tới các thẻ.
 2. Checkout chính đứng đầu, có dấu nhà (⌂). Các worktree khác theo sau. Không có tiêu đề nhóm và không có header **Projects**.
 3. Mỗi thẻ có:
    - avatar, tên branch (hoặc tên thư mục với checkout chính) và thời gian hoạt động gần nhất

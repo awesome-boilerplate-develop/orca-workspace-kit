@@ -12,7 +12,7 @@
 
 ## Open it
 
-1. In the **Workflow** menu, choose **Board**. It sits between **Overview** and **Project Docs**.
+1. In the **Workflow** menu, choose **Board**. It sits between **Overview** and **Personal docs**.
 2. A tab named **Board** opens in the workspace. Choosing **Board** again brings you back to the same tab.
 
 You can also open it with **Open Tasks** in **Project Setup → Work Source**, or from the **Board** line on the **Overview**.

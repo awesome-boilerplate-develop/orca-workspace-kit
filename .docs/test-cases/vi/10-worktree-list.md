@@ -12,7 +12,7 @@ TC-WTL-01 Vị trí và header · TC-WTL-02 Workspace một repo · TC-WTL-03 Wo
 
 **Chuẩn bị:** mở `one-repo/` thành tab.
 **Các bước:** Nhìn thanh trái.
-**Kết quả mong đợi:** thứ tự là **Search**, **Bots**, **Workflow** (**Overview**, **Project Docs**, **Project Setup**), rồi header **Worktrees · N** và các thẻ. N bằng số thẻ. Header có mũi tên gập bên trái và **+** bên phải. Không có header **Projects** và không có chuông Activity.
+**Kết quả mong đợi:** thứ tự là **Search**, **Bots**, **Workflow** (**Overview**, **Personal docs**, **Project Setup**), rồi header **Worktrees · N** và các thẻ. N bằng số thẻ. Header có mũi tên gập bên trái và **+** bên phải. Không có header **Projects** và không có chuông Activity.
 
 ### TC-WTL-02 Workspace một repo
 

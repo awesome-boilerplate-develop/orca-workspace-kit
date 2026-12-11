@@ -13,7 +13,7 @@ With no workspace tab open, there is no **Workflow** menu and no list.
 
 ## What you see
 
-1. Open a workspace tab. Under **Overview**, **Project Docs** and **Project Setup** you see the header **Worktrees · N** (N is the number of cards), then the cards.
+1. Open a workspace tab. Under **Overview**, **Personal docs** and **Project Setup** you see the header **Worktrees · N** (N is the number of cards), then the cards.
 2. The main checkout comes first, with its home mark (⌂). The other worktrees follow. There are no group headings and no **Projects** header.
 3. Each card shows:
    - an avatar, the branch name (or the folder name for the main checkout) and the time of the last activity

@@ -12,7 +12,7 @@ TC-WTL-01 Position and header · TC-WTL-02 One-repo workspace · TC-WTL-03 Multi
 
 **Setup:** `one-repo/` open as a tab.
 **Steps:** Look at the left sidebar.
-**Expected:** the order is **Search**, **Bots**, **Workflow** (**Overview**, **Project Docs**, **Project Setup**), then the header **Worktrees · N** and the cards. N equals the number of cards. The header has a fold arrow on the left and **+** on the right. There is no **Projects** header and no Activity bell.
+**Expected:** the order is **Search**, **Bots**, **Workflow** (**Overview**, **Personal docs**, **Project Setup**), then the header **Worktrees · N** and the cards. N equals the number of cards. The header has a fold arrow on the left and **+** on the right. There is no **Projects** header and no Activity bell.
 
 ### TC-WTL-02 One-repo workspace
 
