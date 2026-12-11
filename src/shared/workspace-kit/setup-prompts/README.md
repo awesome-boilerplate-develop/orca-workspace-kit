@@ -10,12 +10,12 @@ Partials (`_*.md`): `safety` (`draftDir`), `language` (`promptLanguage`), `follo
 
 | Template | Placeholders |
 | --- | --- |
-| `setup-plan.multi-repo.md` | `scan`, `teamDocsSources`, `description` (flag), `roles`, `fileLanguage`, `promptLanguage`, `target`, `schema` + partials |
+| `setup-plan.multi-repo.md` | `scan`, `teamKnowledgeSources`, `description` (flag), `roles`, `fileLanguage`, `promptLanguage`, `target`, `schema` + partials |
 | `setup-plan.single-repo.md` | `scan`, `description` (flag), `roles`, `fileLanguage`, `target`, `schema` + partials |
-| `describe-repositories.md` | `scan`, `repoRows`, `noRepoRows`, `teamDocsSources`, `fileLanguage`, `promptLanguage`, `target`, `schema` + partials |
-| `rule-plan.md` | `agentsMd`, `noAgentsMd`, `agentsMdShortened`, `agentsMdLineCount`, `ruleFiles`, `noRuleFiles`, `teamDocsLines`, `multiRepo`, `fileLanguage`, `target`, `schema` + partials |
+| `describe-repositories.md` | `scan`, `repoRows`, `noRepoRows`, `teamKnowledgeSources`, `fileLanguage`, `promptLanguage`, `target`, `schema` + partials |
+| `rule-plan.md` | `agentsMd`, `noAgentsMd`, `agentsMdShortened`, `agentsMdLineCount`, `ruleFiles`, `noRuleFiles`, `teamKnowledgeLines`, `multiRepo`, `fileLanguage`, `target`, `schema` + partials |
 | `skill-plan.md` | `skillRows`, `noSkillRows`, `itemTypes`, `fileLanguage`, `target`, `schema` + partials |
 | `handover.md` | `previousAgent`, `drafts`, `noDrafts`, `setupPrompt`, `descriptionBlock`, `rulesPrompt` |
-| `team-docs-update.md` | `teamDocsLines`, `noTeamDocs`, `contextOnly`, `withWords`, `target` + `follow-up-language` |
+| `team-knowledge-update.md` | `teamKnowledgeLines`, `noTeamKnowledge`, `contextOnly`, `withWords`, `target` + `follow-up-language` |
 | `fix.md` | `target`, `issueLines` + `follow-up-language`, `check` |
 | `answers.md` | `planAnswers`, `ruleAnswers`, `answersBlock`, `setupPlanPath`, `answerLines`, `newRules`, `batchId`, `rulePlanPath` + `follow-up-language` |

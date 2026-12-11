@@ -3,8 +3,8 @@ Your job is a setup plan: which repositories the workspace holds, what each is f
 
 {{scan}}
 
-{{#if teamDocsSources}}
-{{teamDocsSources}}
+{{#if teamKnowledgeSources}}
+{{teamKnowledgeSources}}
 
 {{/if}}
 {{#if description}}

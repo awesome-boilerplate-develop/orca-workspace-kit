@@ -20,7 +20,7 @@ import {
 
 export type { RulesPromptTeamDocs, RulesPromptTeamDocsSource } from './setup-chat-team-docs-lines'
 
-export const SETUP_CHAT_PROMPT_VERSION = 9
+export const SETUP_CHAT_PROMPT_VERSION = 10
 
 export type SetupChatDraftKind = 'setup-plan' | 'rule-plan' | 'skill-plan'
 
@@ -140,7 +140,7 @@ export function buildSetupPlanPrompt(input: SetupPlanPromptInput): string {
     ...promptHostValues('setup-plan', input),
     target: SETUP_CHAT_DRAFT_PATHS['setup-plan'],
     scan: scanLines(input.scan).join('\n'),
-    teamDocsSources: teamLines.join('\n'),
+    teamKnowledgeSources: teamLines.join('\n'),
     description: input.description?.trim() ? 'yes' : '',
     roles: JSON.stringify(input.roles.map((role) => inlineUntrusted(role, 64))),
     schema: jsonSchemaBlock(setupPlanJsonSchema(input.roles))
@@ -171,7 +171,7 @@ export function buildRulePlanPrompt(input: RulePlanPromptInput): string {
       )
       .join('; '),
     noRuleFiles: input.existingRuleFiles.length === 0,
-    teamDocsLines: teamDocsLines(input.teamDocs).join('\n'),
+    teamKnowledgeLines: teamDocsLines(input.teamDocs).join('\n'),
     schema: jsonSchemaBlock(rulePlanJsonSchema())
   })
   return [
@@ -191,16 +191,16 @@ export function buildTeamDocsUpdateMessage(
   memberWords: string | null
 ): string {
   const lines = teamDocsLines(input.teamDocs)
-  const body = renderSetupPrompt('team-docs-update', {
+  const body = renderSetupPrompt('team-knowledge-update', {
     ...followUpLanguageValues(input.language),
-    teamDocsLines: lines.join('\n'),
-    noTeamDocs: lines.length === 0,
+    teamKnowledgeLines: lines.join('\n'),
+    noTeamKnowledge: lines.length === 0,
     contextOnly: memberWords === null,
     withWords: memberWords !== null,
     target: SETUP_CHAT_DRAFT_PATHS['rule-plan']
   })
   return [
-    promptHeader('team-docs update'),
+    promptHeader('team-knowledge update'),
     '',
     body,
     ...memberMessageLines(input.promptNonce, memberWords)

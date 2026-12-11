@@ -1,8 +1,8 @@
 The member changed the team knowledge on the Knowledge step. These replace the team knowledge you were given before.
-{{#if teamDocsLines}}
-{{teamDocsLines}}
+{{#if teamKnowledgeLines}}
+{{teamKnowledgeLines}}
 {{/if}}
-{{#if noTeamDocs}}
+{{#if noTeamKnowledge}}
 There is no team knowledge now: suggest rules from the repositories only.
 {{/if}}
 {{#if contextOnly}}

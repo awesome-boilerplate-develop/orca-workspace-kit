@@ -42,7 +42,7 @@ export function buildRepositoriesDescribePrompt(input: RepositoriesDescribePromp
     scan: scanLines(input.scan).join('\n'),
     repoRows: descriptionRows(input.repos).join('\n'),
     noRepoRows: input.repos.length === 0,
-    teamDocsSources: teamDocsSourceLines(input.teamDocs).join('\n'),
+    teamKnowledgeSources: teamDocsSourceLines(input.teamDocs).join('\n'),
     schema: jsonSchemaBlock(setupPlanJsonSchema(input.roles))
   })
   return [

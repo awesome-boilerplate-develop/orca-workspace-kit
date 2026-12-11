@@ -20,8 +20,8 @@ Rule files already in .workspace/rules/: {{ruleFiles}}. Reuse one when it fits.
 There are no rule files in .workspace/rules/ yet.
 {{/if}}
 
-{{#if teamDocsLines}}
-{{teamDocsLines}}
+{{#if teamKnowledgeLines}}
+{{teamKnowledgeLines}}
 
 {{/if}}
 Decisions:

@@ -8,7 +8,7 @@ import rulePlan from './setup-prompts/rule-plan.md?raw'
 import setupPlanMultiRepo from './setup-prompts/setup-plan.multi-repo.md?raw'
 import setupPlanSingleRepo from './setup-prompts/setup-plan.single-repo.md?raw'
 import skillPlan from './setup-prompts/skill-plan.md?raw'
-import teamDocsUpdate from './setup-prompts/team-docs-update.md?raw'
+import teamKnowledgeUpdate from './setup-prompts/team-knowledge-update.md?raw'
 import checkPartial from './setup-prompts/_check.md?raw'
 import followUpLanguagePartial from './setup-prompts/_follow-up-language.md?raw'
 import languagePartial from './setup-prompts/_language.md?raw'
@@ -28,7 +28,7 @@ export const SETUP_PROMPT_TEMPLATES = {
   'setup-plan.multi-repo': setupPlanMultiRepo,
   'setup-plan.single-repo': setupPlanSingleRepo,
   'skill-plan': skillPlan,
-  'team-docs-update': teamDocsUpdate
+  'team-knowledge-update': teamKnowledgeUpdate
 } as const
 
 export const SETUP_PROMPT_PARTIALS: SetupPromptPartials = {

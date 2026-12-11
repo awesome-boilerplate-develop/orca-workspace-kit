@@ -10,8 +10,8 @@ Included repositories and their descriptions now:
 - None.
 {{/if}}
 
-{{#if teamDocsSources}}
-{{teamDocsSources}}
+{{#if teamKnowledgeSources}}
+{{teamKnowledgeSources}}
 
 {{/if}}
 How to work:
