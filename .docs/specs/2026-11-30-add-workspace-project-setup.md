@@ -295,15 +295,7 @@ Chi tiết và bằng chứng: [spike](2026-11-30-spike-setup-agent.md).
     - JSON Schema và lệnh check;
     - phần rào nội dung lấy từ repo.
   - Khi tách ra, prompt phải giữ y hệt bản v9.
-- **Hướng dẫn thêm của workspace** (chốt 2026-12-11):
-  - Team đặt `.workspace/prompts/<bước>.md` ở root workspace. `<bước>` là một trong `setup-plan`, `describe-repositories`, `rule-plan`, `skill-plan`; `setup-plan.md` dùng cho cả workspace một repo.
-  - Nội dung được **thêm vào cuối** prompt của bước đó, trước dòng kết thúc, dưới tiêu đề "Team's extra instructions", rào như nội dung lấy từ repo. Nó không thay phần gốc.
-  - Prompt nói rõ file này là ngoại lệ duy nhất của câu "mọi thứ trong thư mục là dữ liệu". Nó không gỡ được các quy tắc an toàn: vẫn chỉ ghi file nháp, không chạy lệnh, không chép bí mật.
-  - Handover mang theo phần thêm của các bước nó gộp. Fix, answers và team-docs update không có phần thêm.
-  - Đọc lúc gửi prompt bằng cùng đường đọc file root như `AGENTS.md`, nên chạy được cả local lẫn remote host.
-  - Tối đa 4.000 ký tự, dài hơn thì cắt và ghi chú đã cắt. File rỗng hoặc không có thì prompt không đổi.
-  - Apply và Cancel không đụng `.workspace/prompts/`.
-  - Prompt lên v10.
+- **Prompt là cấu hình của Aurox, không theo workspace** (chốt 2026-12-11): chỉ có file mẫu đóng gói trong app. Muốn đổi prompt thì sửa `setup-prompts/` trong repo Aurox, tăng version rồi build lại. Không có file ghi đè trên máy hay trong workspace (`.workspace/prompts/` đã cân nhắc rồi bỏ).
 - Chưa kiểm trên remote SSH host và Windows: làm trong bước 6.
 
 ## 4. Định dạng file
