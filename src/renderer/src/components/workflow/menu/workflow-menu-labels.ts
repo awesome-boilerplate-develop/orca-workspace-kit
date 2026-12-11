@@ -10,7 +10,7 @@ export function workflowMenuItemLabels(t: Translate): Record<WorkflowMenuItemId,
     'local-board': t('workflow.menu.localBoard', 'Local Board'),
     sessions: t('workflow.menu.sessions', 'Sessions'),
     handoff: t('workflow.menu.handoff', 'Handoff'),
-    'project-docs': t('workflow.menu.projectDocs', 'Project Docs'),
+    'project-docs': t('workflow.menu.projectDocs', 'Personal docs'),
     'project-setup': t('workflow.menu.projectSetup', 'Project Setup')
   }
 }

@@ -128,7 +128,7 @@ export function WorkflowOverview({ view }: { view: WorkflowWorkspaceView }): Rea
           onClick={() => revealPersonalDocs(view.root)}
         >
           <FolderOpen className="size-3.5" />
-          {t('workflow.overview.openProjectDocs', 'Open Project Docs')}
+          {t('workflow.overview.openProjectDocs', 'Open personal docs')}
         </Button>
         {docsBlocked && view.snapshot ? (
           <span className="text-xs text-muted-foreground">{docsBlocked}</span>

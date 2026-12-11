@@ -31616,7 +31616,7 @@
       "localBoard": "Local Board",
       "sessions": "Sessions",
       "handoff": "Handoff",
-      "projectDocs": "Project Docs",
+      "projectDocs": "Personal docs",
       "projectSetup": "Project Setup",
       "groupIntake": "Intake",
       "groupExecution": "Execution",
@@ -31657,7 +31657,7 @@
       "unknown": "Unknown"
     },
     "overview": {
-      "openProjectDocs": "Open Project Docs"
+      "openProjectDocs": "Open personal docs"
     },
     "workspace": {
       "noRepos": "No repositories listed yet.",

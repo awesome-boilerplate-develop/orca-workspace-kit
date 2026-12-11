@@ -12,7 +12,7 @@ import {
   WarningText
 } from '../workspace-kit/WorkspaceKitStatus'
 
-/** Project Docs: personal docs live in Explorer; this screen points there, or explains why it can't. */
+/** Personal docs: they live in Explorer; this screen points there, or explains why it can't. */
 export function ProjectDocsPage({ view }: { view: WorkflowWorkspaceView }): React.JSX.Element {
   const t = useTranslate()
   const personalDocs = view.snapshot?.personalDocs
@@ -20,7 +20,7 @@ export function ProjectDocsPage({ view }: { view: WorkflowWorkspaceView }): Reac
   const page = (children: React.ReactNode) => (
     <WorkflowPage
       testId="project-docs"
-      title={t('workflow.menu.projectDocs', 'Project Docs')}
+      title={t('workflow.menu.projectDocs', 'Personal docs')}
       subtitle={`${PERSONAL_DOCS_DIR}/`}
       subtitleIsPath
     >
